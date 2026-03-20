@@ -52,8 +52,8 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            // Keep the speed-test payload small on mobile to avoid memory/network spikes.
-            const testSize = isMobile ? 2 * 1024 * 1024 : 10 * 1024 * 1024;
+            // Reduced test size to avoid hangs on slow connections/Safari
+            const testSize = 512 * 1024; // 512KB
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 

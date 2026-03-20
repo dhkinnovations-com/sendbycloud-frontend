@@ -53,6 +53,7 @@ const homeApi = baseApi.injectEndpoints({
                 method,
                 body,
                 params,
+                credentials: 'include',
             }),
         }),
     }),
