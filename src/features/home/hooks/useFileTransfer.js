@@ -34,18 +34,26 @@ export const useFileTransfer = ({
     const [completeMultipart] = useCompleteMultipartMutation();
     const [finalizeTransfer] = useFinalizeTransferMutation();
     const [speedTest] = useSpeedTestMutation();
+
+    const isMobile =
+        typeof window !== 'undefined' ? window.innerWidth < 640 : false;
     
     // ... (measureUploadSpeed and uploadFilePart remain unchanged)
     
     // (I will use multi_replace if needed, but for now I'm just showing the logic)
 
     // Kept for optional UI/debug use, but actual upload uses local values returned by measureUploadSpeed
-    const [chunkSize, setChunkSize] = useState(20 * 1024 * 1024);
-    const [concurrencyLimit, setConcurrencyLimit] = useState(4);
+    const [chunkSize, setChunkSize] = useState(
+        isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024
+    );
+    const [concurrencyLimit, setConcurrencyLimit] = useState(
+        isMobile ? 2 : 4
+    );
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = 10 * 1024 * 1024; // 10MB
+            // Keep the speed-test payload small on mobile to avoid memory/network spikes.
+            const testSize = isMobile ? 2 * 1024 * 1024 : 10 * 1024 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -88,8 +96,8 @@ export const useFileTransfer = ({
 
             const fallback = {
                 speedBps: null,
-                chunkSize: 20 * 1024 * 1024,
-                concurrencyLimit: 4
+                chunkSize: isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 2 : 4
             };
 
             setChunkSize(fallback.chunkSize);
@@ -421,10 +429,27 @@ export const useFileTransfer = ({
             }
         } catch (err) {
             console.error('Transfer error:', err);
-            alert(
-                'Transfer failed: ' +
-                    (err.data?.message || err.message || 'Unknown error')
-            );
+            const fallback =
+                (err && typeof err === 'object' && !Array.isArray(err))
+                    ? JSON.stringify(
+                        err.data?.message
+                            ? err.data
+                            : err.data || err,
+                        null,
+                        2
+                    )
+                    : null;
+
+            const details =
+                err?.data?.message ||
+                err?.data?.error ||
+                err?.data?.msg ||
+                err?.message ||
+                (typeof err === 'string' ? err : null) ||
+                fallback ||
+                'Unknown error';
+
+            alert('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);
             setUploadProgress(0);
