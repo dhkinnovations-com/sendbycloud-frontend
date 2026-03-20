@@ -37,9 +37,9 @@ export const useFileTransfer = ({
 
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-    
+        
     // ... (measureUploadSpeed and uploadFilePart remain unchanged)
-    
+        
     // (I will use multi_replace if needed, but for now I'm just showing the logic)
 
     // Kept for optional UI/debug use, but actual upload uses local values returned by measureUploadSpeed
@@ -58,7 +58,6 @@ export const useFileTransfer = ({
             const startTime = performance.now();
 
             await speedTest({
-                method: 'POST',
                 body: testData.buffer,
                 headers: { 'Content-Type': 'application/octet-stream' }
             }).unwrap();
