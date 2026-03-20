@@ -58,6 +58,7 @@ export const useFileTransfer = ({
             const startTime = performance.now();
 
             await speedTest({
+                method: 'POST',
                 body: testData.buffer,
                 headers: { 'Content-Type': 'application/octet-stream' }
             }).unwrap();

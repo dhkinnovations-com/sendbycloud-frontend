@@ -1,5 +1,5 @@
 import { baseApi } from "../../../app/baseApi";
-import { download_url } from "../../../app/constant";
+import { download_url, home_url } from "../../../app/constant";
 
 const downloadApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
@@ -30,6 +30,13 @@ const downloadApi = baseApi.injectEndpoints({
                 body: { downloadSessionId },
             }),
         }),
+        downloadPart: builder.mutation({
+            query: ({ id, key, partNumber, partSize, password }) => ({
+                url: `${home_url}/download-part/${id}`,
+                method: 'POST',
+                body: { key, partNumber, partSize, password },
+            }),
+        }),
     }),
 });
 
@@ -39,4 +46,5 @@ export const {
     useStartDownloadSessionMutation,
     useCompleteDownloadSessionMutation,
     useCancelDownloadSessionMutation,
+    useDownloadPartMutation,
 } = downloadApi;
