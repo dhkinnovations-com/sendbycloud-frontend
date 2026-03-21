@@ -10,19 +10,31 @@ import {
 
 /**
  * useDownloadTransfer Hook
- * Manages multiple simultaneous streamed downloads with session tracking.
+ * Optimized for high-throughput downloads and smooth UI updates.
  */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
     const controllersRef = useRef({});
     
+    // Refs for throttling state updates
+    const lastUpdateRef = useRef({}); // { fileId: timestamp }
+
     // API Mutations
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
     const [downloadPart] = useDownloadPartMutation();
 
-    const updateDownloadState = useCallback((fileId, newState) => {
+    const updateDownloadState = useCallback((fileId, newState, force = false) => {
+        const now = performance.now();
+        const lastUpdate = lastUpdateRef.current[fileId] || 0;
+
+        // Throttle updates to Every 150ms unless it's a critical state change (completed/failed/started)
+        if (!force && now - lastUpdate < 150) {
+            return;
+        }
+
+        lastUpdateRef.current[fileId] = now;
         setDownloads(prev => ({
             ...prev,
             [fileId]: {
@@ -35,30 +47,27 @@ export function useDownloadTransfer() {
     const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).substr(2, 9);
         
-        // 1. Create local download state row
-        setDownloads(prev => ({
-            ...prev,
-            [fileId]: {
-                fileName: file.fileName || file.name,
-                totalBytes: file.size || 0,
-                downloadedBytes: 0,
-                progress: 0,
-                speed: 0,
-                etaSeconds: 0,
-                status: 'preparing',
-                error: null
-            }
-        }));
+        // 1. Initial State
+        updateDownloadState(fileId, {
+            fileName: file.fileName || file.name,
+            totalBytes: file.size || 0,
+            downloadedBytes: 0,
+            progress: 0,
+            speed: 0,
+            etaSeconds: 0,
+            status: 'preparing',
+            error: null
+        }, true);
 
         const controller = new AbortController();
         controllersRef.current[fileId] = controller;
 
         try {
             // 2. Notify backend: download-start
-            updateDownloadState(fileId, { status: 'preparing' });
+            updateDownloadState(fileId, { status: 'preparing' }, true);
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
-            // 3. Start download (Multipart for large files, otherwise single-stream)
+            // 3. Start download
             const isLargeFile = (file.size || 0) > 5242880; // 5MB
             let result;
 
@@ -67,7 +76,7 @@ export function useDownloadTransfer() {
                 
                 updateDownloadState(fileId, {
                     downloadedBytes,
-                    progress, // Already 0-100
+                    progress,
                     speed: speedBytesPerSecond,
                     etaSeconds,
                     status: 'downloading'
@@ -75,7 +84,7 @@ export function useDownloadTransfer() {
             };
 
             if (isLargeFile) {
-                console.log(`useDownloadTransfer: Using multipart download for ${file.fileName || file.name}`);
+                console.log(`useDownloadTransfer: Using optimized multipart download for ${file.fileName || file.name}`);
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
@@ -95,27 +104,23 @@ export function useDownloadTransfer() {
             }
 
             // 4. Notify backend: complete
-            if (result.method === 'streamed' || result.method === 'fallback' || result.method === 'multipart') {
+            if (result.success) {
                 await completeSession({ id: transferId, downloadSessionId }).unwrap();
-                updateDownloadState(fileId, { status: 'completed', progress: 100 });
+                updateDownloadState(fileId, { status: 'completed', progress: 100 }, true);
             }
 
         } catch (error) {
             if (error.name === 'AbortError') {
-                console.log(`Download for ${fileId} cancelled.`);
-                updateDownloadState(fileId, { status: 'cancelled' });
-                try {
-                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-                } catch (_) {}
+                updateDownloadState(fileId, { status: 'cancelled' }, true);
+                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) {}
             } else {
                 console.error(`Download error for ${fileId}:`, error);
-                updateDownloadState(fileId, { status: 'failed', error: error.message });
-                try {
-                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-                } catch (_) {}
+                updateDownloadState(fileId, { status: 'failed', error: error.message }, true);
+                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) {}
             }
         } finally {
             delete controllersRef.current[fileId];
+            delete lastUpdateRef.current[fileId];
         }
     };
 
@@ -125,7 +130,7 @@ export function useDownloadTransfer() {
         }
     }, []);
 
-    const isSupported = !!window.showSaveFilePicker;
+    const isSupported = typeof window !== 'undefined' && !!window.showSaveFilePicker;
 
     return {
         downloads,

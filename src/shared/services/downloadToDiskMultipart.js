@@ -1,5 +1,6 @@
 /**
  * Multipart download utility to fetch files in parallel chunks.
+ * Optimized for high-bandwidth connections.
  */
 export async function downloadToDiskMultipart({
     shortId,
@@ -9,7 +10,8 @@ export async function downloadToDiskMultipart({
     signal,
     downloadPart // This is the mutation trigger function
 }) {
-    const PART_SIZE = 5242880; // 5MB
+    // Increased part size to 10MB to reduce HTTP overhead on large files.
+    const PART_SIZE = 10485760; 
     const totalSize = file.size || 0;
     const fileName = file.fileName || file.name || 'download';
     
@@ -59,7 +61,7 @@ export async function downloadToDiskMultipart({
         chunks[partIdx] = partBlob;
         downloadedBytes += partBlob.size;
 
-        // 3. Update progress
+        // 3. Update progress (throttling should be handled by the caller/hook)
         if (onProgress) {
             const elapsed = (performance.now() - startTime) / 1000;
             const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
@@ -72,8 +74,10 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // Parallel fetching with limit (3-5 simultaneous requests)
-    const CONCURRENCY_LIMIT = 3;
+    // Parallel fetching with higher limit for desktop (6-8 simultaneous requests)
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+    const CONCURRENCY_LIMIT = isMobile ? 3 : 6;
+    
     const queue = Array.from({ length: numParts }, (_, i) => i);
     
     const worker = async () => {
