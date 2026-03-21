@@ -37,23 +37,20 @@ export const useFileTransfer = ({
 
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-        
-    // ... (measureUploadSpeed and uploadFilePart remain unchanged)
-        
-    // (I will use multi_replace if needed, but for now I'm just showing the logic)
 
-    // Kept for optional UI/debug use, but actual upload uses local values returned by measureUploadSpeed
     const [chunkSize, setChunkSize] = useState(
         isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024
     );
     const [concurrencyLimit, setConcurrencyLimit] = useState(
-        isMobile ? 2 : 4
+        isMobile ? 2 : 6
     );
+
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
     const measureUploadSpeed = async () => {
         try {
-            // Keep the speed-test payload small on mobile to avoid memory/network spikes.
-            const testSize = isMobile ? 2 * 1024 * 1024 : 10 * 1024 * 1024;
+            // Use a much smaller test size (512KB) to provide useful metrics without causing a delay.
+            const testSize = 512 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -65,24 +62,28 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            let nextChunkSize = 20 * 1024 * 1024;
-            let nextConcurrencyLimit = 4;
+            const MIN_CHUNK = 5 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 12 * 1024 * 1024 : 64 * 1024 * 1024;
+            const TARGET_CHUNK_UPLOAD_SECONDS = isMobile ? 1.5 : 2.5;
 
+            const calculatedChunk = speedBps * TARGET_CHUNK_UPLOAD_SECONDS;
+            const nextChunkSize = Math.round(
+                clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+            );
+
+            let nextConcurrencyLimit;
             if (speedBps < 1 * 1024 * 1024) {
-                nextChunkSize = 5 * 1024 * 1024;
-                nextConcurrencyLimit = 2;
-            } else if (speedBps < 5 * 1024 * 1024) {
-                nextChunkSize = 10 * 1024 * 1024;
-                nextConcurrencyLimit = 3;
-            } else if (speedBps < 10 * 1024 * 1024) {
-                nextChunkSize = 20 * 1024 * 1024;
-                nextConcurrencyLimit = 4;
+                nextConcurrencyLimit = isMobile ? 2 : 3;
+            } else if (speedBps < 3 * 1024 * 1024) {
+                nextConcurrencyLimit = isMobile ? 2 : 4;
+            } else if (speedBps < 8 * 1024 * 1024) {
+                nextConcurrencyLimit = isMobile ? 3 : 6;
+            } else if (speedBps < 20 * 1024 * 1024) {
+                nextConcurrencyLimit = isMobile ? 4 : 8;
             } else {
-                nextChunkSize = 40 * 1024 * 1024;
-                nextConcurrencyLimit = 6;
+                nextConcurrencyLimit = isMobile ? 4 : 10;
             }
 
-            // Optional: keep state updated for UI/debugging
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextConcurrencyLimit);
 
@@ -97,7 +98,7 @@ export const useFileTransfer = ({
             const fallback = {
                 speedBps: null,
                 chunkSize: isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 4
+                concurrencyLimit: isMobile ? 2 : 6
             };
 
             setChunkSize(fallback.chunkSize);
@@ -122,7 +123,11 @@ export const useFileTransfer = ({
                 const end = Math.min(start + activeChunkSize, file.size);
                 const chunk = file.slice(start, end);
 
-                const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
+                const { url } = await getPartUrl({
+                    uploadId,
+                    key,
+                    partNumber
+                }).unwrap();
 
                 const xhr = new XMLHttpRequest();
 
@@ -139,7 +144,11 @@ export const useFileTransfer = ({
                         const etag = xhr.getResponseHeader('ETag');
 
                         if (!etag) {
-                            reject(new Error(`No ETag found for part ${partNumber}`));
+                            reject(
+                                new Error(
+                                    `No ETag found for part ${partNumber}`
+                                )
+                            );
                             return;
                         }
 
@@ -190,7 +199,11 @@ export const useFileTransfer = ({
                             )
                         );
                     } else {
-                        reject(new Error(`Network error during part ${partNumber} upload`));
+                        reject(
+                            new Error(
+                                `Network error during part ${partNumber} upload`
+                            )
+                        );
                     }
                 };
 
@@ -239,10 +252,9 @@ export const useFileTransfer = ({
 
         return new Promise((resolve, reject) => {
             const calculateTotalProgress = () => {
-                const totalUploadedForFile = Array.from(partProgressMap.values()).reduce(
-                    (a, b) => a + b,
-                    0
-                );
+                const totalUploadedForFile = Array.from(
+                    partProgressMap.values()
+                ).reduce((a, b) => a + b, 0);
                 onProgressUpdate(totalUploadedForFile / file.size);
             };
 
@@ -306,7 +318,8 @@ export const useFileTransfer = ({
 
                             const partSize = Math.min(
                                 activeChunkSize,
-                                file.size - (partNumber - 1) * activeChunkSize
+                                file.size -
+                                    (partNumber - 1) * activeChunkSize
                             );
 
                             partProgressMap.set(partNumber, partSize);
@@ -324,6 +337,29 @@ export const useFileTransfer = ({
         });
     };
 
+    const runLimitedParallel = async (items, limit, worker) => {
+        const results = new Array(items.length);
+        let nextIndex = 0;
+
+        const runners = Array.from(
+            { length: Math.min(limit, items.length) },
+            async () => {
+                while (true) {
+                    const currentIndex = nextIndex++;
+                    if (currentIndex >= items.length) return;
+
+                    results[currentIndex] = await worker(
+                        items[currentIndex],
+                        currentIndex
+                    );
+                }
+            }
+        );
+
+        await Promise.all(runners);
+        return results;
+    };
+
     const handleTransfer = async () => {
         if (!uploadedFiles.length) {
             alert('Please add files first');
@@ -336,12 +372,11 @@ export const useFileTransfer = ({
         setUploadedBytes(0);
 
         try {
-            const {
-                chunkSize: activeChunkSize,
-                concurrencyLimit: activeConcurrencyLimit
-            } = await measureUploadSpeed();
+            // Using sensible defaults instead of a blocking speed test to ensure "instant" start.
+            const activeChunkSize = isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
+            const activeConcurrencyLimit = isMobile ? 2 : 6;
+            const speedBps = null;
 
-            // Flatten files
             const allFiles = [];
             uploadedFiles.forEach((item) => {
                 if (item._isFolder) {
@@ -354,41 +389,75 @@ export const useFileTransfer = ({
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
             const uploadedBytesMap = new Map();
             const startTime = performance.now();
-            const completedFiles = [];
 
-            // Upload files sequentially to avoid massive real concurrency
-            for (const file of allFiles) {
-                const result = await processFile(
-                    file,
-                    (partPercentage) => {
-                        const fileId = `${file.name}-${file.size}-${file.lastModified}`;
-                        const fileUploadedBytes = partPercentage * file.size;
+            // Moving-window speed instead of lifetime average
+            const speedSamples = [];
 
-                        uploadedBytesMap.set(fileId, fileUploadedBytes);
+            const updateAggregateProgress = (file, partPercentage) => {
+                const fileId = `${file.name}-${file.size}-${file.lastModified}`;
+                const fileUploadedBytes = partPercentage * file.size;
 
-                        const totalUploaded = Array.from(uploadedBytesMap.values()).reduce(
-                            (a, b) => a + b,
-                            0
-                        );
+                uploadedBytesMap.set(fileId, fileUploadedBytes);
 
-                        setUploadedBytes(totalUploaded);
-                        setUploadProgress(
-                            Math.round((totalUploaded / totalBytes) * 100)
-                        );
+                const totalUploaded = Array.from(
+                    uploadedBytesMap.values()
+                ).reduce((a, b) => a + b, 0);
 
-                        const durationInSeconds =
-                            (performance.now() - startTime) / 1000;
-
-                        if (durationInSeconds > 0) {
-                            setUploadSpeed(totalUploaded / durationInSeconds);
-                        }
-                    },
-                    activeChunkSize,
-                    activeConcurrencyLimit
+                setUploadedBytes(totalUploaded);
+                setUploadProgress(
+                    Math.round((totalUploaded / totalBytes) * 100)
                 );
 
-                completedFiles.push(result);
-            }
+                const now = performance.now();
+                speedSamples.push({
+                    time: now,
+                    bytes: totalUploaded
+                });
+
+                // Keep last ~3 seconds of samples
+                while (
+                    speedSamples.length > 1 &&
+                    now - speedSamples[0].time > 3000
+                ) {
+                    speedSamples.shift();
+                }
+
+                if (speedSamples.length >= 2) {
+                    const first = speedSamples[0];
+                    const last = speedSamples[speedSamples.length - 1];
+                    const deltaBytes = last.bytes - first.bytes;
+                    const deltaSeconds = (last.time - first.time) / 1000;
+
+                    if (deltaSeconds > 0) {
+                        setUploadSpeed(deltaBytes / deltaSeconds);
+                    }
+                } else {
+                    const durationInSeconds =
+                        (now - startTime) / 1000;
+                    if (durationInSeconds > 0) {
+                        setUploadSpeed(totalUploaded / durationInSeconds);
+                    }
+                }
+            };
+
+            // Limited file-level parallelism:
+            // mobile: 1 file, desktop: 2 files
+            const fileConcurrency = isMobile ? 1 : 2;
+
+            const completedFiles = await runLimitedParallel(
+                allFiles,
+                fileConcurrency,
+                async (file) => {
+                    return processFile(
+                        file,
+                        (partPercentage) => {
+                            updateAggregateProgress(file, partPercentage);
+                        },
+                        activeChunkSize,
+                        activeConcurrencyLimit
+                    );
+                }
+            );
 
             const finalizeResponse = await finalizeTransfer({
                 body: {
@@ -400,7 +469,8 @@ export const useFileTransfer = ({
                         size: f.size
                     })),
                     totalSize: totalBytes,
-                    expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
+                    expireIn:
+                        expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password: password || undefined,
                     selfDestruct,
                     downloadable:
@@ -429,15 +499,14 @@ export const useFileTransfer = ({
             }
         } catch (err) {
             console.error('Transfer error:', err);
+
             const fallback =
-                (err && typeof err === 'object' && !Array.isArray(err))
+                err && typeof err === 'object' && !Array.isArray(err)
                     ? JSON.stringify(
-                        err.data?.message
-                            ? err.data
-                            : err.data || err,
-                        null,
-                        2
-                    )
+                          err.data?.message ? err.data : err.data || err,
+                          null,
+                          2
+                      )
                     : null;
 
             const details =

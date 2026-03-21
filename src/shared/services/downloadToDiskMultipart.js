@@ -22,30 +22,41 @@ export async function downloadToDiskMultipart({
     let downloadedBytes = 0;
     const startTime = performance.now();
 
-    const fetchPart = async (partNumber) => {
+    const fetchPart = async (partIdx) => {
         if (signal?.aborted) return;
 
-        // 1. Get signed URL for this part
+        const start = partIdx * PART_SIZE;
+        const end = Math.min(start + PART_SIZE, totalSize);
+        const actualPartSize = end - start;
+
+        // 1. Get signed URL for this part from the backend
         const response = await downloadPart({
             id: shortId,
-            key: file.key || file.objectKey,
-            partNumber: partNumber + 1,
-            partSize: PART_SIZE,
+            key: file.objectKey || file.key || file.fileKey,
+            partNumber: partIdx + 1,
+            partSize: actualPartSize,
             password
         }).unwrap();
 
         if (!response.status || !response.url) {
-            throw new Error(`Failed to get URL for part ${partNumber + 1}`);
+            throw new Error(`Failed to get URL for part ${partIdx + 1}`);
         }
 
         // 2. Fetch the actual data from the signed URL
-        const partResponse = await fetch(response.url, { signal });
+        const fetchOptions = { signal };
+        if (response.range) {
+            fetchOptions.headers = {
+                'Range': `bytes=${response.range.start}-${response.range.end}`
+            };
+        }
+
+        const partResponse = await fetch(response.url, fetchOptions);
         if (!partResponse.ok) {
-            throw new Error(`Failed to fetch part ${partNumber + 1} from storage`);
+            throw new Error(`Failed to fetch part ${partIdx + 1} from storage`);
         }
 
         const partBlob = await partResponse.blob();
-        chunks[partNumber] = partBlob;
+        chunks[partIdx] = partBlob;
         downloadedBytes += partBlob.size;
 
         // 3. Update progress
@@ -61,7 +72,7 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // Parallel fetching with limit (e.g., 3-5)
+    // Parallel fetching with limit (3-5 simultaneous requests)
     const CONCURRENCY_LIMIT = 3;
     const queue = Array.from({ length: numParts }, (_, i) => i);
     
@@ -71,9 +82,7 @@ export async function downloadToDiskMultipart({
             try {
                 await fetchPart(partIdx);
             } catch (err) {
-                // If it's an abort, rethrow immediately
                 if (err.name === 'AbortError') throw err;
-                // Otherwise, could implement retries here, but for now just fail the whole thing
                 throw err;
             }
         }
