@@ -28,12 +28,12 @@ const DownloadingOverlay = ({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     // Anchor overlay to the uploader panel (parent is `relative` in `Home`)
-                    className="absolute inset-0 z-[300] flex items-start justify-center bg-black/55 backdrop-blur-md p-4 sm:p-5"
+                    className="absolute inset-0 z-[300] flex items-start justify-center bg-black/40 backdrop-blur-md p-4 sm:p-5"
                 >
                     <motion.div 
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        className="bg-[#12141c] w-full max-w-[320px] rounded-[28px] p-5 sm:p-6 flex flex-col items-center text-center shadow-[0_28px_70px_rgba(0,0,0,0.55)] border border-white/5 mt-2 sm:mt-3"
+                        className="bg-white dark:bg-[#12141c] w-full max-w-[320px] rounded-[28px] p-5 sm:p-6 flex flex-col items-center text-center shadow-[0_28px_70px_rgba(0,0,0,0.2)] dark:shadow-[0_28px_70px_rgba(0,0,0,0.55)] border border-gray-100 dark:border-white/5 mt-2 sm:mt-3"
                     >
                         {/* Circular Progress Section */}
                         <div className="relative w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center mb-5 sm:mb-6 shrink-0">
@@ -47,7 +47,8 @@ const DownloadingOverlay = ({
                                     cx="112"
                                     cy="112"
                                     r={radius}
-                                    stroke="#2a2d3d"
+                                    stroke="currentColor"
+                                    className="text-gray-100 dark:text-[#2a2d3d]"
                                     strokeWidth="10"
                                     fill="transparent"
                                 />
@@ -69,7 +70,7 @@ const DownloadingOverlay = ({
                             
                             {/* Percentage Text */}
                             <div className="absolute flex flex-col items-center">
-                                <span className="text-[44px] sm:text-[48px] font-black text-white tracking-tighter leading-none">
+                                <span className="text-[44px] sm:text-[48px] font-black text-gray-900 dark:text-white tracking-tighter leading-none">
                                     {Math.round(progress)}%
                                 </span>
                             </div>
@@ -77,20 +78,20 @@ const DownloadingOverlay = ({
 
                         {/* Text Content */}
                         <div className="space-y-2.5 mb-5 sm:mb-6 w-full px-1">
-                            <h2 className="text-[18px] sm:text-[19px] font-bold text-white tracking-tight">Transferring files</h2>
+                            <h2 className="text-[18px] sm:text-[19px] font-bold text-gray-900 dark:text-white tracking-tight">Transferring files</h2>
                             
                             <div className="space-y-1">
-                                <p className="text-[12.5px] sm:text-[13px] font-semibold text-white/90">
+                                <p className="text-[12.5px] sm:text-[13px] font-semibold text-gray-800 dark:text-white/90">
                                     {formatBytes(downloadedBytes)} downloaded of {formatBytes(totalBytes)} ({formatSpeed(speed)})
                                 </p>
-                                <p className="text-[12px] font-semibold text-zinc-500">
+                                <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">
                                     {formatETA(etaSeconds)}
                                 </p>
                             </div>
                         </div>
 
                         {/* Footer Warning */}
-                        <p className="text-[11.5px] font-semibold text-zinc-600 max-w-[230px] leading-relaxed">
+                        <p className="text-[11.5px] font-semibold text-gray-400 dark:text-zinc-600 max-w-[230px] leading-relaxed">
                             Please keep this window open until the download finishes.
                         </p>
 

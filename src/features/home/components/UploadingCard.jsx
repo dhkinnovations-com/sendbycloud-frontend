@@ -24,7 +24,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="flex flex-col items-center justify-center relative z-10 bg-[#12141c] rounded-[inherit] w-full max-w-[320px] sm:max-w-[330px] min-h-[520px] lg:min-h-[560px] flex-1 px-8 py-10 text-center"
+            className="flex flex-col items-center justify-center relative z-10 bg-white dark:bg-[#12141c] rounded-[inherit] w-full max-w-[320px] sm:max-w-[330px] min-h-[520px] lg:min-h-[560px] flex-1 px-8 py-10 text-center shadow-2xl dark:shadow-none"
         >
             {/* Circular Progress Section */}
             <div className="relative w-56 h-56 flex items-center justify-center mb-10 shrink-0">
@@ -38,7 +38,8 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         cx="112"
                         cy="112"
                         r={radius}
-                        stroke="#2a2d3d"
+                        stroke="currentColor"
+                        className="text-gray-100 dark:text-[#2a2d3d]"
                         strokeWidth="12"
                         fill="transparent"
                     />
@@ -60,7 +61,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 
                 {/* Percentage Text */}
                 <div className="absolute flex flex-col items-center">
-                    <span className="text-[52px] font-black text-white tracking-tighter leading-none">
+                    <span className="text-[52px] font-black text-gray-900 dark:text-white tracking-tighter leading-none">
                         {Math.round(uploadProgress)}%
                     </span>
                 </div>
@@ -68,14 +69,14 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
 
             {/* Text Content */}
             <div className="space-y-4 mb-10 w-full px-2">
-                <h2 className="text-2xl font-bold text-white tracking-tight">Transferring files</h2>
+                <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Transferring files</h2>
                 
                 <div className="space-y-1">
-                    <p className="text-[15px] font-medium text-white opacity-90">
+                    <p className="text-[15px] font-medium text-gray-700 dark:text-white opacity-90">
                         {formatBytes(uploadedBytes)} uploaded of {formatBytes(totalBytes)} ({formatBytes(uploadSpeed)}/s)
                     </p>
                     {remainingTime && (
-                        <p className="text-[14px] font-medium text-zinc-500">
+                        <p className="text-[14px] font-medium text-gray-500 dark:text-zinc-500">
                             {remainingTime}
                         </p>
                     )}
@@ -83,7 +84,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             </div>
 
             {/* Footer Warning */}
-            <p className="text-[13px] font-medium text-zinc-600 max-w-[200px] leading-relaxed">
+            <p className="text-[13px] font-medium text-gray-400 dark:text-zinc-600 max-w-[200px] leading-relaxed">
                 Please keep this window open until the upload finishes.
             </p>
 
