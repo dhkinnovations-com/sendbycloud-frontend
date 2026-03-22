@@ -29,7 +29,10 @@ export async function downloadToDiskMultipart({
             const downlinkMbps = connection?.downlink || null;
 
             const MIN_CHUNK = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 20 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 32 * 1024 * 1024;
+
+            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // ~400 Mbps
+            const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; // ~720 Mbps
 
             let nextChunkSize;
             let nextLimit;
@@ -38,7 +41,6 @@ export async function downloadToDiskMultipart({
                 nextChunkSize = 3 * 1024 * 1024;
                 nextLimit = 3;
             } else {
-                // Aggressive desktop defaults
                 nextChunkSize = 16 * 1024 * 1024;
                 nextLimit = 10;
 
@@ -46,14 +48,32 @@ export async function downloadToDiskMultipart({
                     const speedBps = (downlinkMbps * 1024 * 1024) / 8;
                     const calculatedChunk = speedBps / 5;
 
-                    nextChunkSize = Math.round(
-                        clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
-                    );
+                    if (speedBps >= VERY_HIGH_SPEED_THRESHOLD) {
+                        nextChunkSize = Math.round(
+                            clamp(speedBps / 3.5, MIN_CHUNK, MAX_CHUNK)
+                        );
+                        nextLimit = 14;
+                    } else if (speedBps >= HIGH_SPEED_THRESHOLD) {
+                        nextChunkSize = Math.round(
+                            clamp(speedBps / 4, MIN_CHUNK, MAX_CHUNK)
+                        );
+                        nextLimit = 12;
+                    } else {
+                        nextChunkSize = Math.round(
+                            clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+                        );
 
-                    if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
-                    else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
-                    else if (speedBps < 25 * 1024 * 1024) nextLimit = 8;
-                    else nextLimit = 10;
+                        if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
+                        else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
+                        else if (speedBps < 25 * 1024 * 1024) nextLimit = 8;
+                        else nextLimit = 10;
+                    }
+
+                    return {
+                        speedBps,
+                        chunkSize: nextChunkSize,
+                        concurrencyLimit: nextLimit
+                    };
                 }
             }
 
@@ -79,6 +99,9 @@ export async function downloadToDiskMultipart({
     const chunks = new Array(numParts);
 
     console.log({
+        speedMbps: adaptive.speedBps
+            ? (adaptive.speedBps * 8) / (1024 * 1024)
+            : null,
         partSizeMB: PART_SIZE / (1024 * 1024),
         concurrency: CONCURRENCY_LIMIT,
         numParts,
@@ -89,11 +112,13 @@ export async function downloadToDiskMultipart({
     const startTime = performance.now();
     let lastProgressEmit = 0;
 
-    const emitProgress = () => {
+    const emitProgress = (force = false) => {
         if (!onProgress) return;
 
         const now = performance.now();
-        if (now - lastProgressEmit < 150 && downloadedBytes < totalSize) return;
+        if (!force && now - lastProgressEmit < 150 && downloadedBytes < totalSize) {
+            return;
+        }
 
         lastProgressEmit = now;
 
@@ -120,6 +145,7 @@ export async function downloadToDiskMultipart({
         const actualPartSize = end - start;
 
         try {
+            const signStart = performance.now();
             const response = await downloadPart({
                 id: shortId,
                 key: file.objectKey || file.key || file.fileKey,
@@ -127,6 +153,11 @@ export async function downloadToDiskMultipart({
                 partSize: actualPartSize,
                 password
             }).unwrap();
+            const signEnd = performance.now();
+
+            console.log(
+                `download part ${partIdx + 1} sign time: ${(signEnd - signStart).toFixed(1)}ms`
+            );
 
             if (!response?.status || !response?.url) {
                 throw new Error(`Failed to get URL for part ${partIdx + 1}`);
@@ -140,6 +171,7 @@ export async function downloadToDiskMultipart({
                 };
             }
 
+            const fetchStart = performance.now();
             const partResponse = await fetch(response.url, fetchOptions);
 
             if (!partResponse.ok) {
@@ -162,7 +194,11 @@ export async function downloadToDiskMultipart({
                 emitProgress();
             }
 
-            // Store raw Uint8Array chunks for this part
+            const fetchEnd = performance.now();
+            console.log(
+                `download part ${partIdx + 1} fetch time: ${(fetchEnd - fetchStart).toFixed(1)}ms`
+            );
+
             chunks[partIdx] = partChunks;
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
@@ -201,9 +237,8 @@ export async function downloadToDiskMultipart({
         throw abortErr;
     }
 
-    emitProgress();
+    emitProgress(true);
 
-    // Flatten once at the end instead of making a Blob per part
     const finalParts = [];
     for (const part of chunks) {
         if (part) {

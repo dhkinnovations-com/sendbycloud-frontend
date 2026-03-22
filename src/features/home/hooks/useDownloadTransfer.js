@@ -69,8 +69,16 @@ export function useDownloadTransfer() {
                 downloadSessionId
             }).unwrap();
 
-            const isLargeFile = (file.size || 0) > 10 * 1024 * 1024;
+            const fileSize = file.size || 0;
+            const isLargeFile = fileSize > 10 * 1024 * 1024;
             let result;
+
+            console.log({
+                transferId,
+                fileName: file.fileName || file.name,
+                fileSizeMB: fileSize / (1024 * 1024),
+                mode: isLargeFile ? 'multipart' : 'standard'
+            });
 
             const progressHandler = ({
                 downloadedBytes,
@@ -94,10 +102,6 @@ export function useDownloadTransfer() {
             };
 
             if (isLargeFile) {
-                console.log(
-                    `useDownloadTransfer: Using multipart download for ${file.fileName || file.name}`
-                );
-
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
@@ -107,10 +111,6 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
-                console.log(
-                    `useDownloadTransfer: Using standard download for ${file.fileName || file.name}`
-                );
-
                 result = await downloadToDisk({
                     url: file.url,
                     fileName: file.fileName || file.name,
@@ -131,7 +131,7 @@ export function useDownloadTransfer() {
 
                 updateDownloadState(fileId, {
                     status: 'completed',
-                    downloadedBytes: file.size || downloads[fileId]?.downloadedBytes || 0,
+                    downloadedBytes: file.size || 0,
                     progress: 100,
                     etaSeconds: 0,
                     error: null
