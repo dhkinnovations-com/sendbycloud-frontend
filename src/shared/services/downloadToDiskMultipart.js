@@ -1,5 +1,4 @@
-
-//Download to disk in partss
+// Download to disk in parts
 export async function downloadToDiskMultipart({
     shortId,
     file,
@@ -27,63 +26,47 @@ export async function downloadToDiskMultipart({
                 navigator?.mozConnection ||
                 navigator?.webkitConnection;
 
-            const effectiveType = connection?.effectiveType;
-            const downlinkMbps = connection?.downlink;
+            const downlinkMbps = connection?.downlink || null;
 
-            // Browser-network heuristic first
-            let heuristicChunk = isMobile ? 2 * 1024 * 1024 : 4 * 1024 * 1024;
-            let heuristicConcurrency = isMobile ? 2 : 4;
+            const MIN_CHUNK = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 20 * 1024 * 1024;
 
-            if (effectiveType === '4g') {
-                heuristicChunk = isMobile ? 3 * 1024 * 1024 : 6 * 1024 * 1024;
-                heuristicConcurrency = isMobile ? 3 : 6;
-            } else if (effectiveType === '3g') {
-                heuristicChunk = 2 * 1024 * 1024;
-                heuristicConcurrency = isMobile ? 2 : 3;
-            } else if (effectiveType === '2g' || effectiveType === 'slow-2g') {
-                heuristicChunk = 1 * 1024 * 1024;
-                heuristicConcurrency = 1;
-            }
+            let nextChunkSize;
+            let nextLimit;
 
-            if (downlinkMbps && downlinkMbps > 20) {
-                heuristicChunk = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
-                heuristicConcurrency = isMobile ? 4 : 8;
-            }
+            if (isMobile) {
+                nextChunkSize = 3 * 1024 * 1024;
+                nextLimit = 3;
+            } else {
+                // Aggressive desktop defaults
+                nextChunkSize = 16 * 1024 * 1024;
+                nextLimit = 10;
 
-            // Use "speed / 5" rule like upload, but based on browser downlink hint if available
-            if (downlinkMbps) {
-                const speedBps = (downlinkMbps * 1024 * 1024) / 8; // Mbps -> Bps
-                const MIN_CHUNK = 1 * 1024 * 1024;
-                const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
+                if (downlinkMbps) {
+                    const speedBps = (downlinkMbps * 1024 * 1024) / 8;
+                    const calculatedChunk = speedBps / 5;
 
-                const calculatedChunk = speedBps / 5;
-                const nextChunkSize = Math.round(
-                    clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
-                );
+                    nextChunkSize = Math.round(
+                        clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+                    );
 
-                let nextLimit;
-                if (speedBps < 2 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
-                else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 4;
-                else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 3 : 6;
-                else nextLimit = isMobile ? 4 : 8;
-
-                return {
-                    speedBps,
-                    chunkSize: nextChunkSize,
-                    concurrencyLimit: nextLimit
-                };
+                    if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
+                    else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
+                    else if (speedBps < 25 * 1024 * 1024) nextLimit = 8;
+                    else nextLimit = 10;
+                }
             }
 
             return {
-                speedBps: null,
-                chunkSize: heuristicChunk,
-                concurrencyLimit: heuristicConcurrency
+                speedBps: downlinkMbps ? (downlinkMbps * 1024 * 1024) / 8 : null,
+                chunkSize: nextChunkSize,
+                concurrencyLimit: nextLimit
             };
         } catch {
             return {
                 speedBps: null,
-                chunkSize: isMobile ? 2 * 1024 * 1024 : 4 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 4
+                chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 3 : 10
             };
         }
     };
@@ -94,6 +77,13 @@ export async function downloadToDiskMultipart({
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
     const chunks = new Array(numParts);
+
+    console.log({
+        partSizeMB: PART_SIZE / (1024 * 1024),
+        concurrency: CONCURRENCY_LIMIT,
+        numParts,
+        totalSizeMB: totalSize / (1024 * 1024)
+    });
 
     let downloadedBytes = 0;
     const startTime = performance.now();
@@ -160,7 +150,6 @@ export async function downloadToDiskMultipart({
                 throw new Error(`Readable stream missing for part ${partIdx + 1}`);
             }
 
-            // Stream this part so progress moves smoothly and speed is accurate
             const reader = partResponse.body.getReader();
             const partChunks = [];
 
@@ -173,9 +162,8 @@ export async function downloadToDiskMultipart({
                 emitProgress();
             }
 
-            chunks[partIdx] = new Blob(partChunks, {
-                type: file.contentType || 'application/octet-stream'
-            });
+            // Store raw Uint8Array chunks for this part
+            chunks[partIdx] = partChunks;
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
 
@@ -215,7 +203,15 @@ export async function downloadToDiskMultipart({
 
     emitProgress();
 
-    const finalBlob = new Blob(chunks, {
+    // Flatten once at the end instead of making a Blob per part
+    const finalParts = [];
+    for (const part of chunks) {
+        if (part) {
+            finalParts.push(...part);
+        }
+    }
+
+    const finalBlob = new Blob(finalParts, {
         type: file.contentType || 'application/octet-stream'
     });
 
