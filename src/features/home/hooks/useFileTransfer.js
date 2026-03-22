@@ -7,10 +7,7 @@ import {
     useSpeedTestMutation
 } from '../api/homeApi';
 
-/**
- * useFileTransfer Hook
- * Optimized for high-throughput uploads and responsive UI.
- */
+
 export const useFileTransfer = ({
     uploadedFiles,
     setUploadedFiles,
@@ -57,12 +54,9 @@ export const useFileTransfer = ({
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    /**
-     * Measure Speed: Optional benchmark to optimize chunk size and concurrency.
-     */
     const measureUploadSpeed = async () => {
         try {
-            const testSize = 512 * 1024; // 512KB for instant start
+            const testSize = 512 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -74,40 +68,53 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
+            // If Cloudflare multipart follows S3-compatible minimum part size
             const MIN_CHUNK = 5 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 12 * 1024 * 1024 : 64 * 1024 * 1024;
-            const TARGET_CHUNK_UPLOAD_SECONDS = isMobile ? 1.5 : 2.5;
+            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 20 * 1024 * 1024;
 
-            const calculatedChunk = speedBps * TARGET_CHUNK_UPLOAD_SECONDS;
-            const nextChunkSize = Math.round(clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK));
+            // Your rule: speed / 5
+            const calculatedChunk = speedBps / 5;
+
+            const nextChunkSize = Math.round(
+                clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+            );
 
             let nextLimit;
-            if (speedBps < 1 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
-            else if (speedBps < 3 * 1024 * 1024) nextLimit = isMobile ? 2 : 4;
-            else if (speedBps < 8 * 1024 * 1024) nextLimit = isMobile ? 3 : 6;
-            else if (speedBps < 20 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
-            else nextLimit = isMobile ? 4 : 10;
+            if (speedBps < 2 * 1024 * 1024) nextLimit = 2;
+            else if (speedBps < 5 * 1024 * 1024) nextLimit = 3;
+            else if (speedBps < 10 * 1024 * 1024) nextLimit = 4;
+            else nextLimit = isMobile ? 4 : 5;
 
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
 
-            return { speedBps, chunkSize: nextChunkSize, concurrencyLimit: nextLimit };
-        } catch (error) {
+            return {
+                speedBps,
+                chunkSize: nextChunkSize,
+                concurrencyLimit: nextLimit
+            };
+        } catch {
             const fallback = {
                 speedBps: null,
-                chunkSize: isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 6
+                chunkSize: 5 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 2 : 4
             };
+
             setChunkSize(fallback.chunkSize);
             setConcurrencyLimit(fallback.concurrencyLimit);
             return fallback;
         }
-    };
+    };;
 
-    /**
-     * Upload a single part using XHR for progress tracking.
-     */
-    const uploadFilePart = async (file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, retryCount = 0) => {
+    const uploadFilePart = async (
+        file,
+        uploadId,
+        key,
+        partNumber,
+        activeChunkSize,
+        onProgressDelta,
+        retryCount = 0
+    ) => {
         const start = (partNumber - 1) * activeChunkSize;
         const end = Math.min(start + activeChunkSize, file.size);
         const chunk = file.slice(start, end);
@@ -117,31 +124,72 @@ export const useFileTransfer = ({
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             let lastLoaded = 0;
+            let committedBytes = 0;
 
             xhr.upload.addEventListener('progress', (event) => {
-                if (event.lengthComputable) {
-                    const delta = event.loaded - lastLoaded;
-                    lastLoaded = event.loaded;
-                    onProgressDelta(delta);
-                }
+                if (!event.lengthComputable) return;
+
+                const delta = event.loaded - lastLoaded;
+                lastLoaded = event.loaded;
+
+                committedBytes += delta;
+                onProgressDelta(delta);
             });
 
             xhr.onreadystatechange = () => {
                 if (xhr.readyState !== 4) return;
+
                 if (xhr.status >= 200 && xhr.status < 300) {
                     const etag = xhr.getResponseHeader('ETag');
-                    if (!etag) return reject(new Error(`No ETag found for part ${partNumber}`));
-                    resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
+                    if (!etag) {
+                        reject(new Error(`No ETag found for part ${partNumber}`));
+                        return;
+                    }
+
+                    resolve({
+                        PartNumber: partNumber,
+                        ETag: etag.replace(/"/g, '')
+                    });
                 } else {
+                    // rollback bytes counted for this failed attempt
+                    if (committedBytes > 0) onProgressDelta(-committedBytes);
+
                     if (retryCount < 3) {
-                        resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, retryCount + 1));
-                    } else reject(new Error(`Status ${xhr.status}`));
+                        resolve(
+                            uploadFilePart(
+                                file,
+                                uploadId,
+                                key,
+                                partNumber,
+                                activeChunkSize,
+                                onProgressDelta,
+                                retryCount + 1
+                            )
+                        );
+                    } else {
+                        reject(new Error(`Status ${xhr.status}`));
+                    }
                 }
             };
 
             xhr.onerror = () => {
-                if (retryCount < 3) resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, retryCount + 1));
-                else reject(new Error('Network error'));
+                if (committedBytes > 0) onProgressDelta(-committedBytes);
+
+                if (retryCount < 3) {
+                    resolve(
+                        uploadFilePart(
+                            file,
+                            uploadId,
+                            key,
+                            partNumber,
+                            activeChunkSize,
+                            onProgressDelta,
+                            retryCount + 1
+                        )
+                    );
+                } else {
+                    reject(new Error('Network error'));
+                }
             };
 
             xhr.open('PUT', url);
@@ -239,25 +287,21 @@ export const useFileTransfer = ({
         speedSamplesRef.current = [];
 
         try {
-            const activeChunkSize = isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024;
-            const activeConcurrencyLimit = isMobile ? 2 : 6;
-
+            const adaptive = await measureUploadSpeed();
+            const activeChunkSize = adaptive.chunkSize;
+            const activeConcurrencyLimit = adaptive.concurrencyLimit;
             const allFiles = [];
             uploadedFiles.forEach(item => item._isFolder ? allFiles.push(...item.files) : allFiles.push(item));
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
-            /**
-             * Throttled progress update to keep UI responsive.
-             */
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current += delta;
                 const now = performance.now();
-
-                // Update UI state every 150ms to prevent React re-render fatigue
+                
                 if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current === totalSize) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
-                    
+
                     setUploadedBytes(totalUploaded);
                     setUploadProgress(Math.round((totalUploaded / totalBytes) * 100));
 

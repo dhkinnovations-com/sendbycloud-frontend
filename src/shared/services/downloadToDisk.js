@@ -25,27 +25,6 @@ export async function downloadToDisk({
 
     try {
         console.log(`downloadToDisk: Starting in-website download for ${fileName} (${hasFileSystemAccess ? 'streaming' : 'buffered'})`);
-
-        // Mobile browsers (esp. iOS Safari) commonly fail JS `fetch()` for cross-origin streams
-        // (CORS/streaming limitations). If File System Access isn't available, trigger a
-        // normal browser download instead of streaming via fetch.
-        if (!hasFileSystemAccess) {
-            if (signal?.aborted) {
-                const abortErr = new Error('Aborted');
-                abortErr.name = 'AbortError';
-                throw abortErr;
-            }
-
-            const link = document.createElement('a');
-            link.href = url;
-            if (fileName) link.download = fileName;
-            link.style.display = 'none';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-
-            return { success: true, method: 'fallback' };
-        }
         
         // 1. If we have File System Access, ask for location early
         if (hasFileSystemAccess) {
