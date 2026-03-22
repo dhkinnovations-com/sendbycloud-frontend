@@ -29,7 +29,7 @@ export async function downloadToDiskMultipart({
             const downlinkMbps = connection?.downlink || null;
 
             const MIN_CHUNK = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 32 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 64 * 1024 * 1024;
 
             const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // ~400 Mbps
             const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; // ~720 Mbps
@@ -42,7 +42,7 @@ export async function downloadToDiskMultipart({
                 nextLimit = 3;
             } else {
                 nextChunkSize = 16 * 1024 * 1024;
-                nextLimit = 10;
+                nextLimit = 14;
 
                 if (downlinkMbps) {
                     const speedBps = (downlinkMbps * 1024 * 1024) / 8;
@@ -52,21 +52,21 @@ export async function downloadToDiskMultipart({
                         nextChunkSize = Math.round(
                             clamp(speedBps / 3.5, MIN_CHUNK, MAX_CHUNK)
                         );
-                        nextLimit = 14;
+                        nextLimit = 20;
                     } else if (speedBps >= HIGH_SPEED_THRESHOLD) {
                         nextChunkSize = Math.round(
                             clamp(speedBps / 4, MIN_CHUNK, MAX_CHUNK)
                         );
-                        nextLimit = 12;
+                        nextLimit = 16;
                     } else {
                         nextChunkSize = Math.round(
                             clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
                         );
 
                         if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
-                        else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
-                        else if (speedBps < 25 * 1024 * 1024) nextLimit = 8;
-                        else nextLimit = 10;
+                        else if (speedBps < 10 * 1024 * 1024) nextLimit = 8;
+                        else if (speedBps < 25 * 1024 * 1024) nextLimit = 12;
+                        else nextLimit = 14;
                     }
 
                     return {
@@ -78,15 +78,15 @@ export async function downloadToDiskMultipart({
             }
 
             return {
-                speedBps: downlinkMbps ? (downlinkMbps * 1024 * 1024) / 8 : null,
-                chunkSize: nextChunkSize,
-                concurrencyLimit: nextLimit
+                speedBps: null,
+                chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 3 : 14
             };
         } catch {
             return {
                 speedBps: null,
                 chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 3 : 10
+                concurrencyLimit: isMobile ? 3 : 14
             };
         }
     };
@@ -163,13 +163,12 @@ export async function downloadToDiskMultipart({
                 throw new Error(`Failed to get URL for part ${partIdx + 1}`);
             }
 
-            const fetchOptions = { signal };
-
-            if (response.range) {
-                fetchOptions.headers = {
-                    Range: `bytes=${response.range.start}-${response.range.end}`
-                };
-            }
+            const fetchOptions = {
+                method: response.method || 'GET',
+                headers: response.headers || {},
+                signal,
+                keepalive: true
+            };
 
             const fetchStart = performance.now();
             const partResponse = await fetch(response.url, fetchOptions);
@@ -239,14 +238,8 @@ export async function downloadToDiskMultipart({
 
     emitProgress(true);
 
-    const finalParts = [];
-    for (const part of chunks) {
-        if (part) {
-            finalParts.push(...part);
-        }
-    }
-
-    const finalBlob = new Blob(finalParts, {
+    // Efficiently reassemble the file from all parts
+    const finalBlob = new Blob(chunks.flat(), {
         type: file.contentType || 'application/octet-stream'
     });
 

@@ -70,7 +70,7 @@ export function useDownloadTransfer() {
             }).unwrap();
 
             const fileSize = file.size || 0;
-            const isLargeFile = fileSize > 10 * 1024 * 1024;
+            const isLargeFile = fileSize > 5 * 1024 * 1024;
             let result;
 
             console.log({
