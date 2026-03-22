@@ -56,7 +56,7 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = 512 * 1024;
+            const testSize = isMobile ? 1024 * 1024 : 4 * 1024 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -68,10 +68,11 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            const MIN_CHUNK = 5 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 32 * 1024 * 1024;
+            
+            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 48 * 1024 * 1024;
 
             const calculatedChunk = speedBps / 5;
+            console.log("calculatedChunk", calculatedChunk);
 
             const nextChunkSize = Math.round(
                 clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
@@ -79,10 +80,10 @@ export const useFileTransfer = ({
 
             let nextLimit;
             if (speedBps < 2 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
-            else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 4;
-            else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 4 : 6;
-            else if (speedBps < 25 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
-            else nextLimit = isMobile ? 4 : 10;
+            else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 5;
+            else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
+            else if (speedBps < 25 * 1024 * 1024) nextLimit = isMobile ? 4 : 10;
+            else nextLimit = isMobile ? 4 : 12;
 
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
@@ -328,7 +329,7 @@ export const useFileTransfer = ({
                 }
             };
 
-            const fileConcurrency = isMobile ? 1 : 2;
+            const fileConcurrency = isMobile ? 1 : Math.min(4, allFiles.length);
             const completedFiles = await runLimitedParallel(allFiles, fileConcurrency, async (file) => {
                 return processFile(file, throttleProgressUpdate, activeChunkSize, activeConcurrencyLimit);
             });
