@@ -69,7 +69,7 @@ export const useFileTransfer = ({
             const MIN_CHUNK = 5 * 1024 * 1024;
             const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 64 * 1024 * 1024;
 
-            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // 400 Mbps
+            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // ~400 Mbps
             const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; // ~720 Mbps
 
             let nextChunkSize;
@@ -150,12 +150,19 @@ export const useFileTransfer = ({
         const end = Math.min(start + activeChunkSize, file.size);
         const chunk = file.slice(start, end);
 
+        const signStart = performance.now();
         const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
+        const signEnd = performance.now();
+
+        console.log(
+            `part ${partNumber} sign time: ${(signEnd - signStart).toFixed(1)}ms`
+        );
 
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             let lastLoaded = 0;
             let committedBytes = 0;
+            const putStart = performance.now();
 
             xhr.upload.addEventListener('progress', (event) => {
                 if (!event.lengthComputable) return;
@@ -176,6 +183,11 @@ export const useFileTransfer = ({
                         reject(new Error(`No ETag found for part ${partNumber}`));
                         return;
                     }
+
+                    const putEnd = performance.now();
+                    console.log(
+                        `part ${partNumber} upload time: ${(putEnd - putStart).toFixed(1)}ms`
+                    );
 
                     resolve({
                         PartNumber: partNumber,
@@ -259,6 +271,7 @@ export const useFileTransfer = ({
                         const sortedParts = [...parts].sort(
                             (a, b) => a.PartNumber - b.PartNumber
                         );
+
                         await completeMultipart({
                             uploadId,
                             key,
@@ -404,7 +417,14 @@ export const useFileTransfer = ({
                 }
             };
 
-            const fileConcurrency = isMobile ? 1 : Math.min(6, allFiles.length);
+            const fileConcurrency =
+                isMobile ? 1 : Math.min(adaptive.speedBps >= 50 * 1024 * 1024 ? 6 : 4, allFiles.length);
+
+            console.log({
+                fileConcurrency,
+                activeChunkSizeMB: activeChunkSize / (1024 * 1024),
+                activeConcurrencyLimit
+            });
 
             const completedFiles = await runLimitedParallel(
                 allFiles,
