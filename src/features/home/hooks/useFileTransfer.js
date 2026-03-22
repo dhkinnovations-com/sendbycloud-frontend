@@ -56,7 +56,7 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = isMobile ? 1024 * 1024 : 4 * 1024 * 1024;
+            const testSize = 512 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -68,7 +68,7 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            
+            const MIN_CHUNK = 5 * 1024 * 1024;
             const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 48 * 1024 * 1024;
 
             const calculatedChunk = speedBps / 5;
