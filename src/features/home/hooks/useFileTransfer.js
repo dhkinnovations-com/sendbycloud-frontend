@@ -68,11 +68,9 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            // If Cloudflare multipart follows S3-compatible minimum part size
             const MIN_CHUNK = 5 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 20 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 32 * 1024 * 1024;
 
-            // Your rule: speed / 5
             const calculatedChunk = speedBps / 5;
 
             const nextChunkSize = Math.round(
@@ -80,10 +78,11 @@ export const useFileTransfer = ({
             );
 
             let nextLimit;
-            if (speedBps < 2 * 1024 * 1024) nextLimit = 2;
-            else if (speedBps < 5 * 1024 * 1024) nextLimit = 3;
-            else if (speedBps < 10 * 1024 * 1024) nextLimit = 4;
-            else nextLimit = isMobile ? 4 : 5;
+            if (speedBps < 2 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
+            else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 4;
+            else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 4 : 6;
+            else if (speedBps < 25 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
+            else nextLimit = isMobile ? 4 : 10;
 
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
@@ -104,7 +103,7 @@ export const useFileTransfer = ({
             setConcurrencyLimit(fallback.concurrencyLimit);
             return fallback;
         }
-    };;
+    };
 
     const uploadFilePart = async (
         file,
@@ -295,20 +294,27 @@ export const useFileTransfer = ({
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
             const throttleProgressUpdate = (delta) => {
-                uploadedBytesRef.current += delta;
+                uploadedBytesRef.current = clamp(
+                    uploadedBytesRef.current + delta,
+                    0,
+                    totalBytes
+                );
+
                 const now = performance.now();
-                
-                if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current === totalSize) {
+
+                if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current >= totalBytes) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
 
                     setUploadedBytes(totalUploaded);
-                    setUploadProgress(Math.round((totalUploaded / totalBytes) * 100));
+                    setUploadProgress(Math.min(100, Math.round((totalUploaded / totalBytes) * 100)));
 
-                    // Moving window speed (last 3 seconds)
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
-                    while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
+
+                    while (samples.length > 2 && now - samples[0].time > 3000) {
+                        samples.shift();
+                    }
 
                     if (samples.length >= 2) {
                         const first = samples[0];
