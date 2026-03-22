@@ -47,7 +47,7 @@ export const useFileTransfer = ({
         isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024
     );
     const [concurrencyLimit, setConcurrencyLimit] = useState(
-        isMobile ? 2 : 6
+        isMobile ? 2 : 5
     );
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -65,53 +65,37 @@ export const useFileTransfer = ({
 
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
-
-            const MIN_CHUNK = 5 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 64 * 1024 * 1024;
-
-            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // ~400 Mbps
-            const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; // ~720 Mbps
+            const speedMbps = (speedBps * 8) / (1024 * 1024);
 
             let nextChunkSize;
             let nextLimit;
 
-            const calculatedChunk = speedBps / 5;
-
-            if (speedBps >= VERY_HIGH_SPEED_THRESHOLD) {
-                nextChunkSize = Math.round(
-                    clamp(
-                        speedBps / 3.5,
-                        MIN_CHUNK,
-                        isMobile ? 8 * 1024 * 1024 : 64 * 1024 * 1024
-                    )
-                );
-                nextLimit = isMobile ? 4 : 18;
-            } else if (speedBps >= HIGH_SPEED_THRESHOLD) {
-                nextChunkSize = Math.round(
-                    clamp(
-                        speedBps / 4,
-                        MIN_CHUNK,
-                        isMobile ? 8 * 1024 * 1024 : 56 * 1024 * 1024
-                    )
-                );
-                nextLimit = isMobile ? 4 : 14;
+            if (speedMbps <= 10) {
+                nextChunkSize = 5 * 1024 * 1024;
+                nextLimit = 2;
+            } else if (speedMbps <= 50) {
+                nextChunkSize = 5 * 1024 * 1024;
+                nextLimit = 3;
+            } else if (speedMbps <= 150) {
+                nextChunkSize = 10 * 1024 * 1024;
+                nextLimit = 4;
+            } else if (speedMbps <= 300) {
+                nextChunkSize = 15 * 1024 * 1024;
+                nextLimit = 5;
             } else {
-                nextChunkSize = Math.round(
-                    clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
-                );
+                nextChunkSize = 20 * 1024 * 1024;
+                nextLimit = 5;
+            }
 
-                if (speedBps < 2 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
-                else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 5;
-                else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
-                else if (speedBps < 25 * 1024 * 1024) nextLimit = isMobile ? 4 : 10;
-                else nextLimit = isMobile ? 4 : 12;
+            // Keep mobile conservative
+            if (isMobile) {
+                nextChunkSize = clamp(nextChunkSize, 5 * 1024 * 1024, 8 * 1024 * 1024);
+                nextLimit = Math.min(nextLimit, 4);
             }
 
             console.log({
                 speedBps,
-                speedMbps: (speedBps * 8) / (1024 * 1024),
-                calculatedChunkBytes: calculatedChunk,
-                calculatedChunkMB: calculatedChunk / (1024 * 1024),
+                speedMbps,
                 finalChunkMB: nextChunkSize / (1024 * 1024),
                 concurrency: nextLimit
             });
@@ -128,7 +112,7 @@ export const useFileTransfer = ({
             const fallback = {
                 speedBps: null,
                 chunkSize: 5 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 4
+                concurrencyLimit: isMobile ? 2 : 3
             };
 
             setChunkSize(fallback.chunkSize);
@@ -417,8 +401,8 @@ export const useFileTransfer = ({
                 }
             };
 
-            const fileConcurrency =
-                isMobile ? 1 : Math.min(adaptive.speedBps >= 50 * 1024 * 1024 ? 6 : 4, allFiles.length);
+            // File-level concurrency should stay modest
+            const fileConcurrency = isMobile ? 1 : Math.min(3, allFiles.length);
 
             console.log({
                 fileConcurrency,
