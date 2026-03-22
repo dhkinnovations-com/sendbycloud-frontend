@@ -56,7 +56,7 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = 512 * 1024;
+            const testSize = 8 * 1024 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
