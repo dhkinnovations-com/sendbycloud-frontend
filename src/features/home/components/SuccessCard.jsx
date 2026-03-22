@@ -15,19 +15,19 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble }) => {
         <div className="flex flex-col items-center justify-center p-8 text-center h-full">
             {/* Celebration Icon */}
             <div className="relative mb-8">
-                <div className="absolute inset-0 bg-blue-100/50 rounded-full blur-2xl transform scale-150 opacity-50" />
+                <div className="absolute inset-0 bg-blue-100/50 dark:bg-blue-900/20 rounded-full blur-2xl transform scale-150 opacity-50" />
                 <div className="relative">
                     <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         {/* Confetti / Party Popper Style */}
-                        <path d="M45 75L35 85M45 75L70 50" stroke="#2b3a8c" strokeWidth="4" strokeLinecap="round"/>
+                        <path d="M45 75L35 85M45 75L70 50" stroke="currentColor" className="text-blue-900 dark:text-blue-400" strokeWidth="4" strokeLinecap="round"/>
                         <circle cx="85" cy="35" r="5" fill="#f43f5e" />
-                        <rect x="25" y="45" width="8" height="8" rx="2" transform="rotate(25 25 45)" fill="#2b3a8c" />
+                        <rect x="25" y="45" width="8" height="8" rx="2" transform="rotate(25 25 45)" fill="currentColor" className="text-blue-800 dark:text-blue-500" />
                         <path d="M100 65C100 65 105 70 110 65" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round"/>
-                        <path d="M20 20L30 30" stroke="#2b3a8c" strokeWidth="3" strokeLinecap="round"/>
+                        <path d="M20 20L30 30" stroke="currentColor" className="text-blue-700 dark:text-blue-600" strokeWidth="3" strokeLinecap="round"/>
                         {/* Simple Success/Link Icon focus */}
-                        <path d="M40 80L80 40" stroke="#2b3a8c" strokeWidth="5" strokeLinecap="round"/>
+                        <path d="M40 80L80 40" stroke="currentColor" className="text-blue-900 dark:text-blue-400" strokeWidth="5" strokeLinecap="round"/>
                         <path d="M65 85C65 85 75 95 85 85" stroke="#f43f5e" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M25 60C25 60 35 55 40 65" stroke="#2b3a8c" strokeWidth="3" strokeLinecap="round"/>
+                        <path d="M25 60C25 60 35 55 40 65" stroke="currentColor" className="text-blue-800 dark:text-blue-500" strokeWidth="3" strokeLinecap="round"/>
                     </svg>
                     {/* Floating Success Check */}
                     <motion.div 

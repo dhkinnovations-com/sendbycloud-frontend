@@ -43,7 +43,7 @@ const DropZone = ({
                         transition={{ duration: 0.25 }}
                         className="overflow-hidden"
                     >
-                        <div className="flex gap-1.5 mb-1.5 p-0.5 bg-gray-50/80 dark:bg-zinc-800/80 rounded-xl border border-gray-100/50 dark:border-zinc-700/50 relative overflow-hidden">
+                        <div className="flex gap-1.5 mb-1.5 p-0.5 bg-gray-100/60 dark:bg-zinc-800/80 rounded-xl border border-gray-100/50 dark:border-zinc-700/50 relative overflow-hidden">
                             {UPLOAD_TYPES.map(({ id, label, icon: Icon }) => (
                                 <motion.button
                                     key={id}
@@ -53,7 +53,7 @@ const DropZone = ({
                                     {transferType === id && (
                                         <motion.div
                                             layoutId="activeTab"
-                                            className="absolute inset-0 bg-white dark:bg-zinc-700 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-zinc-600"
+                                            className="absolute inset-0 bg-white dark:bg-zinc-700 rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] dark:shadow-none border border-gray-100 dark:border-zinc-600"
                                             transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
                                         />
                                     )}
@@ -137,8 +137,8 @@ const DropZone = ({
                                 </AnimatePresence>
                                 <motion.div
                                     className="absolute inset-0 bg-white dark:bg-zinc-800 rounded-full ring-1 ring-black/5 dark:ring-white/10"
-                                    initial={{ boxShadow: "0 6px 16px rgba(30,66,159,0.08)" }}
-                                    variants={{ hovered: { boxShadow: "0 12px 28px rgba(30,66,159,0.20)" } }}
+                                    initial={{ boxShadow: "0 8px 24px rgba(30,66,159,0.12)" }}
+                                    variants={{ hovered: { boxShadow: "0 12px 32px rgba(30,66,159,0.24)" } }}
                                     transition={{ duration: 0.4 }}
                                 />
                                 <motion.div

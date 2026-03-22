@@ -48,11 +48,12 @@ const homeApi = baseApi.injectEndpoints({
             invalidatesTags: ["Transfer"],
         }),
         speedTest: builder.mutation({
-            query: ({ method = 'GET', body, params }) => ({
+            query: ({ method = 'POST', body, params }) => ({
                 url: `${home_url}/speed-test`,
                 method,
                 body,
                 params,
+                credentials: 'include',
             }),
         }),
     }),
