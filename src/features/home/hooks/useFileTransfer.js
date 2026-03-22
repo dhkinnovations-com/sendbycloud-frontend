@@ -19,7 +19,6 @@ export const useFileTransfer = ({
     selfDestruct,
     isDownloadAble,
     setMessage,
-    totalSize,
     password
 }) => {
     const [isUploading, setIsUploading] = useState(false);
@@ -39,6 +38,7 @@ export const useFileTransfer = ({
     const startTimeRef = useRef(0);
     const lastUpdateRef = useRef(0);
     const speedSamplesRef = useRef([]);
+    const smoothedSpeedRef = useRef(0);
 
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
@@ -84,10 +84,9 @@ export const useFileTransfer = ({
                 nextLimit = 5;
             } else {
                 nextChunkSize = 20 * 1024 * 1024;
-                nextLimit = 5;
+                nextLimit = 6;
             }
 
-            // Keep mobile conservative
             if (isMobile) {
                 nextChunkSize = clamp(nextChunkSize, 5 * 1024 * 1024, 8 * 1024 * 1024);
                 nextLimit = Math.min(nextLimit, 4);
@@ -341,6 +340,7 @@ export const useFileTransfer = ({
         startTimeRef.current = performance.now();
         lastUpdateRef.current = 0;
         speedSamplesRef.current = [];
+        smoothedSpeedRef.current = 0;
 
         try {
             const adaptive = await measureUploadSpeed();
@@ -378,30 +378,44 @@ export const useFileTransfer = ({
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
 
+                    // changed from 3000 to 5000 for smoother display
                     while (
                         samples.length > 2 &&
-                        now - samples[0].time > 3000
+                        now - samples[0].time > 5000
                     ) {
                         samples.shift();
                     }
+
+                    let currentSpeed = 0;
 
                     if (samples.length >= 2) {
                         const first = samples[0];
                         const last = samples[samples.length - 1];
                         const dt = (last.time - first.time) / 1000;
                         if (dt > 0) {
-                            setUploadSpeed((last.bytes - first.bytes) / dt);
+                            currentSpeed = (last.bytes - first.bytes) / dt;
                         }
                     } else {
                         const dt = (now - startTimeRef.current) / 1000;
                         if (dt > 0) {
-                            setUploadSpeed(totalUploaded / dt);
+                            currentSpeed = totalUploaded / dt;
                         }
                     }
+
+                    // EMA smoothing
+                    const alpha = 0.2;
+                    if (smoothedSpeedRef.current === 0) {
+                        smoothedSpeedRef.current = currentSpeed;
+                    } else {
+                        smoothedSpeedRef.current =
+                            smoothedSpeedRef.current * (1 - alpha) +
+                            currentSpeed * alpha;
+                    }
+
+                    setUploadSpeed(Math.round(smoothedSpeedRef.current));
                 }
             };
 
-            // File-level concurrency should stay modest
             const fileConcurrency = isMobile ? 1 : Math.min(3, allFiles.length);
 
             console.log({
