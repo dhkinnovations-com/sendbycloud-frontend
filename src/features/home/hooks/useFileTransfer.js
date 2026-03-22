@@ -70,20 +70,45 @@ export const useFileTransfer = ({
 
             const MIN_CHUNK = 5 * 1024 * 1024;
             const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 48 * 1024 * 1024;
+            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // 400 Mbps
 
-            const calculatedChunk = speedBps / 5;
-            console.log("calculatedChunk", calculatedChunk);
-
-            const nextChunkSize = Math.round(
-                clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
-            );
-
+            let nextChunkSize;
             let nextLimit;
-            if (speedBps < 2 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
-            else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 5;
-            else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
-            else if (speedBps < 25 * 1024 * 1024) nextLimit = isMobile ? 4 : 10;
-            else nextLimit = isMobile ? 4 : 12;
+
+            // Default rule: speed / 5
+            const calculatedChunk = speedBps / 5;
+
+            // High-speed boost for very fast users
+            if (speedBps >= HIGH_SPEED_THRESHOLD) {
+                nextChunkSize = Math.round(
+                    clamp(
+                        speedBps / 4,
+                        MIN_CHUNK,
+                        isMobile ? 8 * 1024 * 1024 : 48 * 1024 * 1024
+                    )
+                );
+
+                nextLimit = isMobile ? 4 : 14;
+            } else {
+                nextChunkSize = Math.round(
+                    clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+                );
+
+                if (speedBps < 2 * 1024 * 1024) nextLimit = isMobile ? 2 : 3;
+                else if (speedBps < 5 * 1024 * 1024) nextLimit = isMobile ? 3 : 5;
+                else if (speedBps < 10 * 1024 * 1024) nextLimit = isMobile ? 4 : 8;
+                else if (speedBps < 25 * 1024 * 1024) nextLimit = isMobile ? 4 : 10;
+                else nextLimit = isMobile ? 4 : 12;
+            }
+
+            console.log({
+                speedBps,
+                speedMbps: (speedBps * 8) / (1024 * 1024),
+                calculatedChunkBytes: calculatedChunk,
+                calculatedChunkMB: calculatedChunk / (1024 * 1024),
+                finalChunkMB: nextChunkSize / (1024 * 1024),
+                concurrency: nextLimit
+            });
 
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
