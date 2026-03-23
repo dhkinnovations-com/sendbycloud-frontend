@@ -88,7 +88,11 @@ export const useFileTransfer = ({
             }
 
             if (isMobile) {
-                nextChunkSize = clamp(nextChunkSize, 5 * 1024 * 1024, 8 * 1024 * 1024);
+                nextChunkSize = clamp(
+                    nextChunkSize,
+                    5 * 1024 * 1024,
+                    8 * 1024 * 1024
+                );
                 nextLimit = Math.min(nextLimit, 4);
             }
 
@@ -104,12 +108,14 @@ export const useFileTransfer = ({
 
             return {
                 speedBps,
+                speedMbps,
                 chunkSize: nextChunkSize,
                 concurrencyLimit: nextLimit
             };
         } catch {
             const fallback = {
                 speedBps: null,
+                speedMbps: null,
                 chunkSize: 5 * 1024 * 1024,
                 concurrencyLimit: isMobile ? 2 : 3
             };
@@ -378,7 +384,6 @@ export const useFileTransfer = ({
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
 
-                    // changed from 3000 to 5000 for smoother display
                     while (
                         samples.length > 2 &&
                         now - samples[0].time > 5000
@@ -402,7 +407,6 @@ export const useFileTransfer = ({
                         }
                     }
 
-                    // EMA smoothing
                     const alpha = 0.2;
                     if (smoothedSpeedRef.current === 0) {
                         smoothedSpeedRef.current = currentSpeed;
@@ -416,12 +420,32 @@ export const useFileTransfer = ({
                 }
             };
 
-            const fileConcurrency = isMobile ? 1 : Math.min(3, allFiles.length);
+            const hasHugeFile = allFiles.some(
+                file => file.size >= 500 * 1024 * 1024
+            );
+            const hasLargeFile = allFiles.some(
+                file => file.size >= 100 * 1024 * 1024
+            );
+
+            let fileConcurrency;
+            if (isMobile) {
+                fileConcurrency = 1;
+            } else if ((adaptive.speedMbps || 0) <= 10) {
+                fileConcurrency = 1;
+            } else if (hasHugeFile) {
+                fileConcurrency = 1;
+            } else if (hasLargeFile) {
+                fileConcurrency = Math.min(2, allFiles.length);
+            } else {
+                fileConcurrency = Math.min(3, allFiles.length);
+            }
 
             console.log({
                 fileConcurrency,
                 activeChunkSizeMB: activeChunkSize / (1024 * 1024),
-                activeConcurrencyLimit
+                activeConcurrencyLimit,
+                hasLargeFile,
+                hasHugeFile
             });
 
             const completedFiles = await runLimitedParallel(
