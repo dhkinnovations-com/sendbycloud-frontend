@@ -54,7 +54,7 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = isMobile ? 4 * 1024 * 1024 : 16 * 1024 * 1024;
+           const testSize = isMobile ? 512 * 1024 : 1024 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 

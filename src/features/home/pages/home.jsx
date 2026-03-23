@@ -96,7 +96,7 @@ const Home = ({ isNavOpen }) => {
         selectedMethod, selfDestruct, isDownloadAble, setMessage,
         totalSize, password
     });
-    
+
     const activeTransferId = transferId || newTransferId;
 
     useEffect(() => {
@@ -105,7 +105,7 @@ const Home = ({ isNavOpen }) => {
         }
     }, [activeTransferId, getDownloadDetails]);
 
-    const { 
+    const {
         downloads,
         startDownload,
         cancelDownload,
@@ -141,7 +141,7 @@ const Home = ({ isNavOpen }) => {
                             return false; // Continue polling
                         } else if (response.zipStatus === 'ready' && response.zipUrl) {
                             setIsPreparingZip(false);
-                            await startDownload({ 
+                            await startDownload({
                                 file: {
                                     url: response.zipUrl,
                                     fileName: `${transferId || 'transfer'}.zip`,
@@ -155,7 +155,7 @@ const Home = ({ isNavOpen }) => {
                             return true; // Stop polling
                         } else if (response.zipUrl) {
                             setIsPreparingZip(false);
-                            await startDownload({ 
+                            await startDownload({
                                 file: {
                                     url: response.zipUrl,
                                     fileName: `${transferId || 'transfer'}.zip`,
@@ -172,7 +172,7 @@ const Home = ({ isNavOpen }) => {
                         // Single file
                         setIsPreparingZip(false);
                         const file = response.files[0];
-                        await startDownload({ 
+                        await startDownload({
                             file,
                             transferId,
                             downloadSessionId,
@@ -294,7 +294,7 @@ const Home = ({ isNavOpen }) => {
                                 onDownload={handleDownload}
                                 isDownloadAble={isRestrictedToDownload}
                             />
-                            
+
                             {/* Aggregated Downloading Overlay */}
                             {Object.values(downloads).some(d => d.status === 'downloading' || d.status === 'preparing') && (
                                 <DownloadingOverlay

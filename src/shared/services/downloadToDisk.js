@@ -1,56 +1,22 @@
-const fallbackBrowserDownload = (url, fileName) => {
-    const link = document.createElement('a');
-    link.href = url;
-    if (fileName) link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-};
-
 export async function downloadToDisk({
     url,
     fileName,
     onProgress,
     signal
 }) {
-    const hasFileSystemAccess =
-        typeof window !== 'undefined' && !!window.showSaveFilePicker;
+    const hasFileSystemAccess = false;
 
     let writable = null;
+    let chunks = [];
 
     try {
         console.log(
-            `downloadToDisk: Starting download for ${fileName} (${hasFileSystemAccess ? 'streaming-to-disk' : 'browser-fallback'})`
+            `downloadToDisk: Starting in-browser download for ${fileName}`
         );
 
-        if (!hasFileSystemAccess) {
-            if (signal?.aborted) {
-                const abortErr = new Error('Aborted');
-                abortErr.name = 'AbortError';
-                throw abortErr;
-            }
-
-            fallbackBrowserDownload(url, fileName);
-            return { success: true, method: 'fallback' };
-        }
-
-        const fileHandle = await window.showSaveFilePicker({
-            suggestedName: fileName
-        });
-        writable = await fileHandle.createWritable();
-
-        const response = await fetch(url, {
-            signal,
-            cache: 'no-store'
-        });
-
-        if (!response.ok) {
-            throw new Error(`Fetch failed with status ${response.status}`);
-        }
-        if (!response.body) {
-            throw new Error('Response body is null');
-        }
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error(`Fetch failed with status ${response.status}`);
+        if (!response.body) throw new Error('Response body is null');
 
         const reader = response.body.getReader();
         const contentLength = Number(response.headers.get('Content-Length')) || 0;
@@ -59,17 +25,12 @@ export async function downloadToDisk({
         const startTime = performance.now();
         let lastProgressEmit = 0;
 
-        // write chain to reduce read/write lock-step stalls
-        let writeChain = Promise.resolve();
-
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
 
             downloadedBytes += value.byteLength;
-
-            // queue writes without stalling every next network read too harshly
-            writeChain = writeChain.then(() => writable.write(value));
+            chunks.push(value);
 
             if (onProgress) {
                 const now = performance.now();
@@ -96,8 +57,21 @@ export async function downloadToDisk({
             }
         }
 
-        await writeChain;
-        await writable.close();
+        const blob = new Blob(chunks, {
+            type: response.headers.get('Content-Type') || 'application/octet-stream'
+        });
+
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        chunks = [];
 
         if (onProgress) {
             const elapsed = (performance.now() - startTime) / 1000;
@@ -111,15 +85,12 @@ export async function downloadToDisk({
             });
         }
 
-        return { success: true, method: 'streamed' };
+        return {
+            success: true,
+            method: 'buffered'
+        };
     } catch (error) {
-        if (writable) {
-            try {
-                await writable.abort();
-            } catch {}
-        }
-
-        if (error?.name === 'AbortError') {
+        if (error.name === 'AbortError') {
             console.log('downloadToDisk: Download cancelled.');
             throw error;
         }
