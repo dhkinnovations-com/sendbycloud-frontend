@@ -65,7 +65,10 @@ export function useDownloadTransfer() {
         try {
             // 2. Notify backend: download-start
             updateDownloadState(fileId, { status: 'preparing' }, true);
-            await startSession({ id: transferId, downloadSessionId }).unwrap();
+            // Run in background to not block the download start!
+            startSession({ id: transferId, downloadSessionId }).unwrap().catch(err => {
+                console.error('startSession failed:', err);
+            });
 
             // 3. Start download
             const isLargeFile = (file.size || 0) > 5242880; // 5MB

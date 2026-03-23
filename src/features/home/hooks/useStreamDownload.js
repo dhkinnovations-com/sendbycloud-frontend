@@ -32,7 +32,10 @@ export function useStreamDownload() {
     abortRef.current = controller;
 
     try {
-      await startSession({ id: transferId, downloadSessionId }).unwrap();
+      // Run backend notification in background to save latency
+      startSession({ id: transferId, downloadSessionId }).unwrap().catch(err => {
+         console.error('startSession failed:', err);
+      });
 
       setStatus('downloading');
 
@@ -110,4 +113,4 @@ export function useStreamDownload() {
     startDownload,
     cancelDownload
   };
-} 
+}
