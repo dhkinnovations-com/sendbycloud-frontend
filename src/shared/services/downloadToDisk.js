@@ -174,36 +174,36 @@ export async function downloadToDiskMultipart({
 
       if (isMobile) {
         if (!downlinkMbps || downlinkMbps <= 10) {
-          chunkSize = 4 * 1024 * 1024;
-          concurrencyLimit = 2;
+          chunkSize = 10 * 1024 * 1024;
+          concurrencyLimit = 1;
         } else if (downlinkMbps <= 50) {
-          chunkSize = 8 * 1024 * 1024;
-          concurrencyLimit = 4;
+          chunkSize = 16 * 1024 * 1024;
+          concurrencyLimit = 2;
         } else {
-          chunkSize = 12 * 1024 * 1024;
-          concurrencyLimit = 5;
+          chunkSize = 24 * 1024 * 1024;
+          concurrencyLimit = 2;
         }
       } else {
         if (!downlinkMbps || downlinkMbps <= 20) {
-          chunkSize = 8 * 1024 * 1024;
-          concurrencyLimit = 3;
-        } else if (downlinkMbps <= 100) {
           chunkSize = 16 * 1024 * 1024;
-          concurrencyLimit = 6;
-        } else if (downlinkMbps <= 300) {
-          chunkSize = 24 * 1024 * 1024;
-          concurrencyLimit = 8;
-        } else {
+          concurrencyLimit = 2;
+        } else if (downlinkMbps <= 100) {
           chunkSize = 32 * 1024 * 1024;
-          concurrencyLimit = 10;
+          concurrencyLimit = 2;
+        } else if (downlinkMbps <= 300) {
+          chunkSize = 48 * 1024 * 1024;
+          concurrencyLimit = 3;
+        } else {
+          chunkSize = 64 * 1024 * 1024;
+          concurrencyLimit = 3;
         }
       }
 
       return { chunkSize, concurrencyLimit };
     } catch {
       return {
-        chunkSize: isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024,
-        concurrencyLimit: isMobile ? 4 : 6
+        chunkSize: isMobile ? 12 * 1024 * 1024 : 32 * 1024 * 1024,
+        concurrencyLimit: isMobile ? 1 : 2
       };
     }
   };
