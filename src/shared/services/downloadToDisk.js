@@ -1,8 +1,3 @@
-/**
- * Shared utility for direct-to-disk streaming downloads.
- * Uses File System Access API if available, otherwise falls back to native download.
- */
-
 const fallbackBrowserDownload = (url, fileName) => {
     const link = document.createElement('a');
     link.href = url;
@@ -23,15 +18,12 @@ export async function downloadToDisk({
         typeof window !== 'undefined' && !!window.showSaveFilePicker;
 
     let writable = null;
-    let chunks = [];
 
     try {
         console.log(
             `downloadToDisk: Starting download for ${fileName} (${hasFileSystemAccess ? 'streaming-to-disk' : 'browser-fallback'})`
         );
 
-        // If File System Access API is not available, prefer native browser download.
-        // This avoids buffering a large file in memory on browsers like Safari/Firefox.
         if (!hasFileSystemAccess) {
             if (signal?.aborted) {
                 const abortErr = new Error('Aborted');
@@ -43,13 +35,16 @@ export async function downloadToDisk({
             return { success: true, method: 'fallback' };
         }
 
-        // Ask user where to save before starting network work
         const fileHandle = await window.showSaveFilePicker({
             suggestedName: fileName
         });
         writable = await fileHandle.createWritable();
 
-        const response = await fetch(url, { signal });
+        const response = await fetch(url, {
+            signal,
+            cache: 'no-store'
+        });
+
         if (!response.ok) {
             throw new Error(`Fetch failed with status ${response.status}`);
         }
@@ -64,19 +59,25 @@ export async function downloadToDisk({
         const startTime = performance.now();
         let lastProgressEmit = 0;
 
+        // write chain to reduce read/write lock-step stalls
+        let writeChain = Promise.resolve();
+
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
 
             downloadedBytes += value.byteLength;
 
-            // Write directly to disk when possible
-            await writable.write(value);
+            // queue writes without stalling every next network read too harshly
+            writeChain = writeChain.then(() => writable.write(value));
 
             if (onProgress) {
                 const now = performance.now();
 
-                if (now - lastProgressEmit > 150 || (contentLength && downloadedBytes >= contentLength)) {
+                if (
+                    now - lastProgressEmit > 150 ||
+                    (contentLength && downloadedBytes >= contentLength)
+                ) {
                     lastProgressEmit = now;
 
                     const elapsed = (now - startTime) / 1000;
@@ -95,9 +96,9 @@ export async function downloadToDisk({
             }
         }
 
+        await writeChain;
         await writable.close();
 
-        // Force final progress update
         if (onProgress) {
             const elapsed = (performance.now() - startTime) / 1000;
             const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;

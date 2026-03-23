@@ -1,4 +1,3 @@
-// Download to disk in parts
 export async function downloadToDiskMultipart({
     shortId,
     file,
@@ -17,8 +16,6 @@ export async function downloadToDiskMultipart({
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
     const measureDownloadSpeed = async () => {
         try {
             const connection =
@@ -28,65 +25,51 @@ export async function downloadToDiskMultipart({
 
             const downlinkMbps = connection?.downlink || null;
 
-            const MIN_CHUNK = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 64 * 1024 * 1024;
-
-            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; // ~400 Mbps
-            const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; // ~720 Mbps
-
-            let nextChunkSize;
-            let nextLimit;
+            let chunkSize;
+            let concurrencyLimit;
 
             if (isMobile) {
-                nextChunkSize = 3 * 1024 * 1024;
-                nextLimit = 3;
+                if (!downlinkMbps || downlinkMbps <= 10) {
+                    chunkSize = 3 * 1024 * 1024;
+                    concurrencyLimit = 2;
+                } else if (downlinkMbps <= 50) {
+                    chunkSize = 4 * 1024 * 1024;
+                    concurrencyLimit = 3;
+                } else {
+                    chunkSize = 5 * 1024 * 1024;
+                    concurrencyLimit = 4;
+                }
             } else {
-                nextChunkSize = 16 * 1024 * 1024;
-                nextLimit = 14;
-
-                if (downlinkMbps) {
-                    const speedBps = (downlinkMbps * 1024 * 1024) / 8;
-                    const calculatedChunk = speedBps / 5;
-
-                    if (speedBps >= VERY_HIGH_SPEED_THRESHOLD) {
-                        nextChunkSize = Math.round(
-                            clamp(speedBps / 3.5, MIN_CHUNK, MAX_CHUNK)
-                        );
-                        nextLimit = 20;
-                    } else if (speedBps >= HIGH_SPEED_THRESHOLD) {
-                        nextChunkSize = Math.round(
-                            clamp(speedBps / 4, MIN_CHUNK, MAX_CHUNK)
-                        );
-                        nextLimit = 16;
-                    } else {
-                        nextChunkSize = Math.round(
-                            clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
-                        );
-
-                        if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
-                        else if (speedBps < 10 * 1024 * 1024) nextLimit = 8;
-                        else if (speedBps < 25 * 1024 * 1024) nextLimit = 12;
-                        else nextLimit = 14;
-                    }
-
-                    return {
-                        speedBps,
-                        chunkSize: nextChunkSize,
-                        concurrencyLimit: nextLimit
-                    };
+                if (!downlinkMbps || downlinkMbps <= 10) {
+                    chunkSize = 5 * 1024 * 1024;
+                    concurrencyLimit = 2;
+                } else if (downlinkMbps <= 50) {
+                    chunkSize = 5 * 1024 * 1024;
+                    concurrencyLimit = 3;
+                } else if (downlinkMbps <= 150) {
+                    chunkSize = 10 * 1024 * 1024;
+                    concurrencyLimit = 4;
+                } else if (downlinkMbps <= 300) {
+                    chunkSize = 15 * 1024 * 1024;
+                    concurrencyLimit = 5;
+                } else {
+                    chunkSize = 20 * 1024 * 1024;
+                    concurrencyLimit = 6;
                 }
             }
 
             return {
-                speedBps: null,
-                chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 3 : 14
+                speedBps: downlinkMbps
+                    ? (downlinkMbps * 1024 * 1024) / 8
+                    : null,
+                chunkSize,
+                concurrencyLimit
             };
         } catch {
             return {
                 speedBps: null,
-                chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 3 : 14
+                chunkSize: isMobile ? 4 * 1024 * 1024 : 10 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 3 : 4
             };
         }
     };
@@ -163,15 +146,12 @@ export async function downloadToDiskMultipart({
                 throw new Error(`Failed to get URL for part ${partIdx + 1}`);
             }
 
-            const fetchOptions = {
+            const partResponse = await fetch(response.url, {
                 method: response.method || 'GET',
                 headers: response.headers || {},
                 signal,
-                keepalive: true
-            };
-
-            const fetchStart = performance.now();
-            const partResponse = await fetch(response.url, fetchOptions);
+                cache: 'no-store'
+            });
 
             if (!partResponse.ok) {
                 throw new Error(`Failed to fetch part ${partIdx + 1} from storage`);
@@ -183,6 +163,8 @@ export async function downloadToDiskMultipart({
 
             const reader = partResponse.body.getReader();
             const partChunks = [];
+
+            const fetchStart = performance.now();
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -203,7 +185,7 @@ export async function downloadToDiskMultipart({
             if (err?.name === 'AbortError') throw err;
 
             if (retryCount < 3) {
-                await new Promise((resolve) =>
+                await new Promise(resolve =>
                     setTimeout(resolve, 300 * Math.pow(2, retryCount))
                 );
                 return fetchPart(partIdx, retryCount + 1);
@@ -238,7 +220,6 @@ export async function downloadToDiskMultipart({
 
     emitProgress(true);
 
-    // Efficiently reassemble the file from all parts
     const finalBlob = new Blob(chunks.flat(), {
         type: file.contentType || 'application/octet-stream'
     });
