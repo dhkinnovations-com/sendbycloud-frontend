@@ -39,7 +39,8 @@ export async function downloadToDisk({
 }) {
   let writable = null;
   let chunks = [];
-  const canStreamToDisk = false; // Disabled to ensure INSTANT start without OS dialog halting js
+  const canStreamToDisk =
+    typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
 
   try {
     console.log(`downloadToDisk: Starting download for ${fileName}`);
@@ -156,7 +157,8 @@ export async function downloadToDiskMultipart({
   const isMobile =
     typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-  const canStreamToDisk = false; // Disabled to ensure INSTANT start without OS dialog halting js
+  const canStreamToDisk =
+    typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
 
   const measureDownloadSpeed = async () => {
     try {
