@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useCallback } from 'react';
 import { streamDownloadToDisk } from '../../../shared/utils/streamDownloadToDisk';
-import { 
-  useStartDownloadSessionMutation, 
-  useCompleteDownloadSessionMutation, 
-  useCancelDownloadSessionMutation 
+import {
+  useStartDownloadSessionMutation,
+  useCompleteDownloadSessionMutation,
+  useCancelDownloadSessionMutation
 } from '../api/downloadApi';
 
 export function useStreamDownload() {
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [status, setStatus] = useState('idle'); // idle | preparing | downloading | completed | cancelled | failed
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadedBytes, setDownloadedBytes] = useState(0);
   const [totalBytes, setTotalBytes] = useState(0);
@@ -19,24 +19,22 @@ export function useStreamDownload() {
   const [cancelSession] = useCancelDownloadSessionMutation();
 
   const abortRef = useRef(null);
-  const sessionInfoRef = useRef(null);
 
-  const startDownload = async ({ url, fileName, transferId, downloadSessionId }) => {
-    setIsDownloading(true);
+  const startDownload = useCallback(async ({ url, fileName, transferId, downloadSessionId }) => {
+    setStatus('preparing');
     setDownloadProgress(0);
     setDownloadedBytes(0);
     setTotalBytes(0);
     setDownloadSpeed(0);
     setDownloadError(null);
-    
-    sessionInfoRef.current = { id: transferId, downloadSessionId };
 
     const controller = new AbortController();
     abortRef.current = controller;
 
     try {
-      // Notify backend that download has started
       await startSession({ id: transferId, downloadSessionId }).unwrap();
+
+      setStatus('downloading');
 
       const result = await streamDownloadToDisk({
         url,
@@ -50,42 +48,60 @@ export function useStreamDownload() {
         }) => {
           setDownloadedBytes(downloadedBytes);
           setTotalBytes(totalBytes);
-          setDownloadProgress(Math.round(progress * 100));
-          setDownloadSpeed(speedBytesPerSecond);
+
+          // Use this if progress is already 0..100
+          setDownloadProgress(Math.round(progress));
+
+          setDownloadSpeed(speedBytesPerSecond || 0);
         }
       });
 
-      // Notify backend that download is complete
-      await completeSession({ id: transferId, downloadSessionId }).unwrap();
+      setDownloadProgress(100);
+      setStatus('completed');
+
+      try {
+        await completeSession({ id: transferId, downloadSessionId }).unwrap();
+      } catch (sessionError) {
+        console.error('Download finished, but completeSession failed:', sessionError);
+      }
 
       return result;
     } catch (error) {
-      if (error.name === 'AbortError') {
-        // Notify backend that download was cancelled
-        await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-      } else {
-        setDownloadError(error.message || 'Download failed');
-        // Also notify backend of cancellation/failure
+      if (error?.name === 'AbortError') {
+        setStatus('cancelled');
+
         try {
           await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-        } catch (_) {}
+        } catch (cancelError) {
+          console.error('cancelSession failed:', cancelError);
+        }
+      } else {
+        setStatus('failed');
+        setDownloadError(error?.message || 'Download failed');
+
+        try {
+          await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+        } catch (cancelError) {
+          console.error('cancelSession failed:', cancelError);
+        }
       }
+
       throw error;
     } finally {
-      setIsDownloading(false);
       abortRef.current = null;
-      sessionInfoRef.current = null;
     }
-  };
+  }, [startSession, completeSession, cancelSession]);
 
-  const cancelDownload = async () => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
-  };
+  const cancelDownload = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   return {
-    isDownloading,
+    status,
+    isDownloading: status === 'preparing' || status === 'downloading',
+    isCompleted: status === 'completed',
+    isCancelled: status === 'cancelled',
+    isFailed: status === 'failed',
     downloadProgress,
     downloadedBytes,
     totalBytes,
@@ -94,4 +110,4 @@ export function useStreamDownload() {
     startDownload,
     cancelDownload
   };
-}
+} 
