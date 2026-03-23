@@ -360,65 +360,43 @@ export const useFileTransfer = ({
 
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
-            const throttleProgressUpdate = (delta) => {
-                uploadedBytesRef.current = clamp(
-                    uploadedBytesRef.current + delta,
-                    0,
-                    totalBytes
-                );
+          const throttleProgressUpdate = (delta) => {
+    uploadedBytesRef.current = clamp(uploadedBytesRef.current + delta, 0, totalBytes);
 
-                const now = performance.now();
+    const now = performance.now();
 
-                if (
-                    now - lastUpdateRef.current > 150 ||
-                    uploadedBytesRef.current >= totalBytes
-                ) {
-                    lastUpdateRef.current = now;
-                    const totalUploaded = uploadedBytesRef.current;
+    // Changed from 150 → 600 ms
+    if (now - lastUpdateRef.current > 600 || uploadedBytesRef.current >= totalBytes) {
+        lastUpdateRef.current = now;
+        const totalUploaded = uploadedBytesRef.current;
 
-                    setUploadedBytes(totalUploaded);
-                    setUploadProgress(
-                        Math.min(100, Math.round((totalUploaded / totalBytes) * 100))
-                    );
+        setUploadedBytes(totalUploaded);
+        setUploadProgress(Math.min(100, Math.round((totalUploaded / totalBytes) * 100)));
 
-                    const samples = speedSamplesRef.current;
-                    samples.push({ time: now, bytes: totalUploaded });
+        const samples = speedSamplesRef.current;
+        samples.push({ time: now, bytes: totalUploaded });
 
-                    while (
-                        samples.length > 2 &&
-                        now - samples[0].time > 5000
-                    ) {
-                        samples.shift();
-                    }
+        // Longer window
+        while (samples.length > 2 && now - samples[0].time > 15000) {
+            samples.shift();
+        }
 
-                    let currentSpeed = 0;
+        let currentSpeed = 0;
+        if (samples.length >= 2) {
+            const dt = (samples[samples.length - 1].time - samples[0].time) / 1000;
+            if (dt > 0) currentSpeed = (samples[samples.length - 1].bytes - samples[0].bytes) / dt;
+        }
 
-                    if (samples.length >= 2) {
-                        const first = samples[0];
-                        const last = samples[samples.length - 1];
-                        const dt = (last.time - first.time) / 1000;
-                        if (dt > 0) {
-                            currentSpeed = (last.bytes - first.bytes) / dt;
-                        }
-                    } else {
-                        const dt = (now - startTimeRef.current) / 1000;
-                        if (dt > 0) {
-                            currentSpeed = totalUploaded / dt;
-                        }
-                    }
+        const alpha = 0.1; // softer smoothing
+        if (smoothedSpeedRef.current === 0) {
+            smoothedSpeedRef.current = currentSpeed;
+        } else {
+            smoothedSpeedRef.current = smoothedSpeedRef.current * (1 - alpha) + currentSpeed * alpha;
+        }
 
-                    const alpha = 0.2;
-                    if (smoothedSpeedRef.current === 0) {
-                        smoothedSpeedRef.current = currentSpeed;
-                    } else {
-                        smoothedSpeedRef.current =
-                            smoothedSpeedRef.current * (1 - alpha) +
-                            currentSpeed * alpha;
-                    }
-
-                    setUploadSpeed(Math.round(smoothedSpeedRef.current));
-                }
-            };
+        setUploadSpeed(Math.round(smoothedSpeedRef.current / (1024 * 1024))); // show MiB/s
+    }
+};
 
             const hasHugeFile = allFiles.some(
                 file => file.size >= 500 * 1024 * 1024
