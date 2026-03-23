@@ -40,6 +40,9 @@ export const useFileTransfer = ({
     const speedSamplesRef = useRef([]);
     const smoothedSpeedRef = useRef(0);
 
+    // NEW: cache pre-signed URLs to reduce gaps between parts
+    const urlCacheRef = useRef({});
+
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
@@ -54,7 +57,8 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-           const testSize = isMobile ? 512 * 1024 : 1024 * 1024;
+            // CHANGED: bigger test for desktop for better fast-line detection
+            const testSize = isMobile ? 512 * 1024 : 2 * 1024 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -83,8 +87,9 @@ export const useFileTransfer = ({
                 nextChunkSize = 15 * 1024 * 1024;
                 nextLimit = 5;
             } else {
-                nextChunkSize = 20 * 1024 * 1024;
-                nextLimit = 6;
+                // CHANGED: stronger fast-tier settings
+                nextChunkSize = 25 * 1024 * 1024;
+                nextLimit = 7;
             }
 
             if (isMobile) {
@@ -140,12 +145,37 @@ export const useFileTransfer = ({
         const chunk = file.slice(start, end);
 
         const signStart = performance.now();
-        const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
+
+        // CHANGED: use cached URL if prefetched
+        let url;
+        if (urlCacheRef.current[`${uploadId}:${partNumber}`]) {
+            url = urlCacheRef.current[`${uploadId}:${partNumber}`];
+            delete urlCacheRef.current[`${uploadId}:${partNumber}`];
+        } else {
+            const res = await getPartUrl({ uploadId, key, partNumber }).unwrap();
+            url = res.url;
+        }
+
         const signEnd = performance.now();
 
         console.log(
             `part ${partNumber} sign time: ${(signEnd - signStart).toFixed(1)}ms`
         );
+
+        // CHANGED: prefetch next part URL in background
+        const nextPartNumber = partNumber + 1;
+        const maxParts = Math.ceil(file.size / activeChunkSize);
+        if (
+            nextPartNumber <= maxParts &&
+            !urlCacheRef.current[`${uploadId}:${nextPartNumber}`]
+        ) {
+            getPartUrl({ uploadId, key, partNumber: nextPartNumber })
+                .unwrap()
+                .then((nextRes) => {
+                    urlCacheRef.current[`${uploadId}:${nextPartNumber}`] = nextRes.url;
+                })
+                .catch(() => {});
+        }
 
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
@@ -347,6 +377,7 @@ export const useFileTransfer = ({
         lastUpdateRef.current = 0;
         speedSamplesRef.current = [];
         smoothedSpeedRef.current = 0;
+        urlCacheRef.current = {};
 
         try {
             const adaptive = await measureUploadSpeed();
@@ -384,9 +415,10 @@ export const useFileTransfer = ({
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
 
+                    // CHANGED: longer sample window for steadier display
                     while (
                         samples.length > 2 &&
-                        now - samples[0].time > 5000
+                        now - samples[0].time > 8000
                     ) {
                         samples.shift();
                     }
@@ -407,7 +439,8 @@ export const useFileTransfer = ({
                         }
                     }
 
-                    const alpha = 0.2;
+                    // CHANGED: smoother EMA
+                    const alpha = 0.12;
                     if (smoothedSpeedRef.current === 0) {
                         smoothedSpeedRef.current = currentSpeed;
                     } else {
