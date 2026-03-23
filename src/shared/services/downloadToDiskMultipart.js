@@ -16,60 +16,53 @@ export async function downloadToDiskMultipart({
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-const measureDownloadSpeed = async () => {
-    try {
-        const connection =
-            navigator?.connection ||
-            navigator?.mozConnection ||
-            navigator?.webkitConnection;
+    const measureDownloadSpeed = async () => {
+        try {
+            const connection =
+                navigator?.connection ||
+                navigator?.mozConnection ||
+                navigator?.webkitConnection;
 
-        const downlinkMbps = connection?.downlink || null;
+            const downlinkMbps = connection?.downlink || null;
 
-        let chunkSize;
-        let concurrencyLimit;
+            let chunkSize;
+            let concurrencyLimit;
 
-        if (isMobile) {
-            if (!downlinkMbps || downlinkMbps <= 10) {
-                chunkSize = 3 * 1024 * 1024;
-                concurrencyLimit = 2;
-            } else if (downlinkMbps <= 50) {
-                chunkSize = 4 * 1024 * 1024;
-                concurrencyLimit = 3;
+            if (isMobile) {
+                if (!downlinkMbps || downlinkMbps <= 10) {
+                    chunkSize = 3 * 1024 * 1024;
+                    concurrencyLimit = 2;
+                } else if (downlinkMbps <= 50) {
+                    chunkSize = 4 * 1024 * 1024;
+                    concurrencyLimit = 3;
+                } else {
+                    chunkSize = 5 * 1024 * 1024;
+                    concurrencyLimit = 4;
+                }
             } else {
-                chunkSize = 5 * 1024 * 1024;
-                concurrencyLimit = 4;
+                if (!downlinkMbps || downlinkMbps <= 20) {
+                    chunkSize = 5 * 1024 * 1024;
+                    concurrencyLimit = 2;
+                } else if (downlinkMbps <= 100) {
+                    chunkSize = 10 * 1024 * 1024;
+                    concurrencyLimit = 4;
+                } else if (downlinkMbps <= 300) {
+                    chunkSize = 15 * 1024 * 1024;
+                    concurrencyLimit = 5;
+                } else {
+                    chunkSize = 20 * 1024 * 1024;
+                    concurrencyLimit = 6;
+                }
             }
-        } else {
-            if (!downlinkMbps || downlinkMbps <= 20) {
-                chunkSize = 5 * 1024 * 1024;
-                concurrencyLimit = 2;
-            } else if (downlinkMbps <= 100) {
-                chunkSize = 10 * 1024 * 1024;
-                concurrencyLimit = 4;
-            } else if (downlinkMbps <= 300) {
-                chunkSize = 15 * 1024 * 1024;
-                concurrencyLimit = 5;
-            } else {
-                chunkSize = 20 * 1024 * 1024;
-                concurrencyLimit = 6;
-            }
+
+            return { chunkSize, concurrencyLimit };
+        } catch {
+            return {
+                chunkSize: isMobile ? 4 * 1024 * 1024 : 10 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 3 : 4
+            };
         }
-
-        return {
-            speedBps: downlinkMbps
-                ? (downlinkMbps * 1024 * 1024) / 8
-                : null,
-            chunkSize,
-            concurrencyLimit
-        };
-    } catch {
-        return {
-            speedBps: null,
-            chunkSize: isMobile ? 4 * 1024 * 1024 : 10 * 1024 * 1024,
-            concurrencyLimit: isMobile ? 3 : 4
-        };
-    }
-};
+    };
 
     const adaptive = await measureDownloadSpeed();
     const PART_SIZE = adaptive.chunkSize;
@@ -86,9 +79,7 @@ const measureDownloadSpeed = async () => {
         if (!onProgress) return;
 
         const now = performance.now();
-        if (!force && now - lastProgressEmit < 150 && downloadedBytes < totalSize) {
-            return;
-        }
+        if (!force && now - lastProgressEmit < 150 && downloadedBytes < totalSize) return;
 
         lastProgressEmit = now;
 
@@ -127,36 +118,24 @@ const measureDownloadSpeed = async () => {
                 throw new Error(`Failed to get URL for part ${partIdx + 1}`);
             }
 
-            const partResponse = await fetch(response.url, {
-                signal,
-                headers: {
-                    Range: `bytes=${start}-${end - 1}`
-                }
-            });
+            // ✅ FIX: NO RANGE HEADER
+            const partResponse = await fetch(response.url, { signal });
 
             if (!partResponse.ok) {
-                throw new Error(`Failed to fetch part ${partIdx + 1} from storage`);
+                throw new Error(`Failed to fetch part ${partIdx + 1}`);
             }
 
-            if (!partResponse.body) {
-                throw new Error(`Readable stream missing for part ${partIdx + 1}`);
-            }
+            // ✅ FIX: manually slice correct bytes
+            const buffer = await partResponse.arrayBuffer();
+            const sliced = buffer.slice(0, actualPartSize);
 
-            const reader = partResponse.body.getReader();
-            const partChunks = [];
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-
-                partChunks.push(value);
-                downloadedBytes += value.byteLength;
-                emitProgress();
-            }
-
-            chunks[partIdx] = new Blob(partChunks, {
+            chunks[partIdx] = new Blob([sliced], {
                 type: file.contentType || 'application/octet-stream'
             });
+
+            downloadedBytes += sliced.byteLength;
+            emitProgress();
+
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
 
