@@ -174,36 +174,36 @@ export async function downloadToDiskMultipart({
 
       if (isMobile) {
         if (!downlinkMbps || downlinkMbps <= 10) {
-          chunkSize = 10 * 1024 * 1024;
-          concurrencyLimit = 1;
+          chunkSize = 4 * 1024 * 1024;
+          concurrencyLimit = 2;
         } else if (downlinkMbps <= 50) {
-          chunkSize = 16 * 1024 * 1024;
-          concurrencyLimit = 2;
+          chunkSize = 8 * 1024 * 1024;
+          concurrencyLimit = 4;
         } else {
-          chunkSize = 24 * 1024 * 1024;
-          concurrencyLimit = 2;
+          chunkSize = 12 * 1024 * 1024;
+          concurrencyLimit = 5;
         }
       } else {
         if (!downlinkMbps || downlinkMbps <= 20) {
-          chunkSize = 16 * 1024 * 1024;
-          concurrencyLimit = 2;
+          chunkSize = 8 * 1024 * 1024;
+          concurrencyLimit = 3;
         } else if (downlinkMbps <= 100) {
-          chunkSize = 32 * 1024 * 1024;
-          concurrencyLimit = 2;
+          chunkSize = 16 * 1024 * 1024;
+          concurrencyLimit = 6;
         } else if (downlinkMbps <= 300) {
-          chunkSize = 48 * 1024 * 1024;
-          concurrencyLimit = 3;
+          chunkSize = 24 * 1024 * 1024;
+          concurrencyLimit = 8;
         } else {
-          chunkSize = 64 * 1024 * 1024;
-          concurrencyLimit = 3;
+          chunkSize = 32 * 1024 * 1024;
+          concurrencyLimit = 10;
         }
       }
 
       return { chunkSize, concurrencyLimit };
     } catch {
       return {
-        chunkSize: isMobile ? 12 * 1024 * 1024 : 32 * 1024 * 1024,
-        concurrencyLimit: isMobile ? 1 : 2
+        chunkSize: isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024,
+        concurrencyLimit: isMobile ? 4 : 6
       };
     }
   };
@@ -241,7 +241,6 @@ export async function downloadToDiskMultipart({
 
   try {
     if (canStreamToDisk) {
-      // Start file picker concurrently, do NOT block the download threads!
       writablePromise = window.showSaveFilePicker({ suggestedName: fileName })
         .then(handle => handle.createWritable());
     }
@@ -270,57 +269,62 @@ export async function downloadToDiskMultipart({
           throw new Error(`Failed to get URL for part ${partIdx + 1}`);
         }
 
-        const partResponse = await fetch(response.url, {
-          signal,
-          headers: {
-            Range: `bytes=${start}-${end - 1}`
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          let lastLoaded = 0;
+
+          xhr.responseType = 'arraybuffer';
+
+          xhr.addEventListener('progress', (event) => {
+            if (signal?.aborted) {
+              xhr.abort();
+              return;
+            }
+            const delta = event.loaded - lastLoaded;
+            lastLoaded = event.loaded;
+            
+            downloadedBytes += delta;
+            emitProgress();
+          });
+
+          xhr.onreadystatechange = () => {
+            if (xhr.readyState !== 4) return;
+
+            if (xhr.status >= 200 && xhr.status < 300) {
+              const buffer = xhr.response;
+              
+              if (buffer.byteLength !== actualPartSize && end !== totalSize) {
+                downloadedBytes -= lastLoaded;
+                reject(new Error(`Part ${partIdx + 1} size mismatch. Expected ${actualPartSize}, got ${buffer.byteLength}`));
+                return;
+              }
+
+              resolve({
+                partIdx,
+                buffer
+              });
+            } else if (xhr.status !== 0) { // 0 is abort
+              downloadedBytes -= lastLoaded;
+              reject(new Error(`Failed to fetch part ${partIdx + 1}, status ${xhr.status}`));
+            }
+          };
+
+          xhr.onerror = () => {
+            downloadedBytes -= lastLoaded;
+            reject(new Error('Network error'));
+          };
+
+          xhr.open('GET', response.url, true);
+          xhr.setRequestHeader('Range', `bytes=${start}-${end - 1}`);
+          xhr.send();
+
+          if (signal) {
+             signal.addEventListener('abort', () => {
+                 xhr.abort();
+                 reject(new Error('Download aborted'));
+             });
           }
         });
-
-        if (!(partResponse.ok || partResponse.status === 206)) {
-          throw new Error(
-            `Failed to fetch part ${partIdx + 1}, status ${partResponse.status}`
-          );
-        }
-
-        const reader = partResponse.body.getReader();
-        const chunksList = [];
-        let partLoaded = 0;
-
-        try {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            chunksList.push(value);
-            partLoaded += value.byteLength;
-            
-            downloadedBytes += value.byteLength;
-            emitProgress();
-          }
-        } catch (readError) {
-          downloadedBytes -= partLoaded;
-          throw readError;
-        }
-
-        if (partLoaded !== actualPartSize && end !== totalSize) {
-          downloadedBytes -= partLoaded;
-          throw new Error(
-            `Part ${partIdx + 1} size mismatch. Expected ${actualPartSize}, got ${partLoaded}`
-          );
-        }
-
-        const totalBuffer = new Uint8Array(partLoaded);
-        let offset = 0;
-        for (const c of chunksList) {
-          totalBuffer.set(c, offset);
-          offset += c.byteLength;
-        }
-
-        return {
-          partIdx,
-          buffer: totalBuffer.buffer
-        };
       } catch (err) {
         if (err?.name === 'AbortError') throw err;
 
@@ -342,15 +346,10 @@ export async function downloadToDiskMultipart({
         const partIdx = queue.shift();
         if (typeof partIdx !== 'number') return;
 
-        // Fetch parallel instantly
         const result = await fetchPart(partIdx);
-        
-        // Wait for user to select file only when we have data ready to write
         const actualWritable = await writablePromise;
 
         if (actualWritable) {
-          // Positional write allows purely parallel out-of-order saving!
-          // This prevents memory bloat and pipeline stalls.
           await actualWritable.write({
             type: 'write',
             position: result.partIdx * PART_SIZE,
@@ -358,7 +357,6 @@ export async function downloadToDiskMultipart({
           });
           emitProgress(true);
         } else {
-          // Memory fallback mode
           if (chunks) {
             chunks[result.partIdx] = new Blob([result.buffer], {
               type: file.contentType || 'application/octet-stream'
