@@ -94,6 +94,8 @@ export async function downloadToDiskMultipart({
         });
     };
 
+    // In downloadToDiskMultipart, replace the fetchPart XHR section:
+
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted) {
             const abortErr = new Error('Download aborted');
@@ -101,16 +103,12 @@ export async function downloadToDiskMultipart({
             throw abortErr;
         }
 
-        const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize);
-        const actualPartSize = end - start;
-
         try {
             const response = await downloadPart({
                 id: shortId,
                 key: file.objectKey || file.key || file.fileKey,
-                partNumber: partIdx + 1,
-                partSize: actualPartSize,
+                partNumber: partIdx + 1,   // 1-based
+                partSize: PART_SIZE,       // always send full PART_SIZE, backend calculates end
                 password
             }).unwrap();
 
@@ -118,34 +116,56 @@ export async function downloadToDiskMultipart({
                 throw new Error(`Failed to get URL for part ${partIdx + 1}`);
             }
 
-            // ✅ FIX: NO RANGE HEADER
-            const partResponse = await fetch(response.url, { signal });
+            // ✅ Use the range the backend already calculated
+            const { start, end } = response.range;
 
-            if (!partResponse.ok) {
-                throw new Error(`Failed to fetch part ${partIdx + 1}`);
-            }
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                let lastLoaded = 0;
 
-            // ✅ FIX: manually slice correct bytes
-            const buffer = await partResponse.arrayBuffer();
-            const sliced = buffer.slice(0, actualPartSize);
+                xhr.responseType = 'arraybuffer';
 
-            chunks[partIdx] = new Blob([sliced], {
-                type: file.contentType || 'application/octet-stream'
+                xhr.addEventListener('progress', (event) => {
+                    if (signal?.aborted) { xhr.abort(); return; }
+                    const delta = event.loaded - lastLoaded;
+                    lastLoaded = event.loaded;
+                    downloadedBytes += delta;
+                    emitProgress();
+                });
+
+                xhr.onreadystatechange = () => {
+                    if (xhr.readyState !== 4) return;
+
+                    // R2 returns 206 for range requests, 200 for full object
+                    if (xhr.status === 200 || xhr.status === 206) {
+                        resolve({ partIdx, buffer: xhr.response });
+                    } else if (xhr.status !== 0) {
+                        downloadedBytes -= lastLoaded;
+                        reject(new Error(`Part ${partIdx + 1} failed with status ${xhr.status}`));
+                    }
+                };
+
+                xhr.onerror = () => {
+                    downloadedBytes -= lastLoaded;
+                    reject(new Error('Network error'));
+                };
+
+                xhr.open('GET', response.url, true);
+                xhr.setRequestHeader('Range', `bytes=${start}-${end}`);
+                xhr.send();
+
+                signal?.addEventListener('abort', () => {
+                    xhr.abort();
+                    reject(Object.assign(new Error('Download aborted'), { name: 'AbortError' }));
+                });
             });
-
-            downloadedBytes += sliced.byteLength;
-            emitProgress();
 
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
-
             if (retryCount < 3) {
-                await new Promise(resolve =>
-                    setTimeout(resolve, 300 * Math.pow(2, retryCount))
-                );
+                await new Promise(r => setTimeout(r, 400 * Math.pow(2, retryCount)));
                 return fetchPart(partIdx, retryCount + 1);
             }
-
             throw err;
         }
     };
