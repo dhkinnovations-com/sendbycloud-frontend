@@ -107,8 +107,8 @@ export async function downloadToDiskMultipart({
             const response = await downloadPart({
                 id: shortId,
                 key: file.objectKey || file.key || file.fileKey,
-                partNumber: partIdx + 1,   // 1-based
-                partSize: PART_SIZE,       // always send full PART_SIZE, backend calculates end
+                partNumber: partIdx + 1, 
+                partSize: PART_SIZE,     
                 password
             }).unwrap();
 
@@ -116,7 +116,6 @@ export async function downloadToDiskMultipart({
                 throw new Error(`Failed to get URL for part ${partIdx + 1}`);
             }
 
-            // ✅ Use the range the backend already calculated
             const { start, end } = response.range;
 
             return new Promise((resolve, reject) => {
