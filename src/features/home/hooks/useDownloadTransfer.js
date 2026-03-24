@@ -71,6 +71,15 @@ export function useDownloadTransfer() {
             });
 
             // 3. Start download
+            console.log('🔍 Download decision:', {
+                fileSize: file?.size,
+                isLarge: (file?.size || 0) > 5242880,
+                hasFile: !!file,
+                hasDownloadPart: !!downloadPart,
+                url: file?.url?.slice(0, 60)
+            });
+            console.log('file object:', JSON.stringify(file, null, 2));
+
             const isLargeFile = (file.size || 0) > 5242880; // 5MB
             let result;
 

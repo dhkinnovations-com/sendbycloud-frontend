@@ -7,7 +7,7 @@ import {
   useDownloadPartMutation
 } from '../api/downloadApi';
 
-const MULTIPART_THRESHOLD = 5 * 1024 * 1024; // 5 MB
+const MULTIPART_THRESHOLD = 5 * 1024 * 1024; 
 
 export function useStreamDownload() {
   const [status, setStatus] = useState('idle');
@@ -20,14 +20,14 @@ export function useStreamDownload() {
   const [startSession] = useStartDownloadSessionMutation();
   const [completeSession] = useCompleteDownloadSessionMutation();
   const [cancelSession] = useCancelDownloadSessionMutation();
-  const [downloadPart] = useDownloadPartMutation();   // ← you need this now
+  const [downloadPart] = useDownloadPartMutation(); 
 
   const abortRef = useRef(null);
 
   const startDownload = useCallback(async ({
-    url,           // used for small files
-    file,          // { size, fileName, objectKey, contentType } — used for multipart
-    fileName,      // fallback if file not provided
+    url,
+    file,  
+    fileName,   
     transferId,
     downloadSessionId,
     password
@@ -52,7 +52,6 @@ export function useStreamDownload() {
       });
       console.log('file object:', JSON.stringify(file, null, 2));
 
-      // Fire backend notification without blocking
       startSession({ id: transferId, downloadSessionId }).unwrap().catch(err => {
         console.error('startSession failed:', err);
       });
