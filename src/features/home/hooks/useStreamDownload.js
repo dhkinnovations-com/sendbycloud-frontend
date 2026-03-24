@@ -43,6 +43,15 @@ export function useStreamDownload() {
     abortRef.current = controller;
 
     try {
+      console.log('🔍 Download decision:', {
+        fileSize: file?.size,
+        isLarge: (file?.size || 0) > 5 * 1024 * 1024,
+        hasFile: !!file,
+        hasDownloadPart: !!downloadPart,
+        url: url?.slice(0, 60)
+      });
+      console.log('file object:', JSON.stringify(file, null, 2));
+
       // Fire backend notification without blocking
       startSession({ id: transferId, downloadSessionId }).unwrap().catch(err => {
         console.error('startSession failed:', err);
