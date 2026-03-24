@@ -14,20 +14,28 @@ async function saveBlobFallback(blob, fileName) {
 function createSpeedTracker() {
   let lastTime = performance.now();
   let lastBytes = 0;
+  let smoothedSpeed = 0;
 
   return function getSpeed(downloadedBytes) {
     const now = performance.now();
     const elapsedSec = (now - lastTime) / 1000;
 
-    if (elapsedSec <= 0) return 0;
+    if (elapsedSec <= 0) return smoothedSpeed;
 
     const deltaBytes = downloadedBytes - lastBytes;
-    const speed = deltaBytes / elapsedSec;
+    const currentSpeed = deltaBytes / elapsedSec;
 
     lastTime = now;
     lastBytes = downloadedBytes;
 
-    return speed;
+    const alpha = 0.12;
+    if (smoothedSpeed === 0) {
+      smoothedSpeed = currentSpeed;
+    } else {
+      smoothedSpeed = smoothedSpeed * (1 - alpha) + currentSpeed * alpha;
+    }
+
+    return smoothedSpeed;
   };
 }
 
