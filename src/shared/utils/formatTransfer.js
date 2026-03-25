@@ -14,11 +14,11 @@ export const formatBytes = (bytes) => {
  * Formats speed in bytes/sec to human readable string
  */
 export const formatSpeed = (speed) => {
-    if (!speed || speed <= 0) return '0 KB/s';
-    const kbps = speed / 1024;
-    if (kbps < 1024) return `${kbps.toFixed(0)} KB/s`;
-    const mbps = kbps / 1024;
-    return `${mbps.toFixed(1)} MB/s`;
+    if (!speed || speed <= 0) return '0 Kbps';
+    const bitsPerSecond = speed * 8;
+    if (bitsPerSecond >= 1_000_000) return `${(bitsPerSecond / 1_000_000).toFixed(1)} Mbps`;
+    if (bitsPerSecond >= 1_000) return `${(bitsPerSecond / 1_000).toFixed(1)} Kbps`;
+    return `${Math.round(bitsPerSecond)} bps`;
 };
 
 /**
