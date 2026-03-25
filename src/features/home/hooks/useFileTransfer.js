@@ -40,7 +40,6 @@ export const useFileTransfer = ({
     const speedSamplesRef = useRef([]);
     const smoothedSpeedRef = useRef(0);
 
-    // NEW: cache pre-signed URLs to reduce gaps between parts
     const urlCacheRef = useRef({});
 
     const isMobile =
@@ -57,7 +56,6 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            // CHANGED: bigger test for desktop for better fast-line detection
             const testSize = isMobile ? 512 * 1024 : 2 * 1024 * 1024;
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
@@ -87,7 +85,6 @@ export const useFileTransfer = ({
                 nextChunkSize = 15 * 1024 * 1024;
                 nextLimit = 5;
             } else {
-                // CHANGED: stronger fast-tier settings
                 nextChunkSize = 25 * 1024 * 1024;
                 nextLimit = 7;
             }

@@ -12,6 +12,18 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
         return `± ${minutes} Minute(s) remaining`;
     };
 
+    const formatSpeed = (bytesPerSecond) => {
+        if (!bytesPerSecond || bytesPerSecond <= 0) return '0 Mbps';
+        const bitsPerSecond = bytesPerSecond * 8;
+        
+        if (bitsPerSecond >= 1000000) {
+            return `${(bitsPerSecond / 1000000).toFixed(1)} Mbps`;
+        } else if (bitsPerSecond >= 1000) {
+            return `${(bitsPerSecond / 1000).toFixed(1)} Kbps`;
+        }
+        return `${Math.round(bitsPerSecond)} bps`;
+    };
+
     const remainingTime = calculateRemainingTime();
 
     // SVG Circle properties
@@ -73,7 +85,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 
                 <div className="space-y-1">
                     <p className="text-[15px] font-medium text-gray-700 dark:text-white opacity-90">
-                        {formatBytes(uploadedBytes)} uploaded of {formatBytes(totalBytes)} ({formatBytes(uploadSpeed)}/s)
+                        {formatBytes(uploadedBytes)} uploaded of {formatBytes(totalBytes)} ({formatSpeed(uploadSpeed)})
                     </p>
                     {remainingTime && (
                         <p className="text-[14px] font-medium text-gray-500 dark:text-zinc-500">
