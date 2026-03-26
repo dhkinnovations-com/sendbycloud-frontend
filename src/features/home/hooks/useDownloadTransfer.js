@@ -107,6 +107,12 @@ export function useDownloadTransfer() {
                 });
             } else {
                 console.log(`useDownloadTransfer: Using standard download for ${file.fileName || file.name}`);
+                
+                // Fix for 144KB downloading bug
+                if (!file.url && !file.key) {
+                    throw new Error("Missing file URL or object key. Cannot start standard download.");
+                }
+                
                 result = await downloadToDisk({
                     url: file.url,
                     fileName: file.fileName || file.name,

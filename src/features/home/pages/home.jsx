@@ -179,7 +179,15 @@ const Home = ({ isNavOpen }) => {
                     } else if (response.files && response.files.length > 0) {
                         // Single file
                         setIsPreparingZip(false);
-                        const file = response.files[0];
+                        const file = { ...response.files[0] };
+                        
+                        // Fix for 144KB bug: If file size is missing, it skips multipart download and fetches index.html
+                        if (!file.size && response.transferDetails?.totalSize) {
+                            file.size = response.transferDetails.totalSize;
+                        } else if (!file.size && response.totalSize) {
+                            file.size = response.totalSize;
+                        }
+                        
                         await startDownload({
                             file,
                             transferId,

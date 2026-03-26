@@ -1,27 +1,45 @@
 import React, { useState } from 'react';
 import { Image as ImageIcon, Plus, UploadCloud, Link as LinkIcon, Clock, Trash2, Eye, PlayCircle, Crown, Search, Settings2 } from 'lucide-react';
 
+import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation } from '../api/myBg';
+
 const BackgroundsTab = () => {
     const [isAdding, setIsAdding] = useState(false);
+    const [newBgFile, setNewBgFile] = useState(null);
+    const [newBgUrl, setNewBgUrl] = useState('');
 
-    const [backgrounds, setBackgrounds] = useState([
-        {
-            id: '1',
-            fileName: 'Spring_Campaign_BG.jpg',
-            url: 'https://mysite.com/spring',
-            duration: '15s',
-            size: '2.4 MB',
-            status: 'Active'
-        },
-        {
-            id: '2',
-            fileName: 'Corporate_Video_Loop.mp4',
-            url: 'https://mysite.com/promo',
-            duration: '30s',
-            size: '14.2 MB',
-            status: 'Inactive'
+    const { data: bgsData, isLoading } = useAllBgQuery({ page: 1, limit: 50 });
+    const backgrounds = bgsData?.data || [];
+
+    const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
+    const [deleteBg] = useDeleteBgMutation();
+
+    const handleCreate = async () => {
+        try {
+            const payload = {
+                name: newBgFile ? newBgFile.name : `bg-${Date.now()}`,
+                url: newBgUrl,
+                type: newBgFile?.type?.includes('video') ? 'video' : 'image',
+                isActive: true
+            };
+            await createBg(payload).unwrap();
+            setIsAdding(false);
+            setNewBgFile(null);
+            setNewBgUrl('');
+        } catch (error) {
+            console.error('Failed to create background', error);
         }
-    ]);
+    };
+
+    const handleDelete = async (id) => {
+        if (window.confirm('Are you sure you want to delete this background?')) {
+            try {
+                await deleteBg(id).unwrap();
+            } catch (error) {
+                console.error('Failed to delete background', error);
+            }
+        }
+    };
 
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
@@ -81,9 +99,20 @@ const BackgroundsTab = () => {
                                     <UploadCloud className="w-8 h-8" />
                                 </div>
                                 <div className="text-center px-6">
-                                    <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1">Drag & drop your breathtaking media</h4>
+                                    <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1">
+                                        {newBgFile ? newBgFile.name : "Drag & drop your breathtaking media"}
+                                    </h4>
                                     <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 20MB</p>
                                 </div>
+                                <input 
+                                    type="file" 
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    onChange={(e) => {
+                                        if (e.target.files && e.target.files[0]) {
+                                            setNewBgFile(e.target.files[0]);
+                                        }
+                                    }}
+                                />
                             </div>
                         </div>
 
@@ -95,6 +124,8 @@ const BackgroundsTab = () => {
                                     <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
                                         type="text"
+                                        value={newBgUrl}
+                                        onChange={(e) => setNewBgUrl(e.target.value)}
                                         placeholder="https://yourwebsite.com/campaign"
                                         className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
@@ -123,13 +154,11 @@ const BackgroundsTab = () => {
                                     Cancel
                                 </button>
                                 <button
-                                    onClick={() => {
-                                        setBackgrounds([{ id: 'new', fileName: 'Newly_Added_Design.mp4', url: '-', duration: 'Default', size: 'Unknown', status: 'Active' }, ...backgrounds]);
-                                        setIsAdding(false);
-                                    }}
-                                    className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
+                                    onClick={handleCreate}
+                                    disabled={isCreating}
+                                    className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
                                 >
-                                    Upload & Save
+                                    {isCreating ? 'Saving...' : 'Upload & Save'}
                                 </button>
                             </div>
                         </div>
@@ -150,7 +179,12 @@ const BackgroundsTab = () => {
                         </div>
                     )}
 
-                    {backgrounds.length === 0 ? (
+                    {isLoading ? (
+                        <div className="w-full border-2 border-dashed border-gray-200 dark:border-zinc-700 bg-gray-50/50 dark:bg-zinc-900 rounded-[24px] flex flex-col items-center justify-center p-20 animate-in fade-in duration-500">
+                            <div className="w-12 h-12 border-4 border-[#2b3a8c] dark:border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
+                            <h2 className="text-[18px] font-bold text-gray-800 dark:text-white">Loading your backgrounds...</h2>
+                        </div>
+                    ) : backgrounds.length === 0 ? (
                         <div className="w-full border-2 border-dashed border-gray-200 dark:border-zinc-700 bg-gray-50/50 dark:bg-zinc-900 rounded-[24px] flex flex-col items-center justify-center p-20 animate-in fade-in duration-500">
                             <div className="w-24 h-24 bg-white dark:bg-zinc-800 shadow-sm rounded-full flex items-center justify-center mb-6">
                                 <ImageIcon className="w-10 h-10 text-gray-300 dark:text-zinc-600" strokeWidth={1.5} />
@@ -176,31 +210,31 @@ const BackgroundsTab = () => {
                                     {/* Real-feel thumbnail area */}
                                     <div className="relative w-full md:w-[240px] h-[140px] md:h-[120px] rounded-[14px] bg-gray-100 dark:bg-zinc-800 overflow-hidden flex-shrink-0 group-hover:shadow-md transition-shadow">
                                         <div className="absolute inset-0 flex items-center justify-center bg-gray-800/5 dark:bg-gray-800/20 group-hover:bg-gray-800/10 dark:group-hover:bg-gray-800/40 transition-colors">
-                                            {bg.fileName.includes('mp4') ? <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" /> : <ImageIcon className="w-8 h-8 text-white shadow-sm opacity-80" />}
+                                            {bg.type === 'video' ? <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" /> : <ImageIcon className="w-8 h-8 text-white shadow-sm opacity-80" />}
                                         </div>
                                         {/* Status Badge inside image */}
                                         <div className="absolute top-3 right-3 flex">
-                                            <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white rounded-md shadow-sm backdrop-blur-md ${bg.status === 'Active' ? 'bg-emerald-500/80 dark:bg-emerald-600/80' : 'bg-gray-800/50 dark:bg-zinc-900/80'}`}>
-                                                {bg.status}
+                                            <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white rounded-md shadow-sm backdrop-blur-md ${bg.isActive ? 'bg-emerald-500/80 dark:bg-emerald-600/80' : 'bg-gray-800/50 dark:bg-zinc-900/80'}`}>
+                                                {bg.isActive ? 'Active' : 'Inactive'}
                                             </span>
                                         </div>
                                     </div>
 
                                     {/* Data Area */}
                                     <div className="flex flex-col gap-3 flex-1 w-full min-w-0">
-                                        <h3 className="text-[18px] font-bold text-gray-900 dark:text-white truncate pr-4">{bg.fileName}</h3>
+                                        <h3 className="text-[18px] font-bold text-gray-900 dark:text-white truncate pr-4">{bg.name || bg._id}</h3>
 
                                         <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px]">
                                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
                                                 <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.url !== '-' ? bg.url : 'No Link'}</span>
+                                                <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.url ? bg.url : 'No Link'}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
                                                 <Clock className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                <span>{bg.duration}</span>
+                                                <span>Default</span>
                                             </div>
                                             <div className="flex items-center gap-1.5 text-gray-400 dark:text-zinc-500 font-medium ml-1">
-                                                <span>{bg.size}</span>
+                                                <span>{new Date(bg.createdAt).toLocaleDateString()}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -211,8 +245,9 @@ const BackgroundsTab = () => {
                                             Preview
                                         </button>
                                         <button
-                                            onClick={() => setBackgrounds(backgrounds.filter(b => b.id !== bg.id))}
-                                            className="p-3 text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-100 dark:hover:border-red-500/20 rounded-xl transition-all"
+                                            onClick={() => handleDelete(bg._id)}
+                                            disabled={deleteBg.isLoading}
+                                            className="p-3 text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-100 dark:hover:border-red-500/20 rounded-xl transition-all disabled:opacity-50"
                                         >
                                             <Trash2 className="w-5 h-5" />
                                         </button>
