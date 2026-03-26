@@ -18,6 +18,7 @@ export const useFileTransfer = ({
     selectedMethod,
     selfDestruct,
     isDownloadAble,
+    message,
     setMessage,
     password,
     showToast

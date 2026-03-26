@@ -101,7 +101,7 @@ const Home = ({ isNavOpen }) => {
         uploadedFiles, setUploadedFiles,
         senderEmail, recipients, setRecipients,
         transferType, expiresIn,
-        selectedMethod, selfDestruct, isDownloadAble, setMessage,
+        selectedMethod, selfDestruct, isDownloadAble, message, setMessage,
         totalSize, password, showToast
     });
 
