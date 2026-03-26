@@ -25,6 +25,7 @@ import LinkTransferForm from '../components/LinkTransferForm';
 import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
+import Toast from '../../../shared/components/Toast';
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -53,6 +54,11 @@ const Home = ({ isNavOpen }) => {
     const [recipientInput, setRecipientInput] = useState('');
     const [isMobile] = useState(() => window.innerWidth < 640);
     const [isPreparingZip, setIsPreparingZip] = useState(false);
+    const [toast, setToast] = useState(null);
+
+    const showToast = (message, type = 'error') => {
+        setToast({ message, type });
+    };
 
     // Refs
     const fileInputRef = useRef(null);
@@ -88,13 +94,15 @@ const Home = ({ isNavOpen }) => {
         generatedLink,
         setGeneratedLink,
         newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
         handleTransfer
     } = useFileTransfer({
         uploadedFiles, setUploadedFiles,
         senderEmail, recipients, setRecipients,
         transferType, expiresIn,
         selectedMethod, selfDestruct, isDownloadAble, setMessage,
-        totalSize, password
+        totalSize, password, showToast
     });
 
     const activeTransferId = transferId || newTransferId;
@@ -124,7 +132,7 @@ const Home = ({ isNavOpen }) => {
             transferData?.transferDetails?.downloadable;
 
         if (isRestrictedToDownload) {
-            alert("Download is restricted for this video.");
+            showToast("Download is restricted for this video.");
             return;
         }
 
@@ -194,7 +202,7 @@ const Home = ({ isNavOpen }) => {
         } catch (err) {
             console.error("Download error:", err);
             setIsPreparingZip(false);
-            alert("Download task failed. Please try again.");
+            showToast("Download task failed. Please try again.");
         }
     };
 
@@ -285,7 +293,32 @@ const Home = ({ isNavOpen }) => {
                     />
                     <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
-                    {activeTransferId ? (
+                    {generatedLink ? (
+                        <SuccessCard
+                            shareLink={generatedLink}
+                            isDownloadAble={isDownloadAble}
+                            onReset={() => {
+                                setGeneratedLink('');
+                                setUploadedFiles([]);
+                                setRecipients([]);
+                                setMessage('');
+                                setSelfDestruct(false);
+                                setIsDownloadAble(false);
+                            }}
+                        />
+                    ) : isEmailSuccess ? (
+                        <SuccessCard
+                            isEmail={true}
+                            onReset={() => {
+                                setIsEmailSuccess(false);
+                                setUploadedFiles([]);
+                                setRecipients([]);
+                                setMessage('');
+                                setSelfDestruct(false);
+                                setIsDownloadAble(false);
+                            }}
+                        />
+                    ) : transferId ? (
                         <>
                             <DownloadCard
                                 transferData={transferData}
@@ -307,19 +340,6 @@ const Home = ({ isNavOpen }) => {
                                 />
                             )}
                         </>
-                    ) : generatedLink ? (
-                        <SuccessCard
-                            shareLink={generatedLink}
-                            isDownloadAble={isDownloadAble}
-                            onReset={() => {
-                                setGeneratedLink('');
-                                setUploadedFiles([]);
-                                setRecipients([]);
-                                setMessage('');
-                                setSelfDestruct(false);
-                                setIsDownloadAble(false);
-                            }}
-                        />
                     ) : isUploading ? (
                         <UploadingCard
                             uploadProgress={uploadProgress}
@@ -459,6 +479,16 @@ const Home = ({ isNavOpen }) => {
                             </p>
                         </motion.div>
                     </motion.div>
+                )}
+            </AnimatePresence>
+
+            <AnimatePresence>
+                {toast && (
+                    <Toast
+                        message={toast.message}
+                        type={toast.type}
+                        onClose={() => setToast(null)}
+                    />
                 )}
             </AnimatePresence>
         </div>

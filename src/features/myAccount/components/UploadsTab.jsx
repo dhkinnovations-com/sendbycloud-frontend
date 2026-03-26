@@ -1,45 +1,56 @@
 import React from 'react';
 import { Search, Trash2, HardDrive, Calendar, Clock, CloudUpload, FileText, Share2, MoreVertical, Settings, DownloadCloud, Eye, X } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
-import { useState } from 'react';
+import { useAllUploadsQuery, useDeleteUploadMutation } from '../api/myUploads';
+import { useState, useEffect } from 'react';
 
 const UploadsTab = () => {
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [appliedSearch, setAppliedSearch] = useState('');
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(3);
 
-    // Premium Dummy data
-    const uploads = [
-        {
-            id: 'MydLEwbc',
-            emailTo: 'zeeshandev038@gmail.com',
-            message: 'Marketing Campaign Materials',
-            size: '267.0 KB',
-            date: 'Feb 22, 2026',
-            status: 'Destroyed',
-            downloads: 0,
-            fileTypes: ['pdf', 'jpg']
-        },
-        {
-            id: '6S6b9LCm',
-            emailTo: 'Not specified',
-            message: 'Company Q1 Report',
-            size: '471.2 KB',
-            date: 'Feb 22, 2026',
-            status: 'Active',
-            downloads: 1,
-            fileTypes: ['pdf']
-        },
-        {
-            id: 'FhCXDjQL',
-            emailTo: 'zeeshandev038@gmail.com',
-            message: 'Client Presentation',
-            size: '42.4 KB',
-            date: 'Feb 16, 2026',
-            status: 'Destroyed',
-            downloads: 2,
-            fileTypes: ['pptx']
-        },
-    ];
+    const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({ 
+        search: appliedSearch, 
+        page, 
+        limit 
+    });
+
+    const [deleteUpload] = useDeleteUploadMutation();
+
+    // Debounce search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setAppliedSearch(searchQuery);
+            setPage(1); // Reset to first page on search
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
+    const formatBytes = (bytes, decimals = 2) => {
+        if (!bytes || bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    };
+
+    const uploads = uploadsData?.data || [];
+    const totalFiles = uploadsData?.totalFiles || 0;
+    const totalPages = Math.ceil(totalFiles / limit);
+
+    const handleDelete = async (id) => {
+        if (window.confirm('Are you sure you want to delete this transfer?')) {
+            try {
+                await deleteUpload(id).unwrap();
+            } catch (err) {
+                console.error('Failed to delete upload:', err);
+            }
+        }
+    };
 
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
@@ -69,6 +80,8 @@ const UploadsTab = () => {
                     <input
                         type="text"
                         placeholder="Search transfers or emails..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
                     />
                 </div>
@@ -76,9 +89,24 @@ const UploadsTab = () => {
 
             {/* Cards Container */}
             <div className="grid grid-cols-1 gap-4">
-                {uploads.map((upload, idx) => (
+                {isLoading ? (
+                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4">
+                        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                        <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading your transfers...</p>
+                    </div>
+                ) : uploads.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
+                        <div className="w-20 h-20 rounded-full bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
+                            <CloudUpload className="w-10 h-10 text-gray-300 dark:text-zinc-600" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white">No uploads found</h3>
+                            <p className="text-gray-500 dark:text-zinc-400 font-medium mt-1">Start by sending your first file transfer!</p>
+                        </div>
+                    </div>
+                ) : uploads.map((upload, idx) => (
                     <div
-                        key={idx}
+                        key={upload._id || idx}
                         className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
                     >
                         {/* Subtle decorative gradient background on hover */}
@@ -90,24 +118,26 @@ const UploadsTab = () => {
                                 <CloudUpload className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />
                             </div>
 
-                            {/* Main Info */}
+                             {/* Main Info */}
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
                                 <div className="flex items-center gap-3">
-                                    <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{upload.message}</h3>
-                                    {upload.status === 'Destroyed' ? (
+                                    <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">
+                                        {upload.message || `Transfer ${upload.shortId}`}
+                                    </h3>
+                                    {upload.status === 'destroyed' ? (
                                         <span className="text-[10px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
                                     ) : (
                                         <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
                                     )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
-                                    <div className={`px-2.5 py-1 rounded-lg ${upload.emailTo !== 'Not specified' ? 'text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 max-w-[220px] truncate' : 'text-gray-400 dark:text-zinc-500 italic bg-gray-50 dark:bg-zinc-800/50'}`}>
-                                        {upload.emailTo}
+                                    <div className={`px-2.5 py-1 rounded-lg ${upload.recevierEmails?.length > 0 ? 'text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 max-w-[220px] truncate' : 'text-gray-400 dark:text-zinc-500 italic bg-gray-50 dark:bg-zinc-800/50'}`}>
+                                        {upload.recevierEmails?.length > 0 ? upload.recevierEmails.join(', ') : 'Link Transfer'}
                                     </div>
                                     <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
                                     <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 dark:bg-zinc-800/50 rounded-lg text-gray-700 dark:text-zinc-300">
                                         <HardDrive className="w-3.5 h-3.5 text-gray-400" />
-                                        <span>{upload.size}</span>
+                                        <span>{formatBytes(upload.totalSize)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -129,7 +159,7 @@ const UploadsTab = () => {
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Sent On</span>
                                     <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
                                         <Calendar className="w-3.5 h-3.5" />
-                                        <span>{upload.date}</span>
+                                        <span>{new Date(upload.createdAt).toLocaleDateString()}</span>
                                     </div>
                                 </div>
                             </div>
@@ -139,15 +169,9 @@ const UploadsTab = () => {
 
                             {/* Action Buttons */}
                             <div className="flex items-center justify-end gap-2 w-full md:w-auto">
-                                <button
+                                 <button
                                     onClick={() => {
-                                        // Mock files based on the upload metadata
-                                        const mockFiles = upload.fileTypes.map((type, i) => ({
-                                            name: `file-${i + 1}.${type}`,
-                                            size: 153600, // 150KB
-                                            type: type === 'pdf' ? 'application/pdf' : 'image/jpeg'
-                                        }));
-                                        setSelectedUpload({ ...upload, files: mockFiles });
+                                        setSelectedUpload(upload);
                                         setIsPreviewOpen(true);
                                     }}
                                     className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[13px] font-semibold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20 hover:shadow-lg hover:-translate-y-0.5"
@@ -161,7 +185,11 @@ const UploadsTab = () => {
                                     Manage
                                 </button>
 
-                                <button className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger" title="Delete Transfer">
+                                <button 
+                                    onClick={() => handleDelete(upload._id)}
+                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger" 
+                                    title="Delete Transfer"
+                                >
                                     <Trash2 className="w-4 h-4" />
                                 </button>
                             </div>
@@ -171,15 +199,64 @@ const UploadsTab = () => {
                 ))}
             </div>
 
-            {/* Premium Pagination */}
-            <div className="flex items-center justify-between mt-4">
-                <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400">Showing <strong className="text-gray-900 dark:text-white">1-3</strong> of <strong className="text-gray-900 dark:text-white">3</strong> transfers</span>
-                <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 p-1 rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800">
-                    <button className="px-4 py-2 text-[13px] font-semibold text-gray-400 dark:text-zinc-600 rounded-xl cursor-not-allowed">Prev</button>
-                    <button className="w-9 h-9 flex items-center justify-center text-[13px] font-bold text-white bg-[#2b3a8c] dark:bg-blue-600 rounded-xl shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20">1</button>
-                    <button className="px-4 py-2 text-[13px] font-semibold text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 text-[#2b3a8c] dark:hover:text-white rounded-xl transition-all">Next</button>
+            {/* Premium Pagination & Limit Selector */}
+            {totalFiles > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 p-4 bg-gray-50/50 dark:bg-zinc-900/30 rounded-3xl border border-gray-100 dark:border-zinc-800/50">
+                    <div className="flex items-center gap-4">
+                        <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400">
+                            Showing <strong className="text-gray-900 dark:text-white">{(page - 1) * limit + 1}-{Math.min(page * limit, totalFiles)}</strong> of <strong className="text-gray-900 dark:text-white">{totalFiles}</strong> transfers
+                        </span>
+                        <div className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-zinc-800"></div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
+                            <select 
+                                value={limit}
+                                onChange={(e) => {
+                                    setLimit(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-[12px] font-bold text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-blue-500/20"
+                            >
+                                <option value={3}>3</option>
+                                <option value={5}>5</option>
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                                <option value={50}>50</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {totalPages > 1 && (
+                        <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 p-1 rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800">
+                            <button
+                                onClick={() => setPage(prev => Math.max(prev - 1, 1))}
+                                disabled={page === 1}
+                                className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === 1 ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
+                            >
+                                Prev
+                            </button>
+                            <div className="flex items-center gap-1">
+                                {[...Array(totalPages)].map((_, i) => (
+                                    <button
+                                        key={i + 1}
+                                        onClick={() => setPage(i + 1)}
+                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2b3a8c] dark:bg-blue-600 shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                    >
+                                        {i + 1}
+                                    </button>
+                                ))}
+                            </div>
+                            <button
+                                onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
+                                disabled={page === totalPages}
+                                className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === totalPages ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
+                            >
+                                Next
+                            </button>
+                        </div>
+                    )}
                 </div>
-            </div>
+            )}
 
             <PreviewModal
                 isOpen={isPreviewOpen}

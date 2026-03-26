@@ -1,12 +1,16 @@
 import {
     createContext,
     useContext,
-    useState
+    useState,
+    useEffect
 } from 'react';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '../../store/authSlice';
 
 const UploadContext = createContext(null);
 
 export const UploadProvider = ({ children }) => {
+    const user = useSelector(selectCurrentUser);
     const [transferType, setTransferType] = useState('files');
     const [uploadedFiles, setUploadedFiles] = useState([]);
     const [selectedMethod, setSelectedMethod] = useState(null);
@@ -18,6 +22,12 @@ export const UploadProvider = ({ children }) => {
     const [recipients, setRecipients] = useState([]);
     const [senderEmail, setSenderEmail] = useState('');
     const [password, setPassword] = useState('');
+
+    useEffect(() => {
+        if (user?.email && !senderEmail) {
+            setSenderEmail(user.email);
+        }
+    }, [user, senderEmail]);
 
     const handleFiles = (files) => {
         const newFiles = Array.from(files);

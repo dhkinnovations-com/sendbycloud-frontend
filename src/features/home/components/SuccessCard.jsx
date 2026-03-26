@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Copy, Check } from 'lucide-react';
 
-const SuccessCard = ({ shareLink, onReset, isDownloadAble }) => {
+const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail }) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
@@ -40,58 +40,75 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble }) => {
                 </div>
             </div>
 
-            <h2 className="text-[28px] font-extrabold text-[#111827] dark:text-gray-100 mb-1">Success!</h2>
-            {isDownloadAble && (
+            <h2 className="text-[32px] font-black text-[#111827] dark:text-gray-100 mb-2">Success!</h2>
+            
+            {!isEmail && isDownloadAble && (
                 <div className="flex justify-center mb-3">
                     <span className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded-full border border-blue-100 dark:border-blue-900/40">
                        🚫 Download Restricted
                     </span>
                 </div>
             )}
-            <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-8">
-                Your file(s) have been uploaded, you<br /> can use the link below.
+
+            <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-10">
+                {isEmail ? (
+                    <>Your file(s) have been uploaded, you<br /> can expect an email shortly.</>
+                ) : (
+                    <>Your file(s) have been uploaded, you<br /> can use the link below.</>
+                )}
             </p>
 
-            {/* Link Input Field */}
-            <div className="w-full mb-8">
-                <div className="relative group">
-                    <input 
-                        type="text" 
-                        readOnly 
-                        value={shareLink}
-                        className="w-full bg-white dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-700 rounded-2xl px-4 py-4 text-[14px] font-semibold text-gray-700 dark:text-zinc-300 outline-none pr-12 focus:border-blue-500 transition-all shadow-sm"
-                    />
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500">
-                        <CheckCircle2 className="w-5 h-5" />
+            {isEmail ? (
+                <button 
+                    onClick={onReset}
+                    className="w-full bg-[#2b3a8c] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center active:scale-[0.98]"
+                >
+                    Okay
+                </button>
+            ) : (
+                <>
+                    {/* Link Input Field */}
+                    <div className="w-full mb-8">
+                        <div className="relative group">
+                            <input 
+                                type="text" 
+                                readOnly 
+                                value={shareLink}
+                                className="w-full bg-white dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-700 rounded-2xl px-4 py-4 text-[14px] font-semibold text-gray-700 dark:text-zinc-300 outline-none pr-12 focus:border-blue-500 transition-all shadow-sm"
+                            />
+                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500">
+                                <CheckCircle2 className="w-5 h-5" />
+                            </div>
+                        </div>
                     </div>
-                </div>
-            </div>
 
-            {/* Primary Action Button */}
-            <button 
-                onClick={handleCopy}
-                className="w-full bg-[#2b3a8c] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-2 group relative overflow-hidden active:scale-[0.98]"
-            >
-                {copied ? (
-                    <>
-                        <Check className="w-5 h-5" />
-                        Copied!
-                    </>
-                ) : (
-                    <>
-                        <Copy className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                        Copy URL
-                    </>
-                )}
-            </button>
+                    {/* Primary Action Button */}
+                    <button 
+                        onClick={handleCopy}
+                        className="w-full bg-[#2b3a8c] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-2 group relative overflow-hidden active:scale-[0.98]"
+                    >
+                        {copied ? (
+                            <>
+                                <Check className="w-5 h-5" />
+                                Copied!
+                            </>
+                        ) : (
+                            <>
+                                <Copy className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                                Copy URL
+                            </>
+                        )}
+                    </button>
 
-            {/* Secondary Action */}
-            <button 
-                onClick={onReset}
-                className="mt-6 text-[14px] font-bold text-gray-400 hover:text-[#2b3a8c] transition-colors"
-            >
-                Send more files
-            </button>
+                    {/* Secondary Action */}
+                    <button 
+                        onClick={onReset}
+                        className="mt-6 text-[14px] font-bold text-gray-400 hover:text-[#2b3a8c] transition-colors"
+                    >
+                        Send more files
+                    </button>
+                </>
+            )}
         </div>
     );
 };

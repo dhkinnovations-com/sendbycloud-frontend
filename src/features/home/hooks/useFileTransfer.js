@@ -19,7 +19,8 @@ export const useFileTransfer = ({
     selfDestruct,
     isDownloadAble,
     setMessage,
-    password
+    password,
+    showToast
 }) => {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -27,6 +28,7 @@ export const useFileTransfer = ({
     const [uploadedBytes, setUploadedBytes] = useState(0);
     const [newTransferId, setNewTransferId] = useState(null);
     const [generatedLink, setGeneratedLink] = useState(null);
+    const [isEmailSuccess, setIsEmailSuccess] = useState(false);
 
     const [initiateMultipart] = useInitiateMultipartMutation();
     const [getPartUrl] = useGetPartUrlMutation();
@@ -360,7 +362,12 @@ export const useFileTransfer = ({
 
     const handleTransfer = async () => {
         if (!uploadedFiles.length) {
-            alert('Please add files first');
+            showToast('Please add files first');
+            return;
+        }
+
+        if (selectedMethod === 'email' && !recipients.length) {
+            showToast('Please add at least one recipient');
             return;
         }
 
@@ -503,6 +510,7 @@ export const useFileTransfer = ({
                         size: f.size
                     })),
                     totalSize: totalBytes,
+                    message: message || undefined,
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password: password || undefined,
                     selfDestruct,
@@ -524,7 +532,7 @@ export const useFileTransfer = ({
             if (selectedMethod === 'link' && finalizeResponse.shareLink) {
                 setGeneratedLink(finalizeResponse.shareLink);
             } else {
-                alert('Transfer successful!');
+                setIsEmailSuccess(true);
                 setUploadedFiles([]);
                 setRecipients([]);
                 setMessage('');
@@ -537,7 +545,7 @@ export const useFileTransfer = ({
                 err?.message ||
                 'Unknown error';
 
-            alert('Transfer failed: ' + details);
+            showToast('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);
         }
@@ -558,6 +566,8 @@ export const useFileTransfer = ({
         ),
         generatedLink,
         newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
         setGeneratedLink,
         handleTransfer,
         chunkSize,
