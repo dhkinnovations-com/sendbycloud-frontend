@@ -28,6 +28,7 @@ export const baseApi = createApi({
   tagTypes: [
     "User",
     "Transfer",
-    "Uploads"
+    "Uploads",
+    "Received"
   ]
 }); 

@@ -39,8 +39,8 @@ const UploadsTab = () => {
     };
 
     const uploads = uploadsData?.data || [];
-    const totalFiles = uploadsData?.totalFiles || 0;
-    const totalPages = Math.ceil(totalFiles / limit);
+    const totalFiles = uploadsData?.pagination?.total || uploadsData?.totalFiles || 0;
+    const totalPages = Math.ceil(totalFiles / limit) || 1;
 
     const handleDelete = async (id) => {
         if (window.confirm('Are you sure you want to delete this transfer?')) {

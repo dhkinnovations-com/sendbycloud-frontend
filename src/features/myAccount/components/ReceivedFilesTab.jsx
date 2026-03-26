@@ -1,35 +1,58 @@
-import React from 'react';
-import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X, CloudUpload } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
-import { useState } from 'react';
+import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 
 const ReceivedFilesTab = () => {
     const [selectedFile, setSelectedFile] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-    // Sample modern data
-    const receivedFiles = [
-        {
-            id: '8b1LvhIx',
-            emailFrom: 'coderidrees@gmail.com',
-            message: 'Project Assets & Movie clip',
-            totalFiles: 3,
-            size: '28.2 MB',
-            date: 'Feb 21, 2026',
-            expiresIn: '7 days',
-            fileTypes: ['mp4', 'png', 'pdf']
-        },
-        {
-            id: '9c2MwkJy',
-            emailFrom: 'sarah.design@studio.com',
-            message: 'Updated Branding Guidelines',
-            totalFiles: 1,
-            size: '12.4 MB',
-            date: 'Feb 20, 2026',
-            expiresIn: '6 days',
-            fileTypes: ['pdf']
-        },
-    ];
+    const [searchQuery, setSearchQuery] = useState('');
+    const [appliedSearch, setAppliedSearch] = useState('');
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(3);
+
+    const { data: receivedData, isLoading, isError } = useAllReceivedQuery({ 
+        search: appliedSearch, 
+        page, 
+        limit 
+    });
+
+    console.log("Received API Response:", receivedData, "Error:", isError);
+
+    const [deleteReceived] = useDeleteReceivedMutation();
+
+    // Debounce search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setAppliedSearch(searchQuery);
+            setPage(1); // Reset to first page on search
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
+    const formatBytes = (bytes, decimals = 2) => {
+        if (!bytes || bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const dm = decimals < 0 ? 0 : decimals;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+    };
+
+    const receivedFiles = receivedData?.data || [];
+    const totalFiles = receivedData?.pagination?.total || receivedData?.totalFiles || 0;
+    const totalPages = Math.ceil(totalFiles / limit) || 1;
+
+    const handleDelete = async (id) => {
+        if (window.confirm('Are you sure you want to delete this received transfer?')) {
+            try {
+                await deleteReceived(id).unwrap();
+            } catch (err) {
+                console.error('Failed to delete received:', err);
+            }
+        }
+    };
 
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
@@ -47,6 +70,8 @@ const ReceivedFilesTab = () => {
                     <input
                         type="text"
                         placeholder="Search by sender or file name..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
                         className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
                     />
                 </div>
@@ -54,9 +79,24 @@ const ReceivedFilesTab = () => {
 
             {/* Cards Container */}
             <div className="grid grid-cols-1 gap-4">
-                {receivedFiles.map((file, idx) => (
+                {isLoading ? (
+                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4">
+                        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                        <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading received files...</p>
+                    </div>
+                ) : receivedFiles.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
+                        <div className="w-20 h-20 rounded-full bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
+                            <DownloadCloud className="w-10 h-10 text-gray-300 dark:text-zinc-600" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white">No received files yet</h3>
+                            <p className="text-gray-500 dark:text-zinc-400 font-medium mt-1">Files shared with you will appear here.</p>
+                        </div>
+                    </div>
+                ) : receivedFiles.map((file, idx) => (
                     <div
-                        key={idx}
+                        key={file._id || idx}
                         className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
                     >
                         {/* Subtle decorative gradient background on hover */}
@@ -70,15 +110,15 @@ const ReceivedFilesTab = () => {
 
                             {/* Main Info */}
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
-                                <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message}</h3>
+                                <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || `Transfer ${file.shortId}`}</h3>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
                                     <div className="text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2.5 py-1 rounded-lg max-w-[220px] truncate">
-                                        {file.emailFrom}
+                                        {file.senderEmail}
                                     </div>
                                     <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
                                     <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 dark:bg-zinc-800/50 rounded-lg text-gray-700 dark:text-zinc-300">
                                         <HardDrive className="w-3.5 h-3.5 text-gray-400" />
-                                        <span>{file.size}</span>
+                                        <span>{formatBytes(file.totalSize)}</span>
                                     </div>
                                 </div>
                             </div>
@@ -93,14 +133,14 @@ const ReceivedFilesTab = () => {
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Files</span>
                                     <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300">
                                         <FileText className="w-4 h-4 text-blue-400" />
-                                        <span>{file.totalFiles} items</span>
+                                        <span>{file.files?.length || 0} items</span>
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1 items-start md:items-end">
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Expires</span>
                                     <div className="flex items-center gap-1.5 text-orange-500 dark:text-orange-400 bg-orange-50 dark:bg-orange-500/10 px-2 py-0.5 rounded-md">
                                         <Clock className="w-3.5 h-3.5" />
-                                        <span>{file.expiresIn}</span>
+                                        <span>{file.expireIn || '7d'}</span>
                                     </div>
                                 </div>
                             </div>
@@ -112,13 +152,7 @@ const ReceivedFilesTab = () => {
                             <div className="flex items-center gap-2 w-full md:w-auto">
                                 <button
                                     onClick={() => {
-                                        // Mock files based on the received file metadata
-                                        const mockFiles = file.fileTypes.map((type, i) => ({
-                                            name: `received-file-${i + 1}.${type}`,
-                                            size: 204800, // 200KB
-                                            type: type === 'pdf' ? 'application/pdf' : type === 'mp4' ? 'video/mp4' : 'image/jpeg'
-                                        }));
-                                        setSelectedFile({ ...file, files: mockFiles });
+                                        setSelectedFile(file);
                                         setIsPreviewOpen(true);
                                     }}
                                     className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[13px] font-semibold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20 hover:shadow-lg hover:-translate-y-0.5"
@@ -128,10 +162,22 @@ const ReceivedFilesTab = () => {
                                 </button>
 
                                 <div className="flex items-center gap-1.5">
-                                    <button className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors tooltip-trigger" title="Copy Link">
+                                    <button 
+                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors tooltip-trigger" 
+                                        title="Copy Link"
+                                        onClick={() => {
+                                            if (file.shortId) {
+                                                navigator.clipboard.writeText(`${window.location.origin}/download/${file.shortId}`);
+                                            }
+                                        }}
+                                    >
                                         <Share2 className="w-4 h-4" />
                                     </button>
-                                    <button className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger" title="Delete">
+                                    <button 
+                                        onClick={() => handleDelete(file._id)}
+                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger" 
+                                        title="Delete"
+                                    >
                                         <Trash2 className="w-4 h-4" />
                                     </button>
                                 </div>
@@ -142,15 +188,64 @@ const ReceivedFilesTab = () => {
                 ))}
             </div>
 
-            {/* Premium Pagination */}
-            <div className="flex items-center justify-between mt-4">
-                <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400">Showing <strong className="text-gray-900 dark:text-white">1-2</strong> of <strong className="text-gray-900 dark:text-white">2</strong> files</span>
-                <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 p-1 rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800">
-                    <button className="px-4 py-2 text-[13px] font-semibold text-gray-400 dark:text-zinc-600 rounded-xl cursor-not-allowed">Prev</button>
-                    <button className="w-9 h-9 flex items-center justify-center text-[13px] font-bold text-white bg-[#2b3a8c] dark:bg-blue-600 rounded-xl shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20">1</button>
-                    <button className="px-4 py-2 text-[13px] font-semibold text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-[#2b3a8c] dark:hover:text-white rounded-xl transition-all">Next</button>
+            {/* Premium Pagination & Limit Selector */}
+            {totalFiles > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 p-4 bg-gray-50/50 dark:bg-zinc-900/30 rounded-3xl border border-gray-100 dark:border-zinc-800/50">
+                    <div className="flex items-center gap-4">
+                        <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400">
+                            Showing <strong className="text-gray-900 dark:text-white">{(page - 1) * limit + 1}-{Math.min(page * limit, totalFiles)}</strong> of <strong className="text-gray-900 dark:text-white">{totalFiles}</strong> transfers
+                        </span>
+                        <div className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-zinc-800"></div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
+                            <select 
+                                value={limit}
+                                onChange={(e) => {
+                                    setLimit(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-[12px] font-bold text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-blue-500/20"
+                            >
+                                <option value={3}>3</option>
+                                <option value={5}>5</option>
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                                <option value={50}>50</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {totalPages > 1 && (
+                        <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 p-1 rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800">
+                            <button
+                                onClick={() => setPage(prev => Math.max(prev - 1, 1))}
+                                disabled={page === 1}
+                                className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === 1 ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
+                            >
+                                Prev
+                            </button>
+                            <div className="flex items-center gap-1">
+                                {[...Array(totalPages)].map((_, i) => (
+                                    <button
+                                        key={i + 1}
+                                        onClick={() => setPage(i + 1)}
+                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2b3a8c] dark:bg-blue-600 shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                    >
+                                        {i + 1}
+                                    </button>
+                                ))}
+                            </div>
+                            <button
+                                onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
+                                disabled={page === totalPages}
+                                className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === totalPages ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
+                            >
+                                Next
+                            </button>
+                        </div>
+                    )}
                 </div>
-            </div>
+            )}
 
             <PreviewModal
                 isOpen={isPreviewOpen}
