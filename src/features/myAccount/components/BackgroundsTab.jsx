@@ -1,33 +1,68 @@
 import React, { useState } from 'react';
 import { Image as ImageIcon, Plus, UploadCloud, Link as LinkIcon, Clock, Trash2, Eye, PlayCircle, Crown, Search, Settings2 } from 'lucide-react';
 
-import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation } from '../api/myBg';
+import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation, useGenerateBgUploadUrlMutation } from '../api/myBg';
 
 const BackgroundsTab = () => {
     const [isAdding, setIsAdding] = useState(false);
     const [newBgFile, setNewBgFile] = useState(null);
-    const [newBgUrl, setNewBgUrl] = useState('');
+    const [newBgName, setNewBgName] = useState('');
+    const [isUploading, setIsUploading] = useState(false);
 
     const { data: bgsData, isLoading } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
 
+    const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
     const [deleteBg] = useDeleteBgMutation();
 
     const handleCreate = async () => {
+        if (!newBgFile) {
+            alert('Please select a media file to upload.');
+            return;
+        }
+        
         try {
+            setIsUploading(true);
+            const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
+
+            // Step 1: Request Presigned URL
+            const urlConfig = await generateUploadUrl({
+                fileName: newBgFile.name,
+                fileType: fileType
+            }).unwrap();
+
+            if (!urlConfig.status) {
+                throw new Error("Failed to generate upload URL");
+            }
+
+            // Step 2: Upload to Cloudflare R2
+            const response = await fetch(urlConfig.uploadUrl, {
+                method: 'PUT',
+                body: newBgFile,
+                headers: { 'Content-Type': fileType }
+            });
+
+            if (!response.ok) throw new Error("Cloudflare R2 File Upload Failed");
+
+            // Step 3: Check and Save to Database
             const payload = {
-                name: newBgFile ? newBgFile.name : `bg-${Date.now()}`,
-                url: newBgUrl,
-                type: newBgFile?.type?.includes('video') ? 'video' : 'image',
+                name: newBgName || newBgFile.name.split('.')[0],
+                url: urlConfig.publicUrl,
+                type: fileType.includes('video') ? 'video' : 'image',
                 isActive: true
             };
+            
             await createBg(payload).unwrap();
+            
             setIsAdding(false);
             setNewBgFile(null);
-            setNewBgUrl('');
+            setNewBgName('');
         } catch (error) {
             console.error('Failed to create background', error);
+            alert("Failed to upload background. " + (error.message || ""));
+        } finally {
+            setIsUploading(false);
         }
     };
 
@@ -94,19 +129,49 @@ const BackgroundsTab = () => {
                         {/* Drag Area - Takes up 3 columns */}
                         <div className="lg:col-span-3 flex flex-col gap-3">
                             <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Media File</label>
-                            <div className="w-full h-full min-h-[280px] border-2 border-dashed border-gray-200 dark:border-zinc-700 hover:border-[#2b3a8c] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-zinc-800/30 hover:bg-[#2b3a8c]/[0.02] dark:hover:bg-blue-500/5 rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group">
-                                <div className="w-16 h-16 bg-white dark:bg-zinc-800 rounded-2xl flex items-center justify-center text-gray-400 dark:text-zinc-500 group-hover:text-[#2b3a8c] dark:group-hover:text-blue-400 group-hover:scale-110 shadow-sm transition-all duration-300">
-                                    <UploadCloud className="w-8 h-8" />
-                                </div>
-                                <div className="text-center px-6">
-                                    <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1">
-                                        {newBgFile ? newBgFile.name : "Drag & drop your breathtaking media"}
-                                    </h4>
-                                    <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 20MB</p>
-                                </div>
+                            <div className="relative w-full h-full min-h-[280px] border-2 border-dashed border-gray-200 dark:border-zinc-700 hover:border-[#2b3a8c] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-zinc-800/30 hover:bg-[#2b3a8c]/[0.02] dark:hover:bg-blue-500/5 rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group overflow-hidden">
+                                
+                                {newBgFile ? (
+                                    newBgFile.type.includes('image') ? (
+                                        <div className="w-full h-full absolute inset-0 z-10">
+                                            <img 
+                                                src={URL.createObjectURL(newBgFile)} 
+                                                alt="Preview" 
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                                                <UploadCloud className="w-8 h-8 text-white" />
+                                                <span className="text-white font-bold text-sm">Replace Image</span>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="text-center px-6 relative z-10">
+                                            <div className="w-16 h-16 bg-[#2b3a8c]/10 dark:bg-blue-500/10 rounded-2xl flex items-center justify-center text-[#2b3a8c] dark:text-blue-400 shadow-sm mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                                <PlayCircle className="w-8 h-8" />
+                                            </div>
+                                            <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1 truncate max-w-[200px] mx-auto">
+                                                {newBgFile.name}
+                                            </h4>
+                                            <p className="text-[14px] text-[#2b3a8c] dark:text-blue-400 font-bold group-hover:underline">Click to replace video</p>
+                                        </div>
+                                    )
+                                ) : (
+                                    <>
+                                        <div className="w-16 h-16 bg-white dark:bg-zinc-800 rounded-2xl flex items-center justify-center text-gray-400 dark:text-zinc-500 group-hover:text-[#2b3a8c] dark:group-hover:text-blue-400 group-hover:scale-110 shadow-sm transition-all duration-300 relative z-10">
+                                            <UploadCloud className="w-8 h-8" />
+                                        </div>
+                                        <div className="text-center px-6 relative z-10">
+                                            <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1">
+                                                Drag & drop your breathtaking media
+                                            </h4>
+                                            <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 20MB</p>
+                                        </div>
+                                    </>
+                                )}
+
                                 <input 
                                     type="file" 
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
                                             setNewBgFile(e.target.files[0]);
@@ -119,18 +184,18 @@ const BackgroundsTab = () => {
                         {/* Settings - Takes up 2 columns */}
                         <div className="lg:col-span-2 flex flex-col gap-6">
                             <div className="flex flex-col gap-3">
-                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Target URL <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(Optional)</span></label>
+                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Background Name <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(Optional)</span></label>
                                 <div className="relative group">
-                                    <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
                                         type="text"
-                                        value={newBgUrl}
-                                        onChange={(e) => setNewBgUrl(e.target.value)}
-                                        placeholder="https://yourwebsite.com/campaign"
+                                        value={newBgName}
+                                        onChange={(e) => setNewBgName(e.target.value)}
+                                        placeholder="E.g. Spring Campaign 2026"
                                         className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
-                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 mt-1 pl-1">Make the entire background clickable for users.</p>
+                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 mt-1 pl-1">Name to identify this background later.</p>
                             </div>
 
                             <div className="flex flex-col gap-3">
@@ -155,10 +220,10 @@ const BackgroundsTab = () => {
                                 </button>
                                 <button
                                     onClick={handleCreate}
-                                    disabled={isCreating}
+                                    disabled={isCreating || isUploading}
                                     className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
                                 >
-                                    {isCreating ? 'Saving...' : 'Upload & Save'}
+                                    {isCreating || isUploading ? 'Uploading & Saving...' : 'Upload & Save'}
                                 </button>
                             </div>
                         </div>

@@ -16,6 +16,13 @@ const myBgApi = baseApi.injectEndpoints({
             }),
             providesTags: (result, error, id) => [{ type: "Bg", id }],
         }),
+        generateBgUploadUrl: builder.mutation({
+            query: (data) => ({
+                url: `${bg_url}/generate-upload-url`,
+                method: "POST",
+                body: data,
+            }),
+        }),
         createBg: builder.mutation({
             query: (data) => ({
                 url: `${bg_url}/create`,
@@ -37,6 +44,7 @@ const myBgApi = baseApi.injectEndpoints({
 export const {
     useAllBgQuery,
     useSpecificBgQuery,
+    useGenerateBgUploadUrlMutation,
     useCreateBgMutation,
     useDeleteBgMutation,
 } = myBgApi;

@@ -7,6 +7,7 @@ import {
     useCancelDownloadSessionMutation,
     useDownloadPartMutation
 } from '../api/downloadApi';
+import { BASE_URL, home_url } from '../../../app/constant';
 
 /**
  * useDownloadTransfer Hook
@@ -108,13 +109,18 @@ export function useDownloadTransfer() {
             } else {
                 console.log(`useDownloadTransfer: Using standard download for ${file.fileName || file.name}`);
                 
+                let downloadUrl = file.url;
+                if (!downloadUrl && file.key && transferId) {
+                    downloadUrl = `${BASE_URL}${home_url}/stream/${transferId}?key=${file.key}`;
+                }
+                
                 // Fix for 144KB downloading bug
-                if (!file.url && !file.key) {
+                if (!downloadUrl) {
                     throw new Error("Missing file URL or object key. Cannot start standard download.");
                 }
                 
                 result = await downloadToDisk({
-                    url: file.url,
+                    url: downloadUrl,
                     fileName: file.fileName || file.name,
                     signal: controller.signal,
                     onProgress: progressHandler
