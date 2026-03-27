@@ -8,10 +8,7 @@ const baseQuery = fetchBaseQuery({
     const token = getState().auth.token;
     // Endpoints that do NOT require authentication
     const publicEndpoints = [
-      'initiateMultipart', 'getPartUrl', 'completeMultipart', 'finalizeTransfer',
-      'getTransfer', 'downloadTransfer', 'speedTest',
-      'getDownloadDetails', 'startDownloadSession', 'completeDownloadSession', 
-      'cancelDownloadSession', 'downloadPart'
+      'login', 'register'
     ];
 
     if (token && !publicEndpoints.includes(endpoint)) {

@@ -6,10 +6,11 @@ import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation, useGenerateBgU
 const BackgroundsTab = () => {
     const [isAdding, setIsAdding] = useState(false);
     const [newBgFile, setNewBgFile] = useState(null);
+    const [newBgUrl, setNewBgUrl] = useState('');
     const [newBgName, setNewBgName] = useState('');
     const [isUploading, setIsUploading] = useState(false);
 
-    const { data: bgsData, isLoading } = useAllBgQuery({ page: 1, limit: 50 });
+    const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
 
     const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
@@ -17,39 +18,51 @@ const BackgroundsTab = () => {
     const [deleteBg] = useDeleteBgMutation();
 
     const handleCreate = async () => {
-        if (!newBgFile) {
-            alert('Please select a media file to upload.');
+        if (!newBgFile && !newBgUrl) {
+            alert('Please select a media file or provide a URL.');
             return;
         }
         
         try {
             setIsUploading(true);
-            const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
+            let finalUrl = newBgUrl;
+            let finalType = 'image';
 
-            // Step 1: Request Presigned URL
-            const urlConfig = await generateUploadUrl({
-                fileName: newBgFile.name,
-                fileType: fileType
-            }).unwrap();
+            if (newBgFile) {
+                const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
 
-            if (!urlConfig.status) {
-                throw new Error("Failed to generate upload URL");
+                // Step 1: Request Presigned URL
+                const urlConfig = await generateUploadUrl({
+                    fileName: newBgFile.name,
+                    fileType: fileType
+                }).unwrap();
+
+                if (!urlConfig.status) {
+                    throw new Error("Failed to generate upload URL");
+                }
+
+                // Step 2: Upload to Cloudflare R2
+                const response = await fetch(urlConfig.uploadUrl, {
+                    method: 'PUT',
+                    body: newBgFile,
+                    headers: { 'Content-Type': fileType }
+                });
+
+                if (!response.ok) throw new Error("Cloudflare R2 File Upload Failed");
+                finalUrl = urlConfig.publicUrl;
+                finalType = fileType.includes('video') ? 'video' : 'image';
+            } else {
+                // Infer type from URL for manual URL entries
+                if (newBgUrl.match(/\.(mp4|mov|webm|m4v|ogg)$/i)) {
+                    finalType = 'video';
+                }
             }
 
-            // Step 2: Upload to Cloudflare R2
-            const response = await fetch(urlConfig.uploadUrl, {
-                method: 'PUT',
-                body: newBgFile,
-                headers: { 'Content-Type': fileType }
-            });
-
-            if (!response.ok) throw new Error("Cloudflare R2 File Upload Failed");
-
-            // Step 3: Check and Save to Database
+            // Step 3: Save to Database
             const payload = {
-                name: newBgName || newBgFile.name.split('.')[0],
-                url: urlConfig.publicUrl,
-                type: fileType.includes('video') ? 'video' : 'image',
+                name: newBgName || (newBgFile ? newBgFile.name.split('.')[0] : 'Remote Background'),
+                url: finalUrl,
+                type: finalType,
                 isActive: true
             };
             
@@ -57,10 +70,12 @@ const BackgroundsTab = () => {
             
             setIsAdding(false);
             setNewBgFile(null);
+            setNewBgUrl('');
             setNewBgName('');
+            refetch(); // Ensure list is updated
         } catch (error) {
             console.error('Failed to create background', error);
-            alert("Failed to upload background. " + (error.message || ""));
+            alert("Failed to create background. " + (error.message || ""));
         } finally {
             setIsUploading(false);
         }
@@ -74,6 +89,10 @@ const BackgroundsTab = () => {
                 console.error('Failed to delete background', error);
             }
         }
+    };
+
+    const handlePreview = (url) => {
+        window.open(url, '_blank');
     };
 
     return (
@@ -157,7 +176,7 @@ const BackgroundsTab = () => {
                                     )
                                 ) : (
                                     <>
-                                        <div className="w-16 h-16 bg-white dark:bg-zinc-800 rounded-2xl flex items-center justify-center text-gray-400 dark:text-zinc-500 group-hover:text-[#2b3a8c] dark:group-hover:text-blue-400 group-hover:scale-110 shadow-sm transition-all duration-300 relative z-10">
+                                        <div className="w-16 h-16 bg-white dark:bg-zinc-800 shadow-sm rounded-2xl flex items-center justify-center text-gray-400 dark:text-zinc-500 group-hover:text-[#2b3a8c] dark:group-hover:text-blue-400 group-hover:scale-110 transition-all duration-300 relative z-10">
                                             <UploadCloud className="w-8 h-8" />
                                         </div>
                                         <div className="text-center px-6 relative z-10">
@@ -171,7 +190,8 @@ const BackgroundsTab = () => {
 
                                 <input 
                                     type="file" 
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+                                    disabled={!!newBgUrl}
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 disabled:cursor-not-allowed"
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
                                             setNewBgFile(e.target.files[0]);
@@ -179,6 +199,11 @@ const BackgroundsTab = () => {
                                     }}
                                 />
                             </div>
+                            {newBgUrl && (
+                                <p className="text-[12px] text-amber-600 dark:text-amber-500 font-medium pl-1 italic">
+                                    File upload disabled because URL is provided.
+                                </p>
+                            )}
                         </div>
 
                         {/* Settings - Takes up 2 columns */}
@@ -199,6 +224,26 @@ const BackgroundsTab = () => {
                             </div>
 
                             <div className="flex flex-col gap-3">
+                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Direct URL <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(Alternative to upload)</span></label>
+                                <div className="relative group">
+                                    <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <input
+                                        type="url"
+                                        value={newBgUrl}
+                                        disabled={!!newBgFile}
+                                        onChange={(e) => setNewBgUrl(e.target.value)}
+                                        placeholder="https://example.com/image.jpg"
+                                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium disabled:opacity-50"
+                                    />
+                                </div>
+                                {newBgFile && (
+                                    <p className="text-[12px] text-amber-600 dark:text-amber-500 font-medium pl-1 italic">
+                                        URL disabled because file is selected.
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex flex-col gap-3">
                                 <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Display Duration</label>
                                 <div className="relative group">
                                     <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
@@ -213,7 +258,7 @@ const BackgroundsTab = () => {
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">
                                 <button
-                                    onClick={() => setIsAdding(false)}
+                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgUrl(''); setNewBgName(''); }}
                                     className="px-6 py-3 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-[14px] font-bold rounded-xl transition-colors"
                                 >
                                     Cancel
@@ -223,7 +268,7 @@ const BackgroundsTab = () => {
                                     disabled={isCreating || isUploading}
                                     className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
                                 >
-                                    {isCreating || isUploading ? 'Uploading & Saving...' : 'Upload & Save'}
+                                    {isCreating || isUploading ? 'Saving...' : 'Upload & Save'}
                                 </button>
                             </div>
                         </div>
@@ -272,10 +317,31 @@ const BackgroundsTab = () => {
                                     key={idx}
                                     className="group flex flex-col md:flex-row items-center gap-6 p-4 pr-6 bg-white dark:bg-zinc-900/50 border border-gray-100 dark:border-zinc-800 rounded-[20px] shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden"
                                 >
-                                    {/* Real-feel thumbnail area */}
-                                    <div className="relative w-full md:w-[240px] h-[140px] md:h-[120px] rounded-[14px] bg-gray-100 dark:bg-zinc-800 overflow-hidden flex-shrink-0 group-hover:shadow-md transition-shadow">
-                                        <div className="absolute inset-0 flex items-center justify-center bg-gray-800/5 dark:bg-gray-800/20 group-hover:bg-gray-800/10 dark:group-hover:bg-gray-800/40 transition-colors">
-                                            {bg.type === 'video' ? <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" /> : <ImageIcon className="w-8 h-8 text-white shadow-sm opacity-80" />}
+                                    <div className="relative w-full md:w-[240px] h-[140px] md:h-[120px] rounded-[14px] bg-gray-100 dark:bg-zinc-800 overflow-hidden flex-shrink-0 group-hover:shadow-md transition-shadow flex items-center justify-center">
+                                        {bg.type === 'video' ? (
+                                            <video 
+                                                src={bg.url} 
+                                                className="w-full h-full object-cover" 
+                                                muted 
+                                                playsInline 
+                                                onError={(e) => {
+                                                    e.target.style.display = 'none';
+                                                    e.target.parentElement.classList.add('bg-zinc-100');
+                                                }}
+                                            />
+                                        ) : (
+                                            <img 
+                                                src={bg.url} 
+                                                className="w-full h-full object-cover" 
+                                                alt={bg.name} 
+                                                onError={(e) => {
+                                                    e.target.src = 'https://via.placeholder.com/240x120?text=Invalid+Media+URL';
+                                                    e.target.classList.add('opacity-50');
+                                                }}
+                                            />
+                                        )}
+                                        <div className="absolute inset-0 flex items-center justify-center bg-gray-800/5 dark:bg-gray-800/10 group-hover:bg-gray-800/20 transition-colors">
+                                            {bg.type === 'video' && <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" />}
                                         </div>
                                         {/* Status Badge inside image */}
                                         <div className="absolute top-3 right-3 flex">
@@ -295,8 +361,8 @@ const BackgroundsTab = () => {
                                                 <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.url ? bg.url : 'No Link'}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
-                                                <Clock className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                <span>Default</span>
+                                                <ImageIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
+                                                <span className="capitalize">{bg.type}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5 text-gray-400 dark:text-zinc-500 font-medium ml-1">
                                                 <span>{new Date(bg.createdAt).toLocaleDateString()}</span>
@@ -306,8 +372,11 @@ const BackgroundsTab = () => {
 
                                     {/* Large Action Buttons */}
                                     <div className="flex items-center gap-3 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800 mt-2 md:mt-0">
-                                        <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-[#2b3a8c]/5 dark:bg-blue-900/20 hover:bg-[#2b3a8c] dark:hover:bg-blue-600 text-[#2b3a8c] dark:text-blue-400 hover:text-white dark:hover:text-white text-[14px] font-bold rounded-xl transition-all">
-                                            Preview
+                                        <button 
+                                            onClick={() => handlePreview(bg.url)}
+                                            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-[#2b3a8c]/5 dark:bg-blue-900/20 hover:bg-[#2b3a8c] dark:hover:bg-blue-600 text-[#2b3a8c] dark:text-blue-400 hover:text-white dark:hover:text-white text-[14px] font-bold rounded-xl transition-all"
+                                        >
+                                            <Eye className="w-4 h-4" /> Preview
                                         </button>
                                         <button
                                             onClick={() => handleDelete(bg._id)}

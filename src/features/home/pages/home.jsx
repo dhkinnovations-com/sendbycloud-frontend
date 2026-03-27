@@ -1,4 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+// NPM Packages
+import {
+    useState,
+    useRef,
+    useEffect
+} from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -31,7 +36,6 @@ import Toast from '../../../shared/components/Toast';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
 const Home = ({ isNavOpen }) => {
-    // Context State
     const {
         transferType, setTransferType,
         uploadedFiles, setUploadedFiles,
@@ -47,7 +51,6 @@ const Home = ({ isNavOpen }) => {
         hasFiles
     } = useUpload();
 
-    // Local UI State
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [addMenuOpen, setAddMenuOpen] = useState(false);
@@ -123,8 +126,6 @@ const Home = ({ isNavOpen }) => {
     // Event Handlers
     const handleDownload = async (key) => {
         if (!transferId) return;
-
-        // Defensive check: combining all possible flag names and locations
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
             transferData?.isDownloadAble ||
             transferData?.transferDetails?.isDownloadAble ||
@@ -142,11 +143,10 @@ const Home = ({ isNavOpen }) => {
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
 
-                    // If multiple files, check zipStatus
                     if (response.files && response.files.length > 1) {
                         if (response.zipStatus === 'processing') {
                             setIsPreparingZip(true);
-                            return false; // Continue polling
+                            return false;
                         } else if (response.zipStatus === 'ready' && response.zipUrl) {
                             setIsPreparingZip(false);
                             await startDownload({
@@ -160,7 +160,7 @@ const Home = ({ isNavOpen }) => {
                                 downloadSessionId,
                                 password
                             });
-                            return true; // Stop polling
+                            return true;
                         } else if (response.zipUrl) {
                             setIsPreparingZip(false);
                             await startDownload({
@@ -177,17 +177,15 @@ const Home = ({ isNavOpen }) => {
                             return true;
                         }
                     } else if (response.files && response.files.length > 0) {
-                        // Single file
                         setIsPreparingZip(false);
                         const file = { ...response.files[0] };
-                        
-                        // Fix for 144KB bug: If file size is missing, it skips multipart download and fetches index.html
+
                         if (!file.size && response.transferDetails?.totalSize) {
                             file.size = response.transferDetails.totalSize;
                         } else if (!file.size && response.totalSize) {
                             file.size = response.totalSize;
                         }
-                        
+
                         await startDownload({
                             file,
                             transferId,

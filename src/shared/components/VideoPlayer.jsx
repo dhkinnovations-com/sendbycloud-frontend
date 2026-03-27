@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Hls from 'hls.js';
 
 const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const [isPlaying, setIsPlaying] = useState(false);
@@ -19,39 +20,106 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
     const videoRef = useRef(null);
     const containerRef = useRef(null);
+    const hlsRef = useRef(null);
+
+    // Initial setup and clean up
+    useEffect(() => {
+        return () => {
+            if (hlsRef.current) {
+                hlsRef.current.destroy();
+                hlsRef.current = null;
+            }
+        };
+    }, []);
 
     // Sync with prop changes
     useEffect(() => {
         setCurrentSrc(src);
         setQuality(resolution || 'Auto');
+        
+        const video = videoRef.current;
+        if (!video || !src) return;
+
+        // Clean up previous HLS instance
+        if (hlsRef.current) {
+            hlsRef.current.destroy();
+            hlsRef.current = null;
+        }
+
+        const isHLS = src.includes('.m3u8');
+
+        if (isHLS) {
+            if (Hls.isSupported()) {
+                const hls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: true,
+                    backBufferLength: 60,
+                    maxBufferLength: 30, // Increase buffer for smoother playback
+                    maxMaxBufferLength: 60,
+                    appendErrorMaxRetry: 3,
+                });
+                hlsRef.current = hls;
+                hls.loadSource(src);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    if (isPlaying) video.play().catch(() => {});
+                });
+                hls.on(Hls.Events.ERROR, (event, data) => {
+                    if (data.fatal) {
+                        switch (data.type) {
+                            case Hls.ErrorTypes.NETWORK_ERROR:
+                                console.log("HLS network error, retrying...", data);
+                                hls.startLoad();
+                                break;
+                            case Hls.ErrorTypes.MEDIA_ERROR:
+                                console.log("HLS media error, recovering...", data);
+                                hls.recoverMediaError();
+                                break;
+                            default:
+                                hls.destroy();
+                                break;
+                        }
+                    }
+                });
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // Native HLS support (Safari)
+                video.src = src;
+            }
+        } else {
+            video.src = src;
+        }
     }, [src, resolution]);
 
     const handleQualityChange = (qObj) => {
         if (!videoRef.current) return;
-        const time = videoRef.current.currentTime;
+        const video = videoRef.current;
+        const time = video.currentTime;
         const wasPlaying = isPlaying;
-        
-        // Only show loading if it takes longer than a brief moment
+        const newSrc = qObj.url || qObj.key;
+
         setQuality(qObj.label);
-        setCurrentSrc(qObj.url || qObj.key);
+        setCurrentSrc(newSrc);
         setShowSettings(false);
 
-        const onMetadata = () => {
-            if (videoRef.current) {
-                videoRef.current.currentTime = time;
+        const isHLS = newSrc.includes('.m3u8');
+
+        if (isHLS && hlsRef.current) {
+            hlsRef.current.loadSource(newSrc);
+            hlsRef.current.on(Hls.Events.MANIFEST_PARSED, () => {
+                video.currentTime = time;
+                if (wasPlaying) video.play().catch(() => { });
+            }, { once: true });
+        } else {
+            const onMetadata = () => {
+                video.currentTime = time;
                 if (wasPlaying) {
-                    // Force play if it was playing
-                    const playPromise = videoRef.current.play();
-                    if (playPromise !== undefined) {
-                      playPromise.catch(() => {});
-                    }
+                    video.play().catch(() => { });
                 }
-                videoRef.current.removeEventListener('loadedmetadata', onMetadata);
-            }
-        };
-        videoRef.current.addEventListener('loadedmetadata', onMetadata);
-        // Also add onCanPlay as a fallback
-        videoRef.current.addEventListener('canplay', onMetadata, { once: true });
+                video.removeEventListener('loadedmetadata', onMetadata);
+            };
+            video.addEventListener('loadedmetadata', onMetadata);
+            video.addEventListener('canplay', onMetadata, { once: true });
+        }
     };
 
     const handleProgress = () => {

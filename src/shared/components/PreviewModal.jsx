@@ -169,7 +169,7 @@ const PreviewModal = ({
             setActiveImage(file.url);
         } else if (isVideo(name)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
-            const activeUrl = (transferId && file.key) ? getStreamUrl(file.key) : file.url;
+            const activeUrl = file.streamUrl || ((transferId && file.key) ? getStreamUrl(file.key) : file.url);
 
             setActiveVideo({
                 url: activeUrl,
@@ -177,7 +177,7 @@ const PreviewModal = ({
                 resolution: file.resolution || file.metadata?.resolution,
                 qualities: (file.qualities || []).map(q => ({
                     ...q,
-                    url: (transferId && q.key) ? getStreamUrl(q.key) : q.url
+                    url: q.url || ((transferId && q.key) ? getStreamUrl(q.key) : q.url)
                 }))
             });
         }
