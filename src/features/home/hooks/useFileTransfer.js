@@ -163,7 +163,6 @@ export const useFileTransfer = ({
                     fileType: file.type
                 }).unwrap();
 
-                // Prefetch part 1 URL
                 const urlRes = await getPartUrl({
                     uploadId: res.uploadId,
                     key: res.key,
