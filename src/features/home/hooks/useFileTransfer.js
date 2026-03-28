@@ -151,7 +151,6 @@ export const useFileTransfer = ({
         return `${file.name}-${file.size}-${file.lastModified}-${file.webkitRelativePath || ''}`;
     };
 
-    // FIX 5: Prefetch first 3 part URLs during pre-initiation instead of just part 1
     const preInitiateFile = async (file) => {
         const fileId = getFileId(file);
         if (initiationCacheRef.current[fileId]) return initiationCacheRef.current[fileId];
@@ -164,29 +163,19 @@ export const useFileTransfer = ({
                     fileType: file.type
                 }).unwrap();
 
-                // Prefetch first 3 part URLs in parallel instead of just part 1
-                const currentChunkSize = chunkSize;
-                const prefetchCount = Math.min(3, Math.ceil(file.size / currentChunkSize));
+                // Prefetch part 1 URL
+                const urlRes = await getPartUrl({
+                    uploadId: res.uploadId,
+                    key: res.key,
+                    partNumber: 1
+                }).unwrap();
 
-                await Promise.all(
-                    Array.from({ length: prefetchCount }, (_, i) =>
-                        getPartUrl({
-                            uploadId: res.uploadId,
-                            key: res.key,
-                            partNumber: i + 1
-                        })
-                            .unwrap()
-                            .then((urlRes) => {
-                                urlCacheRef.current[`${res.uploadId}:${i + 1}`] = urlRes.url;
-                            })
-                            .catch(() => {})
-                    )
-                );
+                urlCacheRef.current[`${res.uploadId}:1`] = urlRes.url;
 
                 const details = {
                     uploadId: res.uploadId,
                     key: res.key,
-                    part1Url: urlCacheRef.current[`${res.uploadId}:1`]
+                    part1Url: urlRes.url
                 };
                 initiationCacheRef.current[fileId] = details;
 
@@ -254,22 +243,19 @@ export const useFileTransfer = ({
             `part ${partNumber} sign time: ${(signEnd - signStart).toFixed(1)}ms`
         );
 
-        // FIX 2: Prefetch next 3 part URLs ahead instead of just 1
+        // Prefetch next part URL in background
+        const nextPartNumber = partNumber + 1;
         const maxParts = Math.ceil(file.size / activeChunkSize);
-        const prefetchAhead = 3;
-        for (let ahead = 1; ahead <= prefetchAhead; ahead++) {
-            const nextPartNumber = partNumber + ahead;
-            if (
-                nextPartNumber <= maxParts &&
-                !urlCacheRef.current[`${uploadId}:${nextPartNumber}`]
-            ) {
-                getPartUrl({ uploadId, key, partNumber: nextPartNumber })
-                    .unwrap()
-                    .then((nextRes) => {
-                        urlCacheRef.current[`${uploadId}:${nextPartNumber}`] = nextRes.url;
-                    })
-                    .catch(() => {});
-            }
+        if (
+            nextPartNumber <= maxParts &&
+            !urlCacheRef.current[`${uploadId}:${nextPartNumber}`]
+        ) {
+            getPartUrl({ uploadId, key, partNumber: nextPartNumber })
+                .unwrap()
+                .then((nextRes) => {
+                    urlCacheRef.current[`${uploadId}:${nextPartNumber}`] = nextRes.url;
+                })
+                .catch(() => {});
         }
 
         return new Promise((resolve, reject) => {
