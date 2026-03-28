@@ -8,7 +8,7 @@ const baseQuery = fetchBaseQuery({
     const token = getState().auth.token;
     // Endpoints that do NOT require authentication
     const publicEndpoints = [
-      'login', 'register'
+      'login', 'register', 'sendOTP', 'verifyOTP'
     ];
 
     if (token && !publicEndpoints.includes(endpoint)) {

@@ -9,11 +9,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 
 // Hooks
+import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { useGetTransferQuery, useDownloadTransferMutation } from '../api/homeApi';
+import { useSendOTPMutation, useVerifyOTPMutation } from '../api/OTP';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useFileTransfer } from '../hooks/useFileTransfer';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
+import { selectIsAuthenticated } from '../../../store/authSlice';
 
 // Components
 import SettingsModal from '../components/SettingsModal';
@@ -30,6 +33,7 @@ import LinkTransferForm from '../components/LinkTransferForm';
 import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
+import OTPVerificationModal from '../components/OTPVerificationModal';
 import Toast from '../../../shared/components/Toast';
 
 // Utilities
@@ -107,6 +111,66 @@ const Home = ({ isNavOpen }) => {
         selectedMethod, selfDestruct, isDownloadAble, message, setMessage,
         totalSize, password, showToast
     });
+
+    const isAuthenticated = useSelector(selectIsAuthenticated);
+    const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpVerifying, setOtpVerifying] = useState(false);
+    const [otpError, setOtpError] = useState(null);
+
+    const [sendOTP] = useSendOTPMutation();
+    const [verifyOTP] = useVerifyOTPMutation();
+
+    const startTransferProcess = async () => {
+        if (!isAuthenticated && selectedMethod === 'email') {
+            if (!senderEmail) {
+                showToast("Please enter your email");
+                return;
+            }
+            // Show modal immediately for better perceived performance
+            setIsOTPModalOpen(true);
+            setOtpSending(true);
+            setOtpError(null);
+
+            // Call API in background
+            sendOTP({ email: senderEmail }).unwrap()
+                .catch((err) => {
+                    setOtpError(err?.data?.msg || "Failed to send verification code");
+                })
+                .finally(() => {
+                    setOtpSending(false);
+                });
+        } else {
+            handleTransfer();
+        }
+    };
+
+    const handleVerifyOTP = async (otp) => {
+        try {
+            setOtpVerifying(true);
+            setOtpError(null);
+            await verifyOTP({ email: senderEmail, otp }).unwrap();
+            setIsOTPModalOpen(false);
+            handleTransfer();
+            showToast("Email verified successfully", 'success');
+        } catch (err) {
+            setOtpError(err?.data?.msg || "Invalid verification code");
+        } finally {
+            setOtpVerifying(false);
+        }
+    };
+
+    const handleResendOTP = async () => {
+        try {
+            setOtpSending(true);
+            await sendOTP({ email: senderEmail }).unwrap();
+            showToast("Verification code resent", 'success');
+        } catch (err) {
+            showToast(err?.data?.msg || "Failed to resend code");
+        } finally {
+            setOtpSending(false);
+        }
+    };
 
     const activeTransferId = transferId || newTransferId;
 
@@ -268,7 +332,7 @@ const Home = ({ isNavOpen }) => {
     return (
         <div className="fixed inset-0 w-screen h-[100svh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
 
-            <BackgroundBlobs />
+            <BackgroundBlobs transferDetails={transferData?.transferDetails} />
 
             <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start lg:justify-between px-4 sm:px-6 md:px-12 lg:px-32 pointer-events-none">
 
@@ -346,6 +410,16 @@ const Home = ({ isNavOpen }) => {
                                 />
                             )}
                         </>
+                    ) : isOTPModalOpen ? (
+                        <OTPVerificationModal
+                            isOpen={isOTPModalOpen}
+                            email={senderEmail}
+                            onVerify={handleVerifyOTP}
+                            onCancel={() => setIsOTPModalOpen(false)}
+                            onResend={handleResendOTP}
+                            isLoading={otpVerifying || otpSending}
+                            error={otpError}
+                        />
                     ) : isUploading ? (
                         <UploadingCard
                             uploadProgress={uploadProgress}
@@ -440,7 +514,7 @@ const Home = ({ isNavOpen }) => {
                                 <TransferAction
                                     isUploading={isUploading}
                                     uploadProgress={uploadProgress}
-                                    onTransfer={handleTransfer}
+                                    onTransfer={startTransferProcess}
                                     onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                     isSettingsOpen={isSettingsOpen}
                                 />

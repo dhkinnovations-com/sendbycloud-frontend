@@ -1,21 +1,16 @@
 import React, { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
     CloudUpload,
     DownloadCloud,
     Image as ImageIcon,
+    Video as VideoIcon,
     Users,
     Lock,
-    Settings,
-    LogOut,
-    Cloud,
-    Zap,
-    ChevronDown
+    Settings
 } from "lucide-react";
 
-// Top navigation items
-import { Video as VideoIcon } from "lucide-react";
 const navItems = [
     { icon: CloudUpload, label: "My Uploads", path: "/my-account/uploads" },
     { icon: DownloadCloud, label: "Received", path: "/my-account/received" },
@@ -29,7 +24,6 @@ const navItems = [
 const Account = () => {
     const location = useLocation();
     const [hoveredIdx, setHoveredIdx] = useState(null);
-    const [isProfileOpen, setIsProfileOpen] = useState(false);
 
     const activeIdx = navItems.findIndex(
         (t, i) => location.pathname === t.path || (location.pathname === "/my-account" && i === 0)
@@ -103,38 +97,6 @@ const Account = () => {
                                 );
                             })}
                         </div>
-                    </div>
-
-                    <div className="relative">
-
-
-                        <AnimatePresence>
-                            {isProfileOpen && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                    transition={{ duration: 0.15 }}
-                                    className="absolute right-0 top-full mt-3 w-64 bg-white dark:bg-zinc-900 backdrop-blur-xl border border-slate-200 dark:border-zinc-800 shadow-[0_20px_60px_rgba(0,0,0,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.5)] rounded-[24px] p-2 z-50 overflow-hidden"
-                                >
-                                    <div className="p-4 bg-indigo-50/50 dark:bg-blue-900/20 rounded-[18px] mb-2 border border-indigo-100/50 dark:border-blue-500/20">
-                                        <p className="text-[13px] font-bold text-slate-800 dark:text-white">Storage Usage</p>
-                                        <div className="w-full h-1.5 bg-indigo-100 dark:bg-zinc-700 rounded-full my-3 overflow-hidden">
-                                            <div className="h-full bg-indigo-500 dark:bg-blue-500 rounded-full" style={{ width: '84%' }} />
-                                        </div>
-                                        <div className="flex justify-between items-center text-[11px] font-bold">
-                                            <span className="text-slate-500 dark:text-gray-400">42GB used</span>
-                                            <span className="text-indigo-600 dark:text-blue-400">84%</span>
-                                        </div>
-                                    </div>
-
-                                    <button className="w-full flex items-center gap-3 px-4 py-3 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-[16px] transition-colors font-bold text-[13px] outline-none">
-                                        <LogOut className="w-4 h-4" />
-                                        Sign out of Account
-                                    </button>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
                     </div>
 
                 </div>

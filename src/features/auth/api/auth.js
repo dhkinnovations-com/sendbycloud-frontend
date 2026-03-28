@@ -35,6 +35,13 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        userStorage: builder.query({
+            query: () => ({
+                url: `${auth_url}/storage`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }), 
     }),
 });
 
@@ -43,4 +50,5 @@ export const {
     useLoginMutation,
     useSignInWithGoogleMutation,
     useSignUpWithMicrosoftMutation,
+    useUserStorageQuery,
 } = authApi;

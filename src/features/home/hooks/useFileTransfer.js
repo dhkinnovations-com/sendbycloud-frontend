@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
     useInitiateMultipartMutation,
     useGetPartUrlMutation,
@@ -44,6 +44,10 @@ export const useFileTransfer = ({
     const smoothedSpeedRef = useRef(0);
 
     const urlCacheRef = useRef({});
+    const adaptiveResultRef = useRef(null);
+    const speedTestPromiseRef = useRef(null);
+    const initiationCacheRef = useRef({});
+    const initiationPromisesRef = useRef({});
 
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
@@ -57,79 +61,145 @@ export const useFileTransfer = ({
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    const measureUploadSpeed = async () => {
-        try {
-            const testSize = isMobile ? 512 * 1024 : 2 * 1024 * 1024;
-            const testData = new Uint8Array(testSize);
-            const startTime = performance.now();
+    const measureUploadSpeed = async (force = false) => {
+        if (!force && adaptiveResultRef.current) return adaptiveResultRef.current;
+        if (speedTestPromiseRef.current) return speedTestPromiseRef.current;
 
-            await speedTest({
-                body: testData.buffer,
-                headers: { 'Content-Type': 'application/octet-stream' }
-            }).unwrap();
+        speedTestPromiseRef.current = (async () => {
+            try {
+                const testSize = isMobile ? 512 * 1024 : 2 * 1024 * 1024;
+                const testData = new Uint8Array(testSize);
+                const startTime = performance.now();
 
-            const duration = (performance.now() - startTime) / 1000;
-            const speedBps = testSize / duration;
-            const speedMbps = (speedBps * 8) / (1024 * 1024);
+                await speedTest({
+                    body: testData.buffer,
+                    headers: { 'Content-Type': 'application/octet-stream' }
+                }).unwrap();
 
-            let nextChunkSize;
-            let nextLimit;
+                const duration = (performance.now() - startTime) / 1000;
+                const speedBps = testSize / duration;
+                const speedMbps = (speedBps * 8) / (1024 * 1024);
 
-            if (speedMbps <= 10) {
-                nextChunkSize = 5 * 1024 * 1024;
-                nextLimit = 2;
-            } else if (speedMbps <= 50) {
-                nextChunkSize = 5 * 1024 * 1024;
-                nextLimit = 3;
-            } else if (speedMbps <= 150) {
-                nextChunkSize = 10 * 1024 * 1024;
-                nextLimit = 4;
-            } else if (speedMbps <= 300) {
-                nextChunkSize = 15 * 1024 * 1024;
-                nextLimit = 5;
-            } else {
-                nextChunkSize = 25 * 1024 * 1024;
-                nextLimit = 7;
+                let nextChunkSize;
+                let nextLimit;
+
+                if (speedMbps <= 10) {
+                    nextChunkSize = 5 * 1024 * 1024;
+                    nextLimit = 2;
+                } else if (speedMbps <= 50) {
+                    nextChunkSize = 5 * 1024 * 1024;
+                    nextLimit = 3;
+                } else if (speedMbps <= 150) {
+                    nextChunkSize = 10 * 1024 * 1024;
+                    nextLimit = 4;
+                } else if (speedMbps <= 300) {
+                    nextChunkSize = 15 * 1024 * 1024;
+                    nextLimit = 5;
+                } else {
+                    nextChunkSize = 25 * 1024 * 1024;
+                    nextLimit = 7;
+                }
+
+                if (isMobile) {
+                    nextChunkSize = clamp(
+                        nextChunkSize,
+                        5 * 1024 * 1024,
+                        8 * 1024 * 1024
+                    );
+                    nextLimit = Math.min(nextLimit, 4);
+                }
+
+                const result = {
+                    speedBps,
+                    speedMbps,
+                    chunkSize: nextChunkSize,
+                    concurrencyLimit: nextLimit
+                };
+
+                adaptiveResultRef.current = result;
+                setChunkSize(nextChunkSize);
+                setConcurrencyLimit(nextLimit);
+                return result;
+            } catch (err) {
+                const fallback = {
+                    speedBps: null,
+                    speedMbps: null,
+                    chunkSize: 5 * 1024 * 1024,
+                    concurrencyLimit: isMobile ? 2 : 3
+                };
+                adaptiveResultRef.current = fallback;
+                setChunkSize(fallback.chunkSize);
+                setConcurrencyLimit(fallback.concurrencyLimit);
+                return fallback;
+            } finally {
+                speedTestPromiseRef.current = null;
             }
+        })();
 
-            if (isMobile) {
-                nextChunkSize = clamp(
-                    nextChunkSize,
-                    5 * 1024 * 1024,
-                    8 * 1024 * 1024
-                );
-                nextLimit = Math.min(nextLimit, 4);
-            }
-
-            console.log({
-                speedBps,
-                speedMbps,
-                finalChunkMB: nextChunkSize / (1024 * 1024),
-                concurrency: nextLimit
-            });
-
-            setChunkSize(nextChunkSize);
-            setConcurrencyLimit(nextLimit);
-
-            return {
-                speedBps,
-                speedMbps,
-                chunkSize: nextChunkSize,
-                concurrencyLimit: nextLimit
-            };
-        } catch {
-            const fallback = {
-                speedBps: null,
-                speedMbps: null,
-                chunkSize: 5 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 3
-            };
-
-            setChunkSize(fallback.chunkSize);
-            setConcurrencyLimit(fallback.concurrencyLimit);
-            return fallback;
-        }
+        return speedTestPromiseRef.current;
     };
+
+    const getFileId = (file) => {
+        // Use a combination of name, size, lastModified, and relativePath to uniquely identify a file in the session
+        return `${file.name}-${file.size}-${file.lastModified}-${file.webkitRelativePath || ''}`;
+    };
+
+    const preInitiateFile = async (file) => {
+        const fileId = getFileId(file);
+        if (initiationCacheRef.current[fileId]) return initiationCacheRef.current[fileId];
+        if (initiationPromisesRef.current[fileId]) return initiationPromisesRef.current[fileId];
+
+        initiationPromisesRef.current[fileId] = (async () => {
+            try {
+                const res = await initiateMultipart({
+                    fileName: file.name,
+                    fileType: file.type
+                }).unwrap();
+
+                // Also prefetch part 1 URL
+                const urlRes = await getPartUrl({
+                    uploadId: res.uploadId,
+                    key: res.key,
+                    partNumber: 1
+                }).unwrap();
+
+                const details = { uploadId: res.uploadId, key: res.key, part1Url: urlRes.url };
+                initiationCacheRef.current[fileId] = details;
+                // Seed the url cache as well
+                urlCacheRef.current[`${res.uploadId}:1`] = urlRes.url;
+                
+                return details;
+            } catch (err) {
+                console.warn('Failed to pre-initiate file:', file.name, err);
+                return null;
+            } finally {
+                delete initiationPromisesRef.current[fileId];
+            }
+        })();
+
+        return initiationPromisesRef.current[fileId];
+    };
+
+    // Trigger speed test and eager initiation in background as soon as files are selected
+    useEffect(() => {
+        if (uploadedFiles.length > 0) {
+            // Background speed test
+            if (!adaptiveResultRef.current) {
+                measureUploadSpeed();
+            }
+
+            // Eagerly initiate all files
+            const allFiles = [];
+            uploadedFiles.forEach(item =>
+                item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
+            );
+
+            // Limited concurrency for background inits to be non-intrusive
+            runLimitedParallel(allFiles, 3, async (file) => {
+                await preInitiateFile(file);
+            });
+        }
+    }, [uploadedFiles.length]);
 
     const uploadFilePart = async (
         file,
@@ -262,12 +332,21 @@ export const useFileTransfer = ({
         file,
         onProgressDelta,
         activeChunkSize,
-        activeConcurrencyLimit
+        activeConcurrencyLimit,
+        preInitiated = null
     ) => {
-        const { uploadId, key } = await initiateMultipart({
-            fileName: file.name,
-            fileType: file.type
-        }).unwrap();
+        let uploadId, key;
+        if (preInitiated) {
+            uploadId = preInitiated.uploadId;
+            key = preInitiated.key;
+        } else {
+            const res = await initiateMultipart({
+                fileName: file.name,
+                fileType: file.type
+            }).unwrap();
+            uploadId = res.uploadId;
+            key = res.key;
+        }
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
         const parts = [];
@@ -385,9 +464,9 @@ export const useFileTransfer = ({
         urlCacheRef.current = {};
 
         try {
-            const adaptive = await measureUploadSpeed();
-            const activeChunkSize = adaptive.chunkSize;
-            const activeConcurrencyLimit = adaptive.concurrencyLimit;
+            // Start speed test if not already doing it, but don't wait exclusively
+            // We'll wait later only if we need the results.
+            const adaptivePromise = measureUploadSpeed();
 
             const allFiles = [];
             uploadedFiles.forEach(item =>
@@ -395,6 +474,11 @@ export const useFileTransfer = ({
             );
 
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
+
+            // Wait for speed test to get active settings
+            const adaptive = await adaptivePromise;
+            const activeChunkSize = adaptive.chunkSize;
+            const activeConcurrencyLimit = adaptive.concurrencyLimit;
 
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current = clamp(
@@ -486,15 +570,49 @@ export const useFileTransfer = ({
                 hasHugeFile
             });
 
-            const completedFiles = await runLimitedParallel(
+            // Pre-initiate all multiparts in parallel for "instant" start
+            // Consumes background cache if available, otherwise initiates on the fly
+            const initialDetails = await runLimitedParallel(
                 allFiles,
+                10,
+                async (file) => {
+                    const cached = await preInitiateFile(file);
+                    
+                    if (cached) {
+                        return { file, ...cached };
+                    }
+
+                    // Fallback to on-the-fly initiation if not cached
+                    const res = await initiateMultipart({
+                        fileName: file.name,
+                        fileType: file.type
+                    }).unwrap();
+                    
+                    try {
+                        const urlRes = await getPartUrl({ 
+                            uploadId: res.uploadId, 
+                            key: res.key, 
+                            partNumber: 1 
+                        }).unwrap();
+                        urlCacheRef.current[`${res.uploadId}:1`] = urlRes.url;
+                    } catch (e) {
+                        console.warn('Failed to prefetch first part URL', e);
+                    }
+
+                    return { file, ...res };
+                }
+            );
+
+            const completedFiles = await runLimitedParallel(
+                initialDetails,
                 fileConcurrency,
-                async (file) =>
+                async (item) =>
                     processFile(
-                        file,
+                        item.file,
                         throttleProgressUpdate,
                         activeChunkSize,
-                        activeConcurrencyLimit
+                        activeConcurrencyLimit,
+                        { uploadId: item.uploadId, key: item.key }
                     )
             );
 

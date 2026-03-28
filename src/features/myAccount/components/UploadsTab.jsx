@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Trash2, HardDrive, Calendar, Clock, CloudUpload, FileText, Share2, MoreVertical, Settings, DownloadCloud, Eye, X } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import { useAllUploadsQuery, useDeleteUploadMutation } from '../api/myUploads';
-import { useState, useEffect } from 'react';
+import { useUserStorageQuery } from '../../auth/api/auth';
+import { formatBytes } from '../../../shared/utils/formatBytes';
 
 const UploadsTab = () => {
     const [selectedUpload, setSelectedUpload] = useState(null);
@@ -18,25 +19,17 @@ const UploadsTab = () => {
         limit 
     });
 
+    const { data: storageData } = useUserStorageQuery();
     const [deleteUpload] = useDeleteUploadMutation();
 
     // Debounce search
     useEffect(() => {
         const timer = setTimeout(() => {
             setAppliedSearch(searchQuery);
-            setPage(1); // Reset to first page on search
+            setPage(1); 
         }, 500);
         return () => clearTimeout(timer);
     }, [searchQuery]);
-
-    const formatBytes = (bytes, decimals = 2) => {
-        if (!bytes || bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const dm = decimals < 0 ? 0 : decimals;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-    };
 
     const uploads = uploadsData?.data || [];
     const totalFiles = uploadsData?.pagination?.total || uploadsData?.totalFiles || 0;
@@ -52,6 +45,19 @@ const UploadsTab = () => {
         }
     };
 
+    const handleCopyLink = (shortId) => {
+        if (!shortId) return;
+        const link = `${window.location.origin}/${shortId}`;
+        navigator.clipboard.writeText(link)
+            .then(() => alert('Link copied to clipboard!'))
+            .catch(err => console.error('Failed to copy:', err));
+    };
+
+    const storageUsed = storageData?.storage || 0;
+    const storageLimitGB = 7; // Backend default is 7GB
+    const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
+    const usagePercent = Math.min((storageUsed / storageLimitBytes) * 100, 100);
+
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
             {/* Header Section */}
@@ -62,11 +68,16 @@ const UploadsTab = () => {
                         <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border-2 border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-md shrink-0">
                             <div className="flex items-center gap-2.5 text-[14px] md:text-[16px]">
                                 <HardDrive className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
-                                <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">0 Bytes</span>
-                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ 30.0 GB</span>
+                                <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">
+                                    {formatBytes(storageUsed)}
+                                </span>
+                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageLimitGB}.0 GB</span>
                             </div>
                             <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
-                                <div className="bg-gradient-to-r from-[#2b3a8c] to-blue-400 dark:from-blue-600 dark:to-blue-400 h-full rounded-full w-[2%] shadow-[0_0_12px_rgba(43,58,140,0.6)] dark:shadow-[0_0_12px_rgba(96,165,250,0.6)]" />
+                                <div 
+                                    className="bg-gradient-to-r from-[#2b3a8c] to-blue-400 dark:from-blue-600 dark:to-blue-400 h-full rounded-full shadow-[0_0_12px_rgba(43,58,140,0.6)] dark:shadow-[0_0_12px_rgba(96,165,250,0.6)] transition-all duration-1000" 
+                                    style={{ width: `${usagePercent}%` }}
+                                />
                             </div>
                         </div>
                     </div>
@@ -109,16 +120,13 @@ const UploadsTab = () => {
                         key={upload._id || idx}
                         className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
                     >
-                        {/* Subtle decorative gradient background on hover */}
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            {/* Icon Wrapper */}
                             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 dark:from-zinc-800 to-[#2b3a8c]/10 dark:to-blue-900/20 flex items-center justify-center flex-shrink-0 shadow-inner dark:shadow-none">
                                 <CloudUpload className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />
                             </div>
 
-                             {/* Main Info */}
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
                                 <div className="flex items-center gap-3">
                                     <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">
@@ -143,10 +151,7 @@ const UploadsTab = () => {
                             </div>
                         </div>
 
-                        {/* Metadata & Actions */}
                         <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
-
-                            {/* Stats */}
                             <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
                                 <div className="flex flex-col gap-1 items-start md:items-end">
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Downloads</span>
@@ -164,10 +169,8 @@ const UploadsTab = () => {
                                 </div>
                             </div>
 
-                            {/* Divider */}
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
-                            {/* Action Buttons */}
                             <div className="flex items-center justify-end gap-2 w-full md:w-auto">
                                  <button
                                     onClick={() => {
@@ -180,9 +183,12 @@ const UploadsTab = () => {
                                     Preview
                                 </button>
 
-                                <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:bg-gray-50 dark:hover:bg-zinc-700/50 text-[13px] font-semibold rounded-xl transition-all shadow-sm">
-                                    <Settings className="w-4 h-4" />
-                                    Manage
+                                <button 
+                                    onClick={() => handleCopyLink(upload.shortId)}
+                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:bg-gray-50 dark:hover:bg-zinc-700/50 text-[13px] font-semibold rounded-xl transition-all shadow-sm"
+                                >
+                                    <Share2 className="w-4 h-4" />
+                                    Copy URL
                                 </button>
 
                                 <button 
@@ -194,12 +200,10 @@ const UploadsTab = () => {
                                 </button>
                             </div>
                         </div>
-
                     </div>
                 ))}
             </div>
 
-            {/* Premium Pagination & Limit Selector */}
             {totalFiles > 0 && (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 p-4 bg-gray-50/50 dark:bg-zinc-900/30 rounded-3xl border border-gray-100 dark:border-zinc-800/50">
                     <div className="flex items-center gap-4">

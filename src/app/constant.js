@@ -9,3 +9,4 @@ export const upload_url = '/api/uploads';
 export const received_url = '/api/received';
 export const video_url = "/api/videos";
 export const bg_url = "/api/background";
+export const otp_url = "/api/otp";

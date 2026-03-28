@@ -6,7 +6,7 @@ import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation, useGenerateBgU
 const BackgroundsTab = () => {
     const [isAdding, setIsAdding] = useState(false);
     const [newBgFile, setNewBgFile] = useState(null);
-    const [newBgUrl, setNewBgUrl] = useState('');
+    const [newBgLink, setNewBgLink] = useState('');
     const [newBgName, setNewBgName] = useState('');
     const [isUploading, setIsUploading] = useState(false);
 
@@ -18,59 +18,53 @@ const BackgroundsTab = () => {
     const [deleteBg] = useDeleteBgMutation();
 
     const handleCreate = async () => {
-        if (!newBgFile && !newBgUrl) {
-            alert('Please select a media file or provide a URL.');
+        if (!newBgFile) {
+            alert('Please select a media file to upload.');
             return;
         }
         
         try {
             setIsUploading(true);
-            let finalUrl = newBgUrl;
+            let finalUrl = '';
             let finalType = 'image';
 
-            if (newBgFile) {
-                const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
+            const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
 
-                // Step 1: Request Presigned URL
-                const urlConfig = await generateUploadUrl({
-                    fileName: newBgFile.name,
-                    fileType: fileType
-                }).unwrap();
+            // Step 1: Request Presigned URL
+            const urlConfig = await generateUploadUrl({
+                fileName: newBgFile.name,
+                fileType: fileType
+            }).unwrap();
 
-                if (!urlConfig.status) {
-                    throw new Error("Failed to generate upload URL");
-                }
-
-                // Step 2: Upload to Cloudflare R2
-                const response = await fetch(urlConfig.uploadUrl, {
-                    method: 'PUT',
-                    body: newBgFile,
-                    headers: { 'Content-Type': fileType }
-                });
-
-                if (!response.ok) throw new Error("Cloudflare R2 File Upload Failed");
-                finalUrl = urlConfig.publicUrl;
-                finalType = fileType.includes('video') ? 'video' : 'image';
-            } else {
-                // Infer type from URL for manual URL entries
-                if (newBgUrl.match(/\.(mp4|mov|webm|m4v|ogg)$/i)) {
-                    finalType = 'video';
-                }
+            if (!urlConfig.status) {
+                throw new Error("Failed to generate upload URL");
             }
+
+            // Step 2: Upload to Cloudflare R2
+            const response = await fetch(urlConfig.uploadUrl, {
+                method: 'PUT',
+                body: newBgFile,
+                headers: { 'Content-Type': fileType }
+            });
+
+            if (!response.ok) throw new Error("Cloudflare R2 File Upload Failed");
+            finalUrl = urlConfig.publicUrl;
+            finalType = fileType.includes('video') ? 'video' : 'image';
 
             // Step 3: Save to Database
             const payload = {
-                name: newBgName || (newBgFile ? newBgFile.name.split('.')[0] : 'Remote Background'),
+                name: newBgName || newBgFile.name.split('.')[0],
                 url: finalUrl,
                 type: finalType,
-                isActive: true
+                isActive: true,
+                link: newBgLink
             };
             
             await createBg(payload).unwrap();
             
             setIsAdding(false);
             setNewBgFile(null);
-            setNewBgUrl('');
+            setNewBgLink('');
             setNewBgName('');
             refetch(); // Ensure list is updated
         } catch (error) {
@@ -190,8 +184,7 @@ const BackgroundsTab = () => {
 
                                 <input 
                                     type="file" 
-                                    disabled={!!newBgUrl}
-                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20 disabled:cursor-not-allowed"
+                                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
                                             setNewBgFile(e.target.files[0]);
@@ -199,11 +192,6 @@ const BackgroundsTab = () => {
                                     }}
                                 />
                             </div>
-                            {newBgUrl && (
-                                <p className="text-[12px] text-amber-600 dark:text-amber-500 font-medium pl-1 italic">
-                                    File upload disabled because URL is provided.
-                                </p>
-                            )}
                         </div>
 
                         {/* Settings - Takes up 2 columns */}
@@ -224,23 +212,18 @@ const BackgroundsTab = () => {
                             </div>
 
                             <div className="flex flex-col gap-3">
-                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Direct URL <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(Alternative to upload)</span></label>
+                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Website Link</label>
                                 <div className="relative group">
                                     <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
                                         type="url"
-                                        value={newBgUrl}
-                                        disabled={!!newBgFile}
-                                        onChange={(e) => setNewBgUrl(e.target.value)}
-                                        placeholder="https://example.com/image.jpg"
-                                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium disabled:opacity-50"
+                                        value={newBgLink}
+                                        onChange={(e) => setNewBgLink(e.target.value)}
+                                        placeholder="https://yourwebsite.com"
+                                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
-                                {newBgFile && (
-                                    <p className="text-[12px] text-amber-600 dark:text-amber-500 font-medium pl-1 italic">
-                                        URL disabled because file is selected.
-                                    </p>
-                                )}
+                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 mt-1 pl-1">Optional link users can click on your background.</p>
                             </div>
 
                             <div className="flex flex-col gap-3">
@@ -358,7 +341,7 @@ const BackgroundsTab = () => {
                                         <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px]">
                                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
                                                 <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.url ? bg.url : 'No Link'}</span>
+                                                <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.link ? bg.link : 'No Website Link'}</span>
                                             </div>
                                             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
                                                 <ImageIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />

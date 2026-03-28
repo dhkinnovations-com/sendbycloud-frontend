@@ -1,0 +1,109 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Mail, X, ArrowRight, RefreshCw } from 'lucide-react';
+
+const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, error }) => {
+    const [otp, setOtp] = useState(['', '', '', '', '', '']);
+    const inputRefs = useRef([]);
+
+    useEffect(() => {
+        setTimeout(() => {
+            if (inputRefs.current[0]) inputRefs.current[0].focus();
+        }, 100);
+    }, []);
+
+    const handleChange = (element, index) => {
+        if (isNaN(element.value)) return false;
+
+        const newOtp = [...otp];
+        newOtp[index] = element.value;
+        setOtp(newOtp);
+
+        if (element.value !== '' && index < 5) {
+            inputRefs.current[index + 1].focus();
+        }
+    };
+
+    const handleKeyDown = (e, index) => {
+        if (e.key === 'Backspace' && !otp[index] && index > 0) {
+            inputRefs.current[index - 1].focus();
+        }
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        const otpValue = otp.join('');
+        if (otpValue.length === 6) {
+            onVerify(otpValue);
+        }
+    };
+
+    const isComplete = otp.join('').length === 6;
+
+    return (
+        <div className="flex flex-col items-center justify-center p-6 text-center h-full min-h-[500px]">
+            <button 
+                onClick={onCancel}
+                className="absolute top-6 right-6 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-50"
+            >
+                <X className="w-5 h-5" />
+            </button>
+
+            {/* Icon */}
+            <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-6">
+                <Mail className="w-8 h-8 text-[#2b3a8c] dark:text-blue-400" />
+            </div>
+
+            <h2 className="text-[24px] font-black text-gray-900 dark:text-white mb-2">Verify your email</h2>
+            <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-1 px-4">
+                A verification code has been sent to your email.
+            </p>
+            <p className="text-[15px] font-bold text-[#2b3a8c] dark:text-blue-400 mb-8 break-all px-4">
+                {email}
+            </p>
+
+            <form onSubmit={handleSubmit} className="w-full max-w-[300px]">
+                <div className="flex justify-between gap-2 mb-8">
+                    {otp.map((data, index) => (
+                        <input
+                            key={index}
+                            type="text"
+                            maxLength="1"
+                            ref={(el) => (inputRefs.current[index] = el)}
+                            value={data}
+                            onChange={(e) => handleChange(e.target, index)}
+                            onKeyDown={(e) => handleKeyDown(e, index)}
+                            className="w-10 h-12 text-center text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
+                        />
+                    ))}
+                </div>
+
+                {error && (
+                    <p className="text-red-500 text-xs font-bold mb-6">
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    disabled={!isComplete || isLoading}
+                    className="w-full bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3.5 font-bold text-[15px] shadow-lg shadow-[#2b3a8c]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-5"
+                >
+                    Verify
+                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                </button>
+
+                <button
+                    type="button"
+                    onClick={onResend}
+                    className="text-[13px] font-bold text-gray-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors flex items-center justify-center gap-2 mx-auto"
+                >
+                    <RefreshCw className="w-4 h-4" />
+                    Resend Code
+                </button>
+            </form>
+        </div>
+    );
+};
+
+export default OTPVerificationModal;
