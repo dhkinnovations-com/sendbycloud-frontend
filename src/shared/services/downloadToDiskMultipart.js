@@ -100,6 +100,9 @@ export async function downloadToDiskMultipart({
     // saved the result into the chunks array, so the final blob was always empty.
     const chunks = new Array(numParts);
 
+    // URL prefetch cache — keyed by partIdx, populated by prefetchPartUrls below
+    const urlCache = {};
+
     let downloadedBytes = 0;
     let lastProgressEmit = 0;
 
@@ -138,6 +141,38 @@ export async function downloadToDiskMultipart({
         });
     };
 
+    // Prefetch next N part URLs in background so fetchPart never waits on backend
+    const PREFETCH_AHEAD = 3;
+    const prefetchingParts = new Set();
+
+    const prefetchPartUrls = (fromPartIdx) => {
+        for (let ahead = 1; ahead <= PREFETCH_AHEAD; ahead++) {
+            const idx = fromPartIdx + ahead;
+            if (idx >= numParts) break;
+            if (urlCache[idx] || prefetchingParts.has(idx)) continue;
+
+            prefetchingParts.add(idx);
+
+            const start = idx * PART_SIZE;
+            const end = Math.min(start + PART_SIZE, totalSize) - 1;
+            const actualPartSize = end - start + 1;
+
+            downloadPart({
+                id: shortId,
+                key: file.objectKey || file.key || file.fileKey,
+                partNumber: idx + 1,
+                partSize: actualPartSize,
+                password
+            })
+                .unwrap()
+                .then(res => {
+                    if (res?.url) urlCache[idx] = res.url;
+                })
+                .catch(() => {})
+                .finally(() => prefetchingParts.delete(idx));
+        }
+    };
+
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted) {
             const abortErr = new Error('Download aborted');
@@ -150,17 +185,28 @@ export async function downloadToDiskMultipart({
         const actualPartSize = end - start + 1;
 
         try {
-            const response = await downloadPart({
-                id: shortId,
-                key: file.objectKey || file.key || file.fileKey,
-                partNumber: partIdx + 1,
-                partSize: actualPartSize,
-                password
-            }).unwrap();
+            // Use cached URL if available, otherwise fetch from backend
+            let partUrl;
+            if (urlCache[partIdx]) {
+                partUrl = urlCache[partIdx];
+                delete urlCache[partIdx];
+            } else {
+                const response = await downloadPart({
+                    id: shortId,
+                    key: file.objectKey || file.key || file.fileKey,
+                    partNumber: partIdx + 1,
+                    partSize: actualPartSize,
+                    password
+                }).unwrap();
 
-            if (!response?.status || !response?.url) {
-                throw new Error(`Failed to get URL for part ${partIdx + 1}`);
+                if (!response?.status || !response?.url) {
+                    throw new Error(`Failed to get URL for part ${partIdx + 1}`);
+                }
+                partUrl = response.url;
             }
+
+            // Kick off prefetch for upcoming parts in background
+            prefetchPartUrls(partIdx);
 
             return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
@@ -192,7 +238,7 @@ export async function downloadToDiskMultipart({
                     reject(new Error('Network error'));
                 };
 
-                xhr.open('GET', response.url, true);
+                xhr.open('GET', partUrl, true);
                 xhr.setRequestHeader('Range', `bytes=${start}-${end}`);
                 xhr.send();
 
@@ -211,6 +257,9 @@ export async function downloadToDiskMultipart({
             throw err;
         }
     };
+
+    // Pre-warm cache for the first batch of parts so workers start instantly
+    prefetchPartUrls(-1);
 
     const queue = Array.from({ length: numParts }, (_, i) => i);
 
