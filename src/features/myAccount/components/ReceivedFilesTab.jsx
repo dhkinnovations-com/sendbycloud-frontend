@@ -104,8 +104,11 @@ const ReceivedFilesTab = () => {
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
                             {/* Icon Wrapper */}
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 dark:from-zinc-800 to-[#2b3a8c]/10 dark:to-blue-900/20 flex items-center justify-center flex-shrink-0 shadow-inner dark:shadow-none">
-                                <DownloadCloud className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />
+                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10"
+                                style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
+                            >
+                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none" />
+                                <DownloadCloud className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" strokeWidth={2.5} />
                             </div>
 
                             {/* Main Info */}
@@ -116,8 +119,8 @@ const ReceivedFilesTab = () => {
                                         {file.senderEmail}
                                     </div>
                                     <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
-                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 dark:bg-zinc-800/50 rounded-lg text-gray-700 dark:text-zinc-300">
-                                        <HardDrive className="w-3.5 h-3.5 text-gray-400" />
+                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-zinc-800 rounded-lg text-gray-700 dark:text-zinc-300 border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
+                                        <HardDrive className="w-3.5 h-3.5 text-gray-400 group-hover:text-blue-400 transition-colors" />
                                         <span>{formatBytes(file.totalSize)}</span>
                                     </div>
                                 </div>

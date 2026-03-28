@@ -56,6 +56,13 @@ const homeApi = baseApi.injectEndpoints({
                 credentials: 'include',
             }),
         }),
+        verifyPassword: builder.mutation({
+            query: ({ id, password }) => ({
+                url: `${home_url}/verify-password/${id}`,
+                method: "POST",
+                body: { password }
+            }),
+        }),
     }),
 });
 
@@ -66,5 +73,6 @@ export const {
     useFinalizeTransferMutation,
     useGetTransferQuery,
     useDownloadTransferMutation,
-    useSpeedTestMutation
+    useSpeedTestMutation,
+    useVerifyPasswordMutation
 } = homeApi;

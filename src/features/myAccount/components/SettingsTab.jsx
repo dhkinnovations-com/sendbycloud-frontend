@@ -74,10 +74,20 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
         style={{ '--card-color': color }}
     >
         <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[color:var(--card-color)] opacity-20" style={{ background: `${color}20` }}>
-                <Icon className="w-5 h-5 opacity-100" style={{ color }} />
+            <div 
+                className="w-11 h-11 rounded-[14px] flex items-center justify-center relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-[color:var(--icon-color-20)]"
+                style={{ 
+                    background: `linear-gradient(135deg, ${color}15, ${color}08)`,
+                    boxShadow: `0 8px 16px -4px ${color}15`,
+                    '--icon-color-20': `${color}20`
+                }}
+            >
+                {/* Subtle inner glow */}
+                <div className="absolute inset-0 rounded-[14px] opacity-20 bg-gradient-to-br from-white to-transparent pointer-events-none" />
+                
+                <Icon className="w-5.5 h-5.5 transition-transform duration-300 group-hover:scale-110 drop-shadow-sm" style={{ color }} />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-zinc-500">{label}</span>
+            <span className="text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-zinc-500">{label}</span>
         </div>
         <div>
             <p className="text-[22px] font-black text-gray-900 dark:text-white leading-none">{value}</p>
@@ -124,11 +134,16 @@ const SettingsTab = () => {
                     <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium mt-1">Manage your profile, security & preferences</p>
                 </div>
                 {/* Plan badge */}
-                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-900 dark:to-indigo-900 text-white px-4 py-2 rounded-xl text-[13px] font-bold shadow-lg shadow-[#2b3a8c]/20 dark:shadow-none self-start sm:self-auto">
-                    <Zap className="w-3.5 h-3.5 text-yellow-300" />
-                    Free Plan
-                    <ChevronRight className="w-3.5 h-3.5 opacity-60" />
-                </div>
+                <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-900 dark:to-indigo-900 text-white px-4.5 py-2.5 rounded-2xl text-[13px] font-black shadow-xl shadow-[#2b3a8c]/20 dark:shadow-blue-900/10 self-start sm:self-auto group/plan cursor-pointer border border-white/5"
+                >
+                    <div className="w-5 h-5 bg-white/10 rounded-lg flex items-center justify-center group-hover/plan:animate-pulse">
+                        <Zap className="w-3.5 h-3.5 text-yellow-300" fill="currentColor" />
+                    </div>
+                    <span className="tracking-tight">Free Plan</span>
+                    <ChevronRight className="w-3.5 h-3.5 opacity-40 transition-transform group-hover/plan:translate-x-1" />
+                </motion.div>
             </motion.div>
 
             {/* ── Stats Row ── */}

@@ -65,10 +65,12 @@ const UploadsTab = () => {
                 <div className="flex flex-col gap-4 w-full">
                     <div className="flex flex-col xl:flex-row xl:items-center gap-4 xl:gap-6">
                         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">My Uploads</h1>
-                        <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border-2 border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-md shrink-0">
+                        <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
                             <div className="flex items-center gap-2.5 text-[14px] md:text-[16px]">
-                                <HardDrive className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
-                                <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">
+                                <div className="w-9 h-9 rounded-xl bg-blue-50/50 dark:bg-blue-900/20 flex items-center justify-center transition-all group-hover/storage:rotate-3 border border-transparent group-hover/storage:border-blue-500/10">
+                                    <HardDrive className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
+                                </div>
+                                <span className="font-ex trabold text-[#2b3a8c] dark:text-white tracking-tight">
                                     {formatBytes(storageUsed)}
                                 </span>
                                 <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageLimitGB}.0 GB</span>
@@ -123,8 +125,11 @@ const UploadsTab = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-50 dark:from-zinc-800 to-[#2b3a8c]/10 dark:to-blue-900/20 flex items-center justify-center flex-shrink-0 shadow-inner dark:shadow-none">
-                                <CloudUpload className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />
+                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10"
+                                style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
+                            >
+                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none" />
+                                <CloudUpload className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" strokeWidth={2.5} />
                             </div>
 
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
@@ -155,9 +160,9 @@ const UploadsTab = () => {
                             <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
                                 <div className="flex flex-col gap-1 items-start md:items-end">
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Downloads</span>
-                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-bold bg-gray-50 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
-                                        <DownloadCloud className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
-                                        <span>{upload.downloads}</span>
+                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
+                                        <DownloadCloud className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400" />
+                                        <span>{upload.downloadCount || 0}</span>
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1 items-start md:items-end">

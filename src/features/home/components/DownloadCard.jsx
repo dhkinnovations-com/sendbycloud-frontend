@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DownloadCloud, Flag, Loader2, ChevronDown, Check } from 'lucide-react';
+import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, Home, RefreshCw } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 
 const DownloadCard = ({ 
@@ -8,8 +9,10 @@ const DownloadCard = ({
     isFetchingTransfer, 
     onPreview, 
     onDownload, 
-    isDownloadAble
+    isDownloadAble,
+    transferError
 }) => {
+    const navigate = useNavigate();
     const [isPreparing, setIsPreparing] = useState(false);
     const [showQualities, setShowQualities] = useState(false);
 
@@ -26,6 +29,58 @@ const DownloadCard = ({
     const finalFiles = files.length > 0 ? files : (transferDetails.files || []);
     const totalSize = transferData?.totalSize || transferDetails?.totalSize || 0;
     const expireIn = transferDetails?.expireIn || transferData?.expireIn || '7d';
+
+    const isDestroyed = 
+        transferDetails?.status === 'destroyed' || 
+        (transferError?.status === 410 || transferError?.status === 404);
+
+    if (isDestroyed) {
+        return (
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="flex flex-col items-center justify-center h-full bg-[#12141c] rounded-[inherit] p-8 text-center"
+            >
+                <div className="relative mb-6">
+                    <motion.div
+                        animate={{ 
+                            y: [-10, 10, -10],
+                            opacity: [0.3, 0.6, 0.3],
+                            scale: [1, 1.1, 1]
+                        }}
+                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                        className="absolute inset-0 bg-red-600/20 blur-[40px] rounded-full"
+                    />
+                    <div className="relative bg-zinc-900/50 w-24 h-24 rounded-3xl flex items-center justify-center border border-white/5 backdrop-blur-sm">
+                        <Wind className="w-12 h-12 text-zinc-600" />
+                        <motion.div 
+                            initial={{ opacity: 0, scale: 0 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: 0.5, type: "spring" }}
+                            className="absolute -top-2 -right-2 bg-red-500 rounded-full p-2 shadow-lg shadow-red-900/20"
+                        >
+                            <Trash2 className="w-4 h-4 text-white" />
+                        </motion.div>
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-center space-y-3 max-w-[280px]">
+                    <h2 className="text-2xl font-bold text-white tracking-tight">Transfer Destroyed</h2>
+                    <p className="text-zinc-500 text-sm font-medium leading-relaxed">
+                        Poof! This transfer was set to self-destruct after the first download or it has reached its expiration. <span className="text-lg">💨</span>
+                    </p>
+                </div>
+
+                <button 
+                    onClick={() => navigate('/')}
+                    className="mt-10 w-full h-12 bg-white/5 hover:bg-white/10 text-white rounded-full font-bold text-sm transition-all flex items-center justify-center gap-2 border border-white/5 active:scale-95"
+                >
+                    <RefreshCw className="w-4 h-4" />
+                    Send something new
+                </button>
+            </motion.div>
+        );
+    }
 
     const singleVideo = finalFiles.length === 1 && finalFiles[0].qualities?.length > 0 ? finalFiles[0] : null;
 

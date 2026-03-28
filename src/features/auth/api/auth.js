@@ -41,7 +41,14 @@ const authApi = baseApi.injectEndpoints({
                 method: "GET",
             }),
             providesTags: ["User"],
-        }), 
+        }),
+        changePassword: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/change-password`,
+                method: "POST",
+                body,
+            }),
+        }),
     }),
 });
 
@@ -51,4 +58,5 @@ export const {
     useSignInWithGoogleMutation,
     useSignUpWithMicrosoftMutation,
     useUserStorageQuery,
+    useChangePasswordMutation,
 } = authApi;

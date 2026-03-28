@@ -11,7 +11,7 @@ import { Loader2 } from 'lucide-react';
 // Hooks
 import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
-import { useGetTransferQuery, useDownloadTransferMutation } from '../api/homeApi';
+import { useGetTransferQuery, useDownloadTransferMutation, useVerifyPasswordMutation } from '../api/homeApi';
 import { useSendOTPMutation, useVerifyOTPMutation } from '../api/OTP';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useFileTransfer } from '../hooks/useFileTransfer';
@@ -22,6 +22,7 @@ import { selectIsAuthenticated } from '../../../store/authSlice';
 import SettingsModal from '../components/SettingsModal';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import DownloadCard from '../components/DownloadCard';
+import PasswordProtectionCard from '../components/PasswordProtectionCard';
 import DownloadingOverlay from '../components/DownloadingOverlay';
 import SuccessCard from '../components/SuccessCard';
 import TransferHeader from '../components/TransferHeader';
@@ -62,6 +63,9 @@ const Home = ({ isNavOpen }) => {
     const [isMobile] = useState(() => window.innerWidth < 640);
     const [isPreparingZip, setIsPreparingZip] = useState(false);
     const [toast, setToast] = useState(null);
+    const [verifiedPassword, setVerifiedPassword] = useState('');
+    const [isPasswordVerified, setIsPasswordVerified] = useState(false);
+    const [passwordError, setPasswordError] = useState('');
 
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
@@ -75,11 +79,16 @@ const Home = ({ isNavOpen }) => {
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
     const [downloadTransfer] = useDownloadTransferMutation();
+    const [verifyPassword, { isLoading: isVerifyingPassword }] = useVerifyPasswordMutation();
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
 
-    const { data: transferData, isLoading: isFetchingTransfer } = useGetTransferQuery(
+    const { 
+        data: transferData, 
+        isLoading: isFetchingTransfer,
+        error: transferError
+    } = useGetTransferQuery(
         { id: transferId, preview: true },
         { skip: !transferId }
     );
@@ -111,6 +120,17 @@ const Home = ({ isNavOpen }) => {
         selectedMethod, selfDestruct, isDownloadAble, message, setMessage,
         totalSize, password, showToast
     });
+
+    const handleVerifyPassword = async (password) => {
+        try {
+            setPasswordError('');
+            await verifyPassword({ id: transferId, password }).unwrap();
+            setVerifiedPassword(password);
+            setIsPasswordVerified(true);
+        } catch (err) {
+            setPasswordError(err.data?.msg || "Invalid password");
+        }
+    };
 
     const isAuthenticated = useSelector(selectIsAuthenticated);
     const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
@@ -203,7 +223,7 @@ const Home = ({ isNavOpen }) => {
 
         try {
             const fetchDownload = async () => {
-                const response = await getDownloadDetails(transferId).unwrap();
+                const response = await getDownloadDetails({ id: transferId, password: verifiedPassword }).unwrap();
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
 
@@ -222,7 +242,7 @@ const Home = ({ isNavOpen }) => {
                                 },
                                 transferId,
                                 downloadSessionId,
-                                password
+                                password: verifiedPassword
                             });
                             return true;
                         } else if (response.zipUrl) {
@@ -236,7 +256,7 @@ const Home = ({ isNavOpen }) => {
                                 },
                                 transferId,
                                 downloadSessionId,
-                                password
+                                password: verifiedPassword
                             });
                             return true;
                         }
@@ -254,7 +274,7 @@ const Home = ({ isNavOpen }) => {
                             file,
                             transferId,
                             downloadSessionId,
-                            password
+                            password: verifiedPassword
                         });
                         return true;
                     }
@@ -390,13 +410,23 @@ const Home = ({ isNavOpen }) => {
                         />
                     ) : transferId ? (
                         <>
-                            <DownloadCard
-                                transferData={transferData}
-                                isFetchingTransfer={isFetchingTransfer}
-                                onPreview={() => setIsPreviewOpen(true)}
-                                onDownload={handleDownload}
-                                isDownloadAble={isRestrictedToDownload}
-                            />
+                            {transferData?.isProtected && !isPasswordVerified ? (
+                                <PasswordProtectionCard 
+                                    onVerify={handleVerifyPassword}
+                                    isVerifying={isVerifyingPassword}
+                                    error={passwordError}
+                                    expireDate={transferData?.transferDetails?.expireDate}
+                                />
+                            ) : (
+                                <DownloadCard
+                                    transferData={transferData}
+                                    isFetchingTransfer={isFetchingTransfer}
+                                    transferError={transferError}
+                                    onPreview={() => setIsPreviewOpen(true)}
+                                    onDownload={handleDownload}
+                                    isDownloadAble={isRestrictedToDownload}
+                                />
+                            )}
 
                             {/* Aggregated Downloading Overlay */}
                             {Object.values(downloads).some(d => d.status === 'downloading' || d.status === 'preparing') && (
