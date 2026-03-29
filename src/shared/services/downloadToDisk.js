@@ -170,13 +170,15 @@ export async function downloadToDiskMultipart({
 
     // ── 2. URL pipeline — runs ahead of workers so they NEVER wait on a URL ──
     //
-    // How it works:
-    //   • urlResolvers[i] = { promise, resolve, reject }
-    //   • URL pump continuously fills up to (CONCURRENCY_LIMIT + 4) slots ahead.
-    //   • Workers call getUrl(i) which awaits the promise — guaranteed to be
-    //     already resolved by the time the worker needs it.
+    // urlResolvers[i] holds { promise, resolve, reject }.
+    // The pump fills up to (CONCURRENCY_LIMIT + 4) slots ahead.
+    // Workers await the promise — already resolved by the time they need it.
     //
     const URL_PREFETCH_AHEAD = CONCURRENCY_LIMIT + 4;
+
+    // Bug 1 fix — try every field name the backend might use
+    const extractUrl = (res) =>
+        res?.url || res?.presignedUrl || res?.signedUrl || res?.link || res?.downloadUrl || null;
 
     const urlResolvers = [];
     for (let i = 0; i < numParts; i++) {
@@ -185,40 +187,55 @@ export async function downloadToDiskMultipart({
         urlResolvers.push({ promise, resolve, reject });
     }
 
-    let urlPumpIdx    = 0; // next part index the pump will fetch
+    // Bug 2+3 fix — reset a slot to a fresh promise so retry doesn't re-await a rejected one
+    const resetResolver = (idx) => {
+        let resolve, reject;
+        const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+        urlResolvers[idx] = { promise, resolve, reject };
+    };
+
+    // Fetch the URL for one specific part index and resolve/reject its slot.
+    // Used both by the pump AND by retry (Bug 3: pump counter never goes back,
+    // so failed slots must be re-fetched directly, not via the pump).
+    const fetchUrlForPart = (idx) => {
+        const start = idx * PART_SIZE;
+        const end   = Math.min(start + PART_SIZE, totalSize) - 1;
+        const sz    = end - start + 1;
+
+        downloadPart({
+            id:         shortId,
+            key:        file.objectKey || file.key || file.fileKey,
+            partNumber: idx + 1,
+            partSize:   sz,
+            password,
+        })
+            .unwrap()
+            .then(res => {
+                const url = extractUrl(res);
+                if (url) {
+                    urlResolvers[idx].resolve(url);
+                } else {
+                    urlResolvers[idx].reject(
+                        new Error(`No URL in response for part ${idx + 1}: ${JSON.stringify(res)}`)
+                    );
+                }
+            })
+            .catch(err => urlResolvers[idx].reject(err));
+    };
+
+    let urlPumpIdx    = 0;
     let urlPumpActive = 0;
 
     const pumpUrls = () => {
         while (urlPumpActive < URL_PREFETCH_AHEAD && urlPumpIdx < numParts) {
             if (signal?.aborted) break;
-
             const idx = urlPumpIdx++;
             urlPumpActive++;
-
-            const start = idx * PART_SIZE;
-            const end   = Math.min(start + PART_SIZE, totalSize) - 1;
-            const sz    = end - start + 1;
-
-            downloadPart({
-                id:         shortId,
-                key:        file.objectKey || file.key || file.fileKey,
-                partNumber: idx + 1,
-                partSize:   sz,
-                password,
-            })
-                .unwrap()
-                .then(res => {
-                    if (res?.url) {
-                        urlResolvers[idx].resolve(res.url);
-                    } else {
-                        urlResolvers[idx].reject(new Error(`No URL for part ${idx + 1}`));
-                    }
-                })
-                .catch(err => urlResolvers[idx].reject(err))
-                .finally(() => {
-                    urlPumpActive--;
-                    pumpUrls(); // keep refilling as slots free up
-                });
+            fetchUrlForPart(idx);
+            // Decrement active count once the slot settles (resolve OR reject)
+            urlResolvers[idx].promise
+                .catch(() => {}) // suppress unhandled-rejection on the pump side
+                .finally(() => { urlPumpActive--; pumpUrls(); });
         }
     };
 
@@ -253,10 +270,10 @@ export async function downloadToDiskMultipart({
         const end   = Math.min(start + PART_SIZE, totalSize) - 1;
 
         try {
-            // Await the pre-resolved URL — this returns instantly if pump is working
+            // Await the pre-resolved URL — instant if pump is ahead of schedule
             const partUrl = await urlResolvers[partIdx].promise;
 
-            // As soon as we get a URL let the pump know it can advance further
+            // Signal pump to advance (no-op if already at max)
             pumpUrls();
 
             return new Promise((resolve, reject) => {
@@ -301,6 +318,11 @@ export async function downloadToDiskMultipart({
             if (err?.name === 'AbortError') throw err;
             if (retryCount < 3) {
                 await new Promise(r => setTimeout(r, 500 * Math.pow(2, retryCount)));
+                // Bug 2+3 fix: reset the slot to a FRESH Promise before retrying,
+                // otherwise we'd re-await the already-rejected promise and fail instantly.
+                // Also fires a new API call directly (pump counter won't go back).
+                resetResolver(partIdx);
+                fetchUrlForPart(partIdx);
                 return fetchPart(partIdx, retryCount + 1);
             }
             throw err;
