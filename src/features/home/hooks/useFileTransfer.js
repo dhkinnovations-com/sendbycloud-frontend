@@ -61,14 +61,24 @@ export const useFileTransfer = ({
 
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    // FIX 1: Run parallel streams during speed test to reflect real HTTP/2 throughput
+    // Safe instant-start defaults — upload begins immediately with these, no waiting.
+    // Conservative enough for slow connections, good enough not to bottleneck fast ones.
+    // Speed test runs in background and updates settings once complete.
+    const getInstantDefaults = () => ({
+        speedBps: null,
+        speedMbps: null,
+        chunkSize: isMobile ? 5 * 1024 * 1024 : 8 * 1024 * 1024,
+        concurrencyLimit: isMobile ? 2 : 4
+    });
+
     const measureUploadSpeed = async (force = false) => {
         if (!force && adaptiveResultRef.current) return adaptiveResultRef.current;
         if (speedTestPromiseRef.current) return speedTestPromiseRef.current;
 
         speedTestPromiseRef.current = (async () => {
             try {
-                const testSize = isMobile ? 512 * 1024 : 2 * 1024 * 1024;
+                // Smaller payload = finishes faster on slow connections
+                const testSize = isMobile ? 256 * 1024 : 512 * 1024;
                 const PARALLEL_STREAMS = isMobile ? 1 : 3;
 
                 const startTime = performance.now();
@@ -97,7 +107,6 @@ export const useFileTransfer = ({
                     nextChunkSize = 5 * 1024 * 1024;
                     nextLimit = 3;
                 } else if (speedMbps <= 150) {
-                    // FIX 4: Increased concurrency limits for faster connections
                     nextChunkSize = 10 * 1024 * 1024;
                     nextLimit = 6;
                 } else if (speedMbps <= 300) {
@@ -109,32 +118,17 @@ export const useFileTransfer = ({
                 }
 
                 if (isMobile) {
-                    nextChunkSize = clamp(
-                        nextChunkSize,
-                        5 * 1024 * 1024,
-                        8 * 1024 * 1024
-                    );
+                    nextChunkSize = clamp(nextChunkSize, 5 * 1024 * 1024, 8 * 1024 * 1024);
                     nextLimit = Math.min(nextLimit, 4);
                 }
 
-                const result = {
-                    speedBps,
-                    speedMbps,
-                    chunkSize: nextChunkSize,
-                    concurrencyLimit: nextLimit
-                };
-
+                const result = { speedBps, speedMbps, chunkSize: nextChunkSize, concurrencyLimit: nextLimit };
                 adaptiveResultRef.current = result;
                 setChunkSize(nextChunkSize);
                 setConcurrencyLimit(nextLimit);
                 return result;
             } catch (err) {
-                const fallback = {
-                    speedBps: null,
-                    speedMbps: null,
-                    chunkSize: 5 * 1024 * 1024,
-                    concurrencyLimit: isMobile ? 2 : 3
-                };
+                const fallback = getInstantDefaults();
                 adaptiveResultRef.current = fallback;
                 setChunkSize(fallback.chunkSize);
                 setConcurrencyLimit(fallback.concurrencyLimit);
@@ -193,18 +187,15 @@ export const useFileTransfer = ({
     // Trigger speed test and eager initiation in background as soon as files are selected
     useEffect(() => {
         if (uploadedFiles.length > 0) {
-            // Background speed test
             if (!adaptiveResultRef.current) {
                 measureUploadSpeed();
             }
 
-            // Eagerly initiate all files
             const allFiles = [];
             uploadedFiles.forEach(item =>
                 item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
             );
 
-            // Limited concurrency for background inits to be non-intrusive
             runLimitedParallel(allFiles, 3, async (file) => {
                 await preInitiateFile(file);
             });
@@ -226,7 +217,6 @@ export const useFileTransfer = ({
 
         const signStart = performance.now();
 
-        // Use cached URL if prefetched
         let url;
         if (urlCacheRef.current[`${uploadId}:${partNumber}`]) {
             url = urlCacheRef.current[`${uploadId}:${partNumber}`];
@@ -237,10 +227,7 @@ export const useFileTransfer = ({
         }
 
         const signEnd = performance.now();
-
-        console.log(
-            `part ${partNumber} sign time: ${(signEnd - signStart).toFixed(1)}ms`
-        );
+        console.log(`part ${partNumber} sign time: ${(signEnd - signStart).toFixed(1)}ms`);
 
         // Prefetch next part URL in background
         const nextPartNumber = partNumber + 1;
@@ -265,10 +252,8 @@ export const useFileTransfer = ({
 
             xhr.upload.addEventListener('progress', (event) => {
                 if (!event.lengthComputable) return;
-
                 const delta = event.loaded - lastLoaded;
                 lastLoaded = event.loaded;
-
                 committedBytes += delta;
                 onProgressDelta(delta);
             });
@@ -282,31 +267,13 @@ export const useFileTransfer = ({
                         reject(new Error(`No ETag found for part ${partNumber}`));
                         return;
                     }
-
                     const putEnd = performance.now();
-                    console.log(
-                        `part ${partNumber} upload time: ${(putEnd - putStart).toFixed(1)}ms`
-                    );
-
-                    resolve({
-                        PartNumber: partNumber,
-                        ETag: etag.replace(/"/g, '')
-                    });
+                    console.log(`part ${partNumber} upload time: ${(putEnd - putStart).toFixed(1)}ms`);
+                    resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
                 } else {
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
-
                     if (retryCount < 3) {
-                        resolve(
-                            uploadFilePart(
-                                file,
-                                uploadId,
-                                key,
-                                partNumber,
-                                activeChunkSize,
-                                onProgressDelta,
-                                retryCount + 1
-                            )
-                        );
+                        resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, retryCount + 1));
                     } else {
                         reject(new Error(`Status ${xhr.status}`));
                     }
@@ -315,19 +282,8 @@ export const useFileTransfer = ({
 
             xhr.onerror = () => {
                 if (committedBytes > 0) onProgressDelta(-committedBytes);
-
                 if (retryCount < 3) {
-                    resolve(
-                        uploadFilePart(
-                            file,
-                            uploadId,
-                            key,
-                            partNumber,
-                            activeChunkSize,
-                            onProgressDelta,
-                            retryCount + 1
-                        )
-                    );
+                    resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, retryCount + 1));
                 } else {
                     reject(new Error('Network error'));
                 }
@@ -376,21 +332,9 @@ export const useFileTransfer = ({
 
                 if (queue.length === 0 && activeParts === 0) {
                     try {
-                        const sortedParts = [...parts].sort(
-                            (a, b) => a.PartNumber - b.PartNumber
-                        );
-
-                        await completeMultipart({
-                            uploadId,
-                            key,
-                            parts: sortedParts
-                        }).unwrap();
-
-                        resolve({
-                            fileName: file.name,
-                            key,
-                            size: file.size
-                        });
+                        const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                        await completeMultipart({ uploadId, key, parts: sortedParts }).unwrap();
+                        resolve({ fileName: file.name, key, size: file.size });
                         return;
                     } catch (err) {
                         failOnce(err);
@@ -398,22 +342,11 @@ export const useFileTransfer = ({
                     }
                 }
 
-                while (
-                    queue.length > 0 &&
-                    activeParts < activeConcurrencyLimit &&
-                    !isRejected
-                ) {
+                while (queue.length > 0 && activeParts < activeConcurrencyLimit && !isRejected) {
                     const partNumber = queue.shift();
                     activeParts++;
 
-                    uploadFilePart(
-                        file,
-                        uploadId,
-                        key,
-                        partNumber,
-                        activeChunkSize,
-                        onProgressDelta
-                    )
+                    uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta)
                         .then((result) => {
                             if (isRejected) return;
                             parts.push(result);
@@ -476,8 +409,6 @@ export const useFileTransfer = ({
         initiationPromisesRef.current = {};
 
         try {
-            const adaptivePromise = measureUploadSpeed();
-
             const allFiles = [];
             uploadedFiles.forEach(item =>
                 item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
@@ -485,12 +416,21 @@ export const useFileTransfer = ({
 
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
-            // Wait for speed test to get active settings
-            const adaptive = await adaptivePromise;
-            const activeChunkSize = adaptive.chunkSize;
-            const activeConcurrencyLimit = adaptive.concurrencyLimit;
+            // KEY FIX: Don't await speed test. Start immediately with safe defaults.
+            // If the background speed test already completed (from useEffect), we use
+            // those results. If not, we start with instant defaults and let the speed
+            // test resolve in the background — new parts will pick up updated settings.
+            const instantDefaults = adaptiveResultRef.current || getInstantDefaults();
+            let activeChunkSize = instantDefaults.chunkSize;
+            let activeConcurrencyLimit = instantDefaults.concurrencyLimit;
 
-            // FIX 3: Reduced throttle interval from 150ms to 50ms to reduce XHR scheduling lag
+            // Fire speed test in background — don't block on it
+            measureUploadSpeed().then(adaptive => {
+                activeChunkSize = adaptive.chunkSize;
+                activeConcurrencyLimit = adaptive.concurrencyLimit;
+                console.log(`Speed test done: ${adaptive.speedMbps?.toFixed(1)} Mbps → chunk=${adaptive.chunkSize / (1024 * 1024)}MB, concurrency=${adaptive.concurrencyLimit}`);
+            }).catch(() => {});
+
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current = clamp(
                     uploadedBytesRef.current + delta,
@@ -500,69 +440,47 @@ export const useFileTransfer = ({
 
                 const now = performance.now();
 
-                if (
-                    now - lastUpdateRef.current > 50 ||
-                    uploadedBytesRef.current >= totalBytes
-                ) {
+                if (now - lastUpdateRef.current > 50 || uploadedBytesRef.current >= totalBytes) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
 
                     setUploadedBytes(totalUploaded);
-                    setUploadProgress(
-                        Math.min(100, Math.round((totalUploaded / totalBytes) * 100))
-                    );
+                    setUploadProgress(Math.min(100, Math.round((totalUploaded / totalBytes) * 100)));
 
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
 
-                    while (
-                        samples.length > 2 &&
-                        now - samples[0].time > 8000
-                    ) {
+                    while (samples.length > 2 && now - samples[0].time > 8000) {
                         samples.shift();
                     }
 
                     let currentSpeed = 0;
-
                     if (samples.length >= 2) {
                         const first = samples[0];
                         const last = samples[samples.length - 1];
                         const dt = (last.time - first.time) / 1000;
-                        if (dt > 0) {
-                            currentSpeed = (last.bytes - first.bytes) / dt;
-                        }
+                        if (dt > 0) currentSpeed = (last.bytes - first.bytes) / dt;
                     } else {
                         const dt = (now - startTimeRef.current) / 1000;
-                        if (dt > 0) {
-                            currentSpeed = totalUploaded / dt;
-                        }
+                        if (dt > 0) currentSpeed = totalUploaded / dt;
                     }
 
                     const alpha = 0.12;
                     if (smoothedSpeedRef.current === 0) {
                         smoothedSpeedRef.current = currentSpeed;
                     } else {
-                        smoothedSpeedRef.current =
-                            smoothedSpeedRef.current * (1 - alpha) +
-                            currentSpeed * alpha;
+                        smoothedSpeedRef.current = smoothedSpeedRef.current * (1 - alpha) + currentSpeed * alpha;
                     }
 
                     setUploadSpeed(Math.round(smoothedSpeedRef.current));
                 }
             };
 
-            const hasHugeFile = allFiles.some(
-                file => file.size >= 500 * 1024 * 1024
-            );
-            const hasLargeFile = allFiles.some(
-                file => file.size >= 100 * 1024 * 1024
-            );
+            const hasHugeFile = allFiles.some(file => file.size >= 500 * 1024 * 1024);
+            const hasLargeFile = allFiles.some(file => file.size >= 100 * 1024 * 1024);
 
-            // FIX 4: Raised fileConcurrency caps across all tiers
             let fileConcurrency;
             if (isMobile) {
-                fileConcurrency = 1;
-            } else if ((adaptive.speedMbps || 0) <= 10) {
                 fileConcurrency = 1;
             } else if (hasHugeFile) {
                 fileConcurrency = 2;
@@ -580,18 +498,14 @@ export const useFileTransfer = ({
                 hasHugeFile
             });
 
-            // Pre-initiate all multiparts in parallel for "instant" start
+            // Pre-initiate all multiparts in parallel for instant start
             const initialDetails = await runLimitedParallel(
                 allFiles,
                 10,
                 async (file) => {
                     const cached = await preInitiateFile(file);
+                    if (cached) return { file, ...cached };
 
-                    if (cached) {
-                        return { file, ...cached };
-                    }
-
-                    // Fallback to on-the-fly initiation if not cached
                     const res = await initiateMultipart({
                         fileName: file.name,
                         fileType: file.type
@@ -648,8 +562,7 @@ export const useFileTransfer = ({
                 params: {
                     getShareableLink: selectedMethod === 'link',
                     selfDestruct,
-                    isDownloadAble:
-                        transferType === 'video' ? isDownloadAble : false
+                    isDownloadAble: transferType === 'video' ? isDownloadAble : false
                 }
             }).unwrap();
 
@@ -672,7 +585,6 @@ export const useFileTransfer = ({
                 err?.data?.error ||
                 err?.message ||
                 'Unknown error';
-
             showToast('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);
