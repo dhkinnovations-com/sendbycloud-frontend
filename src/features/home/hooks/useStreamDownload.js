@@ -1,13 +1,12 @@
 import { useRef, useState, useCallback } from 'react';
-import { downloadToDisk, downloadToDiskMultipart } from '../../../shared/services/downloadToDisk';
+import { downloadToDisk } from '../../../shared/services/downloadToDisk';
+import { downloadToDiskMultipart } from '../../../shared/services/downloadToDiskMultipart';
 import {
   useStartDownloadSessionMutation,
   useCompleteDownloadSessionMutation,
   useCancelDownloadSessionMutation,
   useDownloadPartMutation
 } from '../api/downloadApi';
-
-const MULTIPART_THRESHOLD = 5 * 1024 * 1024; 
 
 export function useStreamDownload() {
   const [status, setStatus] = useState('idle');
@@ -59,8 +58,6 @@ export function useStreamDownload() {
       setStatus('downloading');
 
       const resolvedFileName = file?.fileName || file?.name || fileName;
-      const fileSize = file?.size || 0;
-      const isLarge = fileSize > MULTIPART_THRESHOLD;
 
       const onProgress = ({ downloadedBytes, totalBytes, progress, speedBytesPerSecond }) => {
         setDownloadedBytes(downloadedBytes);
@@ -71,7 +68,7 @@ export function useStreamDownload() {
 
       let result;
 
-      if (isLarge && file && downloadPart) {
+      if (file && downloadPart) {
         result = await downloadToDiskMultipart({
           shortId: transferId,
           file,
@@ -81,6 +78,7 @@ export function useStreamDownload() {
           onProgress
         });
       } else {
+        // Only fall back to single stream if file metadata or downloadPart is missing
         result = await downloadToDisk({
           url,
           fileName: resolvedFileName,

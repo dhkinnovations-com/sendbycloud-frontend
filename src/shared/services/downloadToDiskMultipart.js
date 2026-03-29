@@ -1,9 +1,14 @@
+// Optimized downloadToDiskMultipart - March 2026 version
+
 function createSpeedTracker() {
     const samples = [];
     return function getSpeed(downloadedBytes) {
         const now = performance.now();
         samples.push({ time: now, bytes: downloadedBytes });
-        while (samples.length > 2 && now - samples[0].time > 5000) samples.shift();
+        // Use a 3-second window for responsive speed display
+        while (samples.length > 2 && now - samples[0].time > 3000) {
+            samples.shift();
+        }
         if (samples.length < 2) return 0;
         const first = samples[0];
         const last = samples[samples.length - 1];
@@ -33,123 +38,131 @@ export async function downloadToDiskMultipart({
     downloadPart
 }) {
     const totalSize = file.size || 0;
-    const fileName = file.fileName || file.name || 'download';
-    if (totalSize === 0) throw new Error('File size is 0 or unknown.');
+    if (totalSize === 0) throw new Error('File size is 0');
 
+    const fileName = file.fileName || file.name || 'download.bin';
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    // No blocking probe — start immediately at aggressive defaults.
-    // 8 workers × 16MB = 128MB in-flight at once, saturates any connection.
-    const PART_SIZE   = isMobile ?  5 * 1024 * 1024 : 16 * 1024 * 1024;
-    const CONCURRENCY = isMobile ?  4               : 8;
-    const PREFETCH    = 3;
+    // ── Aggressive but safe config ──
+    const PART_SIZE = isMobile ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    const CONCURRENCY_LIMIT = isMobile ? 5 : 10;
+    const URL_PREFETCH_AHEAD = CONCURRENCY_LIMIT + 6;
 
-    console.log(`downloadToDiskMultipart: partSize=${PART_SIZE / (1024 * 1024)}MB concurrency=${CONCURRENCY} parts=${Math.ceil(totalSize / PART_SIZE)}`);
+    console.log(`[DL Optimized] part=${PART_SIZE / (1024 * 1024)}MB, concurrency=${CONCURRENCY_LIMIT}`);
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
-    const chunks   = new Array(numParts);
+    const chunks = new Array(numParts);
 
-    // ── URL cache stores Promises OR resolved strings ─────────────────────
-    // Storing the Promise means multiple workers hitting the same idx
-    // await the SAME request — no duplicate API calls, no race conditions.
-    const urlCache = {};
+    // ── 1. extractUrl helper ──
+    const extractUrl = (res) =>
+        res?.url || res?.presignedUrl || res?.signedUrl || res?.link || res?.downloadUrl || null;
 
-    const scheduleUrlFetch = (idx) => {
-        if (idx >= numParts || idx < 0 || idx in urlCache) return;
+    // ── 2. URL pipeline ──
+    const urlResolvers = [];
+    for (let i = 0; i < numParts; i++) {
+        let resolve, reject;
+        const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+        urlResolvers.push({ promise, resolve, reject });
+    }
 
-        const start          = idx * PART_SIZE;
-        const end            = Math.min(start + PART_SIZE, totalSize) - 1;
-        const actualPartSize = end - start + 1;
+    const resetResolver = (idx) => {
+        let resolve, reject;
+        const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+        urlResolvers[idx] = { promise, resolve, reject };
+    };
 
-        // Store Promise immediately — prevents duplicate scheduling
-        urlCache[idx] = downloadPart({
+    const fetchUrlForPart = (idx) => {
+        const start = idx * PART_SIZE;
+        const end = Math.min(start + PART_SIZE, totalSize) - 1;
+        const sz = end - start + 1;
+
+        downloadPart({
             id: shortId,
             key: file.objectKey || file.key || file.fileKey,
             partNumber: idx + 1,
-            partSize: actualPartSize,
-            password
+            partSize: sz,
+            password,
         })
             .unwrap()
             .then(res => {
-                // BUG FIX: only check res.url, NOT res.status —
-                // the API may not return a status field, causing every
-                // cache-miss to throw and retry with exponential backoff.
-                const url = res?.url || res?.presignedUrl || res?.signedUrl || res?.link;
-                if (!url) throw new Error(`No URL in response for part ${idx + 1}: ${JSON.stringify(res)}`);
-                urlCache[idx] = url;  // replace Promise with string
-                return url;
+                const url = extractUrl(res);
+                if (url) {
+                    urlResolvers[idx].resolve(url);
+                } else {
+                    urlResolvers[idx].reject(new Error(`No URL for part ${idx + 1}`));
+                }
             })
-            .catch(err => {
-                delete urlCache[idx];  // allow retry on next fetchPart call
-                throw err;
-            });
+            .catch(err => urlResolvers[idx].reject(err));
     };
 
-    // Pre-warm first CONCURRENCY + PREFETCH slots before workers even start
-    for (let i = 0; i < Math.min(CONCURRENCY + PREFETCH, numParts); i++) {
-        scheduleUrlFetch(i);
-    }
+    let urlPumpIdx = 0;
+    let urlPumpActive = 0;
 
-    // ── Progress ──────────────────────────────────────────────────────────
+    const pumpUrls = () => {
+        while (urlPumpActive < URL_PREFETCH_AHEAD && urlPumpIdx < numParts) {
+            if (signal?.aborted) break;
+            const idx = urlPumpIdx++;
+            urlPumpActive++;
+            fetchUrlForPart(idx);
+            urlResolvers[idx].promise
+                .catch(() => { })
+                .finally(() => {
+                    urlPumpActive--;
+                    pumpUrls();
+                });
+        }
+    };
+
+    pumpUrls();
+
+    // ── 3. Progress ──
     let downloadedBytes = 0;
-    let lastEmit        = 0;
-    const getSpeed      = createSpeedTracker();
+    let lastEmit = 0;
+    const getSpeed = createSpeedTracker();
 
     const emitProgress = (force = false) => {
         if (!onProgress) return;
         const now = performance.now();
-        if (!force && now - lastEmit < 50 && downloadedBytes < totalSize) return;
+        if (!force && now - lastEmit < 40) return;
         lastEmit = now;
         onProgress({
             downloadedBytes,
             totalBytes: totalSize,
             progress: Math.min(100, (downloadedBytes / totalSize) * 100),
-            speedBytesPerSecond: getSpeed(downloadedBytes)
+            speedBytesPerSecond: getSpeed(downloadedBytes),
         });
     };
 
-    // ── Fetch one part ────────────────────────────────────────────────────
+    // ── 4. Fetch Function with Retry ──
     const fetchPart = async (partIdx, retryCount = 0) => {
-        if (signal?.aborted) throw Object.assign(new Error('Download aborted'), { name: 'AbortError' });
+        if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
 
-        const start          = partIdx * PART_SIZE;
-        const end            = Math.min(start + PART_SIZE, totalSize) - 1;
+        const start = partIdx * PART_SIZE;
+        const end = Math.min(start + PART_SIZE, totalSize) - 1;
 
         try {
-            // Schedule next PREFETCH parts in background
-            for (let i = 1; i <= PREFETCH; i++) scheduleUrlFetch(partIdx + i);
+            const partUrl = await urlResolvers[partIdx].promise;
+            pumpUrls();
 
-            // Ensure this part's URL is scheduled
-            scheduleUrlFetch(partIdx);
-
-            // Resolve URL — instant if already a string, awaits Promise if in-flight
-            let partUrl = urlCache[partIdx];
-            if (typeof partUrl !== 'string') {
-                partUrl = await partUrl;   // await the shared in-flight Promise
-            }
-            delete urlCache[partIdx];
-
-            return await new Promise((resolve, reject) => {
+            return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
                 let lastLoaded = 0;
-
                 xhr.responseType = 'arraybuffer';
 
-                xhr.addEventListener('progress', (event) => {
-                    if (signal?.aborted) { xhr.abort(); return; }
-                    const delta = event.loaded - lastLoaded;
-                    lastLoaded  = event.loaded;
+                xhr.addEventListener('progress', e => {
+                    if (signal?.aborted) return xhr.abort();
+                    const delta = e.loaded - lastLoaded;
+                    lastLoaded = e.loaded;
                     downloadedBytes += delta;
                     emitProgress();
                 });
 
-                xhr.onreadystatechange = () => {
-                    if (xhr.readyState !== 4) return;
+                xhr.onload = () => {
                     if (xhr.status === 200 || xhr.status === 206) {
                         resolve({ partIdx, buffer: xhr.response });
-                    } else if (xhr.status !== 0) {
+                    } else {
                         downloadedBytes -= lastLoaded;
-                        reject(new Error(`Part ${partIdx + 1} HTTP ${xhr.status}`));
+                        reject(new Error(`HTTP ${xhr.status}`));
                     }
                 };
 
@@ -162,46 +175,56 @@ export async function downloadToDiskMultipart({
                 xhr.setRequestHeader('Range', `bytes=${start}-${end}`);
                 xhr.send();
 
-                signal?.addEventListener('abort', () => {
-                    xhr.abort();
-                    reject(Object.assign(new Error('Download aborted'), { name: 'AbortError' }));
-                }, { once: true });
+                signal?.addEventListener('abort', () => xhr.abort(), { once: true });
             });
-
         } catch (err) {
-            if (err?.name === 'AbortError') throw err;
+            if (err.name === 'AbortError') throw err;
             if (retryCount < 3) {
-                await new Promise(r => setTimeout(r, 300 * Math.pow(2, retryCount)));
+                await new Promise(r => setTimeout(r, 500 * Math.pow(2, retryCount)));
+                resetResolver(partIdx);
+                fetchUrlForPart(partIdx);
                 return fetchPart(partIdx, retryCount + 1);
             }
             throw err;
         }
     };
 
-    // ── Worker pool ───────────────────────────────────────────────────────
+    // ── 5. Worker Pool ──
     const queue = Array.from({ length: numParts }, (_, i) => i);
-
     const worker = async () => {
         while (queue.length > 0 && !signal?.aborted) {
             const partIdx = queue.shift();
-            if (partIdx === undefined) return;
-
-            const result = await fetchPart(partIdx);
-            chunks[result.partIdx] = new Blob([result.buffer], {
-                type: file.contentType || 'application/octet-stream'
-            });
-            emitProgress(true);
+            if (partIdx === undefined) break;
+            const { buffer } = await fetchPart(partIdx);
+            chunks[partIdx] = buffer; // Store ArrayBuffer directly
         }
     };
 
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, numParts) }, () => worker()));
+    const workers = Array.from(
+        { length: Math.min(CONCURRENCY_LIMIT, numParts) },
+        () => worker()
+    );
 
-    if (signal?.aborted) throw Object.assign(new Error('Download aborted'), { name: 'AbortError' });
+    await Promise.all(workers);
 
+    if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     emitProgress(true);
 
+    // ── 6. Final Assembly ──
     const finalBlob = new Blob(chunks, { type: file.contentType || 'application/octet-stream' });
-    await saveBlobFallback(finalBlob, fileName);
 
+    if (typeof window !== 'undefined' && window.showSaveFilePicker) {
+        try {
+            const handle = await window.showSaveFilePicker({ suggestedName: fileName });
+            const writable = await handle.createWritable();
+            await writable.write(finalBlob);
+            await writable.close();
+            return { success: true, method: 'multipart-stream' };
+        } catch (e) {
+            if (e.name !== 'AbortError') console.warn('FS Access failed, falling back');
+        }
+    }
+
+    await saveBlobFallback(finalBlob, fileName);
     return { success: true, method: 'multipart' };
 }
