@@ -472,6 +472,8 @@ export const useFileTransfer = ({
         speedSamplesRef.current = [];
         smoothedSpeedRef.current = 0;
         urlCacheRef.current = {};
+        initiationCacheRef.current = {};
+        initiationPromisesRef.current = {};
 
         try {
             const adaptivePromise = measureUploadSpeed();
