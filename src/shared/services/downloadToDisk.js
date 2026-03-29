@@ -17,7 +17,8 @@ function createSpeedTracker() {
         const now = performance.now();
         samples.push({ time: now, bytes: downloadedBytes });
 
-        while (samples.length > 2 && now - samples[0].time > 5000) {
+        // Use a 3-second window for responsive speed display
+        while (samples.length > 2 && now - samples[0].time > 3000) {
             samples.shift();
         }
 
@@ -119,6 +120,31 @@ export async function downloadToDisk({
     }
 }
 
+// ---------------------------------------------------------------------------
+//  Zero-cost adaptive config — uses navigator.connection if available,
+//  otherwise safe aggressive defaults. NO probe download, zero delay.
+// ---------------------------------------------------------------------------
+function getDownloadConfig(isMobile) {
+    // navigator.connection.effectiveType: 'slow-2g' | '2g' | '3g' | '4g'
+    // This is free — no bytes downloaded, no latency.
+    const effectiveType = navigator?.connection?.effectiveType || '4g';
+
+    if (isMobile) {
+        if (effectiveType === 'slow-2g' || effectiveType === '2g') {
+            return { PART_SIZE: 2 * 1024 * 1024, CONCURRENCY_LIMIT: 2 };
+        }
+        if (effectiveType === '3g') {
+            return { PART_SIZE: 4 * 1024 * 1024, CONCURRENCY_LIMIT: 3 };
+        }
+        // 4g / wifi on mobile
+        return { PART_SIZE: 6 * 1024 * 1024, CONCURRENCY_LIMIT: 5 };
+    }
+
+    // Desktop — be aggressive. The URL pipeline ensures workers never idle.
+    // 8MB × 8 workers = 64MB always in-flight → saturates any connection up to ~500 Mbps
+    return { PART_SIZE: 8 * 1024 * 1024, CONCURRENCY_LIMIT: 8 };
+}
+
 export async function downloadToDiskMultipart({
     shortId,
     file,
@@ -128,54 +154,78 @@ export async function downloadToDiskMultipart({
     downloadPart
 }) {
     const totalSize = file.size || 0;
-    const fileName = file.fileName || file.name || 'download';
+    const fileName  = file.fileName || file.name || 'download';
 
     if (totalSize === 0) throw new Error('File size is 0 or unknown.');
 
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    // Skip slow probe — use aggressive defaults based on device type.
-    // navigator.connection.downlink is browser-capped at 10 Mbps and unreliable.
-    // Workers will saturate the pipe naturally through concurrency.
-    const PART_SIZE = isMobile ? 5 * 1024 * 1024 : 16 * 1024 * 1024;    // 5MB mobile / 16MB desktop
-    const CONCURRENCY_LIMIT = isMobile ? 4 : 8;                           // 4 mobile / 8 desktop
+    // ── 1. Instant config — zero download cost, no blocking ─────────────────
+    const { PART_SIZE, CONCURRENCY_LIMIT } = getDownloadConfig(isMobile);
 
-    console.log(`downloadToDiskMultipart: chunkSize=${PART_SIZE / (1024 * 1024)}MB, concurrency=${CONCURRENCY_LIMIT}`);
+    console.log(`[DL] part=${PART_SIZE / (1024 * 1024)}MB, concurrency=${CONCURRENCY_LIMIT}`);
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
-    const chunks = new Array(numParts);
+    const chunks   = new Array(numParts);
 
-    // URL prefetch cache — keyed by partIdx
-    const urlCache = {};
-    const prefetchingParts = new Set();
+    // ── 2. URL pipeline — runs ahead of workers so they NEVER wait on a URL ──
+    //
+    // How it works:
+    //   • urlResolvers[i] = { promise, resolve, reject }
+    //   • URL pump continuously fills up to (CONCURRENCY_LIMIT + 4) slots ahead.
+    //   • Workers call getUrl(i) which awaits the promise — guaranteed to be
+    //     already resolved by the time the worker needs it.
+    //
+    const URL_PREFETCH_AHEAD = CONCURRENCY_LIMIT + 4;
 
-    // Prefetch next 3 part URLs in background so fetchPart never blocks on backend
-    const prefetchPartUrls = (fromPartIdx) => {
-        for (let ahead = 1; ahead <= 3; ahead++) {
-            const idx = fromPartIdx + ahead;
-            if (idx >= numParts) break;
-            if (urlCache[idx] !== undefined || prefetchingParts.has(idx)) continue;
+    const urlResolvers = [];
+    for (let i = 0; i < numParts; i++) {
+        let resolve, reject;
+        const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+        urlResolvers.push({ promise, resolve, reject });
+    }
 
-            prefetchingParts.add(idx);
+    let urlPumpIdx    = 0; // next part index the pump will fetch
+    let urlPumpActive = 0;
+
+    const pumpUrls = () => {
+        while (urlPumpActive < URL_PREFETCH_AHEAD && urlPumpIdx < numParts) {
+            if (signal?.aborted) break;
+
+            const idx = urlPumpIdx++;
+            urlPumpActive++;
 
             const start = idx * PART_SIZE;
-            const end = Math.min(start + PART_SIZE, totalSize) - 1;
-            const actualPartSize = end - start + 1;
+            const end   = Math.min(start + PART_SIZE, totalSize) - 1;
+            const sz    = end - start + 1;
 
             downloadPart({
-                id: shortId,
-                key: file.objectKey || file.key || file.fileKey,
+                id:         shortId,
+                key:        file.objectKey || file.key || file.fileKey,
                 partNumber: idx + 1,
-                partSize: actualPartSize,
-                password
+                partSize:   sz,
+                password,
             })
                 .unwrap()
-                .then(res => { if (res?.url) urlCache[idx] = res.url; })
-                .catch(() => {})
-                .finally(() => prefetchingParts.delete(idx));
+                .then(res => {
+                    if (res?.url) {
+                        urlResolvers[idx].resolve(res.url);
+                    } else {
+                        urlResolvers[idx].reject(new Error(`No URL for part ${idx + 1}`));
+                    }
+                })
+                .catch(err => urlResolvers[idx].reject(err))
+                .finally(() => {
+                    urlPumpActive--;
+                    pumpUrls(); // keep refilling as slots free up
+                });
         }
     };
 
+    // Start filling URL pipeline immediately
+    pumpUrls();
+
+    // ── 3. Progress tracking ─────────────────────────────────────────────────
     let downloadedBytes = 0;
     let lastProgressEmit = 0;
     const getSpeed = createSpeedTracker();
@@ -187,55 +237,37 @@ export async function downloadToDiskMultipart({
         lastProgressEmit = now;
         onProgress({
             downloadedBytes,
-            totalBytes: totalSize,
-            progress: Math.min(100, (downloadedBytes / totalSize) * 100),
-            speedBytesPerSecond: getSpeed(downloadedBytes)
+            totalBytes:          totalSize,
+            progress:            Math.min(100, (downloadedBytes / totalSize) * 100),
+            speedBytesPerSecond: getSpeed(downloadedBytes),
         });
     };
 
+    // ── 4. Fetch a single part (URL is already resolved by the pipeline) ─────
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted) {
             throw Object.assign(new Error('Download aborted'), { name: 'AbortError' });
         }
 
         const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize) - 1;
-        const actualPartSize = end - start + 1;
+        const end   = Math.min(start + PART_SIZE, totalSize) - 1;
 
         try {
-            // Use cached URL if available — skip backend round trip
-            let partUrl;
-            if (urlCache[partIdx] !== undefined) {
-                partUrl = urlCache[partIdx];
-                delete urlCache[partIdx];
-            } else {
-                const response = await downloadPart({
-                    id: shortId,
-                    key: file.objectKey || file.key || file.fileKey,
-                    partNumber: partIdx + 1,
-                    partSize: actualPartSize,
-                    password
-                }).unwrap();
+            // Await the pre-resolved URL — this returns instantly if pump is working
+            const partUrl = await urlResolvers[partIdx].promise;
 
-                if (!response?.status || !response?.url) {
-                    throw new Error(`Failed to get URL for part ${partIdx + 1}`);
-                }
-                partUrl = response.url;
-            }
-
-            // Kick off prefetch for upcoming parts
-            prefetchPartUrls(partIdx);
+            // As soon as we get a URL let the pump know it can advance further
+            pumpUrls();
 
             return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
                 let lastLoaded = 0;
-
                 xhr.responseType = 'arraybuffer';
 
                 xhr.addEventListener('progress', (event) => {
                     if (signal?.aborted) { xhr.abort(); return; }
                     const delta = event.loaded - lastLoaded;
-                    lastLoaded = event.loaded;
+                    lastLoaded  = event.loaded;
                     downloadedBytes += delta;
                     emitProgress();
                 });
@@ -246,7 +278,7 @@ export async function downloadToDiskMultipart({
                         resolve({ partIdx, buffer: xhr.response });
                     } else if (xhr.status !== 0) {
                         downloadedBytes -= lastLoaded;
-                        reject(new Error(`Part ${partIdx + 1} failed with status ${xhr.status}`));
+                        reject(new Error(`Part ${partIdx + 1} failed: HTTP ${xhr.status}`));
                     }
                 };
 
@@ -262,22 +294,20 @@ export async function downloadToDiskMultipart({
                 signal?.addEventListener('abort', () => {
                     xhr.abort();
                     reject(Object.assign(new Error('Download aborted'), { name: 'AbortError' }));
-                });
+                }, { once: true });
             });
 
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
             if (retryCount < 3) {
-                await new Promise(r => setTimeout(r, 400 * Math.pow(2, retryCount)));
+                await new Promise(r => setTimeout(r, 500 * Math.pow(2, retryCount)));
                 return fetchPart(partIdx, retryCount + 1);
             }
             throw err;
         }
     };
 
-    // Pre-warm URL cache for first batch before workers start
-    prefetchPartUrls(-1);
-
+    // ── 5. Worker pool — CONCURRENCY_LIMIT parallel part downloads ───────────
     const queue = Array.from({ length: numParts }, (_, i) => i);
 
     const worker = async () => {
@@ -287,9 +317,8 @@ export async function downloadToDiskMultipart({
 
             const result = await fetchPart(partIdx);
 
-            // Store chunk at correct index for ordered blob assembly
             chunks[result.partIdx] = new Blob([result.buffer], {
-                type: file.contentType || 'application/octet-stream'
+                type: file.contentType || 'application/octet-stream',
             });
 
             emitProgress(true);
@@ -309,11 +338,30 @@ export async function downloadToDiskMultipart({
 
     emitProgress(true);
 
+    // ── 6. Assemble and trigger save ─────────────────────────────────────────
     const finalBlob = new Blob(chunks, {
-        type: file.contentType || 'application/octet-stream'
+        type: file.contentType || 'application/octet-stream',
     });
 
-    await saveBlobFallback(finalBlob, fileName);
+    // Try File System Access API for direct-to-disk streaming (no RAM copy)
+    const canStreamToDisk =
+        typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
 
+    if (canStreamToDisk) {
+        try {
+            const fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
+            const writable   = await fileHandle.createWritable();
+            await writable.write(finalBlob);
+            await writable.close();
+            return { success: true, method: 'multipart-stream' };
+        } catch (fsErr) {
+            // User cancelled picker or API failed — fall through to blob URL
+            if (fsErr?.name === 'AbortError') {
+                throw Object.assign(new Error('Download aborted'), { name: 'AbortError' });
+            }
+        }
+    }
+
+    await saveBlobFallback(finalBlob, fileName);
     return { success: true, method: 'multipart' };
 }
