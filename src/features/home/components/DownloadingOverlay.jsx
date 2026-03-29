@@ -78,7 +78,7 @@ const DownloadingOverlay = ({
 
                         {/* Text Content */}
                         <div className="space-y-2.5 mb-5 sm:mb-6 w-full px-1">
-                            <h2 className="text-[18px] sm:text-[19px] font-bold text-gray-900 dark:text-white tracking-tight">Transferring files</h2>
+                            <h2 className="text-[18px] sm:text-[19px] font-bold text-gray-900 dark:text-white tracking-tight">Downloading files</h2>
                             
                             <div className="space-y-1">
                                 <p className="text-[12.5px] sm:text-[13px] font-semibold text-gray-800 dark:text-white/90">

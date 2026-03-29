@@ -221,7 +221,8 @@ export async function downloadToDiskMultipart({
             await writable.close();
             return { success: true, method: 'multipart-stream' };
         } catch (e) {
-            if (e.name !== 'AbortError') console.warn('FS Access failed, falling back');
+            if (e.name === 'AbortError') throw e;
+            console.warn('FS Access failed, using fallback');
         }
     }
 
