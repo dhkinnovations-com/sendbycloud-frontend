@@ -184,7 +184,6 @@ export const useFileTransfer = ({
         return initiationPromisesRef.current[fileId];
     };
 
-    // Trigger speed test and eager initiation in background as soon as files are selected
     useEffect(() => {
         if (uploadedFiles.length > 0) {
             if (!adaptiveResultRef.current) {
@@ -241,7 +240,7 @@ export const useFileTransfer = ({
                 .then((nextRes) => {
                     urlCacheRef.current[`${uploadId}:${nextPartNumber}`] = nextRes.url;
                 })
-                .catch(() => {});
+                .catch(() => { });
         }
 
         return new Promise((resolve, reject) => {
@@ -306,19 +305,131 @@ export const useFileTransfer = ({
             uploadId = preInitiated.uploadId;
             key = preInitiated.key;
         } else {
-            const res = await initiateMultipart({
-                fileName: file.name,
-                fileType: file.type
-            }).unwrap();
+            const res = await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
             uploadId = res.uploadId;
             key = res.key;
         }
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
+
+        // ── URL pump: always stays (concurrencyLimit + 3) parts ahead ────────────
+        // Workers never wait for a sign request — the URL is always pre-resolved.
+        const URL_AHEAD = activeConcurrencyLimit + 3;
+        const urlResolvers = Array.from({ length: totalParts }, () => {
+            let resolve, reject;
+            const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+            return { promise, resolve, reject, settled: false };
+        });
+
+        let pumpIdx = 0;
+        let pumpActive = 0;
+
+        const pumpUrls = () => {
+            while (pumpActive < URL_AHEAD && pumpIdx < totalParts) {
+                const idx = pumpIdx++;
+                pumpActive++;
+
+                // Part 1 may already be cached from preInitiateFile
+                const cacheKey = `${uploadId}:${idx + 1}`;
+                const cached = urlCacheRef.current[cacheKey];
+                if (cached) {
+                    delete urlCacheRef.current[cacheKey];
+                    urlResolvers[idx].resolve(cached);
+                    urlResolvers[idx].settled = true;
+                    pumpActive--;
+                    pumpUrls(); // keep filling
+                    continue;
+                }
+
+                getPartUrl({ uploadId, key, partNumber: idx + 1 })
+                    .unwrap()
+                    .then(res => {
+                        urlResolvers[idx].resolve(res.url);
+                        urlResolvers[idx].settled = true;
+                    })
+                    .catch(err => {
+                        urlResolvers[idx].reject(err);
+                        urlResolvers[idx].settled = true;
+                    })
+                    .finally(() => {
+                        pumpActive--;
+                        pumpUrls();
+                    });
+            }
+        };
+
+        pumpUrls(); // kick off immediately
+
+        // ── Worker pool: uploads parts as fast as URLs become available ───────────
         const parts = [];
-        const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
-        let activeParts = 0;
+        const queue = Array.from({ length: totalParts }, (_, i) => i); // 0-indexed
         let isRejected = false;
+
+        const uploadPart = async (partIdx, retryCount = 0) => {
+            const partNumber = partIdx + 1;
+            const start = partIdx * activeChunkSize;
+            const end = Math.min(start + activeChunkSize, file.size);
+            const chunk = file.slice(start, end);
+
+            // URL is pre-resolved by pump — this await is nearly instant
+            const url = await Promise.race([
+                urlResolvers[partIdx].promise,
+                new Promise((_, rej) =>
+                    setTimeout(() => rej(new Error(`URL timeout part ${partNumber}`)), 30000)
+                )
+            ]);
+
+            pumpUrls(); // nudge pump after consuming a URL slot
+
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                let lastLoaded = 0;
+                let committedBytes = 0;
+
+                xhr.upload.addEventListener('progress', (event) => {
+                    if (!event.lengthComputable) return;
+                    const delta = event.loaded - lastLoaded;
+                    lastLoaded = event.loaded;
+                    committedBytes += delta;
+                    onProgressDelta(delta);
+                });
+
+                xhr.onreadystatechange = () => {
+                    if (xhr.readyState !== 4) return;
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        const etag = xhr.getResponseHeader('ETag');
+                        if (!etag) { reject(new Error(`No ETag part ${partNumber}`)); return; }
+                        resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
+                    } else {
+                        if (committedBytes > 0) onProgressDelta(-committedBytes);
+                        if (retryCount < 3) {
+                            let res, rej2;
+                            const p = new Promise((r, j) => { res = r; rej2 = j; });
+                            urlResolvers[partIdx] = { promise: p, resolve: res, reject: rej2, settled: false };
+                            getPartUrl({ uploadId, key, partNumber })
+                                .unwrap()
+                                .then(r => { urlResolvers[partIdx].resolve(r.url); urlResolvers[partIdx].settled = true; })
+                                .catch(e => { urlResolvers[partIdx].reject(e); urlResolvers[partIdx].settled = true; });
+                            resolve(uploadPart(partIdx, retryCount + 1));
+                        } else {
+                            reject(new Error(`Part ${partNumber} failed: HTTP ${xhr.status}`));
+                        }
+                    }
+                };
+
+                xhr.onerror = () => {
+                    if (committedBytes > 0) onProgressDelta(-committedBytes);
+                    if (retryCount < 3) {
+                        resolve(uploadPart(partIdx, retryCount + 1));
+                    } else {
+                        reject(new Error(`Network error part ${partNumber}`));
+                    }
+                };
+
+                xhr.open('PUT', url);
+                xhr.send(chunk);
+            });
+        };
 
         return new Promise((resolve, reject) => {
             const failOnce = (err) => {
@@ -327,34 +438,31 @@ export const useFileTransfer = ({
                 reject(err);
             };
 
-            const runNext = async () => {
-                if (isRejected) return;
+            let activeWorkers = 0;
 
-                if (queue.length === 0 && activeParts === 0) {
-                    try {
-                        const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
-                        await completeMultipart({ uploadId, key, parts: sortedParts }).unwrap();
-                        resolve({ fileName: file.name, key, size: file.size });
-                        return;
-                    } catch (err) {
-                        failOnce(err);
-                        return;
-                    }
+            const runNext = () => {
+                if (isRejected) return;
+                if (queue.length === 0 && activeWorkers === 0) {
+                    const sorted = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                    completeMultipart({ uploadId, key, parts: sorted })
+                        .unwrap()
+                        .then(() => resolve({ fileName: file.name, key, size: file.size }))
+                        .catch(failOnce);
+                    return;
                 }
 
-                while (queue.length > 0 && activeParts < activeConcurrencyLimit && !isRejected) {
-                    const partNumber = queue.shift();
-                    activeParts++;
-
-                    uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta)
-                        .then((result) => {
+                while (queue.length > 0 && activeWorkers < activeConcurrencyLimit && !isRejected) {
+                    const partIdx = queue.shift();
+                    activeWorkers++;
+                    uploadPart(partIdx)
+                        .then(result => {
                             if (isRejected) return;
                             parts.push(result);
-                            activeParts--;
+                            activeWorkers--;
                             runNext();
                         })
-                        .catch((err) => {
-                            activeParts--;
+                        .catch(err => {
+                            activeWorkers--;
                             failOnce(err);
                         });
                 }
@@ -429,7 +537,7 @@ export const useFileTransfer = ({
                 activeChunkSize = adaptive.chunkSize;
                 activeConcurrencyLimit = adaptive.concurrencyLimit;
                 console.log(`Speed test done: ${adaptive.speedMbps?.toFixed(1)} Mbps → chunk=${adaptive.chunkSize / (1024 * 1024)}MB, concurrency=${adaptive.concurrencyLimit}`);
-            }).catch(() => {});
+            }).catch(() => { });
 
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current = clamp(
