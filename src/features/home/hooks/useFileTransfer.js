@@ -45,10 +45,13 @@ export const useFileTransfer = ({
     const smoothedSpeedRef = useRef(0);
 
     // ── Adaptive settings (REFS, not state — so closures always read live value) ─
-    // FIX: Using refs means processFile/uploadPart always read the CURRENT setting,
-    // even after the background speed-test resolves and updates them mid-upload.
     const activeChunkSizeRef = useRef(8 * 1024 * 1024);   // 8 MB safe default
     const activeConcurrencyRef = useRef(4);                // 4 streams safe default
+
+    // ── BUG FIX: block speed-test from mutating settings mid-upload ──────────────
+    // applyAdaptiveSettings() checks this before writing to any ref.
+    // Set true when upload starts, false when it ends.
+    const isUploadingRef = useRef(false);
 
     // ── Pre-initiation caches ────────────────────────────────────────────────────
     const urlCacheRef = useRef({});
@@ -89,7 +92,6 @@ export const useFileTransfer = ({
         } else if (speedMbps <= 500) {
             nextChunkSize = 32 * 1024 * 1024;  nextLimit = 10;
         } else {
-            // Very fast (1 Gbps+): huge chunks, max parallelism
             nextChunkSize = 64 * 1024 * 1024;  nextLimit = 12;
         }
 
@@ -98,11 +100,19 @@ export const useFileTransfer = ({
             nextLimit = Math.min(nextLimit, 3);
         }
 
-        // KEY FIX: Update refs first — all in-flight uploads read live values
+        // BUG FIX: Never change settings while an upload is running.
+        // Changing chunk size mid-upload restructures the part layout → coverage gaps → speed drop.
+        // Changing concurrency mid-stagger can cause premature completion checks to fire.
+        if (isUploadingRef.current) {
+            console.log(`[adaptive] ${speedMbps.toFixed(1)} Mbps → settings DEFERRED (upload in progress)`);
+            // Just update UI display, don't touch refs
+            setChunkSize(nextChunkSize);
+            setConcurrencyLimit(nextLimit);
+            return { chunkSize: activeChunkSizeRef.current, concurrencyLimit: activeConcurrencyRef.current };
+        }
+
         activeChunkSizeRef.current = nextChunkSize;
         activeConcurrencyRef.current = nextLimit;
-
-        // State updates are just for UI display
         setChunkSize(nextChunkSize);
         setConcurrencyLimit(nextLimit);
 
@@ -230,8 +240,10 @@ export const useFileTransfer = ({
     // the re-entrant stall bug. We also use a much larger ahead window.
     // ────────────────────────────────────────────────────────────────────────────
     const createUrlPump = (uploadId, key, totalParts) => {
-        // Large ahead window: workers should never wait for a URL
-        const URL_AHEAD = () => Math.min(totalParts, activeConcurrencyRef.current + 8);
+        // BUG FIX: URL_AHEAD was too small — workers stalled waiting for sign requests.
+        // Pre-sign up to 60 URLs upfront (covers ~600MB at 10MB chunks).
+        // For files with fewer parts, pre-sign everything immediately.
+        const URL_AHEAD = Math.min(totalParts, 60);
 
         const resolvers = Array.from({ length: totalParts }, () => {
             let resolve, reject;
@@ -243,18 +255,16 @@ export const useFileTransfer = ({
         let pumpActiveCnt = 0;
 
         const pump = () => {
-            while (pumpActiveCnt < URL_AHEAD() && pumpIdx < totalParts) {
+            while (pumpActiveCnt < URL_AHEAD && pumpIdx < totalParts) {
                 const idx = pumpIdx++;
                 const partNumber = idx + 1;
 
-                // Check if first-part URL was already cached by preInitiateFile
                 const cacheKey = `${uploadId}:${partNumber}`;
                 if (urlCacheRef.current[cacheKey]) {
                     const cached = urlCacheRef.current[cacheKey];
                     delete urlCacheRef.current[cacheKey];
                     resolvers[idx].resolve(cached);
-                    // Don't increment pumpActiveCnt — immediately try filling more
-                    continue;
+                    continue; // free slot — don't count against pumpActiveCnt
                 }
 
                 pumpActiveCnt++;
@@ -263,14 +273,12 @@ export const useFileTransfer = ({
                     .then(res => { resolvers[idx].resolve(res.url); })
                     .catch(err => { resolvers[idx].reject(err); })
                     .finally(() => {
-                        // FIX: decrement FIRST, then pump — not inside the same tick
                         pumpActiveCnt--;
                         pump();
                     });
             }
         };
 
-        // Expose a way to refresh a URL slot (for retries)
         const refreshUrl = (idx) => {
             let res, rej;
             const p = new Promise((r, j) => { res = r; rej = j; });
@@ -283,7 +291,7 @@ export const useFileTransfer = ({
                 .finally(() => { pumpActiveCnt--; pump(); });
         };
 
-        pump(); // kick off
+        pump();
         return { resolvers, pump, refreshUrl };
     };
 
@@ -395,9 +403,31 @@ export const useFileTransfer = ({
                 reject(err);
             };
 
+            // BUG FIX: pendingStaggered tracks workers that are in a setTimeout
+            // but haven't called activeWorkers++ yet. Without this, an early-finishing
+            // worker sees activeWorkers===0 && queue===empty and fires completeMultipart
+            // BEFORE the stagger-delayed workers have even started — corrupting the upload.
+            let pendingStaggered = 0;
+
+            const tryComplete = () => {
+                if (queue.length === 0 && activeWorkers === 0 && pendingStaggered === 0 && !isRejected) {
+                    const sorted = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                    completeMultipart({ uploadId, key, parts: sorted })
+                        .unwrap()
+                        .then(() => resolve({ fileName: file.name, key, size: file.size }))
+                        .catch(failOnce);
+                }
+            };
+
             const spawnWorker = (partIdx, staggerMs = 0) => {
+                if (staggerMs > 0) pendingStaggered++;
+
                 const launch = () => {
-                    if (isRejected) return;
+                    if (staggerMs > 0) pendingStaggered--;
+                    if (isRejected) {
+                        tryComplete(); // let pending=0 path drain
+                        return;
+                    }
                     activeWorkers++;
 
                     uploadOnePart(partIdx)
@@ -406,16 +436,10 @@ export const useFileTransfer = ({
                             parts.push(result);
                             activeWorkers--;
 
-                            // Immediately grab next queued part — no idle time
                             if (queue.length > 0 && !isRejected) {
-                                spawnWorker(queue.shift());
-                            } else if (queue.length === 0 && activeWorkers === 0) {
-                                // All parts done — complete the multipart
-                                const sorted = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
-                                completeMultipart({ uploadId, key, parts: sorted })
-                                    .unwrap()
-                                    .then(() => resolve({ fileName: file.name, key, size: file.size }))
-                                    .catch(failOnce);
+                                spawnWorker(queue.shift()); // immediately take next part
+                            } else {
+                                tryComplete();
                             }
                         })
                         .catch(err => {
@@ -424,23 +448,18 @@ export const useFileTransfer = ({
                         });
                 };
 
-                if (staggerMs > 0) {
-                    setTimeout(launch, staggerMs);
-                } else {
-                    launch();
-                }
+                if (staggerMs > 0) setTimeout(launch, staggerMs);
+                else launch();
             };
 
-            // ── Staggered startup — breaks convoy/breathing effect ───────────────
-            // Workers start at offset intervals so they finish at different times.
-            // Once desynchronized, natural RTT variance keeps them permanently
-            // out of phase → smooth, continuous bandwidth utilization.
-            //
-            // Stagger interval scales with chunk size:
-            //   small chunks (5MB)  → 30ms gap  (parts finish quickly)
-            //   large chunks (64MB) → 200ms gap (parts take longer)
+            // ── Staggered startup ────────────────────────────────────────────────
+            // Spread worker starts so completions are always out of phase.
+            // Stagger = 1.5ms per MB of chunk size, capped at 120ms.
+            // At 32MB chunks: 48ms gap → last of 10 workers starts at 432ms.
+            // At  8MB chunks: 12ms gap → last of 12 workers starts at 132ms.
+            // Workers stay out of phase permanently due to natural RTT variance.
             const staggerMs = Math.round(
-                clamp((activeChunkSize / (1024 * 1024)) * 3, 30, 250)
+                clamp((activeChunkSize / (1024 * 1024)) * 1.5, 15, 120)
             );
 
             const concurrency = activeConcurrencyRef.current;
