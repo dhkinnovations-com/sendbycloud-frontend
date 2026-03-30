@@ -31,7 +31,6 @@ const homeApi = baseApi.injectEndpoints({
                 body,
                 params,
             }),
-            invalidatesTags: ["Transfer"],
         }),
         getTransfer: builder.query({
             query: ({ id, preview = true }) => ({
@@ -45,7 +44,6 @@ const homeApi = baseApi.injectEndpoints({
                 url: `${home_url}/download/${id}`,
                 params: { preview: false, ...params }
             }),
-            invalidatesTags: ["Transfer"],
         }),
         speedTest: builder.mutation({
             query: ({ method = 'POST', body, params }) => ({
