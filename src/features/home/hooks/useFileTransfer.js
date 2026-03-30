@@ -45,12 +45,8 @@ export const useFileTransfer = ({
     const smoothedSpeedRef = useRef(0);
 
     // ── Adaptive settings (REFS, not state — so closures always read live value) ─
-    const activeChunkSizeRef = useRef(8 * 1024 * 1024);   // 8 MB safe default
-    const activeConcurrencyRef = useRef(4);                // 4 streams safe default
-
-    // ── BUG FIX: block speed-test from mutating settings mid-upload ──────────────
-    // applyAdaptiveSettings() checks this before writing to any ref.
-    // Set true when upload starts, false when it ends.
+    const activeChunkSizeRef = useRef(8 * 1024 * 1024);  
+    const activeConcurrencyRef = useRef(4);            
     const isUploadingRef = useRef(false);
 
     // ── Pre-initiation caches ────────────────────────────────────────────────────
@@ -511,6 +507,9 @@ export const useFileTransfer = ({
         setUploadSpeed(0);
         setUploadedBytes(0);
 
+        // Lock settings — speed test cannot mutate chunk/concurrency while uploading
+        isUploadingRef.current = true;
+
         uploadedBytesRef.current = 0;
         startTimeRef.current = performance.now();
         lastUpdateRef.current = 0;
@@ -695,7 +694,7 @@ export const useFileTransfer = ({
                 'Unknown error';
             showToast('Transfer failed: ' + details);
         } finally {
-            setIsUploading(false);
+            isUploadingRef.current = false;            setIsUploading(false);
         }
     };
 
