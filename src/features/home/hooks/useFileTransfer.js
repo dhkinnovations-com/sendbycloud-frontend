@@ -241,7 +241,7 @@ export const useFileTransfer = ({
                 .then((nextRes) => {
                     urlCacheRef.current[`${uploadId}:${nextPartNumber}`] = nextRes.url;
                 })
-                .catch(() => { });
+                .catch(() => {});
         }
 
         return new Promise((resolve, reject) => {
@@ -429,7 +429,8 @@ export const useFileTransfer = ({
                 activeChunkSize = adaptive.chunkSize;
                 activeConcurrencyLimit = adaptive.concurrencyLimit;
                 console.log(`Speed test done: ${adaptive.speedMbps?.toFixed(1)} Mbps → chunk=${adaptive.chunkSize / (1024 * 1024)}MB, concurrency=${adaptive.concurrencyLimit}`);
-            }).catch(() => { });
+            }).catch(() => {});
+
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current = clamp(
                     uploadedBytesRef.current + delta,
@@ -449,9 +450,7 @@ export const useFileTransfer = ({
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
 
-                    // FIX 1: Use a longer window (12s instead of 8s) to smooth over
-                    // chunk boundary gaps where XHRs momentarily stop reporting progress
-                    while (samples.length > 2 && now - samples[0].time > 12000) {
+                    while (samples.length > 2 && now - samples[0].time > 8000) {
                         samples.shift();
                     }
 
@@ -460,29 +459,18 @@ export const useFileTransfer = ({
                         const first = samples[0];
                         const last = samples[samples.length - 1];
                         const dt = (last.time - first.time) / 1000;
-                        if (dt > 0.1) { // FIX 2: ignore sub-100ms intervals (too noisy)
-                            currentSpeed = (last.bytes - first.bytes) / dt;
-                        } else {
-                            currentSpeed = smoothedSpeedRef.current; // hold last known value
-                        }
+                        if (dt > 0) currentSpeed = (last.bytes - first.bytes) / dt;
+                    } else {
+                        const dt = (now - startTimeRef.current) / 1000;
+                        if (dt > 0) currentSpeed = totalUploaded / dt;
                     }
 
-                    // FIX 3: alpha 0.04 instead of 0.12 — much slower reaction to spikes.
-                    // At 50ms update intervals: 0.12 reaches a new steady state in ~2s,
-                    // 0.04 takes ~6s — exactly right for upload speed display.
-                    const alpha = 0.04;
-
-                    if (smoothedSpeedRef.current === 0 && currentSpeed > 0) {
-                        // FIX 4: Warm-start the smoother at the first real measurement
-                        // instead of lerping up from 0, which causes the initial lurch
+                    const alpha = 0.12;
+                    if (smoothedSpeedRef.current === 0) {
                         smoothedSpeedRef.current = currentSpeed;
-                    } else if (currentSpeed > 0) {
-                        smoothedSpeedRef.current =
-                            smoothedSpeedRef.current * (1 - alpha) + currentSpeed * alpha;
+                    } else {
+                        smoothedSpeedRef.current = smoothedSpeedRef.current * (1 - alpha) + currentSpeed * alpha;
                     }
-                    // FIX 5: If currentSpeed is 0 (stalled briefly between chunks),
-                    // hold the last smoothed value rather than dragging it toward 0
-                    // This stops the display from dipping every time a chunk boundary hits
 
                     setUploadSpeed(Math.round(smoothedSpeedRef.current));
                 }
