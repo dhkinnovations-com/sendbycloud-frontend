@@ -86,9 +86,15 @@ export const useFileTransfer = ({
         } else if (speedMbps <= 200) {
             nextChunkSize = 16 * 1024 * 1024;  nextLimit = 8;
         } else if (speedMbps <= 500) {
-            nextChunkSize = 32 * 1024 * 1024;  nextLimit = 10;
+            // For high-speed connections:
+            // Smaller chunks (16MB vs 32MB) = each part finishes faster (~200ms vs ~430ms)
+            // → if any connection stalls, the bandwidth impact window is half as long
+            // → higher concurrency compensates for the smaller chunk size
+            nextChunkSize = 16 * 1024 * 1024;  nextLimit = 14;
         } else {
-            nextChunkSize = 64 * 1024 * 1024;  nextLimit = 12;
+            // >500 Mbps: push concurrency high, keep chunks moderate
+            // 16MB × 16 = ~2GB/s theoretical ceiling, well above any consumer connection
+            nextChunkSize = 16 * 1024 * 1024;  nextLimit = 16;
         }
 
         if (isMobile) {
@@ -235,11 +241,12 @@ export const useFileTransfer = ({
     // FIX: pumpActive is decremented BEFORE calling pumpUrls() again to avoid
     // the re-entrant stall bug. We also use a much larger ahead window.
     // ────────────────────────────────────────────────────────────────────────────
-    const createUrlPump = (uploadId, key, totalParts) => {
-        // BUG FIX: URL_AHEAD was too small — workers stalled waiting for sign requests.
-        // Pre-sign up to 60 URLs upfront (covers ~600MB at 10MB chunks).
-        // For files with fewer parts, pre-sign everything immediately.
-        const URL_AHEAD = Math.min(totalParts, 60);
+    const createUrlPump = (uploadId, key, totalParts, concurrency) => {
+        // Pump maintains exactly (concurrency + 4) URLs in-flight at steady state.
+        // This matches real worker consumption rate and avoids hammering the signing
+        // server with a 60-request burst all at once (which caused periodic server
+        // load spikes → delayed sign responses → workers stall → speed drops).
+        const URL_AHEAD = Math.min(totalParts, concurrency + 4);
 
         const resolvers = Array.from({ length: totalParts }, () => {
             let resolve, reject;
@@ -349,9 +356,10 @@ export const useFileTransfer = ({
 
         // Read CURRENT chunk size from ref — adapts if speed test completes mid-upload
         const activeChunkSize = activeChunkSizeRef.current;
+        const activeConcurrency = activeConcurrencyRef.current;
         const totalParts = Math.ceil(file.size / activeChunkSize);
 
-        const { resolvers, pump, refreshUrl } = createUrlPump(uploadId, key, totalParts);
+        const { resolvers, pump, refreshUrl } = createUrlPump(uploadId, key, totalParts, activeConcurrency);
 
         // ── Worker pool ──────────────────────────────────────────────────────────
         const parts = [];
@@ -449,16 +457,11 @@ export const useFileTransfer = ({
             };
 
             // ── Staggered startup ────────────────────────────────────────────────
-            // Spread worker starts so completions are always out of phase.
-            // Stagger = 1.5ms per MB of chunk size, capped at 120ms.
-            // At 32MB chunks: 48ms gap → last of 10 workers starts at 432ms.
-            // At  8MB chunks: 12ms gap → last of 12 workers starts at 132ms.
-            // Workers stay out of phase permanently due to natural RTT variance.
             const staggerMs = Math.round(
                 clamp((activeChunkSize / (1024 * 1024)) * 1.5, 15, 120)
             );
 
-            const concurrency = activeConcurrencyRef.current;
+            const concurrency = activeConcurrency;  // use the snapshot taken above
             const initialWorkers = Math.min(concurrency, totalParts);
 
             for (let i = 0; i < initialWorkers; i++) {
