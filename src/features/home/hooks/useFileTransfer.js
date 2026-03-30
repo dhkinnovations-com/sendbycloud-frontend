@@ -395,22 +395,9 @@ export const useFileTransfer = ({
                 reject(err);
             };
 
-            const runNext = () => {
-                if (isRejected) return;
-
-                // All done — complete the multipart upload
-                if (queue.length === 0 && activeWorkers === 0) {
-                    const sorted = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
-                    completeMultipart({ uploadId, key, parts: sorted })
-                        .unwrap()
-                        .then(() => resolve({ fileName: file.name, key, size: file.size }))
-                        .catch(failOnce);
-                    return;
-                }
-
-                // Fill up to current concurrency limit (ref is live — adapts mid-upload)
-                while (queue.length > 0 && activeWorkers < activeConcurrencyRef.current && !isRejected) {
-                    const partIdx = queue.shift();
+            const spawnWorker = (partIdx, staggerMs = 0) => {
+                const launch = () => {
+                    if (isRejected) return;
                     activeWorkers++;
 
                     uploadOnePart(partIdx)
@@ -418,16 +405,51 @@ export const useFileTransfer = ({
                             if (isRejected) return;
                             parts.push(result);
                             activeWorkers--;
-                            runNext();
+
+                            // Immediately grab next queued part — no idle time
+                            if (queue.length > 0 && !isRejected) {
+                                spawnWorker(queue.shift());
+                            } else if (queue.length === 0 && activeWorkers === 0) {
+                                // All parts done — complete the multipart
+                                const sorted = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                                completeMultipart({ uploadId, key, parts: sorted })
+                                    .unwrap()
+                                    .then(() => resolve({ fileName: file.name, key, size: file.size }))
+                                    .catch(failOnce);
+                            }
                         })
                         .catch(err => {
                             activeWorkers--;
                             failOnce(err);
                         });
+                };
+
+                if (staggerMs > 0) {
+                    setTimeout(launch, staggerMs);
+                } else {
+                    launch();
                 }
             };
 
-            runNext();
+            // ── Staggered startup — breaks convoy/breathing effect ───────────────
+            // Workers start at offset intervals so they finish at different times.
+            // Once desynchronized, natural RTT variance keeps them permanently
+            // out of phase → smooth, continuous bandwidth utilization.
+            //
+            // Stagger interval scales with chunk size:
+            //   small chunks (5MB)  → 30ms gap  (parts finish quickly)
+            //   large chunks (64MB) → 200ms gap (parts take longer)
+            const staggerMs = Math.round(
+                clamp((activeChunkSize / (1024 * 1024)) * 3, 30, 250)
+            );
+
+            const concurrency = activeConcurrencyRef.current;
+            const initialWorkers = Math.min(concurrency, totalParts);
+
+            for (let i = 0; i < initialWorkers; i++) {
+                if (queue.length === 0) break;
+                spawnWorker(queue.shift(), i * staggerMs);
+            }
         });
     };
 
