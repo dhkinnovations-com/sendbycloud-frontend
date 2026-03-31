@@ -63,6 +63,8 @@ export const useFileTransfer = ({
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
+    const WORKER_URL = 'https://sbc-download-proxy.haripandit.workers.dev';
+
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
     // ────────────────────────────────────────────────────────────────────────────
@@ -97,9 +99,15 @@ export const useFileTransfer = ({
             nextChunkSize = 16 * 1024 * 1024;  nextLimit = 16;
         }
 
+        // ── Mobile/Network Optimization ──
+        const conn = typeof navigator !== 'undefined' ? (navigator.connection || navigator.mozConnection || navigator.webkitConnection) : null;
+        const effectiveType = conn?.effectiveType || '4g';
+        
         if (isMobile) {
+            // If on 4G/5G, allow more concurrency (capped at 6 instead of 3)
+            const mobileLimit = (effectiveType === '4g' || effectiveType === '5g') ? 6 : 3;
             nextChunkSize = clamp(nextChunkSize, 5 * 1024 * 1024, 8 * 1024 * 1024);
-            nextLimit = Math.min(nextLimit, 3);
+            nextLimit = Math.min(nextLimit, mobileLimit);
         }
 
         // BUG FIX: Never change settings while an upload is running.
@@ -137,12 +145,16 @@ export const useFileTransfer = ({
 
                 await Promise.all(
                     Array.from({ length: PARALLEL_STREAMS }, () => {
-                        // Allocate fresh buffer each time to avoid Structured Clone issues
                         const testData = new Uint8Array(testSize).fill(0x42);
-                        return speedTest({
-                            body: testData.buffer,
+                        // Hit the Worker directly for more accurate upload path measurement
+                        return fetch(WORKER_URL, {
+                            method: 'POST',
+                            body: testData,
                             headers: { 'Content-Type': 'application/octet-stream' }
-                        }).unwrap();
+                        }).then(r => {
+                            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                            return r;
+                        });
                     })
                 );
 
@@ -242,11 +254,9 @@ export const useFileTransfer = ({
     // the re-entrant stall bug. We also use a much larger ahead window.
     // ────────────────────────────────────────────────────────────────────────────
     const createUrlPump = (uploadId, key, totalParts, concurrency) => {
-        // Pump maintains exactly (concurrency + 4) URLs in-flight at steady state.
-        // This matches real worker consumption rate and avoids hammering the signing
-        // server with a 60-request burst all at once (which caused periodic server
-        // load spikes → delayed sign responses → workers stall → speed drops).
-        const URL_AHEAD = Math.min(totalParts, concurrency + 4);
+        // Pump maintains (concurrency * 2 + 8) URLs in-flight at steady state.
+        // This ensures workers never stall waiting for the next signed URL even at high speed.
+        const URL_AHEAD = Math.min(totalParts, concurrency * 2 + 8);
 
         const resolvers = Array.from({ length: totalParts }, () => {
             let resolve, reject;
@@ -456,10 +466,8 @@ export const useFileTransfer = ({
                 else launch();
             };
 
-            // ── Staggered startup ────────────────────────────────────────────────
-            const staggerMs = Math.round(
-                clamp((activeChunkSize / (1024 * 1024)) * 1.5, 15, 120)
-            );
+            // Minimize stagger — createUrlPump handles pacing. Artificial delay is removed (5ms).
+            const staggerMs = 5;
 
             const concurrency = activeConcurrency;  // use the snapshot taken above
             const initialWorkers = Math.min(concurrency, totalParts);
@@ -561,8 +569,8 @@ export const useFileTransfer = ({
                         if (dt > 0) currentSpeed = totalUploaded / dt;
                     }
 
-                    // Low-pass filter to smooth out jitter
-                    const alpha = 0.15;
+                    // Reactive low-pass filter (higher alpha = less lag)
+                    const alpha = 0.25; 
                     smoothedSpeedRef.current = smoothedSpeedRef.current === 0
                         ? currentSpeed
                         : smoothedSpeedRef.current * (1 - alpha) + currentSpeed * alpha;
@@ -571,13 +579,10 @@ export const useFileTransfer = ({
                 }
             };
 
-            // ── Step 1: fire speed test in background immediately ──────────────
-            // We don't await — uploads start with current ref values (set from
-            // previous test or defaults). When the speed test resolves, it
-            // updates the refs directly, and all running workers immediately
-            // pick up the new concurrency limit on their next iteration.
+            // ── Step 1: ensure speed test is initiated ──────────────
+            // Await for first upload to ensure accurate settings are applied immediately.
             if (!adaptiveResultRef.current) {
-                measureUploadSpeed().catch(() => {});
+                await measureUploadSpeed().catch(() => {});
             }
 
             // ── Step 2: pre-initiate ALL files in parallel ─────────────────────
