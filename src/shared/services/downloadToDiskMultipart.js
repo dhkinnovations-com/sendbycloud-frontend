@@ -1,30 +1,4 @@
-/**
- * downloadToDiskMultipart — Direct Range Request Edition
- *
- * THE ACTUAL ROOT CAUSE OF 195 Mbps CAP:
- * ─────────────────────────────────────────────────────────────────────────────
- * The old approach called `download-part` (your backend) for EVERY 32 MB chunk.
- * Each backend call does:
- *   1. MongoDB query (findTransfer)       ~10-30ms
- *   2. isValidFile scan                   ~2ms
- *   3. HeadObjectCommand to R2            ~30-80ms  ← network call to Cloudflare!
- *   4. getSignedUrl (local crypto)        ~1ms
- *
- * With 24 workers + 28 prefetch = 52 simultaneous backend calls, all doing
- * HeadObject to R2 simultaneously. R2 rate-limits this → workers stall → 195 Mbps.
- *
- * THE FIX — Direct Range Requests:
- * ─────────────────────────────────────────────────────────────────────────────
- * getDownloadUrl already returns a signed URL for the whole file (file.url).
- * S3/R2 presigned URLs support arbitrary Range headers when no Range was locked
- * into the signature. So we:
- *   - Use that single signed URL
- *   - Send concurrent fetch() calls with Range: bytes=start-end headers
- *   - Zero backend API calls during the download itself
- *   - Data flows browser ← R2/Cloudflare CDN directly at full line speed
- *
- * Fallback: if file.url is unavailable (proxy mode), falls back to download-part.
- */
+
 export async function downloadToDiskMultipart({
     shortId,
     file,
@@ -41,14 +15,6 @@ export async function downloadToDiskMultipart({
     }
 
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-
-    // ─── Mode detection ───────────────────────────────────────────────────────
-    //
-    // DIRECT mode: use file.url (full-file presigned URL) + Range headers.
-    //   → Zero backend calls, maximum throughput, R2 CDN edge-served.
-    //
-    // LEGACY mode: call download-part per chunk (old behavior, kept as fallback).
-    //   → Use when file.url is a proxy URL (no Range support) or missing.
 
     const directUrl = file.url || null;
     const isProxy = directUrl && (
@@ -77,38 +43,9 @@ export async function downloadToDiskMultipart({
         `${numParts} parts × ${(PART_SIZE / 1024 / 1024).toFixed(0)} MB | ` +
         `${concurrencyLimit} workers`);
 
-    // ─── File System Access API — stream parts directly to disk ──────────────
-    //
-    // Parts arrive out of order. We buffer completed parts and flush them
-    // sequentially to the FileSystemWritableFileStream.
-    // This keeps memory usage O(max_concurrent_parts) instead of O(file_size).
-
-    const canUseFS = typeof window !== 'undefined' && !!window.showSaveFilePicker;
-    let writable = null;
-    let writeHead = 0;
-    const pendingWrites = {};
-    const chunks = canUseFS ? null : new Array(numParts);
-
-    if (canUseFS) {
-        try {
-            const fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
-            writable = await fileHandle.createWritable();
-            console.log('[download] Using File System Access API — streaming to disk');
-        } catch (e) {
-            console.warn('[download] showSaveFilePicker unavailable, using Blob mode:', e.message);
-        }
-    }
-
-    const flushWrites = async () => {
-        if (!writable) return;
-        while (pendingWrites[writeHead] !== undefined) {
-            for (const chunk of pendingWrites[writeHead]) {
-                await writable.write(chunk);
-            }
-            delete pendingWrites[writeHead];
-            writeHead++;
-        }
-    };
+    // Always use Blob mode — downloads go to the browser's default Downloads
+    // folder with no save dialog. No showSaveFilePicker ever called.
+    const chunks = new Array(numParts);
 
     // ─── Progress tracking with sliding window ────────────────────────────────
     let downloadedBytes = 0;
@@ -218,12 +155,7 @@ export async function downloadToDiskMultipart({
                 emitProgress();
             }
 
-            if (writable) {
-                pendingWrites[partIdx] = partChunks;
-                await flushWrites();
-            } else {
-                chunks[partIdx] = partChunks;
-            }
+            chunks[partIdx] = partChunks;
 
             console.log(`[download] ✓ part ${partIdx + 1}/${numParts} | ` +
                 `${(partBytes / 1024 / 1024).toFixed(1)} MB | ` +
@@ -270,39 +202,33 @@ export async function downloadToDiskMultipart({
     });
 
     if (signal?.aborted) {
-        if (writable) await writable.abort().catch(() => {});
         const e = new Error('Download aborted'); e.name = 'AbortError'; throw e;
     }
 
     emitProgress(true);
 
-    // ─── Finalize ─────────────────────────────────────────────────────────────
-    if (writable) {
-        await writable.close();
-    } else {
-        const finalParts = [];
-        for (const part of chunks) { if (part) finalParts.push(...part); }
+    // ─── Finalize — native browser download, no dialog ────────────────────────
+    const finalParts = [];
+    for (const part of chunks) { if (part) finalParts.push(...part); }
 
-        const finalBlob = new Blob(finalParts, {
-            type: file.contentType || 'application/octet-stream'
-        });
+    const finalBlob = new Blob(finalParts, {
+        type: file.contentType || 'application/octet-stream'
+    });
 
-        const blobUrl = URL.createObjectURL(finalBlob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = fileName;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    }
+    const blobUrl = URL.createObjectURL(finalBlob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
     const elapsed = (performance.now() - startTime) / 1000;
     console.log(`[download] ✓ Done ${(totalSize / 1024 / 1024).toFixed(1)} MB in ${elapsed.toFixed(1)}s | ` +
         `avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps | ` +
-        `mode: ${useDirectMode ? 'direct-range' : 'legacy-sign'} | ` +
-        `storage: ${writable ? 'disk' : 'blob'}`);
+        `mode: ${useDirectMode ? 'direct-range' : 'legacy-sign'}`);
 
     return { success: true, method: useDirectMode ? 'direct-range' : 'legacy-sign' };
 }
