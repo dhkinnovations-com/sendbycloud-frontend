@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import {
     useInitiateMultipartMutation,
     useGetPartUrlMutation,
+    useGetPartUrlsMutation,
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
     useSpeedTestMutation
@@ -31,7 +32,6 @@ function getTierForSpeed(speedMbps, isMobile) {
     return { chunkSize: chunkMB * 1024 * 1024, concurrencyLimit: workers };
 }
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
 export const useFileTransfer = ({
     uploadedFiles,
     setUploadedFiles,
