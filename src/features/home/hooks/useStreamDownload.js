@@ -1,15 +1,13 @@
-import { useRef, useState, useCallback } from 'react';
-import { downloadToDisk } from '../../../shared/services/downloadToDisk';
-import { downloadToDiskMultipart } from '../../../shared/services/downloadToDiskMultipart';
-import {
-  useStartDownloadSessionMutation,
-  useCompleteDownloadSessionMutation,
-  useCancelDownloadSessionMutation,
-  useDownloadPartMutation
+import { useRef, useState } from 'react';
+import { streamDownloadToDisk } from '../../../shared/utils/streamDownloadToDisk';
+import { 
+  useStartDownloadSessionMutation, 
+  useCompleteDownloadSessionMutation, 
+  useCancelDownloadSessionMutation 
 } from '../api/downloadApi';
 
 export function useStreamDownload() {
-  const [status, setStatus] = useState('idle');
+  const [isDownloading, setIsDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadedBytes, setDownloadedBytes] = useState(0);
   const [totalBytes, setTotalBytes] = useState(0);
@@ -19,107 +17,75 @@ export function useStreamDownload() {
   const [startSession] = useStartDownloadSessionMutation();
   const [completeSession] = useCompleteDownloadSessionMutation();
   const [cancelSession] = useCancelDownloadSessionMutation();
-  const [downloadPart] = useDownloadPartMutation(); 
 
   const abortRef = useRef(null);
+  const sessionInfoRef = useRef(null);
 
-  const startDownload = useCallback(async ({
-    url,
-    file,  
-    fileName,   
-    transferId,
-    downloadSessionId,
-    password
-  }) => {
-    setStatus('preparing');
+  const startDownload = async ({ url, fileName, transferId, downloadSessionId }) => {
+    setIsDownloading(true);
     setDownloadProgress(0);
     setDownloadedBytes(0);
     setTotalBytes(0);
     setDownloadSpeed(0);
     setDownloadError(null);
+    
+    sessionInfoRef.current = { id: transferId, downloadSessionId };
 
     const controller = new AbortController();
     abortRef.current = controller;
 
     try {
-      console.log('🔍 Download decision:', {
-        fileSize: file?.size,
-        isLarge: (file?.size || 0) > 5 * 1024 * 1024,
-        hasFile: !!file,
-        hasDownloadPart: !!downloadPart,
-        url: url?.slice(0, 60)
+      // Notify backend that download has started
+      await startSession({ id: transferId, downloadSessionId }).unwrap();
+
+      const result = await streamDownloadToDisk({
+        url,
+        fileName,
+        signal: controller.signal,
+        onProgress: ({
+          downloadedBytes,
+          totalBytes,
+          progress,
+          speedBytesPerSecond
+        }) => {
+          setDownloadedBytes(downloadedBytes);
+          setTotalBytes(totalBytes);
+          setDownloadProgress(Math.round(progress * 100));
+          setDownloadSpeed(speedBytesPerSecond);
+        }
       });
-      console.log('file object:', JSON.stringify(file, null, 2));
 
-      startSession({ id: transferId, downloadSessionId }).unwrap().catch(err => {
-        console.error('startSession failed:', err);
-      });
-
-      setStatus('downloading');
-
-      const resolvedFileName = file?.fileName || file?.name || fileName;
-
-      const onProgress = ({ downloadedBytes, totalBytes, progress, speedBytesPerSecond }) => {
-        setDownloadedBytes(downloadedBytes);
-        setTotalBytes(totalBytes);
-        setDownloadProgress(Math.round(progress));
-        setDownloadSpeed(speedBytesPerSecond || 0);
-      };
-
-      let result;
-
-      if (file) {
-        result = await downloadToDiskMultipart({
-          shortId: transferId,
-          file,
-          password,
-          signal: controller.signal,
-          onProgress
-        });
-      } else {
-        // Only fall back to single stream if file metadata or downloadPart is missing
-        result = await downloadToDisk({
-          url,
-          fileName: resolvedFileName,
-          signal: controller.signal,
-          onProgress
-        });
-      }
-
-      setDownloadProgress(100);
-      setStatus('completed');
-
-      completeSession({ id: transferId, downloadSessionId }).unwrap().catch(err => {
-        console.error('completeSession failed:', err);
-      });
+      // Notify backend that download is complete
+      await completeSession({ id: transferId, downloadSessionId }).unwrap();
 
       return result;
-
     } catch (error) {
-      if (error?.name === 'AbortError') {
-        setStatus('cancelled');
-        cancelSession({ id: transferId, downloadSessionId }).unwrap().catch(() => {});
+      if (error.name === 'AbortError') {
+        // Notify backend that download was cancelled
+        await cancelSession({ id: transferId, downloadSessionId }).unwrap();
       } else {
-        setStatus('failed');
-        setDownloadError(error?.message || 'Download failed');
-        cancelSession({ id: transferId, downloadSessionId }).unwrap().catch(() => {});
+        setDownloadError(error.message || 'Download failed');
+        // Also notify backend of cancellation/failure
+        try {
+          await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+        } catch (_) {}
       }
       throw error;
     } finally {
+      setIsDownloading(false);
       abortRef.current = null;
+      sessionInfoRef.current = null;
     }
-  }, [startSession, completeSession, cancelSession, downloadPart]);
+  };
 
-  const cancelDownload = useCallback(() => {
-    abortRef.current?.abort();
-  }, []);
+  const cancelDownload = async () => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+    }
+  };
 
   return {
-    status,
-    isDownloading: status === 'preparing' || status === 'downloading',
-    isCompleted: status === 'completed',
-    isCancelled: status === 'cancelled',
-    isFailed: status === 'failed',
+    isDownloading,
     downloadProgress,
     downloadedBytes,
     totalBytes,

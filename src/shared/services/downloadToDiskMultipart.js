@@ -1,231 +1,257 @@
-
+// Download to disk in parts
 export async function downloadToDiskMultipart({
-    shortId, file, password, onProgress, signal
+    shortId,
+    file,
+    password,
+    onProgress,
+    signal,
+    downloadPart
 }) {
     const totalSize = file.size || 0;
-    if (totalSize === 0) throw new Error('File size is 0');
+    const fileName = file.fileName || file.name || 'download';
 
-    const fileName = file.fileName || file.name || 'download.bin';
-    const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-    const WORKER_URL = 'https://sbc-download-proxy.haripandit.workers.dev';
-
-    const fileKey = file.objectKey || file.key || file.fileKey;
-    if (!fileKey) {
-        console.error('[DL:ERROR] Missing file key in metadata:', file);
-        throw new Error('Download failed: Missing file key. Please try again or re-upload.');
+    if (totalSize === 0) {
+        throw new Error('File size is 0 or unknown.');
     }
 
-    const PART_SIZE = isMobile ? 4 * 1024 * 1024 : 6 * 1024 * 1024;
-    const CONCURRENCY_LIMIT = isMobile ? 4 : 24;
-    const numParts = Math.ceil(totalSize / PART_SIZE);
+    const isMobile =
+        typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    console.log(`[DL:START] "${fileName}" — ${(totalSize / 1048576).toFixed(1)}MB, ${numParts} parts, concurrency=${CONCURRENCY_LIMIT}`);
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    function createSpeedTracker() {
-        const samples = [];
-        return function getSpeed(bytes) {
-            const now = performance.now();
-            samples.push({ time: now, bytes });
-            while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
-            if (samples.length < 2) return 0;
-            const dt = (samples[samples.length - 1].time - samples[0].time) / 1000;
-            return dt > 0 ? (samples[samples.length - 1].bytes - samples[0].bytes) / dt : 0;
-        };
-    }
-
-    const warmupUrl = `${WORKER_URL}?key=${encodeURIComponent(fileKey)}&start=0&end=0`;
-    fetch(warmupUrl).catch(() => { });
-    
-    await new Promise(r => setTimeout(r, 800));
-
-    let writable = null;
-    const canStream = typeof window !== 'undefined' && !!window.showSaveFilePicker;
-
-    if (canStream) {
+    const measureDownloadSpeed = async () => {
         try {
-            console.log('[DL:UI] Awaiting user file selection...');
-            const handle = await window.showSaveFilePicker({ suggestedName: fileName });
-            writable = await handle.createWritable();
-            console.log('[DL:FS] Writable handle opened, streaming to disk');
-        } catch (e) {
-            if (e.name === 'AbortError') throw e;
-            console.warn('[DL:FS] showSaveFilePicker failed or was cancelled, using RAM fallback');
-        }
-    } else {
-        console.warn('[DL:FS] showSaveFilePicker not supported');
-    }
+            const connection =
+                navigator?.connection ||
+                navigator?.mozConnection ||
+                navigator?.webkitConnection;
 
-    const chunks = writable ? null : new Array(numParts);
+            const downlinkMbps = connection?.downlink || null;
+
+            const MIN_CHUNK = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 32 * 1024 * 1024;
+
+            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; 
+            const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; 
+
+            let nextChunkSize;
+            let nextLimit;
+
+            if (isMobile) {
+                nextChunkSize = 3 * 1024 * 1024;
+                nextLimit = 3;
+            } else {
+                nextChunkSize = 16 * 1024 * 1024;
+                nextLimit = 10;
+
+                if (downlinkMbps) {
+                    const speedBps = (downlinkMbps * 1024 * 1024) / 8;
+                    const calculatedChunk = speedBps / 5;
+
+                    if (speedBps >= VERY_HIGH_SPEED_THRESHOLD) {
+                        nextChunkSize = Math.round(
+                            clamp(speedBps / 3.5, MIN_CHUNK, MAX_CHUNK)
+                        );
+                        nextLimit = 14;
+                    } else if (speedBps >= HIGH_SPEED_THRESHOLD) {
+                        nextChunkSize = Math.round(
+                            clamp(speedBps / 4, MIN_CHUNK, MAX_CHUNK)
+                        );
+                        nextLimit = 12;
+                    } else {
+                        nextChunkSize = Math.round(
+                            clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+                        );
+
+                        if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
+                        else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
+                        else if (speedBps < 25 * 1024 * 1024) nextLimit = 8;
+                        else nextLimit = 10;
+                    }
+
+                    return {
+                        speedBps,
+                        chunkSize: nextChunkSize,
+                        concurrencyLimit: nextLimit
+                    };
+                }
+            }
+
+            return {
+                speedBps: downlinkMbps ? (downlinkMbps * 1024 * 1024) / 8 : null,
+                chunkSize: nextChunkSize,
+                concurrencyLimit: nextLimit
+            };
+        } catch {
+            return {
+                speedBps: null,
+                chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
+                concurrencyLimit: isMobile ? 3 : 10
+            };
+        }
+    };
+
+    const adaptive = await measureDownloadSpeed();
+    const PART_SIZE = adaptive.chunkSize;
+    const CONCURRENCY_LIMIT = adaptive.concurrencyLimit;
+
+    const numParts = Math.ceil(totalSize / PART_SIZE);
+    const chunks = new Array(numParts);
+
+    console.log({
+        speedMbps: adaptive.speedBps
+            ? (adaptive.speedBps * 8) / (1024 * 1024)
+            : null,
+        partSizeMB: PART_SIZE / (1024 * 1024),
+        concurrency: CONCURRENCY_LIMIT,
+        numParts,
+        totalSizeMB: totalSize / (1024 * 1024)
+    });
+
     let downloadedBytes = 0;
-    let lastEmit = 0;
-    const getSpeed = createSpeedTracker();
+    const startTime = performance.now();
+    let lastProgressEmit = 0;
 
     const emitProgress = (force = false) => {
         if (!onProgress) return;
+
         const now = performance.now();
-        if (!force && lastEmit !== 0 && now - lastEmit < 50) return;
-        lastEmit = now;
+        if (!force && now - lastProgressEmit < 150 && downloadedBytes < totalSize) {
+            return;
+        }
+
+        lastProgressEmit = now;
+
+        const elapsed = (now - startTime) / 1000;
+        const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
+
         onProgress({
             downloadedBytes,
             totalBytes: totalSize,
             progress: Math.min(100, (downloadedBytes / totalSize) * 100),
-            speedBytesPerSecond: getSpeed(downloadedBytes),
+            speedBytesPerSecond: speed
         });
     };
 
     const fetchPart = async (partIdx, retryCount = 0) => {
-        if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        if (signal?.aborted) {
+            const abortErr = new Error('Download aborted');
+            abortErr.name = 'AbortError';
+            throw abortErr;
+        }
 
         const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize) - 1;
-        const url = `${WORKER_URL}?key=${encodeURIComponent(fileKey)}&start=${start}&end=${end}`;
+        const end = Math.min(start + PART_SIZE, totalSize);
+        const actualPartSize = end - start;
 
         try {
-            const controller = new AbortController();
-            const combinedSignal = signal ? 
-                AbortSignal.any([signal, controller.signal, AbortSignal.timeout(30000)]) : 
-                AbortSignal.timeout(30000);
+            const signStart = performance.now();
+            const response = await downloadPart({
+                id: shortId,
+                key: file.objectKey || file.key || file.fileKey,
+                partNumber: partIdx + 1,
+                partSize: actualPartSize,
+                password
+            }).unwrap();
+            const signEnd = performance.now();
 
-            const response = await fetch(url, { signal: combinedSignal });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            console.log(
+                `download part ${partIdx + 1} sign time: ${(signEnd - signStart).toFixed(1)}ms`
+            );
 
-            const reader = response.body.getReader();
-            const partBuffers = [];
-            let partBytesReceived = 0;
+            if (!response?.status || !response?.url) {
+                throw new Error(`Failed to get URL for part ${partIdx + 1}`);
+            }
+
+            const fetchOptions = { signal };
+
+            if (response.range) {
+                fetchOptions.headers = {
+                    Range: `bytes=${response.range.start}-${response.range.end}`
+                };
+            }
+
+            const fetchStart = performance.now();
+            const partResponse = await fetch(response.url, fetchOptions);
+
+            if (!partResponse.ok) {
+                throw new Error(`Failed to fetch part ${partIdx + 1} from storage`);
+            }
+
+            if (!partResponse.body) {
+                throw new Error(`Readable stream missing for part ${partIdx + 1}`);
+            }
+
+            const reader = partResponse.body.getReader();
+            const partChunks = [];
 
             while (true) {
-                const readTimeout = setTimeout(() => controller.abort('Read Timeout'), 20000);
-                try {
-                    const { done, value } = await reader.read();
-                    clearTimeout(readTimeout);
-                    if (done) break;
+                const { done, value } = await reader.read();
+                if (done) break;
 
-                    partBuffers.push(value);
-                    partBytesReceived += value.byteLength;
-                    downloadedBytes += value.byteLength;
-                    emitProgress();
-                } catch (readErr) {
-                    clearTimeout(readTimeout);
-                    throw readErr;
-                }
+                partChunks.push(value);
+                downloadedBytes += value.byteLength;
+                emitProgress();
             }
 
-            const buffer = new Uint8Array(partBytesReceived);
-            let offset = 0;
-            for (const chunk of partBuffers) {
-                buffer.set(chunk, offset);
-                offset += chunk.byteLength;
-            }
+            const fetchEnd = performance.now();
+            console.log(
+                `download part ${partIdx + 1} fetch time: ${(fetchEnd - fetchStart).toFixed(1)}ms`
+            );
 
-            return { partIdx, buffer: buffer.buffer };
-
+            chunks[partIdx] = partChunks;
         } catch (err) {
-            if (err.name === 'AbortError' || signal?.aborted) throw err;
-            
-            console.warn(`[DL:RETRY] Part ${partIdx + 1} attempt ${retryCount + 1} failed: ${err.message || err}`);
-            
+            if (err?.name === 'AbortError') throw err;
+
             if (retryCount < 3) {
-                const backoff = 500 * Math.pow(2, retryCount);
-                await new Promise(r => setTimeout(r, backoff));
+                await new Promise((resolve) =>
+                    setTimeout(resolve, 300 * Math.pow(2, retryCount))
+                );
                 return fetchPart(partIdx, retryCount + 1);
             }
-            console.error(`[DL:FATAL] Part ${partIdx + 1} failed after max retries.`);
+
             throw err;
         }
     };
 
-    const fetchQueue = Array.from({ length: numParts }, (_, i) => i);
-    const writeQueue = []; 
-    let fetchDone = false;
-    let writeError = null;
-    let partsCompleted = 0;
+    const queue = Array.from({ length: numParts }, (_, i) => i);
 
-    const writeLoop = async () => {
-        console.log('[DL:WRITER] Started');
-        while (true) {
-            if (writeQueue.length > 0) {
-                const { partIdx, buffer } = writeQueue.shift();
-                try {
-                    if (writable) {
-                        await writable.write({
-                            type: 'write',
-                            position: partIdx * PART_SIZE,
-                            data: buffer
-                        });
-                    } else {
-                        chunks[partIdx] = buffer;
-                    }
-                    partsCompleted++;
-                    emitProgress(true);
-                } catch (err) {
-                    console.error('[DL:WRITER] Disk write error:', err);
-                    writeError = err;
-                    return; 
-                }
-            } else if (fetchDone) {
-                console.log('[DL:WRITER] Finished');
-                break;
-            } else {
-                await new Promise(r => setTimeout(r, 10));
-            }
+    const worker = async () => {
+        while (queue.length > 0 && !signal?.aborted) {
+            const partIdx = queue.shift();
+            if (typeof partIdx !== 'number') return;
+            await fetchPart(partIdx);
         }
     };
 
-    const fetcher = async (id) => {
-        while (fetchQueue.length > 0 && !signal?.aborted && !writeError) {
-            const partIdx = fetchQueue.shift();
-            if (partIdx === undefined) break;
-            
-            try {
-                const result = await fetchPart(partIdx);
-                writeQueue.push(result);
-            } catch (err) {
-                if (err.name === 'AbortError') break;
-                writeError = err;
-                throw err;
-            }
-        }
-    };
+    const workers = Array.from(
+        { length: Math.min(CONCURRENCY_LIMIT, numParts) },
+        () => worker()
+    );
 
-    const writePromise = writeLoop();
-    
-    try {
-        await Promise.all(
-            Array.from({ length: Math.min(CONCURRENCY_LIMIT, numParts) }, (_, i) => fetcher(i))
-        );
-    } catch (err) {
-        console.error('[DL:ERROR] Parallel fetcher failed:', err);
-        if (!writeError) writeError = err; 
-    } finally {
-        fetchDone = true;
-    }
-    
-    await writePromise;
-
-    if (writeError) throw writeError;
+    await Promise.all(workers);
 
     if (signal?.aborted) {
-        console.log('[DL:ABORT] Download cancelled by signal');
-        if (writable) await writable.abort().catch(() => { });
-        throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        const abortErr = new Error('Download aborted');
+        abortErr.name = 'AbortError';
+        throw abortErr;
     }
 
     emitProgress(true);
-    console.log(`[DL:FINISH] Success. Method: ${writable ? 'stream-to-disk' : 'blob-fallback'}`);
 
-    if (writable) {
-        await writable.close();
-        return { success: true, method: 'stream-to-disk' };
+    const finalParts = [];
+    for (const part of chunks) {
+        if (part) {
+            finalParts.push(...part);
+        }
     }
 
-    const missing = chunks.reduce((acc, c, i) => { if (!c) acc.push(i + 1); return acc; }, []);
-    if (missing.length > 0) {
-        console.error(`[DL:ERROR] Missing parts detected: ${missing.join(', ')}`);
-        throw new Error(`Missing parts: ${missing.join(', ')}`);
-    }
+    const finalBlob = new Blob(finalParts, {
+        type: file.contentType || 'application/octet-stream'
+    });
 
-    const finalBlob = new Blob(chunks, { type: file.contentType || 'application/octet-stream' });
     const blobUrl = URL.createObjectURL(finalBlob);
+
     const link = document.createElement('a');
     link.href = blobUrl;
     link.download = fileName;
@@ -233,7 +259,8 @@ export async function downloadToDiskMultipart({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
 
-    return { success: true, method: 'blob-fallback' };
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+    return { success: true, method: 'multipart' };
 }
