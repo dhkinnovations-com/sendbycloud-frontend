@@ -12,10 +12,10 @@ const SPEED_TIERS = [
     { maxMbps: 15,  chunkMB: 5,  workers: 3  },
     { maxMbps: 30,  chunkMB: 8,  workers: 4  },
     { maxMbps: 60,  chunkMB: 8,  workers: 6  },
-    { maxMbps: 150, chunkMB: 12, workers: 8  },
-    { maxMbps: 300, chunkMB: 16, workers: 12 },
-    { maxMbps: 500, chunkMB: 20, workers: 16 },
-    { maxMbps: Infinity, chunkMB: 20, workers: 20 },
+    { maxMbps: 150, chunkMB: 16, workers: 12 }, 
+    { maxMbps: 300, chunkMB: 20, workers: 16 }, 
+    { maxMbps: 500, chunkMB: 20, workers: 20 }, 
+    { maxMbps: Infinity, chunkMB: 20, workers: 24 },
 ];
 
 const MOBILE_MAX_CHUNK_MB = 8;
@@ -92,60 +92,17 @@ export const useFileTransfer = ({
     // mimic concurrent part uploads and avoid underestimating throughput.
     // ──────────────────────────────────────────────────────────────────────────
     const measureUploadSpeed = async () => {
-        try {
-            // Use a payload big enough that RTT is <5% of total transfer time.
-            // At 10 Mbps: 1 MB takes ~800 ms → RTT (~50 ms) = 6% — acceptable.
-            // At 700 Mbps: 4 MB × 3 streams = 12 MB takes ~140 ms — fast enough.
-            const testSizeBytes = isMobile ? 1 * 1024 * 1024 : 4 * 1024 * 1024;
-            const STREAMS       = isMobile ? 1 : 3;
-
-            const testData  = new Uint8Array(testSizeBytes).fill(0x42);
-            const startTime = performance.now();
-
-            await Promise.all(
-                Array.from({ length: STREAMS }, () =>
-                    speedTest({
-                        body:    testData.buffer,
-                        headers: { 'Content-Type': 'application/octet-stream' },
-                    }).unwrap()
-                )
-            );
-
-            const duration  = (performance.now() - startTime) / 1000;
-            const totalSent = testSizeBytes * STREAMS;
-            const speedBps  = totalSent / duration;
-            const speedMbps = (speedBps * 8) / (1024 * 1024);
-
-            console.log(`[speedTest] ${speedMbps.toFixed(1)} Mbps  (${STREAMS} streams × ${(testSizeBytes / 1024 / 1024).toFixed(0)} MB in ${(duration * 1000).toFixed(0)} ms)`);
-
-            const settings = getTierForSpeed(speedMbps, isMobile);
-
-            // Lock in settings before workers start
-            activeChunkSizeRef.current   = settings.chunkSize;
-            activeConcurrencyRef.current = settings.concurrencyLimit;
-            setChunkSize(settings.chunkSize);
-            setConcurrencyLimit(settings.concurrencyLimit);
-
-            return { speedBps, speedMbps, ...settings };
-        } catch (err) {
-            console.warn('[speedTest] failed, using safe defaults:', err?.message);
-            // Safe defaults: works reasonably well across all tiers
-            const fallback = getTierForSpeed(30, isMobile); // assume ~30 Mbps
-            activeChunkSizeRef.current   = fallback.chunkSize;
-            activeConcurrencyRef.current = fallback.concurrencyLimit;
-            setChunkSize(fallback.chunkSize);
-            setConcurrencyLimit(fallback.concurrencyLimit);
-            return { speedBps: null, speedMbps: null, ...fallback };
-        }
+        const settings = getTierForSpeed(isMobile ? 50 : 700, isMobile);
+        activeChunkSizeRef.current   = settings.chunkSize;
+        activeConcurrencyRef.current = settings.concurrencyLimit;
+        setChunkSize(settings.chunkSize);
+        setConcurrencyLimit(settings.concurrencyLimit);
+        console.log(`[speedTest] skipped — using aggressive defaults: chunk=${settings.chunkSize/1024/1024}MB, workers=${settings.concurrencyLimit}`);
+        return { speedBps: null, speedMbps: null, ...settings };
     };
 
-    // ── URL pump ───────────────────────────────────────────────────────────────
-    // Pre-fetches presigned URLs ahead of workers so they never wait on signing.
-    // Window = concurrency + 4: keeps the signing server load proportional while
-    // ensuring workers always have a URL ready when they finish a part.
-    // ──────────────────────────────────────────────────────────────────────────
     const createUrlPump = (uploadId, key, totalParts, concurrency) => {
-        const AHEAD = Math.min(totalParts, concurrency + 4);
+        const AHEAD = Math.min(totalParts, concurrency * 3);
 
         const resolvers = Array.from({ length: totalParts }, () => {
             let resolve, reject;
@@ -344,12 +301,8 @@ export const useFileTransfer = ({
             // Subsequent workers (steady-state) start immediately.
             // Stagger interval = time to fill one chunk at current speed estimate,
             // capped between 10 ms (fast) and 100 ms (slow).
-            const speedBps = (activeConcurrencyRef.current * activeChunkSize) / 1; // rough
-            const staggerMs = clamp(
-                Math.round((activeChunkSize / (speedBps / activeConcurrencyRef.current)) * 1000 * 0.5),
-                10,
-                100
-            );
+            // Minimize delay to saturate pipe immediately
+            const staggerMs = 5;
 
             const initialWorkers = Math.min(activeConcurrency, totalParts);
             for (let i = 0; i < initialWorkers; i++) {
