@@ -56,55 +56,60 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = 512 * 1024;
-            const testData = new Uint8Array(testSize);
+            // Test against your actual Worker, not backend
+            const WORKER_URL = 'https://sbc-download-proxy.haripandit.workers.dev';
+            const testSize = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024; // 2MB / 8MB
+            const STREAMS = isMobile ? 1 : 3;
+
+            const testData = new Uint8Array(testSize).fill(0x42);
             const startTime = performance.now();
 
-            await speedTest({
-                body: testData.buffer,
-                headers: { 'Content-Type': 'application/octet-stream' }
-            }).unwrap();
-
-            const duration = (performance.now() - startTime) / 1000;
-            const speedBps = testSize / duration;
-
-            // If Cloudflare multipart follows S3-compatible minimum part size
-            const MIN_CHUNK = 5 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 20 * 1024 * 1024;
-
-            // Your rule: speed / 5
-            const calculatedChunk = speedBps / 5;
-
-            const nextChunkSize = Math.round(
-                clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
+            await Promise.all(
+                Array.from({ length: STREAMS }, () =>
+                    fetch(`${WORKER_URL}/speedtest`, {
+                        method: 'POST',
+                        body: testData,
+                        headers: { 'Content-Type': 'application/octet-stream' }
+                    })
+                )
             );
 
-            let nextLimit;
-            if (speedBps < 2 * 1024 * 1024) nextLimit = 2;
-            else if (speedBps < 5 * 1024 * 1024) nextLimit = 3;
-            else if (speedBps < 10 * 1024 * 1024) nextLimit = 4;
-            else nextLimit = isMobile ? 4 : 5;
+            const duration = (performance.now() - startTime) / 1000;
+            const speedBps = (testSize * STREAMS) / duration;
+            const speedMbps = (speedBps * 8) / (1024 * 1024);
+
+            console.log(`[speedTest] ${speedMbps.toFixed(1)} Mbps`);
+
+            // Chunk size: fixed tiers work better than formula
+            let nextChunkSize, nextLimit;
+
+            if (speedMbps <= 20) { nextChunkSize = 5; nextLimit = 3; }
+            else if (speedMbps <= 50) { nextChunkSize = 8; nextLimit = 5; }
+            else if (speedMbps <= 100) { nextChunkSize = 10; nextLimit = 8; }
+            else if (speedMbps <= 200) { nextChunkSize = 16; nextLimit = 10; }
+            else if (speedMbps <= 400) { nextChunkSize = 16; nextLimit = 14; }
+            else if (speedMbps <= 700) { nextChunkSize = 20; nextLimit = 16; }
+            else { nextChunkSize = 20; nextLimit = 20; }
+
+            if (isMobile) {
+                nextChunkSize = Math.min(nextChunkSize, 8);
+                nextLimit = Math.min(nextLimit, 4);
+            }
+
+            nextChunkSize *= 1024 * 1024;
 
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
 
-            return {
-                speedBps,
-                chunkSize: nextChunkSize,
-                concurrencyLimit: nextLimit
-            };
-        } catch {
-            const fallback = {
-                speedBps: null,
-                chunkSize: 5 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 4
-            };
+            return { speedBps, speedMbps, chunkSize: nextChunkSize, concurrencyLimit: nextLimit };
 
+        } catch {
+            const fallback = { chunkSize: 8 * 1024 * 1024, concurrencyLimit: 6 };
             setChunkSize(fallback.chunkSize);
             setConcurrencyLimit(fallback.concurrencyLimit);
             return fallback;
         }
-    };;
+    };
 
     const uploadFilePart = async (
         file,
@@ -122,7 +127,7 @@ export const useFileTransfer = ({
         const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
 
         return new Promise((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
+            const xhr = new XMLHtt  quest();
             let lastLoaded = 0;
             let committedBytes = 0;
 
@@ -297,7 +302,7 @@ export const useFileTransfer = ({
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current += delta;
                 const now = performance.now();
-                
+
                 if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current === totalSize) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
