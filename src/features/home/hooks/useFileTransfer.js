@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import {
     useInitiateMultipartMutation,
     useGetPartUrlMutation,
@@ -7,7 +7,31 @@ import {
     useSpeedTestMutation
 } from '../api/homeApi';
 
+const SPEED_TIERS = [
+    { maxMbps: 5,   chunkMB: 5,  workers: 2  },
+    { maxMbps: 15,  chunkMB: 5,  workers: 3  },
+    { maxMbps: 30,  chunkMB: 8,  workers: 4  },
+    { maxMbps: 60,  chunkMB: 8,  workers: 6  },
+    { maxMbps: 150, chunkMB: 12, workers: 8  },
+    { maxMbps: 300, chunkMB: 16, workers: 12 },
+    { maxMbps: 500, chunkMB: 20, workers: 16 },
+    { maxMbps: Infinity, chunkMB: 20, workers: 20 },
+];
 
+const MOBILE_MAX_CHUNK_MB = 8;
+const MOBILE_MAX_WORKERS  = 4;
+
+function getTierForSpeed(speedMbps, isMobile) {
+    const tier = SPEED_TIERS.find(t => speedMbps <= t.maxMbps);
+    let { chunkMB, workers } = tier;
+    if (isMobile) {
+        chunkMB = Math.min(chunkMB, MOBILE_MAX_CHUNK_MB);
+        workers = Math.min(workers, MOBILE_MAX_WORKERS);
+    }
+    return { chunkSize: chunkMB * 1024 * 1024, concurrencyLimit: workers };
+}
+
+// ─── Hook ─────────────────────────────────────────────────────────────────────
 export const useFileTransfer = ({
     uploadedFiles,
     setUploadedFiles,
@@ -19,203 +43,224 @@ export const useFileTransfer = ({
     selectedMethod,
     selfDestruct,
     isDownloadAble,
+    message,
     setMessage,
-    totalSize,
-    password
+    password,
+    showToast,
 }) => {
-    const [isUploading, setIsUploading] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState(0);
-    const [uploadSpeed, setUploadSpeed] = useState(0);
-    const [uploadedBytes, setUploadedBytes] = useState(0);
-    const [newTransferId, setNewTransferId] = useState(null);
-    const [generatedLink, setGeneratedLink] = useState(null);
+    const [isUploading,     setIsUploading]     = useState(false);
+    const [uploadProgress,  setUploadProgress]  = useState(0);
+    const [uploadSpeed,     setUploadSpeed]     = useState(0);
+    const [uploadedBytes,   setUploadedBytes]   = useState(0);
+    const [newTransferId,   setNewTransferId]   = useState(null);
+    const [generatedLink,   setGeneratedLink]   = useState(null);
+    const [isEmailSuccess,  setIsEmailSuccess]  = useState(false);
 
-    const [initiateMultipart] = useInitiateMultipartMutation();
-    const [getPartUrl] = useGetPartUrlMutation();
-    const [completeMultipart] = useCompleteMultipartMutation();
-    const [finalizeTransfer] = useFinalizeTransferMutation();
-    const [speedTest] = useSpeedTestMutation();
+    // UI-display state (mirrors the active refs — updated after speed test)
+    const [chunkSize,        setChunkSize]        = useState(8  * 1024 * 1024);
+    const [concurrencyLimit, setConcurrencyLimit] = useState(4);
 
-    // Use refs for values that change rapidly to avoid unnecessary React work
-    const uploadedBytesRef = useRef(0);
-    const startTimeRef = useRef(0);
-    const lastUpdateRef = useRef(0);
-    const speedSamplesRef = useRef([]);
+    const [initiateMultipart]  = useInitiateMultipartMutation();
+    const [getPartUrl]         = useGetPartUrlMutation();
+    const [completeMultipart]  = useCompleteMultipartMutation();
+    const [finalizeTransfer]   = useFinalizeTransferMutation();
+    const [speedTest]          = useSpeedTestMutation();
+
+    // Refs — mutated during upload without causing re-renders
+    const uploadedBytesRef   = useRef(0);
+    const startTimeRef       = useRef(0);
+    const lastUpdateRef      = useRef(0);
+    const speedSamplesRef    = useRef([]);
+    const smoothedSpeedRef   = useRef(0);
+    const isUploadingRef     = useRef(false);
+
+    // Active settings — written once before upload starts, read by all workers
+    const activeChunkSizeRef      = useRef(8  * 1024 * 1024);
+    const activeConcurrencyRef    = useRef(4);
 
     const isMobile =
-        typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+        typeof window !== 'undefined'
+            ? window.innerWidth < 640 ||
+              ['slow-2g','2g','3g'].includes(navigator?.connection?.effectiveType)
+            : false;
 
-    const [chunkSize, setChunkSize] = useState(
-        isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024
-    );
-    const [concurrencyLimit, setConcurrencyLimit] = useState(
-        isMobile ? 2 : 6
-    );
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
+    // ── Speed test ─────────────────────────────────────────────────────────────
+    // Sends real data to your Cloudflare Worker so the measurement reflects the
+    // same network path as actual uploads.  Three parallel streams on desktop
+    // mimic concurrent part uploads and avoid underestimating throughput.
+    // ──────────────────────────────────────────────────────────────────────────
     const measureUploadSpeed = async () => {
         try {
-            // Test against your actual Worker, not backend
-            const WORKER_URL = 'https://sbc-download-proxy.haripandit.workers.dev';
-            const testSize = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024; // 2MB / 8MB
-            const STREAMS = isMobile ? 1 : 3;
+            // Use a payload big enough that RTT is <5% of total transfer time.
+            // At 10 Mbps: 1 MB takes ~800 ms → RTT (~50 ms) = 6% — acceptable.
+            // At 700 Mbps: 4 MB × 3 streams = 12 MB takes ~140 ms — fast enough.
+            const testSizeBytes = isMobile ? 1 * 1024 * 1024 : 4 * 1024 * 1024;
+            const STREAMS       = isMobile ? 1 : 3;
 
-            const testData = new Uint8Array(testSize).fill(0x42);
+            const testData  = new Uint8Array(testSizeBytes).fill(0x42);
             const startTime = performance.now();
 
             await Promise.all(
                 Array.from({ length: STREAMS }, () =>
-                    fetch(`${WORKER_URL}/speedtest`, {
-                        method: 'POST',
-                        body: testData,
-                        headers: { 'Content-Type': 'application/octet-stream' }
-                    })
+                    speedTest({
+                        body:    testData.buffer,
+                        headers: { 'Content-Type': 'application/octet-stream' },
+                    }).unwrap()
                 )
             );
 
-            const duration = (performance.now() - startTime) / 1000;
-            const speedBps = (testSize * STREAMS) / duration;
+            const duration  = (performance.now() - startTime) / 1000;
+            const totalSent = testSizeBytes * STREAMS;
+            const speedBps  = totalSent / duration;
             const speedMbps = (speedBps * 8) / (1024 * 1024);
 
-            console.log(`[speedTest] ${speedMbps.toFixed(1)} Mbps`);
+            console.log(`[speedTest] ${speedMbps.toFixed(1)} Mbps  (${STREAMS} streams × ${(testSizeBytes / 1024 / 1024).toFixed(0)} MB in ${(duration * 1000).toFixed(0)} ms)`);
 
-            // Chunk size: fixed tiers work better than formula
-            let nextChunkSize, nextLimit;
+            const settings = getTierForSpeed(speedMbps, isMobile);
 
-            if (speedMbps <= 20) { nextChunkSize = 5; nextLimit = 3; }
-            else if (speedMbps <= 50) { nextChunkSize = 8; nextLimit = 5; }
-            else if (speedMbps <= 100) { nextChunkSize = 10; nextLimit = 8; }
-            else if (speedMbps <= 200) { nextChunkSize = 16; nextLimit = 10; }
-            else if (speedMbps <= 400) { nextChunkSize = 16; nextLimit = 14; }
-            else if (speedMbps <= 700) { nextChunkSize = 20; nextLimit = 16; }
-            else { nextChunkSize = 20; nextLimit = 20; }
+            // Lock in settings before workers start
+            activeChunkSizeRef.current   = settings.chunkSize;
+            activeConcurrencyRef.current = settings.concurrencyLimit;
+            setChunkSize(settings.chunkSize);
+            setConcurrencyLimit(settings.concurrencyLimit);
 
-            if (isMobile) {
-                nextChunkSize = Math.min(nextChunkSize, 8);
-                nextLimit = Math.min(nextLimit, 4);
-            }
-
-            nextChunkSize *= 1024 * 1024;
-
-            setChunkSize(nextChunkSize);
-            setConcurrencyLimit(nextLimit);
-
-            return { speedBps, speedMbps, chunkSize: nextChunkSize, concurrencyLimit: nextLimit };
-
-        } catch {
-            const fallback = { chunkSize: 8 * 1024 * 1024, concurrencyLimit: 6 };
+            return { speedBps, speedMbps, ...settings };
+        } catch (err) {
+            console.warn('[speedTest] failed, using safe defaults:', err?.message);
+            // Safe defaults: works reasonably well across all tiers
+            const fallback = getTierForSpeed(30, isMobile); // assume ~30 Mbps
+            activeChunkSizeRef.current   = fallback.chunkSize;
+            activeConcurrencyRef.current = fallback.concurrencyLimit;
             setChunkSize(fallback.chunkSize);
             setConcurrencyLimit(fallback.concurrencyLimit);
-            return fallback;
+            return { speedBps: null, speedMbps: null, ...fallback };
         }
     };
 
-    const uploadFilePart = async (
-        file,
-        uploadId,
-        key,
-        partNumber,
-        activeChunkSize,
-        onProgressDelta,
-        retryCount = 0
-    ) => {
-        const start = (partNumber - 1) * activeChunkSize;
-        const end = Math.min(start + activeChunkSize, file.size);
-        const chunk = file.slice(start, end);
+    // ── URL pump ───────────────────────────────────────────────────────────────
+    // Pre-fetches presigned URLs ahead of workers so they never wait on signing.
+    // Window = concurrency + 4: keeps the signing server load proportional while
+    // ensuring workers always have a URL ready when they finish a part.
+    // ──────────────────────────────────────────────────────────────────────────
+    const createUrlPump = (uploadId, key, totalParts, concurrency) => {
+        const AHEAD = Math.min(totalParts, concurrency + 4);
 
-        const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
+        const resolvers = Array.from({ length: totalParts }, () => {
+            let resolve, reject;
+            const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+            return { promise, resolve, reject, settled: false };
+        });
 
-        return new Promise((resolve, reject) => {
-            const xhr = new XMLHttquest();
-            let lastLoaded = 0;
+        let pumpIdx    = 0;
+        let pumpActive = 0;
+
+        const pump = () => {
+            while (pumpActive < AHEAD && pumpIdx < totalParts) {
+                const idx        = pumpIdx++;
+                const partNumber = idx + 1;
+                pumpActive++;
+
+                getPartUrl({ uploadId, key, partNumber })
+                    .unwrap()
+                    .then(res => {
+                        resolvers[idx].resolve(res.url);
+                        resolvers[idx].settled = true;
+                    })
+                    .catch(err => {
+                        resolvers[idx].reject(err);
+                        resolvers[idx].settled = true;
+                    })
+                    .finally(() => {
+                        pumpActive--;
+                        pump();
+                    });
+            }
+        };
+
+        // Refresh a URL after a failed part (old presigned URL may be expired)
+        const refreshUrl = (idx) => {
+            let resolve, reject;
+            const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+            resolvers[idx] = { promise, resolve, reject, settled: false };
+            pumpActive++;
+            getPartUrl({ uploadId, key, partNumber: idx + 1 })
+                .unwrap()
+                .then(r  => { resolvers[idx].resolve(r.url); resolvers[idx].settled = true; })
+                .catch(e => { resolvers[idx].reject(e);      resolvers[idx].settled = true; })
+                .finally(() => { pumpActive--; pump(); });
+        };
+
+        pump();
+        return { resolvers, pump, refreshUrl };
+    };
+
+    // ── XHR part upload ────────────────────────────────────────────────────────
+    const uploadPartXHR = (url, chunk, onProgressDelta) =>
+        new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            let lastLoaded    = 0;
             let committedBytes = 0;
 
-            xhr.upload.addEventListener('progress', (event) => {
-                if (!event.lengthComputable) return;
-
-                const delta = event.loaded - lastLoaded;
-                lastLoaded = event.loaded;
-
+            xhr.upload.addEventListener('progress', (e) => {
+                if (!e.lengthComputable) return;
+                const delta = e.loaded - lastLoaded;
+                lastLoaded      = e.loaded;
                 committedBytes += delta;
                 onProgressDelta(delta);
             });
 
             xhr.onreadystatechange = () => {
                 if (xhr.readyState !== 4) return;
-
                 if (xhr.status >= 200 && xhr.status < 300) {
                     const etag = xhr.getResponseHeader('ETag');
-                    if (!etag) {
-                        reject(new Error(`No ETag found for part ${partNumber}`));
-                        return;
-                    }
-
-                    resolve({
-                        PartNumber: partNumber,
-                        ETag: etag.replace(/"/g, '')
-                    });
+                    if (!etag) { reject(new Error('No ETag')); return; }
+                    resolve({ etag: etag.replace(/"/g, ''), committedBytes });
                 } else {
-                    // rollback bytes counted for this failed attempt
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
-
-                    if (retryCount < 3) {
-                        resolve(
-                            uploadFilePart(
-                                file,
-                                uploadId,
-                                key,
-                                partNumber,
-                                activeChunkSize,
-                                onProgressDelta,
-                                retryCount + 1
-                            )
-                        );
-                    } else {
-                        reject(new Error(`Status ${xhr.status}`));
-                    }
+                    reject(Object.assign(new Error(`HTTP ${xhr.status}`), { status: xhr.status }));
                 }
             };
 
             xhr.onerror = () => {
                 if (committedBytes > 0) onProgressDelta(-committedBytes);
-
-                if (retryCount < 3) {
-                    resolve(
-                        uploadFilePart(
-                            file,
-                            uploadId,
-                            key,
-                            partNumber,
-                            activeChunkSize,
-                            onProgressDelta,
-                            retryCount + 1
-                        )
-                    );
-                } else {
-                    reject(new Error('Network error'));
-                }
+                reject(new Error('Network error'));
             };
+
+            xhr.ontimeout = () => {
+                if (committedBytes > 0) onProgressDelta(-committedBytes);
+                reject(new Error('XHR timeout'));
+            };
+
+            // Timeout scales with chunk size: give ~3× the theoretical transfer time
+            // at 1 Mbps as floor, so slow connections don't time out prematurely.
+            xhr.timeout = Math.max(60_000, (chunk.size / (1024 * 1024)) * 8 * 3 * 1000);
 
             xhr.open('PUT', url);
             xhr.send(chunk);
         });
-    };
 
-    /**
-     * Process a single file: Multipart initiation + concurrent part uploads.
-     */
-    const processFile = async (file, onProgressDelta, activeChunkSize, activeConcurrencyLimit) => {
+    // ── Single file processor ──────────────────────────────────────────────────
+    const processFile = async (file, onProgressDelta) => {
+        const activeChunkSize  = activeChunkSizeRef.current;
+        const activeConcurrency = activeConcurrencyRef.current;
+
         const { uploadId, key } = await initiateMultipart({
             fileName: file.name,
-            fileType: file.type
+            fileType: file.type,
         }).unwrap();
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
-        const parts = [];
-        const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
-        let activeParts = 0;
-        let isRejected = false;
+        console.log(`[upload] "${file.name}" — ${(file.size / 1024 / 1024).toFixed(1)} MB, ${totalParts} parts × ${activeChunkSize / 1024 / 1024} MB, concurrency=${activeConcurrency}`);
+
+        const { resolvers, pump, refreshUrl } = createUrlPump(uploadId, key, totalParts, activeConcurrency);
+
+        const parts      = [];
+        const queue      = Array.from({ length: totalParts }, (_, i) => i);
+        let isRejected   = false;
+        let activeWorkers = 0;
+        let pendingStagger = 0; // workers in setTimeout — not yet in activeWorkers
 
         return new Promise((resolve, reject) => {
             const failOnce = (err) => {
@@ -224,146 +269,251 @@ export const useFileTransfer = ({
                 reject(err);
             };
 
-            const runNext = async () => {
-                if (isRejected) return;
-
-                if (queue.length === 0 && activeParts === 0) {
-                    try {
-                        const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
-                        await completeMultipart({ uploadId, key, parts: sortedParts }).unwrap();
-                        resolve({ fileName: file.name, key, size: file.size });
-                        return;
-                    } catch (err) { failOnce(err); return; }
-                }
-
-                while (queue.length > 0 && activeParts < activeConcurrencyLimit && !isRejected) {
-                    const partNumber = queue.shift();
-                    activeParts++;
-
-                    uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta)
-                        .then((result) => {
-                            if (isRejected) return;
-                            parts.push(result);
-                            activeParts--;
-                            runNext();
-                        })
-                        .catch((err) => {
-                            activeParts--;
-                            failOnce(err);
-                        });
+            const tryComplete = () => {
+                if (queue.length === 0 && activeWorkers === 0 && pendingStagger === 0 && !isRejected) {
+                    const sorted = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                    completeMultipart({ uploadId, key, parts: sorted })
+                        .unwrap()
+                        .then(() => resolve({ fileName: file.name, key, size: file.size }))
+                        .catch(failOnce);
                 }
             };
-            runNext();
+
+            const uploadOnePart = async (partIdx, retryCount = 0) => {
+                const partNumber = partIdx + 1;
+                const start      = partIdx * activeChunkSize;
+                const end        = Math.min(start + activeChunkSize, file.size);
+                const chunk      = file.slice(start, end);
+
+                // Wait for pre-fetched URL (nearly instant when pump is ahead)
+                const url = await Promise.race([
+                    resolvers[partIdx].promise,
+                    new Promise((_, rej) =>
+                        setTimeout(() => rej(new Error(`URL timeout part ${partNumber}`)), 30_000)
+                    ),
+                ]);
+
+                pump(); // consumed one slot — refill
+
+                try {
+                    const { etag } = await uploadPartXHR(url, chunk, onProgressDelta);
+                    return { PartNumber: partNumber, ETag: etag };
+                } catch (err) {
+                    if (retryCount < 4) {
+                        // Exponential backoff: 300 ms, 600 ms, 1.2 s, 2.4 s
+                        // Gives time for transient network issues to resolve
+                        await new Promise(r => setTimeout(r, 300 * Math.pow(2, retryCount)));
+                        refreshUrl(partIdx); // expired presigned URL — get a fresh one
+                        return uploadOnePart(partIdx, retryCount + 1);
+                    }
+                    throw err;
+                }
+            };
+
+            const spawnWorker = (partIdx, delayMs = 0) => {
+                if (delayMs > 0) pendingStagger++;
+
+                const launch = () => {
+                    if (delayMs > 0) pendingStagger--;
+                    if (isRejected) { tryComplete(); return; }
+
+                    activeWorkers++;
+                    uploadOnePart(partIdx)
+                        .then(result => {
+                            if (isRejected) return;
+                            parts.push(result);
+                            activeWorkers--;
+
+                            if (queue.length > 0 && !isRejected) {
+                                spawnWorker(queue.shift()); // immediately take next part — no stagger
+                            } else {
+                                tryComplete();
+                            }
+                        })
+                        .catch(err => {
+                            activeWorkers--;
+                            failOnce(err);
+                        });
+                };
+
+                if (delayMs > 0) setTimeout(launch, delayMs);
+                else launch();
+            };
+
+            // Stagger only the INITIAL workers to avoid a URL-signing burst.
+            // Subsequent workers (steady-state) start immediately.
+            // Stagger interval = time to fill one chunk at current speed estimate,
+            // capped between 10 ms (fast) and 100 ms (slow).
+            const speedBps = (activeConcurrencyRef.current * activeChunkSize) / 1; // rough
+            const staggerMs = clamp(
+                Math.round((activeChunkSize / (speedBps / activeConcurrencyRef.current)) * 1000 * 0.5),
+                10,
+                100
+            );
+
+            const initialWorkers = Math.min(activeConcurrency, totalParts);
+            for (let i = 0; i < initialWorkers; i++) {
+                if (queue.length === 0) break;
+                spawnWorker(queue.shift(), i * staggerMs);
+            }
         });
     };
 
-    /**
-     * Limited parallel worker: Process items with a concurrency limit.
-     */
+    // ── Bounded parallel runner ────────────────────────────────────────────────
     const runLimitedParallel = async (items, limit, worker) => {
-        const results = new Array(items.length);
-        let nextIndex = 0;
-        const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-            while (true) {
-                const i = nextIndex++;
-                if (i >= items.length) return;
-                results[i] = await worker(items[i], i);
-            }
-        });
-        await Promise.all(runners);
+        const results  = new Array(items.length);
+        let nextIndex  = 0;
+        await Promise.all(
+            Array.from({ length: Math.min(limit, items.length) }, async () => {
+                while (true) {
+                    const i = nextIndex++;
+                    if (i >= items.length) return;
+                    results[i] = await worker(items[i], i);
+                }
+            })
+        );
         return results;
     };
 
-    /**
-     * Handle the entire transfer: Optimization of progress updates and state.
-     */
+    // ── Progress tracking ──────────────────────────────────────────────────────
+    const makeProgressTracker = (totalBytes) => (delta) => {
+        uploadedBytesRef.current = clamp(uploadedBytesRef.current + delta, 0, totalBytes);
+
+        const now = performance.now();
+        // Throttle React state updates: 60 fps max (16 ms) — smooth but not wasteful
+        if (now - lastUpdateRef.current < 16 && uploadedBytesRef.current < totalBytes) return;
+        lastUpdateRef.current = now;
+
+        const totalUploaded = uploadedBytesRef.current;
+        setUploadedBytes(totalUploaded);
+        setUploadProgress(Math.min(100, Math.round((totalUploaded / totalBytes) * 100)));
+
+        // Sliding-window speed (last 5 s) with exponential smoothing for display
+        const samples = speedSamplesRef.current;
+        samples.push({ time: now, bytes: totalUploaded });
+        while (samples.length > 2 && now - samples[0].time > 5000) samples.shift();
+
+        let rawSpeed = 0;
+        if (samples.length >= 2) {
+            const dt = (samples[samples.length - 1].time - samples[0].time) / 1000;
+            if (dt > 0) rawSpeed = (samples[samples.length - 1].bytes - samples[0].bytes) / dt;
+        } else {
+            const dt = (now - startTimeRef.current) / 1000;
+            if (dt > 0) rawSpeed = totalUploaded / dt;
+        }
+
+        // α = 0.25 — responsive enough to track real changes, smooth enough for display
+        const α = 0.25;
+        smoothedSpeedRef.current = smoothedSpeedRef.current === 0
+            ? rawSpeed
+            : smoothedSpeedRef.current * (1 - α) + rawSpeed * α;
+
+        setUploadSpeed(Math.round(smoothedSpeedRef.current));
+    };
+
+    // ── Main handler ───────────────────────────────────────────────────────────
     const handleTransfer = async () => {
-        if (!uploadedFiles.length) return alert('Please add files first');
+        if (!uploadedFiles.length) {
+            showToast?.('Please add files first');
+            return;
+        }
+
+        if (selectedMethod === 'email' && !recipients.length) {
+            showToast?.('Please add at least one recipient');
+            return;
+        }
 
         setIsUploading(true);
         setUploadProgress(0);
         setUploadSpeed(0);
         setUploadedBytes(0);
+        isUploadingRef.current = true;
 
-        // Reset refs
         uploadedBytesRef.current = 0;
-        startTimeRef.current = performance.now();
-        lastUpdateRef.current = 0;
-        speedSamplesRef.current = [];
+        startTimeRef.current     = performance.now();
+        lastUpdateRef.current    = 0;
+        speedSamplesRef.current  = [];
+        smoothedSpeedRef.current = 0;
 
         try {
-            const adaptive = await measureUploadSpeed();
-            const activeChunkSize = adaptive.chunkSize;
-            const activeConcurrencyLimit = adaptive.concurrencyLimit;
+            // ── 1. Measure speed first — settings locked before any upload starts ──
+            await measureUploadSpeed();
+
             const allFiles = [];
-            uploadedFiles.forEach(item => item._isFolder ? allFiles.push(...item.files) : allFiles.push(item));
+            uploadedFiles.forEach(item =>
+                item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
+            );
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
+            const onProgressDelta = makeProgressTracker(totalBytes);
 
-            const throttleProgressUpdate = (delta) => {
-                uploadedBytesRef.current += delta;
-                const now = performance.now();
+            // ── 2. File-level concurrency ──────────────────────────────────────
+            // For large files: 1 file at a time — all part workers go to one file.
+            // For small files: parallelize files since per-part overhead dominates.
+            const hasLargeFile = allFiles.some(f => f.size >= 50  * 1024 * 1024);
+            const allSmall     = allFiles.every(f => f.size <  5  * 1024 * 1024);
 
-                if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current === totalSize) {
-                    lastUpdateRef.current = now;
-                    const totalUploaded = uploadedBytesRef.current;
+            const fileConcurrency = isMobile ? 1
+                : hasLargeFile  ? 1
+                : allSmall      ? Math.min(6, allFiles.length)
+                :                 Math.min(2, allFiles.length);
 
-                    setUploadedBytes(totalUploaded);
-                    setUploadProgress(Math.round((totalUploaded / totalBytes) * 100));
+            console.log(`[transfer] files=${allFiles.length}, fileConcurrency=${fileConcurrency}, chunkMB=${(activeChunkSizeRef.current / 1024 / 1024).toFixed(0)}, workers=${activeConcurrencyRef.current}`);
 
-                    // Moving window speed (last 3 seconds)
-                    const samples = speedSamplesRef.current;
-                    samples.push({ time: now, bytes: totalUploaded });
-                    while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
+            // ── 3. Upload ──────────────────────────────────────────────────────
+            const completedFiles = await runLimitedParallel(
+                allFiles,
+                fileConcurrency,
+                (file) => processFile(file, onProgressDelta)
+            );
 
-                    if (samples.length >= 2) {
-                        const first = samples[0];
-                        const last = samples[samples.length - 1];
-                        const dt = (last.time - first.time) / 1000;
-                        if (dt > 0) setUploadSpeed((last.bytes - first.bytes) / dt);
-                    } else {
-                        const dt = (now - startTimeRef.current) / 1000;
-                        if (dt > 0) setUploadSpeed(totalUploaded / dt);
-                    }
-                }
-            };
-
-            const fileConcurrency = isMobile ? 1 : 2;
-            const completedFiles = await runLimitedParallel(allFiles, fileConcurrency, async (file) => {
-                return processFile(file, throttleProgressUpdate, activeChunkSize, activeConcurrencyLimit);
-            });
-
-            // Final push to ensure UI hits 100%
             setUploadedBytes(totalBytes);
             setUploadProgress(100);
 
+            // ── 4. Finalize ────────────────────────────────────────────────────
             const finalizeResponse = await finalizeTransfer({
                 body: {
                     senderEmail,
                     recevierEmails: recipients,
-                    files: completedFiles.map(f => ({ name: f.fileName, key: f.key, size: f.size })),
+                    files: completedFiles.map(f => ({
+                        name: f.fileName,
+                        key:  f.key,
+                        size: f.size,
+                    })),
                     totalSize: totalBytes,
-                    expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
-                    password: password || undefined,
+                    message:   message   || undefined,
+                    expireIn:  expiresIn === 'never' ? 'never' : `${expiresIn}d`,
+                    password:  password  || undefined,
                     selfDestruct,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
-                    type: transferType === 'video' ? 'Video' : 'File'
+                    type:         transferType === 'video' ? 'Video' : 'File',
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',
                     selfDestruct,
-                    isDownloadAble: transferType === 'video' ? isDownloadAble : false
-                }
+                    isDownloadAble: transferType === 'video' ? isDownloadAble : false,
+                },
             }).unwrap();
 
-            if (finalizeResponse.shortId) setNewTransferId(finalizeResponse.shortId);
-            if (selectedMethod === 'link' && finalizeResponse.shareLink) setGeneratedLink(finalizeResponse.shareLink);
-            else { alert('Transfer successful!'); setUploadedFiles([]); setRecipients([]); setMessage(''); }
+            if (finalizeResponse.shortId)  setNewTransferId(finalizeResponse.shortId);
 
+            if (selectedMethod === 'link' && finalizeResponse.shareLink) {
+                setGeneratedLink(finalizeResponse.shareLink);
+            } else {
+                setIsEmailSuccess(true);
+                setUploadedFiles([]);
+                setRecipients([]);
+                setMessage?.('');
+            }
         } catch (err) {
-            console.error('Transfer error:', err);
-            const details = err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
-            alert('Transfer failed: ' + details);
+            console.error('[transfer] error:', err);
+            const details =
+                err?.data?.message ||
+                err?.data?.error   ||
+                err?.message       ||
+                'Unknown error';
+            showToast?.('Transfer failed: ' + details);
         } finally {
+            isUploadingRef.current = false;
             setIsUploading(false);
         }
     };
@@ -373,12 +523,20 @@ export const useFileTransfer = ({
         uploadProgress,
         uploadSpeed,
         uploadedBytes,
-        totalBytes: uploadedFiles.reduce((acc, item) => acc + (item._isFolder ? item.files.reduce((a, b) => a + b.size, 0) : item.size), 0),
+        totalBytes: uploadedFiles.reduce(
+            (acc, item) =>
+                acc + (item._isFolder
+                    ? item.files.reduce((a, b) => a + b.size, 0)
+                    : item.size),
+            0
+        ),
         generatedLink,
         newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
         setGeneratedLink,
         handleTransfer,
         chunkSize,
-        concurrencyLimit
+        concurrencyLimit,
     };
 };
