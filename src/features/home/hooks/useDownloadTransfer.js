@@ -73,7 +73,9 @@ export function useDownloadTransfer() {
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
-            const isLargeFile = totalBytes > 5 * 1024 * 1024;
+            // Use multipart for files > 20 MB — small files don't benefit
+            // from the prefetch/concurrency overhead.
+            const isLargeFile = totalBytes > 20 * 1024 * 1024;
 
             const progressHandler = ({
                 downloadedBytes,
@@ -100,14 +102,14 @@ export function useDownloadTransfer() {
                     const first = samples[0];
                     const last = samples[samples.length - 1];
                     const dt = (last.time - first.time) / 1000;
-                    if (dt > 0) {
+                    // Use delta bytes in window, not cumulative — gives accurate
+                    // current speed instead of average-since-start which decays
+                    if (dt > 0.05) {
                         speed = (last.bytes - first.bytes) / dt;
                     }
-                } else {
+                } else if (samples.length === 1) {
                     const dt = (now - startTimeRef.current[fileId]) / 1000;
-                    if (dt > 0) {
-                        speed = downloadedBytes / dt;
-                    }
+                    if (dt > 0) speed = downloadedBytes / dt;
                 }
 
                 const safeProgress = resolvedTotalBytes > 0
