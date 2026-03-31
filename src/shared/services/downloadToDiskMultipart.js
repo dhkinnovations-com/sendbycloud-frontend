@@ -1,5 +1,3 @@
-// Optimized downloadToDiskMultipart - March 2026 version
-// Hardened with timeouts and detailed logging to prevent stalling and improve visibility.
 
 export async function downloadToDiskMultipart({
     shortId, file, password, onProgress, signal
@@ -11,14 +9,12 @@ export async function downloadToDiskMultipart({
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
     const WORKER_URL = 'https://sbc-download-proxy.haripandit.workers.dev';
 
-    // ── Pre-Download Validation ──
     const fileKey = file.objectKey || file.key || file.fileKey;
     if (!fileKey) {
         console.error('[DL:ERROR] Missing file key in metadata:', file);
         throw new Error('Download failed: Missing file key. Please try again or re-upload.');
     }
 
-    // ── Configuration ──
     const PART_SIZE = isMobile ? 4 * 1024 * 1024 : 6 * 1024 * 1024;
     const CONCURRENCY_LIMIT = isMobile ? 4 : 24;
     const numParts = Math.ceil(totalSize / PART_SIZE);
@@ -37,12 +33,9 @@ export async function downloadToDiskMultipart({
         };
     }
 
-    // ── Warm up Worker before showing save dialog ──
-    // This prevents "getting stuck" on the first download after an upload due to Cloudflare Worker cold start.
     const warmupUrl = `${WORKER_URL}?key=${encodeURIComponent(fileKey)}&start=0&end=0`;
-    fetch(warmupUrl).catch(() => { }); // fire and forget — just wake the Worker up
+    fetch(warmupUrl).catch(() => { });
     
-    // Small delay to let Worker wake
     await new Promise(r => setTimeout(r, 800));
 
     let writable = null;
@@ -80,7 +73,6 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // ── Fetch one part with timeouts ──
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
 
@@ -89,7 +81,6 @@ export async function downloadToDiskMultipart({
         const url = `${WORKER_URL}?key=${encodeURIComponent(fileKey)}&start=${start}&end=${end}`;
 
         try {
-            // Initial fetch timeout (30 seconds)
             const controller = new AbortController();
             const combinedSignal = signal ? 
                 AbortSignal.any([signal, controller.signal, AbortSignal.timeout(30000)]) : 
@@ -103,9 +94,7 @@ export async function downloadToDiskMultipart({
             let partBytesReceived = 0;
 
             while (true) {
-                // Individual chunk timeout (20 seconds) - prevents hanging on slow streams
                 const readTimeout = setTimeout(() => controller.abort('Read Timeout'), 20000);
-
                 try {
                     const { done, value } = await reader.read();
                     clearTimeout(readTimeout);
@@ -145,7 +134,6 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // ── Producer-Consumer queues ──
     const fetchQueue = Array.from({ length: numParts }, (_, i) => i);
     const writeQueue = []; 
     let fetchDone = false;
@@ -172,7 +160,7 @@ export async function downloadToDiskMultipart({
                 } catch (err) {
                     console.error('[DL:WRITER] Disk write error:', err);
                     writeError = err;
-                    return; // Terminate loop on error
+                    return; 
                 }
             } else if (fetchDone) {
                 console.log('[DL:WRITER] Finished');
@@ -193,7 +181,7 @@ export async function downloadToDiskMultipart({
                 writeQueue.push(result);
             } catch (err) {
                 if (err.name === 'AbortError') break;
-                writeError = err; // Propagate error to terminate other workers
+                writeError = err;
                 throw err;
             }
         }
@@ -207,13 +195,11 @@ export async function downloadToDiskMultipart({
         );
     } catch (err) {
         console.error('[DL:ERROR] Parallel fetcher failed:', err);
-        // Ensure writeError is set so other loops stop
         if (!writeError) writeError = err; 
     } finally {
         fetchDone = true;
     }
     
-    // Wait for the write loop to finish flushing what was fetched before error (or successful completion)
     await writePromise;
 
     if (writeError) throw writeError;
