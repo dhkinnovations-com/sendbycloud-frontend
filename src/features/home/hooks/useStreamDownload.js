@@ -68,13 +68,12 @@ export function useStreamDownload() {
 
       let result;
 
-      if (file && downloadPart) {
+      if (file) {
         result = await downloadToDiskMultipart({
           shortId: transferId,
           file,
           password,
           signal: controller.signal,
-          downloadPart,
           onProgress
         });
       } else {

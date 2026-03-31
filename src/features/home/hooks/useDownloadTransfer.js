@@ -103,7 +103,6 @@ export function useDownloadTransfer() {
                     file,
                     password,
                     signal: controller.signal,
-                    downloadPart,
                     onProgress: progressHandler
                 });
             } else {

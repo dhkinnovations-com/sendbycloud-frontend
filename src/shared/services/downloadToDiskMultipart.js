@@ -1,5 +1,7 @@
 // Optimized downloadToDiskMultipart - March 2026 version
 
+const WORKER_URL = 'https://sbc-download-proxy.haripandit.workers.dev';
+
 function createSpeedTracker() {
     const samples = [];
     return function getSpeed(downloadedBytes) {
@@ -33,8 +35,7 @@ export async function downloadToDiskMultipart({
     file,
     password,
     onProgress,
-    signal,
-    downloadPart
+    signal
 }) {
     const totalSize = file.size || 0;
     if (totalSize === 0) throw new Error('File size is 0');
@@ -45,16 +46,11 @@ export async function downloadToDiskMultipart({
     // ── Aggressive but safe config ──
     const PART_SIZE = isMobile ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
     const CONCURRENCY_LIMIT = isMobile ? 5 : 10;
-    const URL_PREFETCH_AHEAD = CONCURRENCY_LIMIT + 6;
 
     console.log(`[DL Optimized] part=${PART_SIZE / (1024 * 1024)}MB, concurrency=${CONCURRENCY_LIMIT}`);
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
     const chunks = new Array(numParts);
-
-    // ── 1. extractUrl helper ──
-    const extractUrl = (res) =>
-        res?.url || res?.presignedUrl || res?.signedUrl || res?.link || res?.downloadUrl || null;
 
     // ── 2. URL pipeline ──
     const urlResolvers = [];
@@ -64,55 +60,26 @@ export async function downloadToDiskMultipart({
         urlResolvers.push({ promise, resolve, reject });
     }
 
-    const resetResolver = (idx) => {
-        let resolve, reject;
-        const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
-        urlResolvers[idx] = { promise, resolve, reject };
-    };
-
     const fetchUrlForPart = (idx) => {
         const start = idx * PART_SIZE;
         const end = Math.min(start + PART_SIZE, totalSize) - 1;
-        const sz = end - start + 1;
+        const key = file.objectKey || file.key || file.fileKey;
 
-        downloadPart({
-            id: shortId,
-            key: file.objectKey || file.key || file.fileKey,
-            partNumber: idx + 1,
-            partSize: sz,
-            password,
-        })
-            .unwrap()
-            .then(res => {
-                const url = extractUrl(res);
-                if (url) {
-                    urlResolvers[idx].resolve(url);
-                } else {
-                    urlResolvers[idx].reject(new Error(`No URL for part ${idx + 1}`));
-                }
-            })
-            .catch(err => urlResolvers[idx].reject(err));
+        const url = `${WORKER_URL}?key=${encodeURIComponent(key)}&start=${start}&end=${end}`;
+        urlResolvers[idx].resolve(url);
     };
 
     let urlPumpIdx = 0;
-    let urlPumpActive = 0;
 
     const pumpUrls = () => {
-        while (urlPumpActive < URL_PREFETCH_AHEAD && urlPumpIdx < numParts) {
+        while (urlPumpIdx < numParts) {
             if (signal?.aborted) break;
             const idx = urlPumpIdx++;
-            urlPumpActive++;
-            fetchUrlForPart(idx);
-            urlResolvers[idx].promise
-                .catch(() => { })
-                .finally(() => {
-                    urlPumpActive--;
-                    pumpUrls();
-                });
+            fetchUrlForPart(idx); // instant — no await
         }
     };
 
-    pumpUrls();
+    pumpUrls(); // resolve all URLs immediately at start
 
     // ── 3. Progress ──
     let downloadedBytes = 0;
@@ -136,12 +103,8 @@ export async function downloadToDiskMultipart({
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
 
-        const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize) - 1;
-
         try {
             const partUrl = await urlResolvers[partIdx].promise;
-            pumpUrls();
 
             return new Promise((resolve, reject) => {
                 const xhr = new XMLHttpRequest();
@@ -177,18 +140,6 @@ export async function downloadToDiskMultipart({
                 };
 
                 xhr.open('GET', partUrl, true);
-                // ✅ Try no Range header first if it's already signed, but let's see.
-                // Actually, the previous version said "no range header".
-                // I'll keep the one WITHOUT the Range header if it was signed, 
-                // but the user's "Fix" commit had the duplicate which included BOTH.
-                
-                // Let's go with the version that doesn't explicitly Set Request Header Range 
-                // if the backend already signs it, OR leave it as it was if that's what was intended.
-                // Given the context of "Optimized downloadToDiskMultipart", I'll use the one without 
-                // the manual Range header if the backend is expected to handle it.
-                // WAIT, looking at line 302 of the duplicate: `partSize: sz`.
-                // The backend likely uses partSize to sign the specific range.
-                
                 xhr.send();
 
                 signal?.addEventListener('abort', () => xhr.abort(), { once: true });
@@ -196,9 +147,7 @@ export async function downloadToDiskMultipart({
         } catch (err) {
             if (err.name === 'AbortError') throw err;
             if (retryCount < 3) {
-                await new Promise(r => setTimeout(r, 500 * Math.pow(2, retryCount)));
-                resetResolver(partIdx);
-                fetchUrlForPart(partIdx);
+                await new Promise(r => setTimeout(r, 1000 * Math.pow(2, retryCount)));
                 return fetchPart(partIdx, retryCount + 1);
             }
             throw err;
@@ -211,8 +160,13 @@ export async function downloadToDiskMultipart({
         while (queue.length > 0 && !signal?.aborted) {
             const partIdx = queue.shift();
             if (partIdx === undefined) break;
-            const { buffer } = await fetchPart(partIdx);
-            chunks[partIdx] = buffer;
+            try {
+                const { buffer } = await fetchPart(partIdx);
+                chunks[partIdx] = buffer;
+            } catch (err) {
+                if (err.name === 'AbortError') break;
+                throw err;
+            }
         }
     };
 
