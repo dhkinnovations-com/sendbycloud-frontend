@@ -56,7 +56,8 @@ export const useFileTransfer = ({
 
     const measureUploadSpeed = async () => {
         try {
-            const testSize = 512 * 1024;
+            // Larger test payload = more accurate measurement
+            const testSize = 4 * 1024 * 1024; // 4 MB instead of 512 KB
             const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
@@ -68,20 +69,22 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            const MIN_CHUNK = 5 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 8 * 1024 * 1024 : 20 * 1024 * 1024;
+            const MIN_CHUNK = 8 * 1024 * 1024;   // raise floor to 8 MB
+            const MAX_CHUNK = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024; // raise ceiling
 
-            const calculatedChunk = speedBps / 5;
+            // Target ~3 seconds per chunk so concurrency, not chunk size, drives throughput
+            const calculatedChunk = speedBps * 3;
 
             const nextChunkSize = Math.round(
                 clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
             );
 
+            // More aggressive concurrency tiers
             let nextLimit;
-            if (speedBps < 2 * 1024 * 1024) nextLimit = 2;
-            else if (speedBps < 5 * 1024 * 1024) nextLimit = 3;
-            else if (speedBps < 10 * 1024 * 1024) nextLimit = 4;
-            else nextLimit = isMobile ? 4 : 5;
+            if (speedBps < 2 * 1024 * 1024)       nextLimit = 3;
+            else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
+            else if (speedBps < 50 * 1024 * 1024) nextLimit = 10;
+            else                                   nextLimit = isMobile ? 6 : 15;
 
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
@@ -111,13 +114,14 @@ export const useFileTransfer = ({
         partNumber,
         activeChunkSize,
         onProgressDelta,
+        partUrl,
         retryCount = 0
     ) => {
         const start = (partNumber - 1) * activeChunkSize;
         const end = Math.min(start + activeChunkSize, file.size);
         const chunk = file.slice(start, end);
 
-        const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
+        const url = partUrl; // <-- no await, already resolved
 
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
@@ -161,6 +165,7 @@ export const useFileTransfer = ({
                                 partNumber,
                                 activeChunkSize,
                                 onProgressDelta,
+                                partUrl,
                                 retryCount + 1
                             )
                         );
@@ -182,6 +187,7 @@ export const useFileTransfer = ({
                             partNumber,
                             activeChunkSize,
                             onProgressDelta,
+                            partUrl,
                             retryCount + 1
                         )
                     );
@@ -205,6 +211,14 @@ export const useFileTransfer = ({
         }).unwrap();
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
+
+        // Prefetch all URLs in parallel before uploading starts
+        const partUrls = await Promise.all(
+            Array.from({ length: totalParts }, (_, i) =>
+                getPartUrl({ uploadId, key, partNumber: i + 1 }).unwrap()
+            )
+        );
+
         const parts = [];
         const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
         let activeParts = 0;
@@ -233,7 +247,7 @@ export const useFileTransfer = ({
                     const partNumber = queue.shift();
                     activeParts++;
 
-                    uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta)
+                    uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrls[partNumber - 1].url)
                         .then((result) => {
                             if (isRejected) return;
                             parts.push(result);
@@ -286,8 +300,20 @@ export const useFileTransfer = ({
 
         try {
             const adaptive = await measureUploadSpeed();
-            const activeChunkSize = adaptive.chunkSize;
-            const activeConcurrencyLimit = adaptive.concurrencyLimit;
+            let activeChunkSize = adaptive.chunkSize;
+            let activeConcurrencyLimit = adaptive.concurrencyLimit;
+
+            // Re-measure after 5 seconds of real upload (connection is now warm)
+            setTimeout(async () => {
+                try {
+                    const resampled = await measureUploadSpeed();
+                    activeChunkSize = resampled.chunkSize;
+                    activeConcurrencyLimit = resampled.concurrencyLimit;
+                } catch(err) {
+                    console.error('Resampling failed', err);
+                }
+            }, 5000);
+
             const allFiles = [];
             uploadedFiles.forEach(item => item._isFolder ? allFiles.push(...item.files) : allFiles.push(item));
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
@@ -320,7 +346,7 @@ export const useFileTransfer = ({
                 }
             };
 
-            const fileConcurrency = isMobile ? 1 : 2;
+            const fileConcurrency = isMobile ? 2 : 4;
             const completedFiles = await runLimitedParallel(allFiles, fileConcurrency, async (file) => {
                 return processFile(file, throttleProgressUpdate, activeChunkSize, activeConcurrencyLimit);
             });
