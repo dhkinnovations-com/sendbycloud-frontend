@@ -56,25 +56,22 @@ export const useFileTransfer = ({
     const [generatedLink,   setGeneratedLink]   = useState(null);
     const [isEmailSuccess,  setIsEmailSuccess]  = useState(false);
 
-    // UI-display state (mirrors the active refs — updated after speed test)
     const [chunkSize,        setChunkSize]        = useState(8  * 1024 * 1024);
     const [concurrencyLimit, setConcurrencyLimit] = useState(4);
 
     const [initiateMultipart]  = useInitiateMultipartMutation();
     const [getPartUrl]         = useGetPartUrlMutation();
+    const [getPartUrls]        = useGetPartUrlsMutation();
     const [completeMultipart]  = useCompleteMultipartMutation();
     const [finalizeTransfer]   = useFinalizeTransferMutation();
     const [speedTest]          = useSpeedTestMutation();
 
-    // Refs — mutated during upload without causing re-renders
     const uploadedBytesRef   = useRef(0);
     const startTimeRef       = useRef(0);
     const lastUpdateRef      = useRef(0);
     const speedSamplesRef    = useRef([]);
     const smoothedSpeedRef   = useRef(0);
     const isUploadingRef     = useRef(false);
-
-    // Active settings — written once before upload starts, read by all workers
     const activeChunkSizeRef      = useRef(8  * 1024 * 1024);
     const activeConcurrencyRef    = useRef(4);
 
@@ -86,11 +83,6 @@ export const useFileTransfer = ({
 
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-    // ── Speed test ─────────────────────────────────────────────────────────────
-    // Sends real data to your Cloudflare Worker so the measurement reflects the
-    // same network path as actual uploads.  Three parallel streams on desktop
-    // mimic concurrent part uploads and avoid underestimating throughput.
-    // ──────────────────────────────────────────────────────────────────────────
     const measureUploadSpeed = async () => {
         const settings = getTierForSpeed(isMobile ? 50 : 700, isMobile);
         activeChunkSizeRef.current   = settings.chunkSize;
@@ -102,7 +94,7 @@ export const useFileTransfer = ({
     };
 
     const createUrlPump = (uploadId, key, totalParts, concurrency) => {
-        const AHEAD = Math.min(totalParts, concurrency * 3);
+        const BATCH_SIZE = Math.min(totalParts, concurrency * 3); // 72 at once
 
         const resolvers = Array.from({ length: totalParts }, () => {
             let resolve, reject;
@@ -110,47 +102,47 @@ export const useFileTransfer = ({
             return { promise, resolve, reject, settled: false };
         });
 
-        let pumpIdx    = 0;
-        let pumpActive = 0;
+        // Batch pre-fetcher logic
+        const fetchBatch = async (startIdx) => {
+            const endIdx      = Math.min(startIdx + BATCH_SIZE, totalParts);
+            const partNumbers = Array.from({ length: endIdx - startIdx }, (_, i) => startIdx + i + 1);
 
-        const pump = () => {
-            while (pumpActive < AHEAD && pumpIdx < totalParts) {
-                const idx        = pumpIdx++;
-                const partNumber = idx + 1;
-                pumpActive++;
+            try {
+                // ONE request signs dozens of URLs instead of trickling in
+                const res = await getPartUrls({ uploadId, key, partNumbers }).unwrap();
+                partNumbers.forEach((pn, i) => {
+                    const idx = startIdx + i;
+                    resolvers[idx].resolve(res.urls[pn]);
+                    resolvers[idx].settled = true;
+                });
+            } catch (err) {
+                console.error(`[pump] batch failed ${startIdx}-${endIdx}:`, err);
+                for (let i = startIdx; i < endIdx; i++) {
+                    resolvers[i].reject(err);
+                    resolvers[i].settled = true;
+                }
+            }
 
-                getPartUrl({ uploadId, key, partNumber })
-                    .unwrap()
-                    .then(res => {
-                        resolvers[idx].resolve(res.url);
-                        resolvers[idx].settled = true;
-                    })
-                    .catch(err => {
-                        resolvers[idx].reject(err);
-                        resolvers[idx].settled = true;
-                    })
-                    .finally(() => {
-                        pumpActive--;
-                        pump();
-                    });
+            // Prefetch next batch immediately so it's ready before workers finish current batch
+            if (endIdx < totalParts) {
+                fetchBatch(endIdx);
             }
         };
+
+        // Kick off first batch
+        fetchBatch(0);
 
         // Refresh a URL after a failed part (old presigned URL may be expired)
         const refreshUrl = (idx) => {
             let resolve, reject;
-            const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
-            resolvers[idx] = { promise, resolve, reject, settled: false };
-            pumpActive++;
+            resolvers[idx] = { promise: new Promise((r, j) => { resolve = r; reject = j; }), settled: false };
             getPartUrl({ uploadId, key, partNumber: idx + 1 })
                 .unwrap()
                 .then(r  => { resolvers[idx].resolve(r.url); resolvers[idx].settled = true; })
-                .catch(e => { resolvers[idx].reject(e);      resolvers[idx].settled = true; })
-                .finally(() => { pumpActive--; pump(); });
+                .catch(e => { resolvers[idx].reject(e);      resolvers[idx].settled = true; });
         };
 
-        pump();
-        return { resolvers, pump, refreshUrl };
+        return { resolvers, pump: () => {}, refreshUrl };
     };
 
     // ── XHR part upload ────────────────────────────────────────────────────────
