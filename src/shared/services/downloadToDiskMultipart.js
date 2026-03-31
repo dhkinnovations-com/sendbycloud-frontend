@@ -1,4 +1,6 @@
-// Download to disk in parts
+// Download to disk via high-speed OPFS Web Worker
+import { BASE_URL, download_url } from '../../../app/constant';
+
 export async function downloadToDiskMultipart({
     shortId,
     file,
@@ -108,159 +110,124 @@ export async function downloadToDiskMultipart({
         totalSizeMB: totalSize / (1024 * 1024)
     });
 
-    let downloadedBytes = 0;
-    const startTime = performance.now();
+    let startTime = performance.now();
     let lastProgressEmit = 0;
 
-    const emitProgress = (force = false) => {
+    const emitProgress = (workerDownloadedBytes, force = false) => {
         if (!onProgress) return;
 
         const now = performance.now();
-        if (!force && now - lastProgressEmit < 150 && downloadedBytes < totalSize) {
+        if (!force && now - lastProgressEmit < 150 && workerDownloadedBytes < totalSize) {
             return;
         }
-
         lastProgressEmit = now;
 
         const elapsed = (now - startTime) / 1000;
-        const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
+        const speed = elapsed > 0 ? workerDownloadedBytes / elapsed : 0;
 
         onProgress({
-            downloadedBytes,
+            downloadedBytes: workerDownloadedBytes,
             totalBytes: totalSize,
-            progress: Math.min(100, (downloadedBytes / totalSize) * 100),
+            progress: Math.min(100, (workerDownloadedBytes / totalSize) * 100),
             speedBytesPerSecond: speed
         });
     };
 
-    const fetchPart = async (partIdx, retryCount = 0) => {
-        if (signal?.aborted) {
-            const abortErr = new Error('Download aborted');
-            abortErr.name = 'AbortError';
-            throw abortErr;
+    return new Promise((resolve, reject) => {
+        const worker = new Worker('/downloadWorker.js');
+
+        if (signal) {
+            signal.addEventListener('abort', () => {
+                worker.terminate();
+                reject(new Error('Download cancelled by user'));
+            });
         }
 
-        const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize);
-        const actualPartSize = end - start;
-
-        try {
-            const signStart = performance.now();
-            const response = await downloadPart({
-                id: shortId,
-                key: file.objectKey || file.key || file.fileKey,
-                partNumber: partIdx + 1,
-                partSize: actualPartSize,
-                password
-            }).unwrap();
-            const signEnd = performance.now();
-
-            console.log(
-                `download part ${partIdx + 1} sign time: ${(signEnd - signStart).toFixed(1)}ms`
-            );
-
-            if (!response?.status || !response?.url) {
-                throw new Error(`Failed to get URL for part ${partIdx + 1}`);
+        worker.onmessage = async ({ data }) => {
+            if (data.type === 'progress') {
+                emitProgress(data.payload.downloadedBytes);
             }
 
-            const fetchOptions = { signal };
-
-            if (response.range) {
-                fetchOptions.headers = {
-                    Range: `bytes=${response.range.start}-${response.range.end}`
-                };
+            if (data.type === 'error') {
+                worker.terminate();
+                reject(new Error(data.payload.error));
             }
 
-            const fetchStart = performance.now();
-            const partResponse = await fetch(response.url, fetchOptions);
+            if (data.type === 'done') {
+                try {
+                    // Final UI push
+                    emitProgress(totalSize, true);
 
-            if (!partResponse.ok) {
-                throw new Error(`Failed to fetch part ${partIdx + 1} from storage`);
+                    const root = await navigator.storage.getDirectory();
+                    const opfsHandle = await root.getFileHandle(data.payload.fileName);
+
+                    try {
+                        let finalSaved = false;
+
+                        // Chrome/Edge: Native File Picker for Zero-Copy pipeline
+                        // Note: Depending on the duration of the download, the user-gesture token might expire.
+                        if (window.showSaveFilePicker) {
+                            try {
+                                const fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
+                                const writable = await fileHandle.createWritable();
+                                const opfsFile = await opfsHandle.getFile();
+                                await opfsFile.stream().pipeTo(writable);
+                                finalSaved = true;
+                            } catch (pickerErr) {
+                                console.warn("User cancelled picker or gesture expired, falling back to blob...", pickerErr);
+                            }
+                        }
+
+                        // Fallback for Firefox/Safari or expired gesture
+                        if (!finalSaved) {
+                            const opfsFile = await opfsHandle.getFile();
+                            const blobUrl = URL.createObjectURL(opfsFile);
+
+                            const link = document.createElement('a');
+                            link.href = blobUrl;
+                            link.download = fileName;
+                            link.style.display = 'none';
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
+
+                            setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+                        }
+
+                        // Clean up temp OPFS file to preserve disk space
+                        await root.removeEntry(data.payload.fileName);
+
+                        worker.terminate();
+                        resolve({ success: true, method: 'multipart-opfs-worker' });
+
+                    } catch (saveErr) {
+                        console.error("Save error:", saveErr);
+                        worker.terminate();
+                        reject(saveErr);
+                    }
+                } catch (err) {
+                    worker.terminate();
+                    reject(err);
+                }
             }
+        };
 
-            if (!partResponse.body) {
-                throw new Error(`Readable stream missing for part ${partIdx + 1}`);
+        const token = localStorage.getItem('token'); 
+
+        // Start worker
+        worker.postMessage({
+            type: 'init',
+            payload: {
+                shortId,
+                fileKey: file.objectKey || file.key || file.fileKey,
+                totalSize,
+                password,
+                partSize: PART_SIZE,
+                concurrencyLimit: CONCURRENCY_LIMIT,
+                baseUrl: BASE_URL,
+                downloadUrl: download_url,
+                token
             }
-
-            const reader = partResponse.body.getReader();
-            const partChunks = [];
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-
-                partChunks.push(value);
-                downloadedBytes += value.byteLength;
-                emitProgress();
-            }
-
-            const fetchEnd = performance.now();
-            console.log(
-                `download part ${partIdx + 1} fetch time: ${(fetchEnd - fetchStart).toFixed(1)}ms`
-            );
-
-            chunks[partIdx] = partChunks;
-        } catch (err) {
-            if (err?.name === 'AbortError') throw err;
-
-            if (retryCount < 3) {
-                await new Promise((resolve) =>
-                    setTimeout(resolve, 300 * Math.pow(2, retryCount))
-                );
-                return fetchPart(partIdx, retryCount + 1);
-            }
-
-            throw err;
-        }
-    };
-
-    const queue = Array.from({ length: numParts }, (_, i) => i);
-
-    const worker = async () => {
-        while (queue.length > 0 && !signal?.aborted) {
-            const partIdx = queue.shift();
-            if (typeof partIdx !== 'number') return;
-            await fetchPart(partIdx);
-        }
-    };
-
-    const workers = Array.from(
-        { length: Math.min(CONCURRENCY_LIMIT, numParts) },
-        () => worker()
-    );
-
-    await Promise.all(workers);
-
-    if (signal?.aborted) {
-        const abortErr = new Error('Download aborted');
-        abortErr.name = 'AbortError';
-        throw abortErr;
-    }
-
-    emitProgress(true);
-
-    const finalParts = [];
-    for (const part of chunks) {
-        if (part) {
-            finalParts.push(...part);
-        }
-    }
-
-    const finalBlob = new Blob(finalParts, {
-        type: file.contentType || 'application/octet-stream'
+        });
     });
-
-    const blobUrl = URL.createObjectURL(finalBlob);
-
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-
-    return { success: true, method: 'multipart' };
 }
