@@ -127,7 +127,7 @@ export const useFileTransfer = ({
         const { url } = await getPartUrl({ uploadId, key, partNumber }).unwrap();
 
         return new Promise((resolve, reject) => {
-            const xhr = new XMLHtt  quest();
+            const xhr = new XMLHttquest();
             let lastLoaded = 0;
             let committedBytes = 0;
 
