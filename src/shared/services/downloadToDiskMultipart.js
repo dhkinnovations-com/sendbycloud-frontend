@@ -1,5 +1,5 @@
 // Download to disk via high-speed OPFS Web Worker
-import { BASE_URL, download_url } from '../../../app/constant';
+import { BASE_URL, download_url } from '../../app/constant';
 
 export async function downloadToDiskMultipart({
     shortId,

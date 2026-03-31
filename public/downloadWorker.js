@@ -116,7 +116,6 @@ self.onmessage = async (e) => {
 
             if (isRejected) throw new Error('Download failed during chunk fetching.');
 
-            // Flush changes to disk and release the handle
             syncAccessHandle.flush();
             syncAccessHandle.close();
             syncAccessHandle = null;
