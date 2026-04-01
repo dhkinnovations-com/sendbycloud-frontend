@@ -9,8 +9,8 @@ export async function downloadToDiskMultipart({
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
     const PART_SIZE       = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
-    const INITIAL_WORKERS = isMobile ? 2 : 4;  // reduced until re-fetch bug fixed
-    const MAX_WORKERS     = isMobile ? 4 : 8;  // reduced until re-fetch bug fixed
+    const INITIAL_WORKERS = isMobile ? 2 : 4;  
+    const MAX_WORKERS     = isMobile ? 4 : 8; 
     const PREFETCH_AHEAD  = INITIAL_WORKERS * 2;
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
@@ -165,8 +165,11 @@ export async function downloadToDiskMultipart({
             if (!response?.status || !response?.url)
                 throw new Error(`No URL for part ${partIdx + 1}`);
             url = response.url;
-            if (response.range)
-                headers = { Range: `bytes=${response.range.start}-${response.range.end}` };
+            headers = { 
+                Range: response.range 
+                    ? `bytes=${response.range.start}-${response.range.end}`
+                    : `bytes=${start}-${end}`
+            };
         }
 
         try {
