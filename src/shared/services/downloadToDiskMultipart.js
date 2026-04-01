@@ -9,8 +9,8 @@ export async function downloadToDiskMultipart({
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
     const PART_SIZE       = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
-    const INITIAL_WORKERS = isMobile ? 3 : 6;
-    const MAX_WORKERS     = isMobile ? 6 : 16;
+    const INITIAL_WORKERS = isMobile ? 2 : 4;  // reduced until re-fetch bug fixed
+    const MAX_WORKERS     = isMobile ? 4 : 8;  // reduced until re-fetch bug fixed
     const PREFETCH_AHEAD  = INITIAL_WORKERS * 2;
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
@@ -170,7 +170,22 @@ export async function downloadToDiskMultipart({
         }
 
         try {
-            const res = await fetch(url, { headers, signal });
+            // ── Per-fetch timeout — kills hanging fetches after 30s ──────────
+            const fetchController = new AbortController();
+            const timeoutId = setTimeout(() => {
+                console.warn(`[fetch] part ${partIdx + 1} timed out after 30s, aborting`);
+                fetchController.abort();
+            }, 30000);
+
+            // Combine caller signal + timeout signal
+            const combinedSignal = signal
+                ? AbortSignal.any
+                    ? AbortSignal.any([signal, fetchController.signal])
+                    : fetchController.signal  // fallback if AbortSignal.any not available
+                : fetchController.signal;
+
+            const res = await fetch(url, { headers, signal: combinedSignal });
+            clearTimeout(timeoutId);
 
             if (res.status !== 200 && res.status !== 206)
                 throw new Error(`HTTP ${res.status} on part ${partIdx + 1}`);
@@ -182,12 +197,14 @@ export async function downloadToDiskMultipart({
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
+                if (fetchController.signal.aborted) throw new Error('Part fetch timed out');
                 partChunks.push(value);
                 partBytes += value.byteLength;
                 downloadedBytes += value.byteLength;
                 emitProgress();
             }
 
+            clearTimeout(timeoutId);
             console.log(`[fetch] ✓ part ${partIdx + 1}/${numParts} | ${(partBytes/1024/1024).toFixed(1)}MB`);
 
             if (writable) {
@@ -198,9 +215,9 @@ export async function downloadToDiskMultipart({
             }
 
         } catch (err) {
-            if (err?.name === 'AbortError') throw err;
+            if (err?.name === 'AbortError' && isCancelled) throw err;
             if (retryCount < 3) {
-                console.warn(`[fetch] part ${partIdx + 1} failed, retry ${retryCount + 1}:`, err.message);
+                console.warn(`[fetch] part ${partIdx + 1} failed (attempt ${retryCount + 1}):`, err.message);
                 await new Promise(r => setTimeout(r, 300 * Math.pow(2, retryCount)));
                 if (!useDirectMode) signPart(partIdx);
                 return fetchPart(partIdx, retryCount + 1);

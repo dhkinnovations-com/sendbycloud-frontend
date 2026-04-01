@@ -2,7 +2,8 @@
 import {
     useState,
     useRef,
-    useEffect
+    useEffect,
+    useMemo
 } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -75,6 +76,7 @@ const Home = ({ isNavOpen }) => {
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
+    const isDownloadingRef = useRef(false); // Prevent API fetching strictly during downloads
 
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
@@ -84,13 +86,15 @@ const Home = ({ isNavOpen }) => {
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
 
+    const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
+
     const { 
         data: transferData, 
         isLoading: isFetchingTransfer,
         error: transferError
     } = useGetTransferQuery(
-        { id: transferId, preview: true },
-        { skip: !transferId }
+        transferQueryArg,
+        { skip: !transferId || isDownloadingRef.current }
     );
 
     const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -195,7 +199,7 @@ const Home = ({ isNavOpen }) => {
     const activeTransferId = transferId || newTransferId;
 
     useEffect(() => {
-        if (activeTransferId) {
+        if (activeTransferId && !isDownloadingRef.current) {
             getDownloadDetails(activeTransferId);
         }
     }, [activeTransferId, getDownloadDetails]);
@@ -220,6 +224,8 @@ const Home = ({ isNavOpen }) => {
             showToast("Download is restricted for this video.");
             return;
         }
+
+        isDownloadingRef.current = true;
 
         try {
             const fetchDownload = async () => {
@@ -284,15 +290,22 @@ const Home = ({ isNavOpen }) => {
 
             const isDone = await fetchDownload();
             if (!isDone) {
-                const intervalId = setInterval(async () => {
-                    const finished = await fetchDownload();
-                    if (finished) clearInterval(intervalId);
-                }, 3000);
+                await new Promise((resolve) => {
+                    const intervalId = setInterval(async () => {
+                        const finished = await fetchDownload();
+                        if (finished) {
+                            clearInterval(intervalId);
+                            resolve();
+                        }
+                    }, 3000);
+                });
             }
         } catch (err) {
             console.error("Download error:", err);
             setIsPreparingZip(false);
             showToast("Download task failed. Please try again.");
+        } finally {
+            isDownloadingRef.current = false;
         }
     };
 
