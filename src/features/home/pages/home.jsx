@@ -76,7 +76,7 @@ const Home = ({ isNavOpen }) => {
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
-    const isDownloadingRef = useRef(false); // Prevent API fetching strictly during downloads
+    const isDownloadingRef = useRef(false); 
     const [isDownloading, setIsDownloading] = useState(false);
 
     // API Mutations/Queries
@@ -89,8 +89,8 @@ const Home = ({ isNavOpen }) => {
 
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
 
-    const { 
-        data: transferData, 
+    const {
+        data: transferData,
         isLoading: isFetchingTransfer,
         error: transferError
     } = useGetTransferQuery(
@@ -103,8 +103,9 @@ const Home = ({ isNavOpen }) => {
         transferData?.transferDetails?.isDownloadAble ||
         transferData?.downloadable ||
         transferData?.transferDetails?.downloadable;
-    console.log("Transfer Daa............", transferData)
-    // Business Logic Hook
+        console.log("Transfer Daa............", transferData)
+
+
     const totalSize = uploadedFiles.reduce((acc, file) => acc + file.size, 0);
     const {
         isUploading,
@@ -152,12 +153,9 @@ const Home = ({ isNavOpen }) => {
                 showToast("Please enter your email");
                 return;
             }
-            // Show modal immediately for better perceived performance
             setIsOTPModalOpen(true);
             setOtpSending(true);
             setOtpError(null);
-
-            // Call API in background
             sendOTP({ email: senderEmail }).unwrap()
                 .catch((err) => {
                     setOtpError(err?.data?.msg || "Failed to send verification code");
@@ -212,7 +210,6 @@ const Home = ({ isNavOpen }) => {
         isSupported: isStreamSupported
     } = useDownloadTransfer();
 
-    // Event Handlers
     const handleDownload = async (key) => {
         if (!transferId) return;
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -427,7 +424,7 @@ const Home = ({ isNavOpen }) => {
                     ) : transferId ? (
                         <>
                             {transferData?.isProtected && !isPasswordVerified ? (
-                                <PasswordProtectionCard 
+                                <PasswordProtectionCard
                                     onVerify={handleVerifyPassword}
                                     isVerifying={isVerifyingPassword}
                                     error={passwordError}

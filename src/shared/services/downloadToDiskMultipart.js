@@ -88,24 +88,9 @@ export async function downloadToDiskMultipart({
 
     console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers ${INITIAL_WORKERS}→${MAX_WORKERS} | direct=${useDirectMode}`);
 
-    // ─── File System Access API ───────────────────────────────────────────────
-    const canUseFS = typeof window !== 'undefined' && !!window.showSaveFilePicker;
     let writable = null;
-    let chunks = null;
+    let chunks = new Array(numParts);
 
-    if (canUseFS) {
-        try {
-            const fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
-            writable = await fileHandle.createWritable();
-            console.log('[download] using File System Access API');
-        } catch (e) {
-            console.warn('[download] showSaveFilePicker failed, using Blob mode:', e.message);
-        }
-    }
-
-    if (!writable) chunks = new Array(numParts);
-
-    // ─── Writer loop ──────────────────────────────────────────────────────────
     let writeHead = 0;
     const pendingWrites = {};
     let writerCancelled = false;
