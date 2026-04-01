@@ -2,24 +2,18 @@ import { useState, useRef, useCallback } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import { downloadToDiskMultipart } from '../../../shared/services/downloadToDiskMultipart';
 import {
-  useStartDownloadSessionMutation,
-  useCompleteDownloadSessionMutation,
-  useCancelDownloadSessionMutation,
-  useDownloadPartMutation
+    useStartDownloadSessionMutation,
+    useCompleteDownloadSessionMutation,
+    useCancelDownloadSessionMutation,
+    useDownloadPartMutation
 } from '../api/downloadApi';
 
-/**
- * useDownloadTransfer Hook
- * Download speed calculation aligned with upload hook.
- */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
     const controllersRef = useRef({});
-
-    // Throttle + smoothing refs per file
-    const lastUpdateRef = useRef({});      // { [fileId]: timestamp }
-    const startTimeRef = useRef({});       // { [fileId]: timestamp }
-    const speedSamplesRef = useRef({});    // { [fileId]: [{ time, bytes }] }
+    const lastUpdateRef = useRef({});
+    const startTimeRef = useRef({});
+    const speedSamplesRef = useRef({});
 
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
@@ -29,29 +23,18 @@ export function useDownloadTransfer() {
     const updateDownloadState = useCallback((fileId, newState, force = false) => {
         const now = performance.now();
         const lastUpdate = lastUpdateRef.current[fileId] || 0;
-
         if (!force && now - lastUpdate < 150) return;
-
         lastUpdateRef.current[fileId] = now;
-
         setDownloads(prev => ({
             ...prev,
-            [fileId]: {
-                ...prev[fileId],
-                ...newState
-            }
+            [fileId]: { ...prev[fileId], ...newState }
         }));
     }, []);
 
     const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
-        const fileId =
-            file.objectKey ||
-            file.key ||
-            Math.random().toString(36).slice(2, 11);
-
+        const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const totalBytes = file.size || 0;
 
-        // Init refs for this file
         startTimeRef.current[fileId] = performance.now();
         speedSamplesRef.current[fileId] = [];
         lastUpdateRef.current[fileId] = 0;
@@ -73,56 +56,38 @@ export function useDownloadTransfer() {
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
-            // Use multipart for files > 20 MB — small files don't benefit
-            // from the prefetch/concurrency overhead.
+            // > 20MB → multipart parallel download
+            // ≤ 20MB → single fetch stream
             const isLargeFile = totalBytes > 20 * 1024 * 1024;
 
-            const progressHandler = ({
-                downloadedBytes,
-                totalBytes: incomingTotalBytes,
-                progress
-            }) => {
+            const progressHandler = ({ downloadedBytes, totalBytes: incomingTotal, progress }) => {
                 const now = performance.now();
-                const resolvedTotalBytes = incomingTotalBytes || totalBytes || 0;
+                const resolvedTotal = incomingTotal || totalBytes || 0;
 
-                // Same moving-window logic as upload hook
                 const samples = speedSamplesRef.current[fileId] || [];
                 samples.push({ time: now, bytes: downloadedBytes });
-
-                // Keep only last 3 seconds of samples
-                while (samples.length > 2 && now - samples[0].time > 3000) {
-                    samples.shift();
-                }
-
+                while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
                 speedSamplesRef.current[fileId] = samples;
 
                 let speed = 0;
-
                 if (samples.length >= 2) {
-                    const first = samples[0];
-                    const last = samples[samples.length - 1];
-                    const dt = (last.time - first.time) / 1000;
-                    // Use delta bytes in window, not cumulative — gives accurate
-                    // current speed instead of average-since-start which decays
-                    if (dt > 0.05) {
-                        speed = (last.bytes - first.bytes) / dt;
-                    }
-                } else if (samples.length === 1) {
+                    const f = samples[0], l = samples[samples.length - 1];
+                    const dt = (l.time - f.time) / 1000;
+                    if (dt > 0.05) speed = (l.bytes - f.bytes) / dt;
+                } else {
                     const dt = (now - startTimeRef.current[fileId]) / 1000;
                     if (dt > 0) speed = downloadedBytes / dt;
                 }
 
-                const safeProgress = resolvedTotalBytes > 0
-                    ? Math.round((downloadedBytes / resolvedTotalBytes) * 100)
+                const safeProgress = resolvedTotal > 0
+                    ? Math.round((downloadedBytes / resolvedTotal) * 100)
                     : progress || 0;
 
-                const etaSeconds = speed > 0
-                    ? (resolvedTotalBytes - downloadedBytes) / speed
-                    : 0;
+                const etaSeconds = speed > 0 ? (resolvedTotal - downloadedBytes) / speed : 0;
 
                 updateDownloadState(fileId, {
                     downloadedBytes,
-                    totalBytes: resolvedTotalBytes,
+                    totalBytes: resolvedTotal,
                     progress: safeProgress,
                     speed,
                     etaSeconds,
@@ -132,7 +97,14 @@ export function useDownloadTransfer() {
 
             let result;
 
-            if (isLargeFile) {
+            if (!totalBytes || !isLargeFile) {
+                result = await downloadToDisk({
+                    url: file.url,
+                    fileName: file.fileName || file.name,
+                    signal: controller.signal,
+                    onProgress: progressHandler
+                });
+            } else {
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
@@ -141,18 +113,10 @@ export function useDownloadTransfer() {
                     downloadPart,
                     onProgress: progressHandler
                 });
-            } else {
-                result = await downloadToDisk({
-                    url: file.url,
-                    fileName: file.fileName || file.name,
-                    signal: controller.signal,
-                    onProgress: progressHandler
-                });
             }
 
             if (result?.success) {
                 await completeSession({ id: transferId, downloadSessionId }).unwrap();
-
                 updateDownloadState(fileId, {
                     downloadedBytes: totalBytes,
                     progress: 100,
@@ -160,22 +124,18 @@ export function useDownloadTransfer() {
                     status: 'completed'
                 }, true);
             }
+
         } catch (error) {
             if (error.name === 'AbortError') {
                 updateDownloadState(fileId, { status: 'cancelled' }, true);
-                try {
-                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-                } catch (_) {}
+                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
             } else {
                 console.error(`Download error for ${fileId}:`, error);
                 updateDownloadState(fileId, {
                     status: 'failed',
                     error: error.message || 'Download failed'
                 }, true);
-
-                try {
-                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-                } catch (_) {}
+                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
             }
         } finally {
             delete controllersRef.current[fileId];
@@ -186,18 +146,8 @@ export function useDownloadTransfer() {
     };
 
     const cancelDownload = useCallback((fileId) => {
-        if (controllersRef.current[fileId]) {
-            controllersRef.current[fileId].abort();
-        }
+        controllersRef.current[fileId]?.abort();
     }, []);
 
-    const isSupported =
-        typeof window !== 'undefined' && !!window.showSaveFilePicker;
-
-    return {
-        downloads,
-        startDownload,
-        cancelDownload,
-        isSupported
-    };
+    return { downloads, startDownload, cancelDownload };
 }

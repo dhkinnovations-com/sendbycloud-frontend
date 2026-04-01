@@ -1,53 +1,72 @@
-
 export async function downloadToDiskMultipart({
-    shortId,
-    file,
-    password,
-    onProgress,
-    signal,
-    downloadPart  // kept for fallback only
+    shortId, file, password, onProgress, signal, downloadPart
 }) {
     const totalSize = file.size || 0;
     const fileName = file.fileName || file.name || 'download';
 
-    if (totalSize === 0) {
-        throw new Error('File size is 0 or unknown — cannot use multipart download.');
-    }
+    if (totalSize === 0) throw new Error('File size unknown — cannot multipart download.');
 
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    const directUrl = file.url || null;
-    const isProxy = directUrl && (
-        directUrl.includes('proxy') ||
-        directUrl.includes('DOWNLOAD_PROXY_URL') ||
-        // Proxy URLs typically look like your backend URL, not R2/Cloudflare
-        directUrl.startsWith(window?.location?.origin || '')
-    );
-    const useDirectMode = !!directUrl && !isProxy;
-
-    console.log(`[download] Mode: ${useDirectMode ? 'DIRECT (range requests → R2)' : 'LEGACY (download-part API)'}`);
-
-    // ─── Chunk sizing — start at maximum, no navigator.connection guessing ────
-    //
-    // navigator.connection.downlink is HARDCAPPED at 10 Mbps in Chrome.
-    // Never use it. Start at maximum; direct R2 range requests are cheap.
-
-    const PART_SIZE        = isMobile ? 4 * 1024 * 1024 : 32 * 1024 * 1024;
-    const INITIAL_WORKERS  = isMobile ? 4 : 32;   // more workers = higher R2 throughput
-    const PREFETCH_AHEAD   = useDirectMode ? 0 : (isMobile ? 4 : 28);  // no prefetch needed in direct mode
+    const PART_SIZE      = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
+    const INITIAL_WORKERS = isMobile ? 3 : 6;
+    const MAX_WORKERS    = isMobile ? 6 : 16; // room to grow on HTTP/2
+    const PREFETCH_AHEAD = INITIAL_WORKERS * 2;
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
     let concurrencyLimit = Math.min(INITIAL_WORKERS, numParts);
 
-    console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)} MB | ` +
-        `${numParts} parts × ${(PART_SIZE / 1024 / 1024).toFixed(0)} MB | ` +
-        `${concurrencyLimit} workers`);
+    const directUrl = file.url || null;
+    const useDirectMode = !!directUrl && file.isDirectUrl === true;
 
-    // Always use Blob mode — downloads go to the browser's default Downloads
-    // folder with no save dialog. No showSaveFilePicker ever called.
-    const chunks = new Array(numParts);
+    // ─── File System Access API ───────────────────────────────────────────────
+    const canUseFS = typeof window !== 'undefined' && !!window.showSaveFilePicker;
+    let writable = null;
+    let chunks = null; // FIX 2: allocate after knowing if writable succeeded
 
-    // ─── Progress tracking with sliding window ────────────────────────────────
+    if (canUseFS) {
+        try {
+            const fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
+            writable = await fileHandle.createWritable();
+        } catch (e) {
+            console.warn('[download] showSaveFilePicker failed, Blob mode:', e.message);
+        }
+    }
+
+    if (!writable) chunks = new Array(numParts); // FIX 2
+
+    // ─── Writer loop (decoupled from download workers) ────────────────────────
+    let writeHead = 0;
+    const pendingWrites = {};
+    let writeResolve = null;
+    let writerCancelled = false;    // FIX 3
+    let pendingNotifications = 0;  // FIX 1
+
+    const notifyWriter = () => {
+        pendingNotifications++;
+        if (writeResolve) { writeResolve(); writeResolve = null; }
+    };
+
+    const writerLoop = writable ? (async () => {
+        while (writeHead < numParts && !writerCancelled) { // FIX 3
+            if (pendingWrites[writeHead] !== undefined) {
+                for (const chunk of pendingWrites[writeHead]) {
+                    await writable.write(chunk);
+                }
+                delete pendingWrites[writeHead];
+                writeHead++;
+            } else {
+                if (pendingNotifications > 0) { // FIX 1
+                    pendingNotifications--;
+                    continue;
+                }
+                await new Promise(r => { writeResolve = r; });
+                pendingNotifications = Math.max(0, pendingNotifications - 1);
+            }
+        }
+    })() : Promise.resolve();
+
+    // ─── Progress ─────────────────────────────────────────────────────────────
     let downloadedBytes = 0;
     const startTime = performance.now();
     let lastProgressEmit = 0;
@@ -56,7 +75,7 @@ export async function downloadToDiskMultipart({
     const emitProgress = (force = false) => {
         if (!onProgress) return;
         const now = performance.now();
-        if (!force && now - lastProgressEmit < 100 && downloadedBytes < totalSize) return;
+        if (!force && now - lastProgressEmit < 150) return;
         lastProgressEmit = now;
 
         speedWindow.push({ time: now, bytes: downloadedBytes });
@@ -68,8 +87,8 @@ export async function downloadToDiskMultipart({
             const dt = (l.time - f.time) / 1000;
             if (dt > 0.05) speed = (l.bytes - f.bytes) / dt;
         } else {
-            const elapsed = (now - startTime) / 1000;
-            if (elapsed > 0) speed = downloadedBytes / elapsed;
+            const dt = (now - startTime) / 1000;
+            if (dt > 0) speed = downloadedBytes / dt;
         }
 
         onProgress({
@@ -80,7 +99,7 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // ─── URL prefetch pool (LEGACY mode only) ─────────────────────────────────
+    // ─── Legacy URL pool ──────────────────────────────────────────────────────
     const urlPool = new Array(numParts).fill(null);
     let prefetchHead = 0;
     const objectKey = file.objectKey || file.key || file.fileKey;
@@ -88,17 +107,19 @@ export async function downloadToDiskMultipart({
     const signPart = (partIdx) => {
         if (useDirectMode || urlPool[partIdx] !== null) return;
         const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize);
+        const end = Math.min(start + PART_SIZE, totalSize) - 1;
         urlPool[partIdx] = downloadPart({
             id: shortId, key: objectKey,
-            partNumber: partIdx + 1, partSize: end - start, password
+            partNumber: partIdx + 1,
+            partSize: end - start + 1,
+            password
         }).unwrap().catch(err => { urlPool[partIdx] = null; throw err; });
     };
 
     const advancePrefetch = (fromIdx) => {
         if (useDirectMode) return;
         const target = Math.min(fromIdx + PREFETCH_AHEAD, numParts);
-        while (prefetchHead < target) { signPart(prefetchHead++); }
+        while (prefetchHead < target) signPart(prefetchHead++);
     };
 
     if (!useDirectMode) advancePrefetch(0);
@@ -108,58 +129,48 @@ export async function downloadToDiskMultipart({
 
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted || isCancelled) {
-            const e = new Error('Download aborted'); e.name = 'AbortError'; throw e;
+            const e = new Error('Aborted'); e.name = 'AbortError'; throw e;
         }
 
         const start = partIdx * PART_SIZE;
         const end = Math.min(start + PART_SIZE, totalSize) - 1;
-
         let url, headers = {};
 
         if (useDirectMode) {
-            // ─── DIRECT: use full-file presigned URL + Range header ───────────
-            // Zero backend calls. R2 returns the requested byte range directly.
             url = directUrl;
             headers = { Range: `bytes=${start}-${end}` };
         } else {
-            // ─── LEGACY: sign via backend download-part API ───────────────────
             advancePrefetch(partIdx + 1);
             const response = await urlPool[partIdx];
-            if (!response?.status || !response?.url) {
-                urlPool[partIdx] = null;
+            if (!response?.status || !response?.url)
                 throw new Error(`No URL for part ${partIdx + 1}`);
-            }
             url = response.url;
-            if (response.range) headers = { Range: `bytes=${response.range.start}-${response.range.end}` };
+            if (response.range)
+                headers = { Range: `bytes=${response.range.start}-${response.range.end}` };
         }
 
         try {
-            const partResponse = await fetch(url, { headers, signal });
+            const res = await fetch(url, { headers, signal });
+            if (res.status !== 200 && res.status !== 206)
+                throw new Error(`HTTP ${res.status} on part ${partIdx + 1}`);
 
-            // 206 = range accepted. 200 = full file (no range support — shouldn't happen with R2)
-            if (!partResponse.ok && partResponse.status !== 206) {
-                if (!useDirectMode) urlPool[partIdx] = null;
-                throw new Error(`HTTP ${partResponse.status} on part ${partIdx + 1}`);
-            }
-
-            const reader = partResponse.body.getReader();
+            const reader = res.body.getReader();
             const partChunks = [];
-            let partBytes = 0;
 
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
                 partChunks.push(value);
-                partBytes += value.byteLength;
                 downloadedBytes += value.byteLength;
                 emitProgress();
             }
 
-            chunks[partIdx] = partChunks;
-
-            console.log(`[download] ✓ part ${partIdx + 1}/${numParts} | ` +
-                `${(partBytes / 1024 / 1024).toFixed(1)} MB | ` +
-                `${((downloadedBytes * 8) / ((performance.now() - startTime) / 1000) / 1024 / 1024).toFixed(0)} Mbps avg`);
+            if (writable) {
+                pendingWrites[partIdx] = partChunks;
+                notifyWriter();
+            } else {
+                chunks[partIdx] = partChunks;
+            }
 
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
@@ -172,19 +183,45 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // ─── Worker pool ──────────────────────────────────────────────────────────
+    // ─── Worker pool with adaptive concurrency ────────────────────────────────
     const queue = Array.from({ length: numParts }, (_, i) => i);
     let activeWorkers = 0;
+    let trySpawnMore; // forward declaration for adaptive use
 
     await new Promise((resolve, reject) => {
         let failed = false;
+
         const failOnce = (err) => {
             if (failed) return;
-            failed = true; isCancelled = true; reject(err);
+            failed = true; isCancelled = true; writerCancelled = true; // FIX 3
+            notifyWriter();
+            reject(err);
         };
 
-        const trySpawnMore = () => {
+        // Adaptive concurrency — scale up every 2s if speed is good
+        let lastAdaptTime = performance.now();
+        let lastAdaptBytes = 0;
+
+        const maybeAdapt = () => {
+            const now = performance.now();
+            if (now - lastAdaptTime < 2000) return;
+            const dt = (now - lastAdaptTime) / 1000;
+            const currentSpeed = (downloadedBytes - lastAdaptBytes) / dt;
+            lastAdaptTime = now;
+            lastAdaptBytes = downloadedBytes;
+
+            // If throughput is high and we have headroom, add workers
+            if (currentSpeed > concurrencyLimit * PART_SIZE * 0.6
+                && concurrencyLimit < MAX_WORKERS
+                && queue.length > 0) {
+                concurrencyLimit = Math.min(concurrencyLimit + 2, MAX_WORKERS);
+                trySpawnMore();
+            }
+        };
+
+        trySpawnMore = () => {
             if (failed || signal?.aborted) return;
+            maybeAdapt();
             while (activeWorkers < concurrencyLimit && queue.length > 0) {
                 const partIdx = queue.shift();
                 activeWorkers++;
@@ -201,34 +238,25 @@ export async function downloadToDiskMultipart({
         trySpawnMore();
     });
 
-    if (signal?.aborted) {
-        const e = new Error('Download aborted'); e.name = 'AbortError'; throw e;
-    }
-
+    notifyWriter();
+    await writerLoop;
     emitProgress(true);
 
-    // ─── Finalize — native browser download, no dialog ────────────────────────
-    const finalParts = [];
-    for (const part of chunks) { if (part) finalParts.push(...part); }
+    if (writable) {
+        await writable.close();
+    } else {
+        const finalParts = [];
+        for (const part of chunks) { if (part) finalParts.push(...part); }
+        const blob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl; link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    }
 
-    const finalBlob = new Blob(finalParts, {
-        type: file.contentType || 'application/octet-stream'
-    });
-
-    const blobUrl = URL.createObjectURL(finalBlob);
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-
-    const elapsed = (performance.now() - startTime) / 1000;
-    console.log(`[download] ✓ Done ${(totalSize / 1024 / 1024).toFixed(1)} MB in ${elapsed.toFixed(1)}s | ` +
-        `avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps | ` +
-        `mode: ${useDirectMode ? 'direct-range' : 'legacy-sign'}`);
-
-    return { success: true, method: useDirectMode ? 'direct-range' : 'legacy-sign' };
+    return { success: true };
 }
