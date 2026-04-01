@@ -189,8 +189,7 @@ export async function downloadToDiskMultipart({
     if (!useDirectMode) advancePrefetch(0);
 
     let isCancelled = false;
-
-    // ─── Part fetcher ─────────────────────────────────────────────────────────
+    
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted || isCancelled) {
             const e = new Error('Aborted'); e.name = 'AbortError'; throw e;
@@ -273,7 +272,6 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // ─── Worker pool with aggressive adaptive scaling ─────────────────────────
     const queue = Array.from({ length: numParts }, (_, i) => i);
     let activeWorkers = 0;
     let trySpawnMore;
@@ -291,12 +289,11 @@ export async function downloadToDiskMultipart({
 
         const maybeAdapt = () => {
             const now = performance.now();
-            if (now - lastAdaptTime < 1000) return; // check every 1s (was 2s)
+            if (now - lastAdaptTime < 1000) return; 
             const dt = (now - lastAdaptTime) / 1000;
             const speed = (downloadedBytes - lastAdaptBytes) / dt;
             lastAdaptTime = now; lastAdaptBytes = downloadedBytes;
 
-            // Scale up by 4 workers at a time (was 2) for faster ramp-up
             if (speed > concurrencyLimit * PART_SIZE * 0.5
                 && concurrencyLimit < MAX_WORKERS
                 && queue.length > 0) {
