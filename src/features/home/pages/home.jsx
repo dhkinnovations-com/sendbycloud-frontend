@@ -77,6 +77,7 @@ const Home = ({ isNavOpen }) => {
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
     const isDownloadingRef = useRef(false); // Prevent API fetching strictly during downloads
+    const [isDownloading, setIsDownloading] = useState(false);
 
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
@@ -94,7 +95,7 @@ const Home = ({ isNavOpen }) => {
         error: transferError
     } = useGetTransferQuery(
         transferQueryArg,
-        { skip: !transferId || isDownloadingRef.current }
+        { skip: !transferId || isDownloading }
     );
 
     const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -226,6 +227,7 @@ const Home = ({ isNavOpen }) => {
         }
 
         isDownloadingRef.current = true;
+        setIsDownloading(true);
 
         try {
             const fetchDownload = async () => {
@@ -306,6 +308,7 @@ const Home = ({ isNavOpen }) => {
             showToast("Download task failed. Please try again.");
         } finally {
             isDownloadingRef.current = false;
+            setIsDownloading(false);
         }
     };
 
