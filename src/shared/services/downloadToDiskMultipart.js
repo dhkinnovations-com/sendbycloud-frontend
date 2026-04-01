@@ -173,7 +173,6 @@ export async function downloadToDiskMultipart({
         }
 
         try {
-            // ── Per-fetch timeout — kills hanging fetches after 30s ──────────
             const fetchController = new AbortController();
             const timeoutId = setTimeout(() => {
                 console.warn(`[fetch] part ${partIdx + 1} timed out after 30s, aborting`);
