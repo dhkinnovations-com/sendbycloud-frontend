@@ -10,7 +10,7 @@ export async function downloadToDiskMultipart({
 
     const PART_SIZE       = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
     const INITIAL_WORKERS = isMobile ? 2 : 4;  
-    const MAX_WORKERS     = isMobile ? 4 : 8; 
+    const MAX_WORKERS     = isMobile ? 4 : 6; 
     const PREFETCH_AHEAD  = INITIAL_WORKERS * 2;
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
@@ -107,19 +107,7 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // ─── Stall watchdog ───────────────────────────────────────────────────────
-    let lastWatchdogBytes = 0;
-    let isCancelled = false;
-
-    const stallWatchdog = setInterval(() => {
-        if (downloadedBytes === lastWatchdogBytes && downloadedBytes < totalSize && !isCancelled) {
-            console.error(`[download] STALL — no progress for 15s, stuck at ${(downloadedBytes/1024/1024).toFixed(1)}MB`);
-            isCancelled = true;
-            writerCancelled = true;
-            notifyWriter();
-        }
-        lastWatchdogBytes = downloadedBytes;
-    }, 15000);
+    // ─── No Global Stall Watchdog (handled per-worker) ────────────────────────
 
     // ─── Legacy URL pool ──────────────────────────────────────────────────────
     const urlPool = new Array(numParts).fill(null);
@@ -145,6 +133,8 @@ export async function downloadToDiskMultipart({
     };
 
     if (!useDirectMode) advancePrefetch(0);
+
+    let isCancelled = false;
 
     // ─── Part fetcher ─────────────────────────────────────────────────────────
     const fetchPart = async (partIdx, retryCount = 0) => {
@@ -174,20 +164,27 @@ export async function downloadToDiskMultipart({
 
         try {
             const fetchController = new AbortController();
-            const timeoutId = setTimeout(() => {
-                console.warn(`[fetch] part ${partIdx + 1} timed out after 30s, aborting`);
-                fetchController.abort();
-            }, 30000);
+            let timeoutId;
+
+            const resetInactivity = () => {
+                clearTimeout(timeoutId);
+                timeoutId = setTimeout(() => {
+                    console.warn(`[fetch] part ${partIdx + 1} timed out (30s inactivity), aborting`);
+                    fetchController.abort();
+                }, 30000);
+            };
+
+            // Start initial timer for headers
+            resetInactivity();
 
             // Combine caller signal + timeout signal
             const combinedSignal = signal
                 ? AbortSignal.any
                     ? AbortSignal.any([signal, fetchController.signal])
-                    : fetchController.signal  // fallback if AbortSignal.any not available
+                    : fetchController.signal
                 : fetchController.signal;
 
             const res = await fetch(url, { headers, signal: combinedSignal });
-            clearTimeout(timeoutId);
 
             if (res.status !== 200 && res.status !== 206)
                 throw new Error(`HTTP ${res.status} on part ${partIdx + 1}`);
@@ -197,9 +194,12 @@ export async function downloadToDiskMultipart({
             let partBytes = 0;
 
             while (true) {
+                // Reset timer for every read operation
+                resetInactivity();
+                
                 const { done, value } = await reader.read();
                 if (done) break;
-                if (fetchController.signal.aborted) throw new Error('Part fetch timed out');
+                
                 partChunks.push(value);
                 partBytes += value.byteLength;
                 downloadedBytes += value.byteLength;
@@ -282,7 +282,6 @@ export async function downloadToDiskMultipart({
         trySpawnMore();
     });
 
-    clearInterval(stallWatchdog);
     notifyWriter();
     await writerLoop;
     emitProgress(true);
