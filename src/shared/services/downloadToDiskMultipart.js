@@ -11,6 +11,7 @@ export async function downloadToDiskMultipart({
 
     // ─── Speed Test (mirrors upload measureUploadSpeed) ──────────────────────
     const measureDownloadSpeed = async () => {
+        console.log('[speedtest] file.url:', !!file.url, '| file.size:', file.size);
         try {
             const directUrl = file.url;
             if (!directUrl) throw new Error('No direct URL for speed test');
