@@ -1,7 +1,3 @@
-/**
- * Shared utility for direct-to-disk streaming downloads.
- * Uses File System Access API if available, otherwise falls back to native download.
- */
 
 const fallbackBrowserDownload = (url, fileName) => {
     const link = document.createElement('a');
@@ -31,8 +27,6 @@ export async function downloadToDisk({
         );
     fallbackBrowserDownload(url, fileName);
     return { success: true, method: 'fallback' };
-
-        return { success: true, method: 'fallback' };
     } catch (error) {
         if (writable) {
             try {
