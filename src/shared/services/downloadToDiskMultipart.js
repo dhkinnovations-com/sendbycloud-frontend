@@ -130,7 +130,6 @@ export async function downloadToDiskMultipart({
         console.log(`[writer] finished at writeHead=${writeHead}/${numParts}`);
     })() : Promise.resolve();
 
-    // ─── Progress ─────────────────────────────────────────────────────────────
     let downloadedBytes = 0;
     const startTime = performance.now();
     let lastProgressEmit = 0;
@@ -163,7 +162,6 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // ─── URL pool ─────────────────────────────────────────────────────────────
     const urlPool = new Array(numParts).fill(null);
     let prefetchHead = 0;
     const objectKey = file.objectKey || file.key || file.fileKey;
@@ -189,7 +187,7 @@ export async function downloadToDiskMultipart({
     if (!useDirectMode) advancePrefetch(0);
 
     let isCancelled = false;
-    
+
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted || isCancelled) {
             const e = new Error('Aborted'); e.name = 'AbortError'; throw e;
