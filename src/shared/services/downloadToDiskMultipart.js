@@ -19,12 +19,13 @@ export async function downloadToDiskMultipart({
             const TEST_BYTES = 4 * 1024 * 1024; // 4MB test
             const testStart = file.size > TEST_BYTES ? 0 : 0;
             const testEnd = Math.min(TEST_BYTES, file.size) - 1;
-
+            console.log('[speedtest] fetching bytes 0-', testEnd);
             const startTime = performance.now();
             const res = await fetch(directUrl, {
                 headers: { Range: `bytes=${testStart}-${testEnd}` },
                 signal
             });
+            console.log('[speedtest] response status:', res.status);
             if (!res.ok) throw new Error(`Speed test fetch failed: ${res.status}`);
 
             const reader = res.body.getReader();
@@ -42,23 +43,23 @@ export async function downloadToDiskMultipart({
             console.log(`[download] speed test: ${speedMbps.toFixed(0)} Mbps`);
 
             // Mirror upload logic exactly
-            const MIN_PART = 8  * 1024 * 1024;
+            const MIN_PART = 8 * 1024 * 1024;
             const MAX_PART = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
             const partSize = Math.round(clamp(speedBps * 0.5, MIN_PART, MAX_PART));
 
             let initialWorkers, maxWorkers;
             if (speedBps < 10 * 1024 * 1024) {         // < 80 Mbps
                 initialWorkers = isMobile ? 2 : 3;
-                maxWorkers     = isMobile ? 3 : 6;
+                maxWorkers = isMobile ? 3 : 6;
             } else if (speedBps < 30 * 1024 * 1024) {  // < 240 Mbps
                 initialWorkers = isMobile ? 2 : 6;
-                maxWorkers     = isMobile ? 4 : 10;
+                maxWorkers = isMobile ? 4 : 10;
             } else if (speedBps < 80 * 1024 * 1024) {  // < 640 Mbps
                 initialWorkers = isMobile ? 3 : 10;
-                maxWorkers     = isMobile ? 4 : 16;
+                maxWorkers = isMobile ? 4 : 16;
             } else {                                     // 640 Mbps+
                 initialWorkers = isMobile ? 4 : 14;
-                maxWorkers     = isMobile ? 6 : 24;
+                maxWorkers = isMobile ? 6 : 24;
             }
 
             return { speedBps, partSize, initialWorkers, maxWorkers };
@@ -66,26 +67,26 @@ export async function downloadToDiskMultipart({
             console.warn('[download] speed test failed, using defaults:', err.message);
             return {
                 speedBps: null,
-                partSize:       isMobile ? 4  * 1024 * 1024 : 8  * 1024 * 1024,
-                initialWorkers: isMobile ? 2  : 4,
-                maxWorkers:     isMobile ? 4  : 8
+                partSize: isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024,
+                initialWorkers: isMobile ? 2 : 4,
+                maxWorkers: isMobile ? 4 : 8
             };
         }
     };
 
     const { partSize, initialWorkers, maxWorkers } = await measureDownloadSpeed();
 
-    const PART_SIZE      = partSize;
+    const PART_SIZE = partSize;
     const INITIAL_WORKERS = initialWorkers;
-    const MAX_WORKERS    = maxWorkers;
+    const MAX_WORKERS = maxWorkers;
     const PREFETCH_AHEAD = INITIAL_WORKERS * 2;
-    const numParts       = Math.ceil(totalSize / PART_SIZE);
+    const numParts = Math.ceil(totalSize / PART_SIZE);
     let concurrencyLimit = Math.min(INITIAL_WORKERS, numParts);
 
-    const directUrl    = file.url || null;
+    const directUrl = file.url || null;
     const useDirectMode = !!directUrl && file.isDirectUrl === true;
 
-    console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(0)}MB | workers ${INITIAL_WORKERS}→${MAX_WORKERS} | direct=${useDirectMode}`);
+    console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers ${INITIAL_WORKERS}→${MAX_WORKERS} | direct=${useDirectMode}`);
 
     // ─── File System Access API ───────────────────────────────────────────────
     const canUseFS = typeof window !== 'undefined' && !!window.showSaveFilePicker;
@@ -254,7 +255,7 @@ export async function downloadToDiskMultipart({
             }
 
             clearTimeout(timeoutId);
-            console.log(`[fetch] ✓ part ${partIdx + 1}/${numParts} | ${(partBytes/1024/1024).toFixed(1)}MB`);
+            console.log(`[fetch] ✓ part ${partIdx + 1}/${numParts} | ${(partBytes / 1024 / 1024).toFixed(1)}MB`);
 
             if (writable) { pendingWrites[partIdx] = partChunks; notifyWriter(); }
             else chunks[partIdx] = partChunks;
@@ -288,7 +289,7 @@ export async function downloadToDiskMultipart({
 
         const maybeAdapt = () => {
             const now = performance.now();
-            if (now - lastAdaptTime < 1000) return; 
+            if (now - lastAdaptTime < 1000) return;
             const dt = (now - lastAdaptTime) / 1000;
             const speed = (downloadedBytes - lastAdaptBytes) / dt;
             lastAdaptTime = now; lastAdaptBytes = downloadedBytes;
@@ -345,7 +346,7 @@ export async function downloadToDiskMultipart({
     }
 
     const elapsed = (performance.now() - startTime) / 1000;
-    console.log(`[download] ✓ Done ${(totalSize/1024/1024).toFixed(1)}MB in ${elapsed.toFixed(1)}s | avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps`);
+    console.log(`[download] ✓ Done ${(totalSize / 1024 / 1024).toFixed(1)}MB in ${elapsed.toFixed(1)}s | avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps`);
 
     return { success: true };
 }
