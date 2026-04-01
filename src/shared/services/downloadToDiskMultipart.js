@@ -7,19 +7,84 @@ export async function downloadToDiskMultipart({
     if (totalSize === 0) throw new Error('File size unknown — cannot multipart download.');
 
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    const PART_SIZE       = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
-    const INITIAL_WORKERS = isMobile ? 2 : 4;  
-    const MAX_WORKERS     = isMobile ? 4 : 6; 
-    const PREFETCH_AHEAD  = INITIAL_WORKERS * 2;
+    // ─── Speed Test (mirrors upload measureUploadSpeed) ──────────────────────
+    const measureDownloadSpeed = async () => {
+        try {
+            const directUrl = file.url;
+            if (!directUrl) throw new Error('No direct URL for speed test');
 
-    const numParts = Math.ceil(totalSize / PART_SIZE);
+            const TEST_BYTES = 4 * 1024 * 1024; // 4MB test
+            const testStart = file.size > TEST_BYTES ? 0 : 0;
+            const testEnd = Math.min(TEST_BYTES, file.size) - 1;
+
+            const startTime = performance.now();
+            const res = await fetch(directUrl, {
+                headers: { Range: `bytes=${testStart}-${testEnd}` },
+                signal
+            });
+            if (!res.ok) throw new Error(`Speed test fetch failed: ${res.status}`);
+
+            const reader = res.body.getReader();
+            let received = 0;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                received += value.byteLength;
+            }
+
+            const duration = (performance.now() - startTime) / 1000;
+            const speedBps = received / duration; // bytes per second
+            const speedMbps = (speedBps * 8) / (1024 * 1024);
+
+            console.log(`[download] speed test: ${speedMbps.toFixed(0)} Mbps`);
+
+            // Mirror upload logic exactly
+            const MIN_PART = 8  * 1024 * 1024;
+            const MAX_PART = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
+            const partSize = Math.round(clamp(speedBps * 0.5, MIN_PART, MAX_PART));
+
+            let initialWorkers, maxWorkers;
+            if (speedBps < 10 * 1024 * 1024) {         // < 80 Mbps
+                initialWorkers = isMobile ? 2 : 3;
+                maxWorkers     = isMobile ? 3 : 6;
+            } else if (speedBps < 30 * 1024 * 1024) {  // < 240 Mbps
+                initialWorkers = isMobile ? 2 : 6;
+                maxWorkers     = isMobile ? 4 : 10;
+            } else if (speedBps < 80 * 1024 * 1024) {  // < 640 Mbps
+                initialWorkers = isMobile ? 3 : 10;
+                maxWorkers     = isMobile ? 4 : 16;
+            } else {                                     // 640 Mbps+
+                initialWorkers = isMobile ? 4 : 14;
+                maxWorkers     = isMobile ? 6 : 24;
+            }
+
+            return { speedBps, partSize, initialWorkers, maxWorkers };
+        } catch (err) {
+            console.warn('[download] speed test failed, using defaults:', err.message);
+            return {
+                speedBps: null,
+                partSize:       isMobile ? 4  * 1024 * 1024 : 8  * 1024 * 1024,
+                initialWorkers: isMobile ? 2  : 4,
+                maxWorkers:     isMobile ? 4  : 8
+            };
+        }
+    };
+
+    const { partSize, initialWorkers, maxWorkers } = await measureDownloadSpeed();
+
+    const PART_SIZE      = partSize;
+    const INITIAL_WORKERS = initialWorkers;
+    const MAX_WORKERS    = maxWorkers;
+    const PREFETCH_AHEAD = INITIAL_WORKERS * 2;
+    const numParts       = Math.ceil(totalSize / PART_SIZE);
     let concurrencyLimit = Math.min(INITIAL_WORKERS, numParts);
 
-    const directUrl = file.url || null;
+    const directUrl    = file.url || null;
     const useDirectMode = !!directUrl && file.isDirectUrl === true;
 
-    console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts | direct=${useDirectMode}`);
+    console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(0)}MB | workers ${INITIAL_WORKERS}→${MAX_WORKERS} | direct=${useDirectMode}`);
 
     // ─── File System Access API ───────────────────────────────────────────────
     const canUseFS = typeof window !== 'undefined' && !!window.showSaveFilePicker;
@@ -45,30 +110,21 @@ export async function downloadToDiskMultipart({
     let writerWakeup = null;
 
     const notifyWriter = () => {
-        if (writerWakeup) {
-            const wake = writerWakeup;
-            writerWakeup = null;
-            wake();
-        }
+        if (writerWakeup) { const wake = writerWakeup; writerWakeup = null; wake(); }
     };
 
     const writerLoop = writable ? (async () => {
         while (writeHead < numParts && !writerCancelled) {
             if (pendingWrites[writeHead] !== undefined) {
                 try {
-                    for (const chunk of pendingWrites[writeHead]) {
-                        await writable.write(chunk);
-                    }
+                    for (const chunk of pendingWrites[writeHead]) await writable.write(chunk);
                 } catch (writeErr) {
                     console.error(`[writer] disk write failed on part ${writeHead}:`, writeErr);
-                    writerCancelled = true;
-                    break;
+                    writerCancelled = true; break;
                 }
                 delete pendingWrites[writeHead];
-                writeHead++;
-                continue; // immediately check next part
+                writeHead++; continue;
             }
-            // Sleep until next part arrives
             await new Promise(r => { writerWakeup = r; });
         }
         console.log(`[writer] finished at writeHead=${writeHead}/${numParts}`);
@@ -107,9 +163,7 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // ─── No Global Stall Watchdog (handled per-worker) ────────────────────────
-
-    // ─── Legacy URL pool ──────────────────────────────────────────────────────
+    // ─── URL pool ─────────────────────────────────────────────────────────────
     const urlPool = new Array(numParts).fill(null);
     let prefetchHead = 0;
     const objectKey = file.objectKey || file.key || file.fileKey;
@@ -155,8 +209,8 @@ export async function downloadToDiskMultipart({
             if (!response?.status || !response?.url)
                 throw new Error(`No URL for part ${partIdx + 1}`);
             url = response.url;
-            headers = { 
-                Range: response.range 
+            headers = {
+                Range: response.range
                     ? `bytes=${response.range.start}-${response.range.end}`
                     : `bytes=${start}-${end}`
             };
@@ -169,15 +223,13 @@ export async function downloadToDiskMultipart({
             const resetInactivity = () => {
                 clearTimeout(timeoutId);
                 timeoutId = setTimeout(() => {
-                    console.warn(`[fetch] part ${partIdx + 1} timed out (30s inactivity), aborting`);
+                    console.warn(`[fetch] part ${partIdx + 1} timed out (30s inactivity)`);
                     fetchController.abort();
                 }, 30000);
             };
 
-            // Start initial timer for headers
             resetInactivity();
 
-            // Combine caller signal + timeout signal
             const combinedSignal = signal
                 ? AbortSignal.any
                     ? AbortSignal.any([signal, fetchController.signal])
@@ -194,12 +246,9 @@ export async function downloadToDiskMultipart({
             let partBytes = 0;
 
             while (true) {
-                // Reset timer for every read operation
                 resetInactivity();
-                
                 const { done, value } = await reader.read();
                 if (done) break;
-                
                 partChunks.push(value);
                 partBytes += value.byteLength;
                 downloadedBytes += value.byteLength;
@@ -209,12 +258,8 @@ export async function downloadToDiskMultipart({
             clearTimeout(timeoutId);
             console.log(`[fetch] ✓ part ${partIdx + 1}/${numParts} | ${(partBytes/1024/1024).toFixed(1)}MB`);
 
-            if (writable) {
-                pendingWrites[partIdx] = partChunks;
-                notifyWriter();
-            } else {
-                chunks[partIdx] = partChunks;
-            }
+            if (writable) { pendingWrites[partIdx] = partChunks; notifyWriter(); }
+            else chunks[partIdx] = partChunks;
 
         } catch (err) {
             if (err?.name === 'AbortError' && isCancelled) throw err;
@@ -228,19 +273,17 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // ─── Worker pool ──────────────────────────────────────────────────────────
+    // ─── Worker pool with aggressive adaptive scaling ─────────────────────────
     const queue = Array.from({ length: numParts }, (_, i) => i);
     let activeWorkers = 0;
     let trySpawnMore;
 
     await new Promise((resolve, reject) => {
         let failed = false;
-
         const failOnce = (err) => {
             if (failed) return;
             failed = true; isCancelled = true; writerCancelled = true;
-            notifyWriter();
-            reject(err);
+            notifyWriter(); reject(err);
         };
 
         let lastAdaptTime = performance.now();
@@ -248,12 +291,16 @@ export async function downloadToDiskMultipart({
 
         const maybeAdapt = () => {
             const now = performance.now();
-            if (now - lastAdaptTime < 2000) return;
+            if (now - lastAdaptTime < 1000) return; // check every 1s (was 2s)
             const dt = (now - lastAdaptTime) / 1000;
             const speed = (downloadedBytes - lastAdaptBytes) / dt;
             lastAdaptTime = now; lastAdaptBytes = downloadedBytes;
-            if (speed > concurrencyLimit * PART_SIZE * 0.6 && concurrencyLimit < MAX_WORKERS && queue.length > 0) {
-                concurrencyLimit = Math.min(concurrencyLimit + 2, MAX_WORKERS);
+
+            // Scale up by 4 workers at a time (was 2) for faster ramp-up
+            if (speed > concurrencyLimit * PART_SIZE * 0.5
+                && concurrencyLimit < MAX_WORKERS
+                && queue.length > 0) {
+                concurrencyLimit = Math.min(concurrencyLimit + 4, MAX_WORKERS);
                 console.log(`[download] scaling workers to ${concurrencyLimit}`);
                 trySpawnMore();
             }
@@ -269,8 +316,7 @@ export async function downloadToDiskMultipart({
                     .then(() => {
                         activeWorkers--;
                         if (queue.length === 0 && activeWorkers === 0) {
-                            notifyWriter(); // wake writer for final parts
-                            resolve();
+                            notifyWriter(); resolve();
                         } else {
                             trySpawnMore();
                         }
