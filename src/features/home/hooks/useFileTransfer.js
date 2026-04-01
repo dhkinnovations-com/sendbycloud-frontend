@@ -20,7 +20,6 @@ export const useFileTransfer = ({
     selfDestruct,
     isDownloadAble,
     setMessage,
-    totalSize,
     password
 }) => {
     const [isUploading, setIsUploading] = useState(false);
@@ -41,10 +40,12 @@ export const useFileTransfer = ({
     const lastUpdateRef = useRef(0);
     const speedSamplesRef = useRef([]);
 
+    // Tracks whether speed test has already run so we never run it twice
+    const speedTestDoneRef = useRef(false);
+
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    // FIX 1: Use refs for chunk/concurrency so processFile always reads live values
     const chunkSizeRef = useRef(isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024);
     const concurrencyLimitRef = useRef(isMobile ? 2 : 6);
 
@@ -54,6 +55,10 @@ export const useFileTransfer = ({
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
     const measureUploadSpeed = async () => {
+        // Guard: never run twice — result is cached in refs
+        if (speedTestDoneRef.current) return;
+        speedTestDoneRef.current = true;
+
         try {
             const testSize = 4 * 1024 * 1024;
             const testData = new Uint8Array(testSize);
@@ -72,29 +77,18 @@ export const useFileTransfer = ({
             const nextChunkSize = Math.round(clamp(speedBps * 3, MIN_CHUNK, MAX_CHUNK));
 
             let nextLimit;
-            if (speedBps < 2 * 1024 * 1024)       nextLimit = 3;
+            if (speedBps < 2 * 1024 * 1024) nextLimit = 3;
             else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
             else if (speedBps < 50 * 1024 * 1024) nextLimit = 10;
-            else                                   nextLimit = isMobile ? 6 : 15;
+            else nextLimit = isMobile ? 6 : 15;
 
-            // FIX 1: Write to refs — immediately visible to all in-flight processFile calls
             chunkSizeRef.current = nextChunkSize;
             concurrencyLimitRef.current = nextLimit;
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
-
-            return { speedBps, chunkSize: nextChunkSize, concurrencyLimit: nextLimit };
         } catch {
-            const fallback = {
-                speedBps: null,
-                chunkSize: 5 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 2 : 4
-            };
-            chunkSizeRef.current = fallback.chunkSize;
-            concurrencyLimitRef.current = fallback.concurrencyLimit;
-            setChunkSize(fallback.chunkSize);
-            setConcurrencyLimit(fallback.concurrencyLimit);
-            return fallback;
+            // On failure keep defaults, but allow retry next time files are added
+            speedTestDoneRef.current = false;
         }
     };
 
@@ -159,26 +153,16 @@ export const useFileTransfer = ({
         });
     };
 
-    const processFile = async (file, onProgressDelta) => {
-        // FIX 1: Read live values from refs, not stale closure args
+    // Accepts pre-fetched { uploadId, key } — skips initiateMultipart inside.
+    // Part URLs fetched lazily per-part instead of all upfront.
+    const processFile = async (file, onProgressDelta, prefetched = null) => {
         const activeChunkSize = chunkSizeRef.current;
 
-        const { uploadId, key } = await initiateMultipart({
-            fileName: file.name,
-            fileType: file.type
-        }).unwrap();
+        const { uploadId, key } = prefetched
+            ? prefetched
+            : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
-
-        // FIX 2: Cap URL prefetch concurrency to avoid API rate limiting
-        const URL_FETCH_CONCURRENCY = 20;
-        const partNumbers = Array.from({ length: totalParts }, (_, i) => i + 1);
-        const partUrls = await runLimitedParallel(
-            partNumbers,
-            URL_FETCH_CONCURRENCY,
-            (partNumber) => getPartUrl({ uploadId, key, partNumber }).unwrap()
-        );
-
         const parts = [];
         const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
         let activeParts = 0;
@@ -203,18 +187,18 @@ export const useFileTransfer = ({
                     return;
                 }
 
-                // FIX 1: Re-read concurrency from ref on every tick — picks up live changes
                 const currentLimit = concurrencyLimitRef.current;
 
                 while (queue.length > 0 && activeParts < currentLimit && !isRejected) {
                     const partNumber = queue.shift();
                     activeParts++;
 
-                    uploadFilePart(
-                        file, uploadId, key, partNumber,
-                        activeChunkSize, onProgressDelta,
-                        partUrls[partNumber - 1].url
-                    )
+                    // Fetch URL on demand then immediately upload — no upfront bulk prefetch
+                    getPartUrl({ uploadId, key, partNumber }).unwrap()
+                        .then(({ url }) => uploadFilePart(
+                            file, uploadId, key, partNumber,
+                            activeChunkSize, onProgressDelta, url
+                        ))
                         .then((result) => {
                             if (isRejected) return;
                             parts.push(result);
@@ -260,20 +244,26 @@ export const useFileTransfer = ({
         speedSamplesRef.current = [];
 
         try {
-            // FIX 3: No return value needed — measureUploadSpeed writes to refs directly
-            await measureUploadSpeed();
-
+            // Flatten files first so we can initiateMultipart for all of them upfront
             const allFiles = [];
             uploadedFiles.forEach(item =>
                 item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
             );
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
+            // ✅ Speed test is already done (called on file drop/select).
+            // Only initiateMultipart calls happen here — all in parallel, instant start.
+            const multipartResults = await Promise.all(
+                allFiles.map(file =>
+                    initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
+                )
+            );
+            // multipartResults[i] = { uploadId, key } for allFiles[i]
+
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current += delta;
                 const now = performance.now();
 
-                // FIX 4: Compare against totalBytes, not totalSize prop (which may be stale)
                 if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current >= totalBytes) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
@@ -297,12 +287,11 @@ export const useFileTransfer = ({
                 }
             };
 
-            // FIX 3: processFile reads chunk/concurrency from refs internally — no args needed
             const fileConcurrency = isMobile ? 2 : 4;
             const completedFiles = await runLimitedParallel(
                 allFiles,
                 fileConcurrency,
-                (file) => processFile(file, throttleProgressUpdate)
+                (file, index) => processFile(file, throttleProgressUpdate, multipartResults[index])
             );
 
             setUploadedBytes(totalBytes);
@@ -335,6 +324,8 @@ export const useFileTransfer = ({
                 setUploadedFiles([]);
                 setRecipients([]);
                 setMessage('');
+                // Reset speed test flag so next batch of files re-measures
+                speedTestDoneRef.current = false;
             }
 
         } catch (err) {
@@ -357,6 +348,8 @@ export const useFileTransfer = ({
         newTransferId,
         setGeneratedLink,
         handleTransfer,
+        // ✅ Expose this — call it from your file drop/select handler
+        measureUploadSpeed,
         chunkSize,
         concurrencyLimit
     };
