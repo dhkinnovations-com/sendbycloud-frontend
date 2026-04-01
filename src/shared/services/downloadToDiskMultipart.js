@@ -9,14 +9,13 @@ export async function downloadToDiskMultipart({
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    // ─── Speed Test (mirrors upload measureUploadSpeed) ──────────────────────
     const measureDownloadSpeed = async () => {
         console.log('[speedtest] file.url:', !!file.url, '| file.size:', file.size);
         try {
             const directUrl = file.url;
             if (!directUrl) throw new Error('No direct URL for speed test');
 
-            const TEST_BYTES = 4 * 1024 * 1024; // 4MB test
+            const TEST_BYTES = 4 * 1024 * 1024;
             const testStart = file.size > TEST_BYTES ? 0 : 0;
             const testEnd = Math.min(TEST_BYTES, file.size) - 1;
             console.log('[speedtest] fetching bytes 0-', testEnd);
@@ -88,34 +87,7 @@ export async function downloadToDiskMultipart({
 
     console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers ${INITIAL_WORKERS}→${MAX_WORKERS} | direct=${useDirectMode}`);
 
-    let writable = null;
     let chunks = new Array(numParts);
-
-    let writeHead = 0;
-    const pendingWrites = {};
-    let writerCancelled = false;
-    let writerWakeup = null;
-
-    const notifyWriter = () => {
-        if (writerWakeup) { const wake = writerWakeup; writerWakeup = null; wake(); }
-    };
-
-    const writerLoop = writable ? (async () => {
-        while (writeHead < numParts && !writerCancelled) {
-            if (pendingWrites[writeHead] !== undefined) {
-                try {
-                    for (const chunk of pendingWrites[writeHead]) await writable.write(chunk);
-                } catch (writeErr) {
-                    console.error(`[writer] disk write failed on part ${writeHead}:`, writeErr);
-                    writerCancelled = true; break;
-                }
-                delete pendingWrites[writeHead];
-                writeHead++; continue;
-            }
-            await new Promise(r => { writerWakeup = r; });
-        }
-        console.log(`[writer] finished at writeHead=${writeHead}/${numParts}`);
-    })() : Promise.resolve();
 
     let downloadedBytes = 0;
     const startTime = performance.now();
@@ -242,8 +214,7 @@ export async function downloadToDiskMultipart({
             clearTimeout(timeoutId);
             console.log(`[fetch] ✓ part ${partIdx + 1}/${numParts} | ${(partBytes / 1024 / 1024).toFixed(1)}MB`);
 
-            if (writable) { pendingWrites[partIdx] = partChunks; notifyWriter(); }
-            else chunks[partIdx] = partChunks;
+            chunks[partIdx] = partChunks;
 
         } catch (err) {
             if (err?.name === 'AbortError' && isCancelled) throw err;
@@ -264,9 +235,8 @@ export async function downloadToDiskMultipart({
     await new Promise((resolve, reject) => {
         let failed = false;
         const failOnce = (err) => {
-            if (failed) return;
-            failed = true; isCancelled = true; writerCancelled = true;
-            notifyWriter(); reject(err);
+            failed = true; isCancelled = true;
+            reject(err);
         };
 
         let lastAdaptTime = performance.now();
@@ -298,7 +268,7 @@ export async function downloadToDiskMultipart({
                     .then(() => {
                         activeWorkers--;
                         if (queue.length === 0 && activeWorkers === 0) {
-                            notifyWriter(); resolve();
+                            resolve();
                         } else {
                             trySpawnMore();
                         }
@@ -310,25 +280,20 @@ export async function downloadToDiskMultipart({
         trySpawnMore();
     });
 
-    notifyWriter();
-    await writerLoop;
+    await Promise.resolve(); // Removed writerLoop wait
     emitProgress(true);
 
-    if (writable) {
-        await writable.close();
-    } else {
-        const finalParts = [];
-        for (const part of chunks) { if (part) finalParts.push(...part); }
-        const blob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl; link.download = fileName;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    }
+    const finalParts = [];
+    for (const part of chunks) { if (part) finalParts.push(...part); }
+    const blob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl; link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
     const elapsed = (performance.now() - startTime) / 1000;
     console.log(`[download] ✓ Done ${(totalSize / 1024 / 1024).toFixed(1)}MB in ${elapsed.toFixed(1)}s | avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps`);
