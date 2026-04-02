@@ -60,7 +60,6 @@ export async function downloadToDiskMultipart({
                 else if (speedMbps < 600) CONCURRENCY = isMobile ? 7 : 24;
                 else CONCURRENCY = isMobile ? 8 : 32;
 
-                // Reuse the test bytes as first chunk
                 if (!firstChunkData) firstChunkData = chunks;
 
                 console.log(`[speedtest] ${speedMbps.toFixed(0)}Mbps → chunk=${(PART_SIZE / 1024 / 1024).toFixed(0)}MB workers=${CONCURRENCY}`);
@@ -73,7 +72,7 @@ export async function downloadToDiskMultipart({
     const numParts = Math.ceil(totalSize / PART_SIZE);
 
     console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} partssssss---- @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers=${CONCURRENCY}`);
-s
+
     // ── FSA setup ──
     let writable = null;
     if (typeof window !== 'undefined' && window.showSaveFilePicker) {
