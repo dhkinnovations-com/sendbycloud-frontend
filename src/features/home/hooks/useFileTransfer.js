@@ -40,7 +40,6 @@ export const useFileTransfer = ({
     const lastUpdateRef = useRef(0);
     const speedSamplesRef = useRef([]);
 
-    // Tracks whether speed test has already run so we never run it twice
     const speedTestDoneRef = useRef(false);
 
     const isMobile =
@@ -55,13 +54,13 @@ export const useFileTransfer = ({
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
     const measureUploadSpeed = async () => {
-        // Guard: never run twice — result is cached in refs
         if (speedTestDoneRef.current) return;
         speedTestDoneRef.current = true;
 
         try {
             const testSize = 4 * 1024 * 1024;
-            const testData = new Uint8Array(testSize);
+            // ✅ Random bytes — prevents compression from inflating speed readings
+            const testData = crypto.getRandomValues(new Uint8Array(testSize));
             const startTime = performance.now();
 
             await speedTest({
@@ -87,7 +86,6 @@ export const useFileTransfer = ({
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
         } catch {
-            // On failure keep defaults, but allow retry next time files are added
             speedTestDoneRef.current = false;
         }
     };
@@ -153,8 +151,6 @@ export const useFileTransfer = ({
         });
     };
 
-    // Accepts pre-fetched { uploadId, key } — skips initiateMultipart inside.
-    // Part URLs fetched lazily per-part instead of all upfront.
     const processFile = async (file, onProgressDelta, prefetched = null) => {
         const activeChunkSize = chunkSizeRef.current;
 
@@ -193,7 +189,6 @@ export const useFileTransfer = ({
                     const partNumber = queue.shift();
                     activeParts++;
 
-                    // Fetch URL on demand then immediately upload — no upfront bulk prefetch
                     getPartUrl({ uploadId, key, partNumber }).unwrap()
                         .then(({ url }) => uploadFilePart(
                             file, uploadId, key, partNumber,
@@ -244,21 +239,22 @@ export const useFileTransfer = ({
         speedSamplesRef.current = [];
 
         try {
-            // Flatten files first so we can initiateMultipart for all of them upfront
             const allFiles = [];
             uploadedFiles.forEach(item =>
                 item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
             );
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
-            // ✅ Speed test is already done (called on file drop/select).
-            // Only initiateMultipart calls happen here — all in parallel, instant start.
+            // ✅ If files were added normally, speed test is already done by now.
+            // This await is a no-op in that case (guard exits immediately).
+            // Only blocks if somehow measureUploadSpeed was never called externally.
+            await measureUploadSpeed();
+
             const multipartResults = await Promise.all(
                 allFiles.map(file =>
                     initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
                 )
             );
-            // multipartResults[i] = { uploadId, key } for allFiles[i]
 
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current += delta;
@@ -324,7 +320,6 @@ export const useFileTransfer = ({
                 setUploadedFiles([]);
                 setRecipients([]);
                 setMessage('');
-                // Reset speed test flag so next batch of files re-measures
                 speedTestDoneRef.current = false;
             }
 
@@ -348,8 +343,7 @@ export const useFileTransfer = ({
         newTransferId,
         setGeneratedLink,
         handleTransfer,
-        // ✅ Expose this — call it from your file drop/select handler
-        measureUploadSpeed,
+        measureUploadSpeed, // ✅ Call this from your file drop/select handler
         chunkSize,
         concurrencyLimit
     };
