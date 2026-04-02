@@ -120,6 +120,7 @@ export function useDownloadTransfer() {
                     console.warn("Speed test failed, using default part size", e);
                 }
 
+                /* Temporary debug — disabling hook-level batch signing to run service-level raw fetch
                 let signedParts;
                 try {
                     const batchResult = await getAllDownloadPartUrls({
@@ -135,6 +136,8 @@ export function useDownloadTransfer() {
                     const msg = batchErr?.data?.msg || batchErr?.status || "Unknown signing error";
                     throw new Error(`Failed to sign download parts: ${msg} (Status: ${batchErr?.status})`);
                 }
+                */
+               const signedParts = null;
 
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
@@ -142,7 +145,7 @@ export function useDownloadTransfer() {
                     password,
                     signal: controller.signal,
                     downloadPart,
-                    signedParts, // Pass pre-signed parts
+                    signedParts, // Pass null to trigger service-level sign
                     onProgress: progressHandler
                 });
             }

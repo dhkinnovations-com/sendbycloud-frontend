@@ -106,20 +106,40 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // Use passed-in signedParts or fetch them if missing
+    // Temporary debug — replace your batchSignAllParts call with this:
     let resolvedParts = signedParts;
     if (!resolvedParts && !useDirectMode) {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-        const response = await fetch(`${apiUrl}/api/transfer/get-all-download-part-urls/${shortId}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ key: objectKey, partSize: PART_SIZE, totalSize, password: password || "" }),
-            signal
-        });
-        if (!response.ok) throw new Error(`Batch sign failed: ${response.status}`);
-        const data = await response.json();
-        if (!data.status) throw new Error(data.msg || 'Batch sign failed');
-        resolvedParts = data.parts;
+        const BASE_URL = 'https://sbcbackend.sendbycloud.com'; // From constant.js
+        console.log('[batch] starting debug fetch to:', `${BASE_URL}/api/download/get-all-download-part-urls/${shortId}`);
+        const response = await fetch(
+            `${BASE_URL}/api/download/get-all-download-part-urls/${shortId}`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    key: objectKey, 
+                    partSize: PART_SIZE, 
+                    totalSize, 
+                    password: password || "" 
+                }),
+                signal
+            }
+        );
+
+        const text = await response.text();
+        console.log('[batch] status:', response.status);
+        console.log('[batch] raw response:', text);
+
+        if (response.ok) {
+            try {
+                const data = JSON.parse(text);
+                if (data.status) {
+                    resolvedParts = data.parts;
+                }
+            } catch (e) {
+                console.error('[batch] JSON parse failed, likely HTML returned.');
+            }
+        }
     }
     if (resolvedParts) console.log(`[download] using ${resolvedParts.length} pre-signed URLs`);
 
