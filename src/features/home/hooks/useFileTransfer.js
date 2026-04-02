@@ -343,7 +343,7 @@ export const useFileTransfer = ({
         newTransferId,
         setGeneratedLink,
         handleTransfer,
-        measureUploadSpeed, 
+        measureUploadSpeed,
         chunkSize,
         concurrencyLimit
     };
