@@ -59,7 +59,6 @@ export const useFileTransfer = ({
 
         try {
             const testSize = 4 * 1024 * 1024;
-            // ✅ Random bytes — prevents compression from inflating speed readings
             const testData = crypto.getRandomValues(new Uint8Array(testSize));
             const startTime = performance.now();
 
@@ -71,9 +70,11 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            const MIN_CHUNK = 8 * 1024 * 1024;
+            // ✅ Chunk = speed / 5 — each chunk takes ~200ms, keeps pipeline full
+            // without over-buffering on slow connections
+            const MIN_CHUNK = 5 * 1024 * 1024;
             const MAX_CHUNK = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
-            const nextChunkSize = Math.round(clamp(speedBps * 3, MIN_CHUNK, MAX_CHUNK));
+            const nextChunkSize = Math.round(clamp(speedBps / 5, MIN_CHUNK, MAX_CHUNK));
 
             let nextLimit;
             if (speedBps < 2 * 1024 * 1024) nextLimit = 3;
@@ -245,9 +246,6 @@ export const useFileTransfer = ({
             );
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
-            // ✅ If files were added normally, speed test is already done by now.
-            // This await is a no-op in that case (guard exits immediately).
-            // Only blocks if somehow measureUploadSpeed was never called externally.
             await measureUploadSpeed();
 
             const multipartResults = await Promise.all(
@@ -343,7 +341,7 @@ export const useFileTransfer = ({
         newTransferId,
         setGeneratedLink,
         handleTransfer,
-        measureUploadSpeed, // ✅ Call this from your file drop/select handler
+        measureUploadSpeed,
         chunkSize,
         concurrencyLimit
     };
