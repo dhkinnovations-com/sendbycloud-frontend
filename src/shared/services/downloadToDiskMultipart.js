@@ -12,17 +12,19 @@ export async function downloadToDiskMultipart({
 
     const measureDownloadSpeed = async () => {
         try {
+            // Use the file's actual R2 presigned URL — not your backend
             const directUrl = file.url;
-            if (!directUrl) throw new Error('No direct URL for speed test');
+            if (!directUrl) throw new Error('No direct URL');
 
-            const TEST_BYTES = 4 * 1024 * 1024;
-            const testEnd = Math.min(TEST_BYTES, file.size) - 1;
+            const TEST = Math.min(8 * 1024 * 1024, totalSize); // 8MB test
             const startTime = performance.now();
+
             const res = await fetch(directUrl, {
-                headers: { Range: `bytes=0-${testEnd}` },
+                headers: { Range: `bytes=0-${TEST - 1}` },
                 signal
             });
-            if (!res.ok) throw new Error(`Speed test failed: ${res.status}`);
+
+            if (!res.ok && res.status !== 206) throw new Error(`HTTP ${res.status}`);
 
             const reader = res.body.getReader();
             let received = 0;
@@ -32,29 +34,32 @@ export async function downloadToDiskMultipart({
                 received += value.byteLength;
             }
 
-            const duration = (performance.now() - startTime) / 1000;
-            const speedBps = received / duration;
+            const speedBps = received / ((performance.now() - startTime) / 1000);
             const speedMbps = (speedBps * 8) / (1024 * 1024);
+            console.log(`[speedtest] R2 direct: ${speedMbps.toFixed(0)} Mbps`);
 
-            const MIN_PART = 8 * 1024 * 1024;
-            const MAX_PART = isMobile ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
-            const partSize = Math.round(clamp(speedBps * 0.5, MIN_PART, MAX_PART));
+            const MIN = 8 * 1024 * 1024;
+            const MAX = isMobile ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
+            const partSize = Math.round(clamp(speedBps * 0.5, MIN, MAX));
 
             let concurrency;
-            if (speedMbps < 20)      concurrency = isMobile ? 2 : 4;
-            else if (speedMbps < 50)  concurrency = isMobile ? 3 : 8;
-            else if (speedMbps < 100) concurrency = isMobile ? 4 : 12;
-            else if (speedMbps < 200) concurrency = isMobile ? 5 : 18;
-            else if (speedMbps < 400) concurrency = isMobile ? 6 : 24;
-            else if (speedMbps < 600) concurrency = isMobile ? 7 : 32;
-            else                      concurrency = isMobile ? 8 : 40;
+            if (speedMbps < 50) concurrency = isMobile ? 2 : 4;
+            else if (speedMbps < 100) concurrency = isMobile ? 3 : 8;
+            else if (speedMbps < 200) concurrency = isMobile ? 4 : 12;
+            else if (speedMbps < 300) concurrency = isMobile ? 5 : 16;
+            else if (speedMbps < 400) concurrency = isMobile ? 6 : 22;
+            else if (speedMbps < 600) concurrency = isMobile ? 7 : 30;
+            else concurrency = isMobile ? 8 : 40;
 
-            return { partSize, concurrency };
+            console.log(`[speedtest] partSize=${(partSize / 1024 / 1024).toFixed(0)}MB workers=${concurrency}`);
+            return { speedBps, partSize, concurrency };
+
         } catch (err) {
-            console.warn('[download] speed test failed:', err.message);
+            console.warn('[speedtest] failed, using high defaults:', err.message);
+            // ← Default HIGH instead of low — better to over-parallelize than under
             return {
-                partSize: isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024,
-                concurrency: isMobile ? 2 : 6
+                partSize: isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024,
+                concurrency: isMobile ? 6 : 24
             };
         }
     };
