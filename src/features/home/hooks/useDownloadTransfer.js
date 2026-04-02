@@ -109,19 +109,8 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
-                // ── Determine part size from navigator.connection ──
                 const isMobile = window.innerWidth < 640;
-                const connection = navigator?.connection || navigator?.mozConnection || navigator?.webkitConnection;
-                const downlinkMbps = connection?.downlink || null;
-
-                let PART_SIZE = isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024;
-
-                if (downlinkMbps) {
-                    const speedBps = (downlinkMbps * 1024 * 1024) / 1024;
-                    const MIN = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
-                    const MAX = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
-                    PART_SIZE = Math.round(Math.min(MAX, Math.max(MIN, speedBps * 0.3)));
-                }
+                const PART_SIZE = isMobile ? 8 * 1024 * 1024 : 8 * 1024 * 1024; // 8MB
 
                 // ── Batch sign all parts upfront ──
                 let signedParts = null;

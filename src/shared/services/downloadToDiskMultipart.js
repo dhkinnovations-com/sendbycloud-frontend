@@ -15,44 +15,11 @@ export async function downloadToDiskMultipart({
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
     const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    // ── Speed detection via navigator.connection (no wasted bytes) ──
     const measureDownloadSpeed = () => {
-        try {
-            const connection = navigator?.connection || navigator?.mozConnection || navigator?.webkitConnection;
-            const downlinkMbps = connection?.downlink || null;
-
-            const MIN_CHUNK = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
-
-            if (isMobile) {
-                return { chunkSize: 8 * 1024 * 1024, concurrencyLimit: 6 };
-            }
-
-            if (downlinkMbps) {
-                const speedBps = (downlinkMbps * 1024 * 1024) / 8;
-                const speedMbps = downlinkMbps;
-
-                let chunkSize = Math.round(clamp(speedBps * 0.3, MIN_CHUNK, MAX_CHUNK));
-                let concurrencyLimit;
-
-                if (speedMbps < 20)       concurrencyLimit = 4;
-                else if (speedMbps < 50)  concurrencyLimit = 8;
-                else if (speedMbps < 100) concurrencyLimit = 12;
-                else if (speedMbps < 200) concurrencyLimit = 18;
-                else if (speedMbps < 400) concurrencyLimit = 24;
-                else if (speedMbps < 600) concurrencyLimit = 32;
-                else                      concurrencyLimit = 40;
-
-                console.log(`[download] navigator.connection: ${speedMbps}Mbps → chunk=${(chunkSize/1024/1024).toFixed(0)}MB workers=${concurrencyLimit}`);
-                return { chunkSize, concurrencyLimit };
-            }
-
-            // No connection API — use high defaults
-            return { chunkSize: 16 * 1024 * 1024, concurrencyLimit: 24 };
-
-        } catch {
-            return { chunkSize: 16 * 1024 * 1024, concurrencyLimit: 24 };
-        }
+        return {
+            chunkSize: isMobile ? 8 * 1024 * 1024 : 8 * 1024 * 1024,
+            concurrencyLimit: isMobile ? 6 : 24
+        };
     };
 
     const adaptive = measureDownloadSpeed();
