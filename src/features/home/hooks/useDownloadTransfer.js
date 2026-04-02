@@ -96,12 +96,20 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
-                // Determine PART_SIZE via a quick speed test before batch signing
-                let PART_SIZE = 16 * 1024 * 1024;
+                // ── Single speed test — determines PART_SIZE + concurrency for the whole download
+                const isMobile = window.innerWidth < 640;
+                const clamp = (v, mn, mx) => Math.min(mx, Math.max(mn, v));
+
+                let PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
+                let concurrency = isMobile ? 4 : 12;
+
                 try {
                     const testEnd = Math.min(4 * 1024 * 1024, totalBytes) - 1;
                     const testStart = performance.now();
-                    const testRes = await fetch(file.url, { headers: { Range: `bytes=0-${testEnd}` }, signal: controller.signal });
+                    const testRes = await fetch(file.url, {
+                        headers: { Range: `bytes=0-${testEnd}` },
+                        signal: controller.signal
+                    });
                     if (testRes.ok) {
                         const reader = testRes.body.getReader();
                         let received = 0;
@@ -112,16 +120,28 @@ export function useDownloadTransfer() {
                         }
                         const duration = (performance.now() - testStart) / 1000;
                         const speedBps = received / duration;
-                        const MIN_PART = 8 * 1024 * 1024;
-                        const MAX_PART = window.innerWidth < 640 ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
-                        PART_SIZE = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, speedBps * 0.5)));
+                        const speedMbps = (speedBps * 8) / (1024 * 1024);
+
+                        const MIN_PART = isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024;
+                        const MAX_PART = isMobile ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
+                        PART_SIZE = Math.round(clamp(speedBps * 0.5, MIN_PART, MAX_PART));
+
+                        if (speedMbps < 20)       concurrency = isMobile ? 2 : 4;
+                        else if (speedMbps < 50)  concurrency = isMobile ? 3 : 8;
+                        else if (speedMbps < 100) concurrency = isMobile ? 4 : 12;
+                        else if (speedMbps < 200) concurrency = isMobile ? 5 : 18;
+                        else if (speedMbps < 400) concurrency = isMobile ? 6 : 24;
+                        else if (speedMbps < 600) concurrency = isMobile ? 7 : 32;
+                        else                      concurrency = isMobile ? 8 : 40;
+
+                        console.log(`[download] speed=${speedMbps.toFixed(0)} Mbps → part=${(PART_SIZE/1024/1024).toFixed(0)}MB workers=${concurrency}`);
                     }
                 } catch (e) {
-                    console.warn("Speed test failed, using default part size", e);
+                    console.warn('Speed test failed, using defaults:', e.message);
                 }
 
-                /* Temporary debug — disabling hook-level batch signing to run service-level raw fetch
-                let signedParts;
+                // Batch sign all part URLs upfront (no-op when isDirectUrl=true since Range headers are used)
+                let signedParts = null;
                 try {
                     const batchResult = await getAllDownloadPartUrls({
                         id: transferId,
@@ -132,12 +152,9 @@ export function useDownloadTransfer() {
                     }).unwrap();
                     signedParts = batchResult.parts;
                 } catch (batchErr) {
-                    console.error("Batch sign failed:", batchErr);
-                    const msg = batchErr?.data?.msg || batchErr?.status || "Unknown signing error";
-                    throw new Error(`Failed to sign download parts: ${msg} (Status: ${batchErr?.status})`);
+                    // Non-fatal: service will fall back to direct Range mode
+                    console.warn('[download] Batch sign skipped (direct mode or error):', batchErr?.status);
                 }
-                */
-               const signedParts = null;
 
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
@@ -145,7 +162,9 @@ export function useDownloadTransfer() {
                     password,
                     signal: controller.signal,
                     downloadPart,
-                    signedParts, // Pass null to trigger service-level sign
+                    signedParts,
+                    concurrency,  // ← skip service speed test
+                    partSize: PART_SIZE, // ← skip service speed test
                     onProgress: progressHandler
                 });
             }

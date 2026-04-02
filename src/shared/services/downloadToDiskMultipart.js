@@ -1,6 +1,6 @@
 export async function downloadToDiskMultipart({
     shortId, file, password, onProgress, signal, downloadPart,
-    signedParts = null
+    signedParts = null, concurrency: externalConcurrency = null, partSize: externalPartSize = null
 }) {
     const totalSize = file.size || 0;
     const fileName = file.fileName || file.name || 'download';
@@ -59,15 +59,18 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    // If signedParts is provided, the PART_SIZE is already baked in.
-    // We only need to run speed test for concurrency if it's missing.
-    const { partSize, concurrency } = await measureDownloadSpeed();
-    
-    // If signedParts provided, use its implicit part size
-    const PART_SIZE = signedParts 
-        ? (signedParts[0].range.end - signedParts[0].range.start + 1) 
-        : partSize;
-    let concurrencyLimit = concurrency;
+    // Use externally measured speed/concurrency if provided — skip the redundant internal speed test
+    let PART_SIZE, concurrencyLimit;
+    if (externalConcurrency !== null && externalPartSize !== null) {
+        PART_SIZE = externalPartSize;
+        concurrencyLimit = externalConcurrency;
+    } else {
+        const measured = await measureDownloadSpeed();
+        PART_SIZE = signedParts
+            ? (signedParts[0].range.end - signedParts[0].range.start + 1)
+            : measured.partSize;
+        concurrencyLimit = measured.concurrency;
+    }
     const numParts = Math.ceil(totalSize / PART_SIZE);
 
     const directUrl = file.url || null;
@@ -106,40 +109,23 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // Temporary debug — replace your batchSignAllParts call with this:
+    // Use pre-signed parts if provided; fallback to batch sign if missing (non-directMode)
     let resolvedParts = signedParts;
     if (!resolvedParts && !useDirectMode) {
-        const BASE_URL = 'https://sbcbackend.sendbycloud.com'; // From constant.js
-        console.log('[batch] starting debug fetch to:', `${BASE_URL}/api/download/get-all-download-part-urls/${shortId}`);
+        const BASE_URL = 'https://sbcbackend.sendbycloud.com';
         const response = await fetch(
             `${BASE_URL}/api/download/get-all-download-part-urls/${shortId}`,
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    key: objectKey, 
-                    partSize: PART_SIZE, 
-                    totalSize, 
-                    password: password || "" 
-                }),
+                body: JSON.stringify({ key: objectKey, partSize: PART_SIZE, totalSize, password: password || "" }),
                 signal
             }
         );
-
-        const text = await response.text();
-        console.log('[batch] status:', response.status);
-        console.log('[batch] raw response:', text);
-
-        if (response.ok) {
-            try {
-                const data = JSON.parse(text);
-                if (data.status) {
-                    resolvedParts = data.parts;
-                }
-            } catch (e) {
-                console.error('[batch] JSON parse failed, likely HTML returned.');
-            }
-        }
+        if (!response.ok) throw new Error(`Batch sign failed: ${response.status}`);
+        const data = await response.json();
+        if (!data.status) throw new Error(data.msg || 'Batch sign failed');
+        resolvedParts = data.parts;
     }
     if (resolvedParts) console.log(`[download] using ${resolvedParts.length} pre-signed URLs`);
 
