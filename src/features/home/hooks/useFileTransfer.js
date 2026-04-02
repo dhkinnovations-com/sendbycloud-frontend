@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import {
     useInitiateMultipartMutation,
     useGetPartUrlMutation,
+    useGetAllPartUrlsMutation,
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
     useSpeedTestMutation
@@ -31,6 +32,7 @@ export const useFileTransfer = ({
 
     const [initiateMultipart] = useInitiateMultipartMutation();
     const [getPartUrl] = useGetPartUrlMutation();
+    const [getAllPartUrls] = useGetAllPartUrlsMutation();
     const [completeMultipart] = useCompleteMultipartMutation();
     const [finalizeTransfer] = useFinalizeTransferMutation();
     const [speedTest] = useSpeedTestMutation();
@@ -171,43 +173,8 @@ export const useFileTransfer = ({
             ? prefetched
             : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
 
-        // ✅ URL cache — resolvers let waiting uploads unblock the instant their URL lands
-        const urlCache = new Array(totalParts + 1);
-        const urlResolvers = new Array(totalParts + 1);
-        const urlPromises = Array.from({ length: totalParts + 1 }, (_, i) => {
-            if (i === 0) return null;
-            return new Promise((resolve) => { urlResolvers[i] = resolve; });
-        });
-
-        // ✅ Fetch URLs concurrently in background, capped at limit+4 in-flight
-        // Uploads start the moment their URL resolves — no waiting for all URLs
-        const urlFetchLimit = concurrencyLimitRef.current + 4;
-        let activeFetches = 0;
-        let nextToFetch = 1;
-
-        const scheduleUrlFetches = () => {
-            while (nextToFetch <= totalParts && activeFetches < urlFetchLimit) {
-                const partNumber = nextToFetch++;
-                activeFetches++;
-                getPartUrl({ uploadId, key, partNumber })
-                    .unwrap()
-                    .then(({ url }) => {
-                        urlCache[partNumber] = url;
-                        urlResolvers[partNumber](url); // unblocks any upload waiting on this part
-                        activeFetches--;
-                        scheduleUrlFetches();
-                    })
-                    .catch(() => {
-                        // On failure, retry once then resolve with null so upload
-                        // falls back to its own fetch inside uploadFilePart retry logic
-                        activeFetches--;
-                        scheduleUrlFetches();
-                    });
-            }
-        };
-
-        // Kick off URL fetching immediately — runs fully in background
-        scheduleUrlFetches();
+        // 1. Get all URLs in ONE round trip
+        const { urls } = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
 
         const parts = [];
         const uploadQueue = Array.from({ length: totalParts }, (_, i) => i + 1);
@@ -238,13 +205,8 @@ export const useFileTransfer = ({
                     const partNumber = uploadQueue.shift();
                     activeUploads++;
 
-                    // ✅ Await the Promise for this part's URL — resolves instantly
-                    // if already fetched, or unblocks the moment it arrives
-                    // Zero polling, zero setTimeout — pure Promise resolution
-                    urlPromises[partNumber]
-                        .then((url) => uploadFilePart(
-                            file, partNumber, activeChunkSize, onProgressDelta, url
-                        ))
+                    // Use the pre-fetched URL from the array (0-indexed)
+                    uploadFilePart(file, partNumber, activeChunkSize, onProgressDelta, urls[partNumber - 1])
                         .then((result) => {
                             if (isRejected) return;
                             parts.push(result);

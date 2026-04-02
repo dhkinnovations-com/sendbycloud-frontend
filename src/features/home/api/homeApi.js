@@ -17,6 +17,13 @@ const homeApi = baseApi.injectEndpoints({
                 body,
             }),
         }),
+        getAllPartUrls: builder.mutation({
+            query: (body) => ({
+                url: `${home_url}/get-all-part-urls`,
+                method: "POST",
+                body,
+            }),
+        }),
         getPartUrls: builder.mutation({
             query: (body) => ({
                 url: `${home_url}/get-part-urls`,
@@ -74,6 +81,7 @@ const homeApi = baseApi.injectEndpoints({
 export const {
     useInitiateMultipartMutation,
     useGetPartUrlMutation,
+    useGetAllPartUrlsMutation,
     useGetPartUrlsMutation,
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
