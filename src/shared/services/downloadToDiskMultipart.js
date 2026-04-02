@@ -9,8 +9,6 @@ export async function downloadToDiskMultipart({
 
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    // ── Skip speed test entirely — start aggressive, browser will naturally
-    // throttle if connection can't keep up. Much faster than measuring first.
     let PART_SIZE, concurrencyLimit;
 
     if (externalConcurrency !== null && externalPartSize !== null) {
@@ -20,7 +18,8 @@ export async function downloadToDiskMultipart({
         PART_SIZE = signedParts[0].range.end - signedParts[0].range.start + 1;
         concurrencyLimit = isMobile ? 8 : 32;
     } else {
-        // Start high — R2 can handle it
+
+        
         PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
         concurrencyLimit = isMobile ? 8 : 32;
     }
