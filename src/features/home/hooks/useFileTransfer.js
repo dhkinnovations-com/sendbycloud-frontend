@@ -70,16 +70,28 @@ export const useFileTransfer = ({
 
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
+            const speedMbps = (speedBps * 8) / (1024 * 1024);
 
             const MIN_CHUNK = 8 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
-            const nextChunkSize = Math.round(clamp(speedBps * 3, MIN_CHUNK, MAX_CHUNK));
+            const MAX_CHUNK = isMobile ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
+            const nextChunkSize = Math.round(clamp(speedBps * 0.5, MIN_CHUNK, MAX_CHUNK));
 
             let nextLimit;
-            if (speedBps < 2 * 1024 * 1024) nextLimit = 3;
-            else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
-            else if (speedBps < 50 * 1024 * 1024) nextLimit = 10;
-            else nextLimit = isMobile ? 6 : 15;
+            if (speedMbps < 20) {
+                nextLimit = isMobile ? 2 : 4;
+            } else if (speedMbps < 50) {
+                nextLimit = isMobile ? 3 : 8;
+            } else if (speedMbps < 100) {
+                nextLimit = isMobile ? 4 : 12;
+            } else if (speedMbps < 200) {
+                nextLimit = isMobile ? 5 : 18;
+            } else if (speedMbps < 400) {
+                nextLimit = isMobile ? 6 : 24;
+            } else if (speedMbps < 600) {
+                nextLimit = isMobile ? 7 : 32;
+            } else {
+                nextLimit = isMobile ? 8 : 40; // 600Mbps+
+            }
 
             chunkSizeRef.current = nextChunkSize;
             concurrencyLimitRef.current = nextLimit;
