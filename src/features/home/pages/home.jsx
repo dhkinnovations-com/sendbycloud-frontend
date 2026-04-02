@@ -95,7 +95,7 @@ const Home = ({ isNavOpen }) => {
         error: transferError
     } = useGetTransferQuery(
         transferQueryArg,
-        { skip: !transferId || isDownloading }
+        { skip: !transferId || isDownloadingRef.current }
     );
 
     const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -103,7 +103,6 @@ const Home = ({ isNavOpen }) => {
         transferData?.transferDetails?.isDownloadAble ||
         transferData?.downloadable ||
         transferData?.transferDetails?.downloadable;
-        console.log("Transfer Daa............", transferData)
 
 
     const totalSize = uploadedFiles.reduce((acc, file) => acc + file.size, 0);
@@ -199,9 +198,9 @@ const Home = ({ isNavOpen }) => {
 
     useEffect(() => {
         if (activeTransferId && !isDownloadingRef.current) {
-            getDownloadDetails(activeTransferId);
+            getDownloadDetails({ id: activeTransferId });
         }
-    }, [activeTransferId, getDownloadDetails]);
+    }, [activeTransferId]);
 
     const {
         downloads,

@@ -1,5 +1,6 @@
 export async function downloadToDiskMultipart({
-    shortId, file, password, onProgress, signal, downloadPart
+    shortId, file, password, onProgress, signal, downloadPart,
+    signedParts = null
 }) {
     const totalSize = file.size || 0;
     const fileName = file.fileName || file.name || 'download';
@@ -58,8 +59,14 @@ export async function downloadToDiskMultipart({
         }
     };
 
+    // If signedParts is provided, the PART_SIZE is already baked in.
+    // We only need to run speed test for concurrency if it's missing.
     const { partSize, concurrency } = await measureDownloadSpeed();
-    const PART_SIZE = partSize;
+    
+    // If signedParts provided, use its implicit part size
+    const PART_SIZE = signedParts 
+        ? (signedParts[0].range.end - signedParts[0].range.start + 1) 
+        : partSize;
     let concurrencyLimit = concurrency;
     const numParts = Math.ceil(totalSize / PART_SIZE);
 
@@ -99,33 +106,22 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    // ✅ Batch Sign All Parts logic
-    const batchSignAllParts = async () => {
-        if (useDirectMode) return null;
-        
+    // Use passed-in signedParts or fetch them if missing
+    let resolvedParts = signedParts;
+    if (!resolvedParts && !useDirectMode) {
         const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
         const response = await fetch(`${apiUrl}/api/transfer/get-all-download-part-urls/${shortId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                key: objectKey,
-                partSize: PART_SIZE,
-                totalSize,
-                password: password || ""
-            }),
+            body: JSON.stringify({ key: objectKey, partSize: PART_SIZE, totalSize, password: password || "" }),
             signal
         });
-
         if (!response.ok) throw new Error(`Batch sign failed: ${response.status}`);
         const data = await response.json();
         if (!data.status) throw new Error(data.msg || 'Batch sign failed');
-
-        return data.parts; // Array of { partNumber, url, range: { start, end } }
-    };
-
-    // ✅ Pre-fetch all signed URLs at once to eliminate latency
-    const signedParts = await batchSignAllParts();
-    if (signedParts) console.log(`[download] batch signed ${signedParts.length} parts in one request`);
+        resolvedParts = data.parts;
+    }
+    if (resolvedParts) console.log(`[download] using ${resolvedParts.length} pre-signed URLs`);
 
     // ✅ File System Access API setup
     let writable = null;
@@ -155,7 +151,7 @@ export async function downloadToDiskMultipart({
             url = directUrl;
             headers = { Range: `bytes=${absStart}-${absEnd}` };
         } else {
-            const p = signedParts[partIdx];
+            const p = resolvedParts[partIdx];
             url = p.url;
             absStart = p.range.start;
             headers = { Range: `bytes=${p.range.start}-${p.range.end}` };

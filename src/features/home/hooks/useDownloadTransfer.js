@@ -5,7 +5,8 @@ import {
     useStartDownloadSessionMutation,
     useCompleteDownloadSessionMutation,
     useCancelDownloadSessionMutation,
-    useDownloadPartMutation
+    useDownloadPartMutation,
+    useGetAllDownloadPartUrlsMutation
 } from '../api/downloadApi';
 
 export function useDownloadTransfer() {
@@ -22,6 +23,7 @@ export function useDownloadTransfer() {
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
     const [downloadPart] = useDownloadPartMutation();
+    const [getAllDownloadPartUrls] = useGetAllDownloadPartUrlsMutation();
 
     const updateDownloadState = useCallback((fileId, newState, force = false) => {
         const now = performance.now();
@@ -94,12 +96,45 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
+                // Determine PART_SIZE via a quick speed test before batch signing
+                let PART_SIZE = 16 * 1024 * 1024;
+                try {
+                    const testEnd = Math.min(4 * 1024 * 1024, totalBytes) - 1;
+                    const testStart = performance.now();
+                    const testRes = await fetch(file.url, { headers: { Range: `bytes=0-${testEnd}` }, signal: controller.signal });
+                    if (testRes.ok) {
+                        const reader = testRes.body.getReader();
+                        let received = 0;
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            received += value.byteLength;
+                        }
+                        const duration = (performance.now() - testStart) / 1000;
+                        const speedBps = received / duration;
+                        const MIN_PART = 8 * 1024 * 1024;
+                        const MAX_PART = window.innerWidth < 640 ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
+                        PART_SIZE = Math.round(Math.min(MAX_PART, Math.max(MIN_PART, speedBps * 0.5)));
+                    }
+                } catch (e) {
+                    console.warn("Speed test failed, using default part size", e);
+                }
+
+                const { parts: signedParts } = await getAllDownloadPartUrls({
+                    id: transferId,
+                    key: file.objectKey || file.key || file.fileKey,
+                    partSize: PART_SIZE,
+                    totalSize: totalBytes,
+                    password
+                }).unwrap();
+
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
                     password,
                     signal: controller.signal,
                     downloadPart,
+                    signedParts, // Pass pre-signed parts
                     onProgress: progressHandler
                 });
             }

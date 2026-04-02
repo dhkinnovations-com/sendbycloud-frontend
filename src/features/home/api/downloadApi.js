@@ -38,6 +38,13 @@ const downloadApi = baseApi.injectEndpoints({
                 body: { key, partNumber, partSize, password },
             }),
         }),
+        getAllDownloadPartUrls: builder.mutation({
+            query: ({ id, key, partSize, totalSize, password }) => ({
+                url: `${download_url}/get-all-download-part-urls/${id}`,
+                method: 'POST',
+                body: { key, partSize, totalSize, password },
+            }),
+        }),
     }),
 });
 
@@ -47,5 +54,6 @@ export const {
     useStartDownloadSessionMutation,
     useCompleteDownloadSessionMutation,
     useCancelDownloadSessionMutation,
-    useDownloadPartMutation
+    useDownloadPartMutation,
+    useGetAllDownloadPartUrlsMutation
 } = downloadApi;
