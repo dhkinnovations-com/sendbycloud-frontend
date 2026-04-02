@@ -43,7 +43,6 @@ export function useDownloadTransfer() {
         startTimeRef.current[fileId] = performance.now();
         speedSamplesRef.current[fileId] = [];
         lastUpdateRef.current[fileId] = 0;
-
         emaSpeedRef.current[fileId] = 0;
         lastBytesRef.current[fileId] = 0;
         lastTimeRef.current[fileId] = performance.now();
@@ -65,13 +64,9 @@ export function useDownloadTransfer() {
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
-            // > 20MB → multipart parallel download
-            // ≤ 20MB → single fetch stream
             const isLargeFile = totalBytes > 20 * 1024 * 1024;
 
             const progressHandler = ({ downloadedBytes, totalBytes: incomingTotal, progress, speedBytesPerSecond }) => {
-                // If the service already computed EMA speed, use it directly
-                // Otherwise compute it here (fallback for downloadToDisk path)
                 updateDownloadState(fileId, {
                     downloadedBytes,
                     totalBytes: incomingTotal || totalBytes,
@@ -96,51 +91,16 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
-                // ── Single speed test — determines PART_SIZE + concurrency for the whole download
                 const isMobile = window.innerWidth < 640;
-                const clamp = (v, mn, mx) => Math.min(mx, Math.max(mn, v));
 
-                let PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
-                let concurrency = isMobile ? 4 : 12;
+                // ── Hardcoded high values — skip speed test entirely
+                // Speed test was measuring backend VPS (~100Mbps) not R2 (~600Mbps)
+                const PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
+                const concurrency = isMobile ? 8 : 32;
 
-                try {
-                    const testEnd = Math.min(4 * 1024 * 1024, totalBytes) - 1;
-                    const testStart = performance.now();
-                    const testRes = await fetch(file.url, {
-                        headers: { Range: `bytes=0-${testEnd}` },
-                        signal: controller.signal
-                    });
-                    if (testRes.ok) {
-                        const reader = testRes.body.getReader();
-                        let received = 0;
-                        while (true) {
-                            const { done, value } = await reader.read();
-                            if (done) break;
-                            received += value.byteLength;
-                        }
-                        const duration = (performance.now() - testStart) / 1000;
-                        const speedBps = received / duration;
-                        const speedMbps = (speedBps * 8) / (1024 * 1024);
+                console.log(`[download] hardcoded: part=${(PART_SIZE/1024/1024).toFixed(0)}MB workers=${concurrency}`);
 
-                        const MIN_PART = isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024;
-                        const MAX_PART = isMobile ? 32 * 1024 * 1024 : 128 * 1024 * 1024;
-                        PART_SIZE = Math.round(clamp(speedBps * 0.5, MIN_PART, MAX_PART));
-
-                        if (speedMbps < 20)       concurrency = isMobile ? 2 : 4;
-                        else if (speedMbps < 50)  concurrency = isMobile ? 3 : 8;
-                        else if (speedMbps < 100) concurrency = isMobile ? 4 : 12;
-                        else if (speedMbps < 200) concurrency = isMobile ? 5 : 18;
-                        else if (speedMbps < 400) concurrency = isMobile ? 6 : 24;
-                        else if (speedMbps < 600) concurrency = isMobile ? 7 : 32;
-                        else                      concurrency = isMobile ? 8 : 40;
-
-                        console.log(`[download] speed=${speedMbps.toFixed(0)} Mbps → part=${(PART_SIZE/1024/1024).toFixed(0)}MB workers=${concurrency}`);
-                    }
-                } catch (e) {
-                    console.warn('Speed test failed, using defaults:', e.message);
-                }
-
-                // Batch sign all part URLs upfront (no-op when isDirectUrl=true since Range headers are used)
+                // Batch sign all part URLs upfront
                 let signedParts = null;
                 try {
                     const batchResult = await getAllDownloadPartUrls({
@@ -152,8 +112,7 @@ export function useDownloadTransfer() {
                     }).unwrap();
                     signedParts = batchResult.parts;
                 } catch (batchErr) {
-                    // Non-fatal: service will fall back to direct Range mode
-                    console.warn('[download] Batch sign skipped (direct mode or error):', batchErr?.status);
+                    console.warn('[download] Batch sign skipped:', batchErr?.status);
                 }
 
                 result = await downloadToDiskMultipart({
@@ -163,8 +122,8 @@ export function useDownloadTransfer() {
                     signal: controller.signal,
                     downloadPart,
                     signedParts,
-                    concurrency,  // ← skip service speed test
-                    partSize: PART_SIZE, // ← skip service speed test
+                    concurrency,
+                    partSize: PART_SIZE,
                     onProgress: progressHandler
                 });
             }
