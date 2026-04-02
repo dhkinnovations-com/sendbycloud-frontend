@@ -24,7 +24,7 @@ export async function downloadToDiskMultipart({
 
     if (!externalPartSize && !externalConcurrency && file.url) {
         try {
-            const TEST = Math.min(4 * 1024 * 1024, totalSize);
+            const TEST = Math.min(16 * 1024 * 1024, totalSize);
             const testStart = performance.now();
 
             const testRes = await fetch(file.url, {
@@ -53,17 +53,17 @@ export async function downloadToDiskMultipart({
                 PART_SIZE = Math.round(Math.min(MAX, Math.max(MIN, speedBps / 8)));
 
                 // Concurrency scaled to real speed
-                if (speedMbps < 50)        CONCURRENCY = isMobile ? 3 : 8;
-                else if (speedMbps < 100)  CONCURRENCY = isMobile ? 4 : 12;
-                else if (speedMbps < 200)  CONCURRENCY = isMobile ? 5 : 16;
-                else if (speedMbps < 400)  CONCURRENCY = isMobile ? 6 : 20;
-                else if (speedMbps < 600)  CONCURRENCY = isMobile ? 7 : 24;
-                else                        CONCURRENCY = isMobile ? 8 : 32;
+                if (speedMbps < 50) CONCURRENCY = isMobile ? 3 : 8;
+                else if (speedMbps < 100) CONCURRENCY = isMobile ? 4 : 12;
+                else if (speedMbps < 200) CONCURRENCY = isMobile ? 5 : 16;
+                else if (speedMbps < 400) CONCURRENCY = isMobile ? 6 : 20;
+                else if (speedMbps < 600) CONCURRENCY = isMobile ? 7 : 24;
+                else CONCURRENCY = isMobile ? 8 : 32;
 
                 // Reuse the test bytes as first chunk
                 if (!firstChunkData) firstChunkData = chunks;
 
-                console.log(`[speedtest] ${speedMbps.toFixed(0)}Mbps → chunk=${(PART_SIZE/1024/1024).toFixed(0)}MB workers=${CONCURRENCY}`);
+                console.log(`[speedtest] ${speedMbps.toFixed(0)}Mbps → chunk=${(PART_SIZE / 1024 / 1024).toFixed(0)}MB workers=${CONCURRENCY}`);
             }
         } catch (e) {
             console.warn('[speedtest] failed, using defaults:', e.message);
@@ -72,8 +72,8 @@ export async function downloadToDiskMultipart({
 
     const numParts = Math.ceil(totalSize / PART_SIZE);
 
-    console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(0)}MB | workers=${CONCURRENCY}`);
-
+    console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} partssssss---- @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers=${CONCURRENCY}`);
+s
     // ── FSA setup ──
     let writable = null;
     if (typeof window !== 'undefined' && window.showSaveFilePicker) {
