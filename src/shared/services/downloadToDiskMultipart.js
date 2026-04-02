@@ -66,7 +66,22 @@ export async function downloadToDiskMultipart({
 
     console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(0)}MB | workers=${CONCURRENCY_LIMIT} | presigned=${!!signedParts}`);
 
-    const chunks = new Array(numParts);
+    // ── File System Access API — stream directly to disk (Chrome/Edge) ──
+    // This removes the memory bottleneck. Each chunk is written at its exact
+    // byte offset, so all 48 workers write concurrently without blocking.
+    let writable = null;
+    if (typeof window !== 'undefined' && window.showSaveFilePicker) {
+        try {
+            const handle = await window.showSaveFilePicker({ suggestedName: fileName });
+            writable = await handle.createWritable();
+            console.log('[download] FSA writable opened — streaming direct to disk');
+        } catch (err) {
+            if (err.name === 'AbortError') throw err;
+            console.warn('[download] FSA unavailable, falling back to Blob');
+        }
+    }
+
+    const chunks = writable ? null : new Array(numParts);
     let downloadedBytes = 0;
     const startTime = performance.now();
     let lastProgressEmit = 0;
@@ -147,18 +162,32 @@ export async function downloadToDiskMultipart({
                 throw new Error(`HTTP ${partResponse.status} on part ${partIdx + 1}`);
 
             const reader = partResponse.body.getReader();
-            const partChunks = [];
+            let partBytes = 0;
 
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                partChunks.push(value);
-                downloadedBytes += value.byteLength;
-                emitProgress();
+            if (writable) {
+                // ✅ Write directly to disk at the correct byte offset
+                // Multiple workers write concurrently — no memory pressure
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    await writable.write({ type: 'write', position: start + partBytes, data: value });
+                    partBytes += value.byteLength;
+                    downloadedBytes += value.byteLength;
+                    emitProgress();
+                }
+            } else {
+                // Fallback: buffer in memory for Blob assembly
+                const partChunks = [];
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    partChunks.push(value);
+                    partBytes += value.byteLength;
+                    downloadedBytes += value.byteLength;
+                    emitProgress();
+                }
+                chunks[partIdx] = partChunks;
             }
-
-            console.log(`[fetch] part ${partIdx + 1}/${numParts} ${(actualPartSize/1024/1024).toFixed(1)}MB in ${(performance.now()-fetchStart).toFixed(0)}ms`);
-            chunks[partIdx] = partChunks;
 
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
@@ -192,26 +221,31 @@ export async function downloadToDiskMultipart({
 
     emitProgress(true);
 
-    const finalParts = [];
-    for (const part of chunks) {
-        if (part) finalParts.push(...part);
+    // ── Finalize ──
+    if (writable) {
+        await writable.close();
+        console.log('[download] FSA stream closed — file saved to disk');
+    } else {
+        const finalParts = [];
+        for (const part of chunks) {
+            if (part) finalParts.push(...part);
+        }
+        const blob = new Blob(finalParts, {
+            type: file.contentType || 'application/octet-stream'
+        });
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     }
 
-    const blob = new Blob(finalParts, {
-        type: file.contentType || 'application/octet-stream'
-    });
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-
     const elapsed = (performance.now() - startTime) / 1000;
-    console.log(`[download] ✓ Done in ${elapsed.toFixed(1)}s | avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps`);
+    console.log(`[download] ✓ Done in ${elapsed.toFixed(1)}s | avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps | method=${writable ? 'FSA' : 'Blob'}`);
 
-    return { success: true, method: 'multipart' };
+    return { success: true, method: writable ? 'fsa' : 'blob' };
 }
