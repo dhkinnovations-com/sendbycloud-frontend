@@ -74,7 +74,6 @@ export function useDownloadTransfer() {
                 while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
                 speedSamplesRef.current[fileId] = samples;
 
-                // Use EMA speed from service if provided, else calculate here
                 let speed = speedBytesPerSecond || 0;
                 if (!speed) {
                     if (samples.length >= 2) {
@@ -110,7 +109,58 @@ export function useDownloadTransfer() {
                 });
             } else {
                 const isMobile = window.innerWidth < 640;
-                const PART_SIZE = isMobile ? 8 * 1024 * 1024 : 8 * 1024 * 1024; // 8MB
+
+                // ── Measure real speed from R2 directly ──
+                // Find this:
+
+                // Replace with:
+                const PART_SIZE = isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024;
+                const concurrency = isMobile ? 10 : 40; let firstChunkData = null;
+                console.log("PART_SIZE", PART_SIZE, "concurrency", concurrency);
+                try {
+                    const TEST = Math.min(2 * 1024 * 1024, totalBytes);
+                    const testStart = performance.now();
+
+                    const testRes = await fetch(file.url, {
+                        headers: { Range: `bytes=0-${TEST - 1}` },
+                        signal: controller.signal
+                    });
+
+                    if (testRes.ok || testRes.status === 206) {
+                        const reader = testRes.body.getReader();
+                        const savedChunks = [];
+                        let received = 0;
+
+                        while (true) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            savedChunks.push(value);
+                            received += value.byteLength;
+                        }
+
+                        const speedBps = received / ((performance.now() - testStart) / 1000);
+                        const speedMbps = (speedBps * 8) / (1024 * 1024);
+
+                        // chunk size = speed / 10 (clamped)
+                        const MIN = isMobile ? 4 * 1024 * 1024 : 8 * 1024 * 1024;
+                        const MAX = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
+                        PART_SIZE = Math.round(Math.min(MAX, Math.max(MIN, speedBps / 10)));
+
+                        if (speedMbps < 50) concurrency = isMobile ? 3 : 8;
+                        else if (speedMbps < 100) concurrency = isMobile ? 4 : 12;
+                        else if (speedMbps < 200) concurrency = isMobile ? 5 : 18;
+                        else if (speedMbps < 400) concurrency = isMobile ? 6 : 24;
+                        else if (speedMbps < 600) concurrency = isMobile ? 7 : 30;
+                        else concurrency = isMobile ? 8 : 36;
+
+                        // Save the 2MB — don't waste it
+                        firstChunkData = savedChunks;
+
+                        console.log(`[speedtest] R2 real: ${speedMbps.toFixed(0)}Mbps → chunk=${(PART_SIZE / 1024 / 1024).toFixed(1)}MB workers=${concurrency}`);
+                    }
+                } catch (e) {
+                    console.warn('[speedtest] failed, using defaults:', e.message);
+                }
 
                 // ── Batch sign all parts upfront ──
                 let signedParts = null;
@@ -138,7 +188,7 @@ export function useDownloadTransfer() {
                         }
                     }
                 } catch (e) {
-                    console.warn('[download] batch sign failed, falling back to per-part:', e.message);
+                    console.warn('[download] batch sign failed:', e.message);
                 }
 
                 result = await downloadToDiskMultipart({
@@ -148,6 +198,9 @@ export function useDownloadTransfer() {
                     signal: controller.signal,
                     downloadPart,
                     signedParts,
+                    firstChunkData,
+                    concurrency,
+                    partSize: PART_SIZE,
                     onProgress: progressHandler
                 });
             }
@@ -165,14 +218,14 @@ export function useDownloadTransfer() {
         } catch (error) {
             if (error.name === 'AbortError') {
                 updateDownloadState(fileId, { status: 'cancelled' }, true);
-                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) {}
+                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
             } else {
                 console.error(`Download error for ${fileId}:`, error);
                 updateDownloadState(fileId, {
                     status: 'failed',
                     error: error.message || 'Download failed'
                 }, true);
-                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) {}
+                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
             }
         } finally {
             delete controllersRef.current[fileId];
