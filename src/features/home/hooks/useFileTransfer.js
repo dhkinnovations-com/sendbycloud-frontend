@@ -2,7 +2,6 @@ import { useState, useRef } from 'react';
 import {
     useInitiateMultipartMutation,
     useGetPartUrlMutation,
-    useGetAllPartUrlsMutation,
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
     useSpeedTestMutation
@@ -32,7 +31,6 @@ export const useFileTransfer = ({
 
     const [initiateMultipart] = useInitiateMultipartMutation();
     const [getPartUrl] = useGetPartUrlMutation();
-    const [getAllPartUrls] = useGetAllPartUrlsMutation();
     const [completeMultipart] = useCompleteMultipartMutation();
     const [finalizeTransfer] = useFinalizeTransferMutation();
     const [speedTest] = useSpeedTestMutation();
@@ -41,14 +39,14 @@ export const useFileTransfer = ({
     const startTimeRef = useRef(0);
     const lastUpdateRef = useRef(0);
     const speedSamplesRef = useRef([]);
-    const smoothedSpeedRef = useRef(0);
+
     const speedTestDoneRef = useRef(false);
 
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    const chunkSizeRef = useRef(2 * 1024 * 1024);
-    const concurrencyLimitRef = useRef(isMobile ? 2 : 4);
+    const chunkSizeRef = useRef(isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024);
+    const concurrencyLimitRef = useRef(isMobile ? 2 : 6);
 
     const [chunkSize, setChunkSize] = useState(chunkSizeRef.current);
     const [concurrencyLimit, setConcurrencyLimit] = useState(concurrencyLimitRef.current);
@@ -60,7 +58,8 @@ export const useFileTransfer = ({
         speedTestDoneRef.current = true;
 
         try {
-            const testSize = 1 * 1024 * 1024;
+            const testSize = 4 * 1024 * 1024;
+            // ✅ Random bytes — prevents compression from inflating speed readings
             const testData = crypto.getRandomValues(new Uint8Array(testSize));
             const startTime = performance.now();
 
@@ -72,46 +71,29 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            let nextChunkSize;
-            let nextConcurrency;
+            const MIN_CHUNK = 8 * 1024 * 1024;
+            const MAX_CHUNK = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
+            const nextChunkSize = Math.round(clamp(speedBps * 3, MIN_CHUNK, MAX_CHUNK));
 
-            if (speedBps < 128 * 1024) {
-                // < 1 Mbps
-                nextChunkSize = 256 * 1024;
-                nextConcurrency = isMobile ? 2 : 3;
-            } else if (speedBps < 512 * 1024) {
-                // 1–4 Mbps
-                nextChunkSize = 512 * 1024;
-                nextConcurrency = isMobile ? 2 : 4;
-            } else if (speedBps < 2 * 1024 * 1024) {
-                // 4–16 Mbps
-                nextChunkSize = 2 * 1024 * 1024;
-                nextConcurrency = isMobile ? 3 : 6;
-            } else if (speedBps < 10 * 1024 * 1024) {
-                // 16–80 Mbps
-                nextChunkSize = 8 * 1024 * 1024;
-                nextConcurrency = isMobile ? 4 : 8;
-            } else if (speedBps < 50 * 1024 * 1024) {
-                // 80–400 Mbps
-                nextChunkSize = 16 * 1024 * 1024;
-                nextConcurrency = isMobile ? 5 : 12;
-            } else {
-                // 400 Mbps+
-                nextChunkSize = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
-                nextConcurrency = isMobile ? 6 : 20;
-            }
+            let nextLimit;
+            if (speedBps < 2 * 1024 * 1024) nextLimit = 3;
+            else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
+            else if (speedBps < 50 * 1024 * 1024) nextLimit = 10;
+            else nextLimit = isMobile ? 6 : 15;
 
             chunkSizeRef.current = nextChunkSize;
-            concurrencyLimitRef.current = nextConcurrency;
+            concurrencyLimitRef.current = nextLimit;
             setChunkSize(nextChunkSize);
-            setConcurrencyLimit(nextConcurrency);
+            setConcurrencyLimit(nextLimit);
         } catch {
             speedTestDoneRef.current = false;
         }
     };
 
-    const uploadFilePart = (
+    const uploadFilePart = async (
         file,
+        uploadId,
+        key,
         partNumber,
         activeChunkSize,
         onProgressDelta,
@@ -137,14 +119,18 @@ export const useFileTransfer = ({
 
             xhr.onreadystatechange = () => {
                 if (xhr.readyState !== 4) return;
+
                 if (xhr.status >= 200 && xhr.status < 300) {
                     const etag = xhr.getResponseHeader('ETag');
-                    if (!etag) { reject(new Error(`No ETag for part ${partNumber}`)); return; }
+                    if (!etag) {
+                        reject(new Error(`No ETag found for part ${partNumber}`));
+                        return;
+                    }
                     resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
                 } else {
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
                     if (retryCount < 3) {
-                        resolve(uploadFilePart(file, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1));
+                        resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1));
                     } else {
                         reject(new Error(`Status ${xhr.status}`));
                     }
@@ -154,7 +140,7 @@ export const useFileTransfer = ({
             xhr.onerror = () => {
                 if (committedBytes > 0) onProgressDelta(-committedBytes);
                 if (retryCount < 3) {
-                    resolve(uploadFilePart(file, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1));
+                    resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1));
                 } else {
                     reject(new Error('Network error'));
                 }
@@ -167,21 +153,15 @@ export const useFileTransfer = ({
 
     const processFile = async (file, onProgressDelta, prefetched = null) => {
         const activeChunkSize = chunkSizeRef.current;
-        const totalParts = Math.ceil(file.size / activeChunkSize);
 
         const { uploadId, key } = prefetched
             ? prefetched
             : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
 
-        // 1. Get all URLs in ONE round trip
-        const result = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
-        console.log('getAllPartUrls result:', result);
-        const { urls } = result;
-        console.log('urls length:', urls?.length, 'first url:', urls?.[0]?.slice(0, 50));
-
+        const totalParts = Math.ceil(file.size / activeChunkSize);
         const parts = [];
-        const uploadQueue = Array.from({ length: totalParts }, (_, i) => i + 1);
-        let activeUploads = 0;
+        const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
+        let activeParts = 0;
         let isRejected = false;
 
         return new Promise((resolve, reject) => {
@@ -194,7 +174,7 @@ export const useFileTransfer = ({
             const runNext = () => {
                 if (isRejected) return;
 
-                if (uploadQueue.length === 0 && activeUploads === 0) {
+                if (queue.length === 0 && activeParts === 0) {
                     const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
                     completeMultipart({ uploadId, key, parts: sortedParts })
                         .unwrap()
@@ -204,20 +184,24 @@ export const useFileTransfer = ({
                 }
 
                 const currentLimit = concurrencyLimitRef.current;
-                while (uploadQueue.length > 0 && activeUploads < currentLimit && !isRejected) {
-                    const partNumber = uploadQueue.shift();
-                    activeUploads++;
 
-                    // Use the pre-fetched URL from the array (0-indexed)
-                    uploadFilePart(file, partNumber, activeChunkSize, onProgressDelta, urls[partNumber - 1])
+                while (queue.length > 0 && activeParts < currentLimit && !isRejected) {
+                    const partNumber = queue.shift();
+                    activeParts++;
+
+                    getPartUrl({ uploadId, key, partNumber }).unwrap()
+                        .then(({ url }) => uploadFilePart(
+                            file, uploadId, key, partNumber,
+                            activeChunkSize, onProgressDelta, url
+                        ))
                         .then((result) => {
                             if (isRejected) return;
                             parts.push(result);
-                            activeUploads--;
+                            activeParts--;
                             runNext();
                         })
                         .catch((err) => {
-                            activeUploads--;
+                            activeParts--;
                             failOnce(err);
                         });
                 }
@@ -253,7 +237,6 @@ export const useFileTransfer = ({
         startTimeRef.current = performance.now();
         lastUpdateRef.current = 0;
         speedSamplesRef.current = [];
-        smoothedSpeedRef.current = 0;
 
         try {
             const allFiles = [];
@@ -262,19 +245,22 @@ export const useFileTransfer = ({
             );
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
+            // ✅ If files were added normally, speed test is already done by now.
+            // This await is a no-op in that case (guard exits immediately).
+            // Only blocks if somehow measureUploadSpeed was never called externally.
             await measureUploadSpeed();
 
-            const multipartResults = await runLimitedParallel(
-                allFiles,
-                4,
-                (file) => initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
+            const multipartResults = await Promise.all(
+                allFiles.map(file =>
+                    initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
+                )
             );
 
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current += delta;
                 const now = performance.now();
 
-                if (now - lastUpdateRef.current > 300 || uploadedBytesRef.current >= totalBytes) {
+                if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current >= totalBytes) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
 
@@ -283,24 +269,17 @@ export const useFileTransfer = ({
 
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
-                    while (samples.length > 2 && now - samples[0].time > 8000) samples.shift();
+                    while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
 
-                    let rawSpeed = 0;
                     if (samples.length >= 2) {
                         const first = samples[0];
                         const last = samples[samples.length - 1];
                         const dt = (last.time - first.time) / 1000;
-                        if (dt > 0) rawSpeed = (last.bytes - first.bytes) / dt;
+                        if (dt > 0) setUploadSpeed((last.bytes - first.bytes) / dt);
                     } else {
                         const dt = (now - startTimeRef.current) / 1000;
-                        if (dt > 0) rawSpeed = totalUploaded / dt;
+                        if (dt > 0) setUploadSpeed(totalUploaded / dt);
                     }
-
-                    smoothedSpeedRef.current = smoothedSpeedRef.current === 0
-                        ? rawSpeed
-                        : 0.15 * rawSpeed + 0.85 * smoothedSpeedRef.current;
-
-                    setUploadSpeed(smoothedSpeedRef.current);
                 }
             };
 
@@ -364,7 +343,7 @@ export const useFileTransfer = ({
         newTransferId,
         setGeneratedLink,
         handleTransfer,
-        measureUploadSpeed,
+        measureUploadSpeed, 
         chunkSize,
         concurrencyLimit
     };
