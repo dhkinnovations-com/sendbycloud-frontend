@@ -96,9 +96,9 @@ export function useDownloadTransfer() {
                 // ── Hardcoded high values — skip speed test entirely
                 // Speed test was measuring backend VPS (~100Mbps) not R2 (~600Mbps)
                 const PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
-                const concurrency = isMobile ? 8 : 32;
+                const concurrency = isMobile ? 4 : 16
 
-                console.log(`[download] hardcoded: part=${(PART_SIZE/1024/1024).toFixed(0)}MB workers=${concurrency}`);
+                console.log(`[download] hardcoded: part=${(PART_SIZE / 1024 / 1024).toFixed(0)}MB workers=${concurrency}`);
 
                 // Batch sign all part URLs upfront
                 let signedParts = null;
