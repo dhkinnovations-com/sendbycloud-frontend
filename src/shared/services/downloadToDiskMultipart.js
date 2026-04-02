@@ -55,7 +55,7 @@ export async function downloadToDiskMultipart({
         const dt = (now - lastEmitTime) / 1000;
         if (dt > 0) {
             const instant = (downloadedBytes - lastEmitBytes) / dt;
-            emaSpeed = emaSpeed === 0 ? instant : 0.15 * instant + 0.85 * emaSpeed;
+            emaSpeed = emaSpeed === 0 ? instant : 0.4 * instant + 0.6 * emaSpeed;
         }
         lastEmitBytes = downloadedBytes;
         lastEmitTime = now;
