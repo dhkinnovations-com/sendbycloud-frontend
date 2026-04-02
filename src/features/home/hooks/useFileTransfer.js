@@ -39,6 +39,8 @@ export const useFileTransfer = ({
     const startTimeRef = useRef(0);
     const lastUpdateRef = useRef(0);
     const speedSamplesRef = useRef([]);
+    // ✅ EMA-smoothed speed — eliminates spikes without lag
+    const smoothedSpeedRef = useRef(0);
 
     const speedTestDoneRef = useRef(false);
 
@@ -70,8 +72,6 @@ export const useFileTransfer = ({
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
 
-            // ✅ Chunk = speed / 5 — each chunk takes ~200ms, keeps pipeline full
-            // without over-buffering on slow connections
             const MIN_CHUNK = 5 * 1024 * 1024;
             const MAX_CHUNK = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
             const nextChunkSize = Math.round(clamp(speedBps / 5, MIN_CHUNK, MAX_CHUNK));
@@ -238,6 +238,7 @@ export const useFileTransfer = ({
         startTimeRef.current = performance.now();
         lastUpdateRef.current = 0;
         speedSamplesRef.current = [];
+        smoothedSpeedRef.current = 0;
 
         try {
             const allFiles = [];
@@ -248,36 +249,50 @@ export const useFileTransfer = ({
 
             await measureUploadSpeed();
 
-            const multipartResults = await Promise.all(
-                allFiles.map(file =>
-                    initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
-                )
+            // ✅ Stagger initiateMultipart — max 4 at a time instead of all at once
+            // prevents the initial server flood that causes the first spike
+            const multipartResults = await runLimitedParallel(
+                allFiles,
+                4,
+                (file) => initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
             );
 
             const throttleProgressUpdate = (delta) => {
                 uploadedBytesRef.current += delta;
                 const now = performance.now();
 
-                if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current >= totalBytes) {
+                if (now - lastUpdateRef.current > 300 || uploadedBytesRef.current >= totalBytes) {
                     lastUpdateRef.current = now;
                     const totalUploaded = uploadedBytesRef.current;
 
                     setUploadedBytes(totalUploaded);
                     setUploadProgress(Math.round((totalUploaded / totalBytes) * 100));
 
+                    // ✅ Use a longer 8s sliding window for stable instantaneous speed
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
-                    while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
+                    while (samples.length > 2 && now - samples[0].time > 8000) samples.shift();
 
+                    let rawSpeed = 0;
                     if (samples.length >= 2) {
                         const first = samples[0];
                         const last = samples[samples.length - 1];
                         const dt = (last.time - first.time) / 1000;
-                        if (dt > 0) setUploadSpeed((last.bytes - first.bytes) / dt);
+                        if (dt > 0) rawSpeed = (last.bytes - first.bytes) / dt;
                     } else {
                         const dt = (now - startTimeRef.current) / 1000;
-                        if (dt > 0) setUploadSpeed(totalUploaded / dt);
+                        if (dt > 0) rawSpeed = totalUploaded / dt;
                     }
+
+                    // ✅ EMA smoothing — α=0.15 means new reading has 15% weight,
+                    // history has 85%. Kills spikes without making it feel laggy.
+                    if (smoothedSpeedRef.current === 0) {
+                        smoothedSpeedRef.current = rawSpeed;
+                    } else {
+                        smoothedSpeedRef.current = 0.15 * rawSpeed + 0.85 * smoothedSpeedRef.current;
+                    }
+
+                    setUploadSpeed(smoothedSpeedRef.current);
                 }
             };
 
