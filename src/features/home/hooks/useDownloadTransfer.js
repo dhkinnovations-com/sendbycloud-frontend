@@ -93,10 +93,11 @@ export function useDownloadTransfer() {
             } else {
                 const isMobile = window.innerWidth < 640;
 
-                // ── Hardcoded high values — skip speed test entirely
-                // Speed test was measuring backend VPS (~100Mbps) not R2 (~600Mbps)
-                const PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
-                const concurrency = isMobile ? 4 : 16
+                // ── Hardcoded: 8MB parts + 48 workers
+                // Math: 8MB @ 600Mbps = 107ms + 250ms RTT = 357ms/slot
+                // 48 workers × 8MB / 357ms ≈ 1,074 Mbps theoretical ceiling
+                const PART_SIZE = 8 * 1024 * 1024;  // 8MB — same for mobile and desktop
+                const concurrency = isMobile ? 6 : 48;
 
                 console.log(`[download] hardcoded: part=${(PART_SIZE / 1024 / 1024).toFixed(0)}MB workers=${concurrency}`);
 
