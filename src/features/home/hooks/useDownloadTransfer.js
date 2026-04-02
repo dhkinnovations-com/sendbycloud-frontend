@@ -2,50 +2,59 @@ import { useState, useRef, useCallback } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import { downloadToDiskMultipart } from '../../../shared/services/downloadToDiskMultipart';
 import {
-    useStartDownloadSessionMutation,
-    useCompleteDownloadSessionMutation,
-    useCancelDownloadSessionMutation,
-    useDownloadPartMutation,
-    useGetAllDownloadPartUrlsMutation
+  useStartDownloadSessionMutation,
+  useCompleteDownloadSessionMutation,
+  useCancelDownloadSessionMutation,
+  useDownloadPartMutation
 } from '../api/downloadApi';
 
+/**
+ * useDownloadTransfer Hook
+ * Download speed calculation aligned with upload hook.
+ */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
     const controllersRef = useRef({});
-    const lastUpdateRef = useRef({});
-    const startTimeRef = useRef({});
-    const speedSamplesRef = useRef({});
-    const emaSpeedRef = useRef({});
-    const lastBytesRef = useRef({});
-    const lastTimeRef = useRef({});
+
+    // Throttle + smoothing refs per file
+    const lastUpdateRef = useRef({});      // { [fileId]: timestamp }
+    const startTimeRef = useRef({});       // { [fileId]: timestamp }
+    const speedSamplesRef = useRef({});    // { [fileId]: [{ time, bytes }] }
 
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
     const [downloadPart] = useDownloadPartMutation();
-    const [getAllDownloadPartUrls] = useGetAllDownloadPartUrlsMutation();
 
     const updateDownloadState = useCallback((fileId, newState, force = false) => {
         const now = performance.now();
         const lastUpdate = lastUpdateRef.current[fileId] || 0;
+
         if (!force && now - lastUpdate < 150) return;
+
         lastUpdateRef.current[fileId] = now;
+
         setDownloads(prev => ({
             ...prev,
-            [fileId]: { ...prev[fileId], ...newState }
+            [fileId]: {
+                ...prev[fileId],
+                ...newState
+            }
         }));
     }, []);
 
     const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
-        const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
+        const fileId =
+            file.objectKey ||
+            file.key ||
+            Math.random().toString(36).slice(2, 11);
+
         const totalBytes = file.size || 0;
 
+        // Init refs for this file
         startTimeRef.current[fileId] = performance.now();
         speedSamplesRef.current[fileId] = [];
         lastUpdateRef.current[fileId] = 0;
-        emaSpeedRef.current[fileId] = 0;
-        lastBytesRef.current[fileId] = 0;
-        lastTimeRef.current[fileId] = performance.now();
 
         updateDownloadState(fileId, {
             fileName: file.fileName || file.name,
@@ -64,73 +73,84 @@ export function useDownloadTransfer() {
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
-            const isLargeFile = totalBytes > 20 * 1024 * 1024;
+            const isLargeFile = totalBytes > 5 * 1024 * 1024;
 
-            const progressHandler = ({ downloadedBytes, totalBytes: incomingTotal, progress, speedBytesPerSecond }) => {
+            const progressHandler = ({
+                downloadedBytes,
+                totalBytes: incomingTotalBytes,
+                progress
+            }) => {
+                const now = performance.now();
+                const resolvedTotalBytes = incomingTotalBytes || totalBytes || 0;
+
+                // Same moving-window logic as upload hook
+                const samples = speedSamplesRef.current[fileId] || [];
+                samples.push({ time: now, bytes: downloadedBytes });
+
+                // Keep only last 3 seconds of samples
+                while (samples.length > 2 && now - samples[0].time > 3000) {
+                    samples.shift();
+                }
+
+                speedSamplesRef.current[fileId] = samples;
+
+                let speed = 0;
+
+                if (samples.length >= 2) {
+                    const first = samples[0];
+                    const last = samples[samples.length - 1];
+                    const dt = (last.time - first.time) / 1000;
+                    if (dt > 0) {
+                        speed = (last.bytes - first.bytes) / dt;
+                    }
+                } else {
+                    const dt = (now - startTimeRef.current[fileId]) / 1000;
+                    if (dt > 0) {
+                        speed = downloadedBytes / dt;
+                    }
+                }
+
+                const safeProgress = resolvedTotalBytes > 0
+                    ? Math.round((downloadedBytes / resolvedTotalBytes) * 100)
+                    : progress || 0;
+
+                const etaSeconds = speed > 0
+                    ? (resolvedTotalBytes - downloadedBytes) / speed
+                    : 0;
+
                 updateDownloadState(fileId, {
                     downloadedBytes,
-                    totalBytes: incomingTotal || totalBytes,
-                    progress: incomingTotal > 0
-                        ? Math.round((downloadedBytes / incomingTotal) * 100)
-                        : progress || 0,
-                    speed: speedBytesPerSecond,
-                    etaSeconds: speedBytesPerSecond > 0
-                        ? ((incomingTotal || totalBytes) - downloadedBytes) / speedBytesPerSecond
-                        : 0,
+                    totalBytes: resolvedTotalBytes,
+                    progress: safeProgress,
+                    speed,
+                    etaSeconds,
                     status: 'downloading'
                 });
             };
 
             let result;
 
-            if (!totalBytes || !isLargeFile) {
-                result = await downloadToDisk({
-                    url: file.url,
-                    fileName: file.fileName || file.name,
-                    signal: controller.signal,
-                    onProgress: progressHandler
-                });
-            } else {
-                const isMobile = window.innerWidth < 640;
-
-                // ── Hardcoded: 8MB parts + 48 workers
-                // Math: 8MB @ 600Mbps = 107ms + 250ms RTT = 357ms/slot
-                // 48 workers × 8MB / 357ms ≈ 1,074 Mbps theoretical ceiling
-                const PART_SIZE = 8 * 1024 * 1024;  // 8MB — same for mobile and desktop
-                const concurrency = isMobile ? 6 : 48;
-
-                console.log(`[download] hardcoded: part=${(PART_SIZE / 1024 / 1024).toFixed(0)}MB workers=${concurrency}`);
-
-                // Batch sign all part URLs upfront
-                let signedParts = null;
-                try {
-                    const batchResult = await getAllDownloadPartUrls({
-                        id: transferId,
-                        key: file.objectKey || file.key || file.fileKey,
-                        partSize: PART_SIZE,
-                        totalSize: totalBytes,
-                        password
-                    }).unwrap();
-                    signedParts = batchResult.parts;
-                } catch (batchErr) {
-                    console.warn('[download] Batch sign skipped:', batchErr?.status);
-                }
-
+            if (isLargeFile) {
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
                     password,
                     signal: controller.signal,
                     downloadPart,
-                    signedParts,
-                    concurrency,
-                    partSize: PART_SIZE,
+                    onProgress: progressHandler
+                });
+            } else {
+                result = await downloadToDisk({
+                    url: file.url,
+                    fileName: file.fileName || file.name,
+                    signal: controller.signal,
                     onProgress: progressHandler
                 });
             }
 
             if (result?.success) {
                 await completeSession({ id: transferId, downloadSessionId }).unwrap();
+
                 updateDownloadState(fileId, {
                     downloadedBytes: totalBytes,
                     progress: 100,
@@ -138,23 +158,24 @@ export function useDownloadTransfer() {
                     status: 'completed'
                 }, true);
             }
-
         } catch (error) {
             if (error.name === 'AbortError') {
                 updateDownloadState(fileId, { status: 'cancelled' }, true);
-                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
+                try {
+                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+                } catch (_) {}
             } else {
                 console.error(`Download error for ${fileId}:`, error);
                 updateDownloadState(fileId, {
                     status: 'failed',
                     error: error.message || 'Download failed'
                 }, true);
-                try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
+
+                try {
+                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+                } catch (_) {}
             }
         } finally {
-            delete emaSpeedRef.current[fileId];
-            delete lastBytesRef.current[fileId];
-            delete lastTimeRef.current[fileId];
             delete controllersRef.current[fileId];
             delete lastUpdateRef.current[fileId];
             delete startTimeRef.current[fileId];
@@ -163,8 +184,18 @@ export function useDownloadTransfer() {
     };
 
     const cancelDownload = useCallback((fileId) => {
-        controllersRef.current[fileId]?.abort();
+        if (controllersRef.current[fileId]) {
+            controllersRef.current[fileId].abort();
+        }
     }, []);
 
-    return { downloads, startDownload, cancelDownload };
+    const isSupported =
+        typeof window !== 'undefined' && !!window.showSaveFilePicker;
+
+    return {
+        downloads,
+        startDownload,
+        cancelDownload,
+        isSupported
+    };
 }

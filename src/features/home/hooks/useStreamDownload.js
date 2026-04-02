@@ -50,7 +50,7 @@ export function useStreamDownload() {
         }) => {
           setDownloadedBytes(downloadedBytes);
           setTotalBytes(totalBytes);
-          setDownloadProgress(Math.round(progress));
+          setDownloadProgress(Math.round(progress * 100));
           setDownloadSpeed(speedBytesPerSecond);
         }
       });
