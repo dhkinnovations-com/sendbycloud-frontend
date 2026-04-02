@@ -142,13 +142,15 @@ export function useDownloadTransfer() {
                         const speedMbps = (speedBps * 8) / (1024 * 1024);
 
                         const MIN = isMobile ? 8 * 1024 * 1024 : 32 * 1024 * 1024;
-                        const MAX = isMobile ? 32 * 1024 * 1024 : 256 * 1024 * 1024; // bigger chunks
-                        PART_SIZE = Math.round(Math.min(MAX, Math.max(MIN, speedBps / 6)));
+                        const MAX = isMobile ? 32 * 1024 * 1024 : 64 * 1024 * 1024; // 64MB max
+                        PART_SIZE = Math.round(Math.min(MAX, Math.max(MIN, speedBps / 8)));
 
-                        // Concurrency — no point going above 6 for same-host downloads
-                        if (speedMbps < 100)       concurrency = isMobile ? 3 : 4;
-                        else if (speedMbps < 300)  concurrency = isMobile ? 4 : 5;
-                        else                       concurrency = isMobile ? 5 : 6; // hard cap at 6
+                        if (speedMbps < 50)        concurrency = isMobile ? 3 : 8;
+                        else if (speedMbps < 100)  concurrency = isMobile ? 4 : 12;
+                        else if (speedMbps < 200)  concurrency = isMobile ? 5 : 16;
+                        else if (speedMbps < 400)  concurrency = isMobile ? 6 : 20;
+                        else if (speedMbps < 600)  concurrency = isMobile ? 7 : 24;
+                        else                       concurrency = isMobile ? 8 : 32; // 700Mbps+
 
                         // Save the 2MB — don't waste it
                         firstChunkData = savedChunks;

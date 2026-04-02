@@ -19,9 +19,9 @@ export async function downloadToDiskMultipart({
 
     const PART_SIZE = externalPartSize
         || (signedParts ? signedParts[0].range.end - signedParts[0].range.start + 1 : null)
-        || (isMobile ? 32 * 1024 * 1024 : 128 * 1024 * 1024);
+        || (isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024);
 
-    const CONCURRENCY = externalConcurrency || (isMobile ? 5 : 6); // match browser limit
+    const CONCURRENCY = externalConcurrency || (isMobile ? 8 : 32);
     const numParts = Math.ceil(totalSize / PART_SIZE);
 
     console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(1)}MB | workers=${CONCURRENCY} | presigned=${!!signedParts}`);
