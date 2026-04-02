@@ -87,12 +87,13 @@ export async function downloadToDiskMultipart({
 
     console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers ${INITIAL_WORKERS}→${MAX_WORKERS} | direct=${useDirectMode}`);
 
-    let chunks = new Array(numParts);
-
     let downloadedBytes = 0;
     const startTime = performance.now();
     let lastProgressEmit = 0;
-    const speedWindow = [];
+
+    let emaSpeed = 0;
+    let lastEmitBytes = 0;
+    let lastEmitTime = performance.now();
 
     const emitProgress = (force = false) => {
         if (!onProgress) return;
@@ -100,26 +101,39 @@ export async function downloadToDiskMultipart({
         if (!force && now - lastProgressEmit < 150) return;
         lastProgressEmit = now;
 
-        speedWindow.push({ time: now, bytes: downloadedBytes });
-        while (speedWindow.length > 2 && now - speedWindow[0].time > 3000) speedWindow.shift();
-
-        let speed = 0;
-        if (speedWindow.length >= 2) {
-            const f = speedWindow[0], l = speedWindow[speedWindow.length - 1];
-            const dt = (l.time - f.time) / 1000;
-            if (dt > 0.05) speed = (l.bytes - f.bytes) / dt;
-        } else {
-            const dt = (now - startTime) / 1000;
-            if (dt > 0) speed = downloadedBytes / dt;
+        const dt = (now - lastEmitTime) / 1000;
+        if (dt > 0) {
+            const instantSpeed = (downloadedBytes - lastEmitBytes) / dt;
+            const alpha = 0.15;
+            emaSpeed = emaSpeed === 0
+                ? instantSpeed
+                : alpha * instantSpeed + (1 - alpha) * emaSpeed;
         }
+        lastEmitBytes = downloadedBytes;
+        lastEmitTime = now;
 
         onProgress({
             downloadedBytes,
             totalBytes: totalSize,
-            progress: Math.min(100, (downloadedBytes / totalSize) * 100),
-            speedBytesPerSecond: speed
+            progress: Math.min(100, Math.round((downloadedBytes / totalSize) * 100)),
+            speedBytesPerSecond: emaSpeed
         });
     };
+
+    // ✅ File System Access API setup
+    let writable = null;
+    const hasFileSystemAccess = typeof window !== 'undefined' && !!window.showSaveFilePicker;
+
+    if (hasFileSystemAccess) {
+        try {
+            const handle = await window.showSaveFilePicker({ suggestedName: fileName });
+            writable = await handle.createWritable();
+        } catch (err) {
+            console.warn('[download] File System Access denied or cancelled, falling back to Blob:', err.message);
+        }
+    }
+
+    const chunks = writable ? null : new Array(numParts);
 
     const urlPool = new Array(numParts).fill(null);
     let prefetchHead = 0;
@@ -144,7 +158,6 @@ export async function downloadToDiskMultipart({
     };
 
     if (!useDirectMode) advancePrefetch(0);
-
     let isCancelled = false;
 
     const fetchPart = async (partIdx, retryCount = 0) => {
@@ -193,28 +206,47 @@ export async function downloadToDiskMultipart({
                 : fetchController.signal;
 
             const res = await fetch(url, { headers, signal: combinedSignal });
-
             if (res.status !== 200 && res.status !== 206)
                 throw new Error(`HTTP ${res.status} on part ${partIdx + 1}`);
 
             const reader = res.body.getReader();
-            const partChunks = [];
             let partBytes = 0;
 
-            while (true) {
-                resetInactivity();
-                const { done, value } = await reader.read();
-                if (done) break;
-                partChunks.push(value);
-                partBytes += value.byteLength;
-                downloadedBytes += value.byteLength;
-                emitProgress();
+            if (writable) {
+                // ✅ Stream directly to disk using seek() for parallel writes
+                while (true) {
+                    resetInactivity();
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    // Seek to the correct absolute position in the file
+                    await writable.write({
+                        type: 'write',
+                        position: start + partBytes,
+                        data: value
+                    });
+
+                    partBytes += value.byteLength;
+                    downloadedBytes += value.byteLength;
+                    emitProgress();
+                }
+            } else {
+                // ❌ Fallback: Gather chunks in memory
+                const partChunks = [];
+                while (true) {
+                    resetInactivity();
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    partChunks.push(value);
+                    partBytes += value.byteLength;
+                    downloadedBytes += value.byteLength;
+                    emitProgress();
+                }
+                chunks[partIdx] = partChunks;
             }
 
             clearTimeout(timeoutId);
             console.log(`[fetch] ✓ part ${partIdx + 1}/${numParts} | ${(partBytes / 1024 / 1024).toFixed(1)}MB`);
-
-            chunks[partIdx] = partChunks;
 
         } catch (err) {
             if (err?.name === 'AbortError' && isCancelled) throw err;
@@ -239,39 +271,16 @@ export async function downloadToDiskMultipart({
             reject(err);
         };
 
-        let lastAdaptTime = performance.now();
-        let lastAdaptBytes = 0;
-
-        const maybeAdapt = () => {
-            const now = performance.now();
-            if (now - lastAdaptTime < 1000) return;
-            const dt = (now - lastAdaptTime) / 1000;
-            const speed = (downloadedBytes - lastAdaptBytes) / dt;
-            lastAdaptTime = now; lastAdaptBytes = downloadedBytes;
-
-            if (speed > concurrencyLimit * PART_SIZE * 0.5
-                && concurrencyLimit < MAX_WORKERS
-                && queue.length > 0) {
-                concurrencyLimit = Math.min(concurrencyLimit + 4, MAX_WORKERS);
-                console.log(`[download] scaling workers to ${concurrencyLimit}`);
-                trySpawnMore();
-            }
-        };
-
         trySpawnMore = () => {
             if (failed || signal?.aborted) return;
-            maybeAdapt();
             while (activeWorkers < concurrencyLimit && queue.length > 0) {
                 const partIdx = queue.shift();
                 activeWorkers++;
                 fetchPart(partIdx)
                     .then(() => {
                         activeWorkers--;
-                        if (queue.length === 0 && activeWorkers === 0) {
-                            resolve();
-                        } else {
-                            trySpawnMore();
-                        }
+                        if (queue.length === 0 && activeWorkers === 0) resolve();
+                        else trySpawnMore();
                     })
                     .catch(err => { activeWorkers--; failOnce(err); });
             }
@@ -280,20 +289,25 @@ export async function downloadToDiskMultipart({
         trySpawnMore();
     });
 
-    await Promise.resolve(); // Removed writerLoop wait
     emitProgress(true);
 
-    const finalParts = [];
-    for (const part of chunks) { if (part) finalParts.push(...part); }
-    const blob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = blobUrl; link.download = fileName;
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    if (writable) {
+        // ✅ Finalize disk stream
+        await writable.close();
+    } else {
+        // ❌ Finalize memory blob
+        const finalParts = [];
+        for (const part of chunks) { if (part) finalParts.push(...part); }
+        const blob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl; link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    }
 
     const elapsed = (performance.now() - startTime) / 1000;
     console.log(`[download] ✓ Done ${(totalSize / 1024 / 1024).toFixed(1)}MB in ${elapsed.toFixed(1)}s | avg ${((totalSize * 8) / (elapsed * 1024 * 1024)).toFixed(0)} Mbps`);

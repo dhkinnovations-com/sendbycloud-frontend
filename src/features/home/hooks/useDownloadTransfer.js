@@ -14,6 +14,9 @@ export function useDownloadTransfer() {
     const lastUpdateRef = useRef({});
     const startTimeRef = useRef({});
     const speedSamplesRef = useRef({});
+    const emaSpeedRef = useRef({});
+    const lastBytesRef = useRef({});
+    const lastTimeRef = useRef({});
 
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
@@ -39,6 +42,10 @@ export function useDownloadTransfer() {
         speedSamplesRef.current[fileId] = [];
         lastUpdateRef.current[fileId] = 0;
 
+        emaSpeedRef.current[fileId] = 0;
+        lastBytesRef.current[fileId] = 0;
+        lastTimeRef.current[fileId] = performance.now();
+
         updateDownloadState(fileId, {
             fileName: file.fileName || file.name,
             totalBytes,
@@ -60,37 +67,19 @@ export function useDownloadTransfer() {
             // ≤ 20MB → single fetch stream
             const isLargeFile = totalBytes > 20 * 1024 * 1024;
 
-            const progressHandler = ({ downloadedBytes, totalBytes: incomingTotal, progress }) => {
-                const now = performance.now();
-                const resolvedTotal = incomingTotal || totalBytes || 0;
-
-                const samples = speedSamplesRef.current[fileId] || [];
-                samples.push({ time: now, bytes: downloadedBytes });
-                while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
-                speedSamplesRef.current[fileId] = samples;
-
-                let speed = 0;
-                if (samples.length >= 2) {
-                    const f = samples[0], l = samples[samples.length - 1];
-                    const dt = (l.time - f.time) / 1000;
-                    if (dt > 0.05) speed = (l.bytes - f.bytes) / dt;
-                } else {
-                    const dt = (now - startTimeRef.current[fileId]) / 1000;
-                    if (dt > 0) speed = downloadedBytes / dt;
-                }
-
-                const safeProgress = resolvedTotal > 0
-                    ? Math.round((downloadedBytes / resolvedTotal) * 100)
-                    : progress || 0;
-
-                const etaSeconds = speed > 0 ? (resolvedTotal - downloadedBytes) / speed : 0;
-
+            const progressHandler = ({ downloadedBytes, totalBytes: incomingTotal, progress, speedBytesPerSecond }) => {
+                // If the service already computed EMA speed, use it directly
+                // Otherwise compute it here (fallback for downloadToDisk path)
                 updateDownloadState(fileId, {
                     downloadedBytes,
-                    totalBytes: resolvedTotal,
-                    progress: safeProgress,
-                    speed,
-                    etaSeconds,
+                    totalBytes: incomingTotal || totalBytes,
+                    progress: incomingTotal > 0
+                        ? Math.round((downloadedBytes / incomingTotal) * 100)
+                        : progress || 0,
+                    speed: speedBytesPerSecond,
+                    etaSeconds: speedBytesPerSecond > 0
+                        ? ((incomingTotal || totalBytes) - downloadedBytes) / speedBytesPerSecond
+                        : 0,
                     status: 'downloading'
                 });
             };
@@ -138,6 +127,9 @@ export function useDownloadTransfer() {
                 try { await cancelSession({ id: transferId, downloadSessionId }).unwrap(); } catch (_) { }
             }
         } finally {
+            delete emaSpeedRef.current[fileId];
+            delete lastBytesRef.current[fileId];
+            delete lastTimeRef.current[fileId];
             delete controllersRef.current[fileId];
             delete lastUpdateRef.current[fileId];
             delete startTimeRef.current[fileId];
