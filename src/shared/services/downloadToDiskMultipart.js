@@ -30,9 +30,8 @@ export async function downloadToDiskMultipart({
     const useDirectMode = !!directUrl && file.isDirectUrl === true;
     const objectKey = file.objectKey || file.key || file.fileKey;
 
-    console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers=${concurrencyLimit} | direct=${useDirectMode}`);
+    console.log(`[download] ${(totalSize / 1024 / 1024).toFixed(1)}MB | ${numParts} partsssss @ ${(PART_SIZE / 1024 / 1024).toFixed(0)}MB | workers=${concurrencyLimit} | direct=${useDirectMode}`);
 
-    // ── Batch sign all parts upfront ──
     let resolvedParts = signedParts;
     if (!resolvedParts && !useDirectMode) {
         const BASE_URL = 'https://sbcbackend.sendbycloud.com';
