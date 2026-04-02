@@ -1,3 +1,6 @@
+
+
+
 export async function downloadToDiskMultipart({
     shortId, file, password, onProgress, signal, downloadPart,
     signedParts = null, concurrency: externalConcurrency = null, partSize: externalPartSize = null
@@ -18,8 +21,6 @@ export async function downloadToDiskMultipart({
         PART_SIZE = signedParts[0].range.end - signedParts[0].range.start + 1;
         concurrencyLimit = isMobile ? 8 : 32;
     } else {
-
-        
         PART_SIZE = isMobile ? 16 * 1024 * 1024 : 32 * 1024 * 1024;
         concurrencyLimit = isMobile ? 8 : 32;
     }
