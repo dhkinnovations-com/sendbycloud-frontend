@@ -2,7 +2,6 @@
  * Shared utility for direct-to-disk streaming downloads.
  * Uses File System Access API if available, otherwise falls back to native download.
  */
-import { downloadToDiskMultipart } from './downloadToDiskMultipart';
 
 const fallbackBrowserDownload = (url, fileName) => {
     const link = document.createElement('a');
@@ -30,24 +29,6 @@ export async function downloadToDisk({
         console.log(
             `downloadToDisk: Starting download for ${fileName} (${hasFileSystemAccess ? 'streaming-to-disk' : 'browser-fallback'})`
         );
-
-        // ── Probe total size ──
-        const headRes = await fetch(url, { method: 'HEAD', signal });
-        const totalSize = Number(headRes.headers.get('Content-Length')) || 0;
-
-        // ── For large files, use parallel range requests ──
-        if (totalSize > 10 * 1024 * 1024) {
-            console.log(`[downloadToDisk] File > 10MB (${(totalSize / 1024 / 1024).toFixed(1)}MB), routing to multipart downloader...`);
-            return downloadToDiskMultipart({
-                file: { url, size: totalSize, fileName, name: fileName, isDirectUrl: true },
-                onProgress,
-                signal,
-                concurrency: 48,
-                partSize: 32 * 1024 * 1024
-            });
-        }
-
-        // ── Small file: single stream ──
 
         // If File System Access API is not available, prefer native browser download.
         // This avoids buffering a large file in memory on browsers like Safari/Firefox.
