@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, Home, RefreshCw, FileText, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -16,10 +16,8 @@ const DownloadCard = ({
     const [isPreparing, setIsPreparing] = useState(false);
     const [showQualities, setShowQualities] = useState(false);
 
-    useEffect(() => {
-        fetch('https://sbc-download-proxy.haripandit.workers.dev?ping=1')
-            .catch(() => {});
-    }, []);
+
+
 
     if (isFetchingTransfer) {
         return (
