@@ -114,8 +114,8 @@ export function useDownloadTransfer() {
                 // Find this:
 
                 // Replace with:
-                const PART_SIZE = isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024;
-                const concurrency = isMobile ? 10 : 40; let firstChunkData = null;
+                let PART_SIZE = isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024;
+                let concurrency = isMobile ? 10 : 40; let firstChunkData = null;
                 console.log("PART_SIZE", PART_SIZE, "concurrency", concurrency);
                 try {
                     const TEST = Math.min(2 * 1024 * 1024, totalBytes);
