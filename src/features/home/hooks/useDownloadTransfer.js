@@ -120,13 +120,21 @@ export function useDownloadTransfer() {
                     console.warn("Speed test failed, using default part size", e);
                 }
 
-                const { parts: signedParts } = await getAllDownloadPartUrls({
-                    id: transferId,
-                    key: file.objectKey || file.key || file.fileKey,
-                    partSize: PART_SIZE,
-                    totalSize: totalBytes,
-                    password
-                }).unwrap();
+                let signedParts;
+                try {
+                    const batchResult = await getAllDownloadPartUrls({
+                        id: transferId,
+                        key: file.objectKey || file.key || file.fileKey,
+                        partSize: PART_SIZE,
+                        totalSize: totalBytes,
+                        password
+                    }).unwrap();
+                    signedParts = batchResult.parts;
+                } catch (batchErr) {
+                    console.error("Batch sign failed:", batchErr);
+                    const msg = batchErr?.data?.msg || batchErr?.status || "Unknown signing error";
+                    throw new Error(`Failed to sign download parts: ${msg} (Status: ${batchErr?.status})`);
+                }
 
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
