@@ -5,7 +5,10 @@ export async function downloadToDiskMultipart({
     onProgress,
     signal,
     downloadPart,
-    signedParts = null
+    signedParts = null,
+    firstChunkData = null,
+    concurrency: externalConcurrency = null,
+    partSize: externalPartSize = null
 }) {
     const totalSize = file.size || 0;
     const fileName = file.fileName || file.name || 'download';
@@ -13,29 +16,17 @@ export async function downloadToDiskMultipart({
     if (totalSize === 0) throw new Error('File size is 0 or unknown.');
 
     const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-    const measureDownloadSpeed = () => {
-        return {
-            chunkSize: isMobile ? 8 * 1024 * 1024 : 8 * 1024 * 1024,
-            concurrencyLimit: isMobile ? 6 : 24
-        };
-    };
+    const PART_SIZE = externalPartSize
+        || (signedParts ? signedParts[0].range.end - signedParts[0].range.start + 1 : null)
+        || (isMobile ? 8 * 1024 * 1024 : 16 * 1024 * 1024);
 
-    const adaptive = measureDownloadSpeed();
-
-    // If signedParts provided, use their part size — otherwise use measured
-    const PART_SIZE = signedParts
-        ? (signedParts[0].range.end - signedParts[0].range.start + 1)
-        : adaptive.chunkSize;
-    const CONCURRENCY_LIMIT = adaptive.concurrencyLimit;
+    const CONCURRENCY = externalConcurrency || (isMobile ? 10 : 40);
     const numParts = Math.ceil(totalSize / PART_SIZE);
 
-    console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(0)}MB | workers=${CONCURRENCY_LIMIT} | presigned=${!!signedParts}`);
+    console.log(`[download] ${(totalSize/1024/1024).toFixed(1)}MB | ${numParts} parts @ ${(PART_SIZE/1024/1024).toFixed(1)}MB | workers=${CONCURRENCY} | presigned=${!!signedParts}`);
 
-    // ── File System Access API — stream directly to disk (Chrome/Edge) ──
-    // This removes the memory bottleneck. Each chunk is written at its exact
-    // byte offset, so all 48 workers write concurrently without blocking.
+    // ── FSA setup ──
     let writable = null;
     if (typeof window !== 'undefined' && window.showSaveFilePicker) {
         try {
@@ -44,7 +35,7 @@ export async function downloadToDiskMultipart({
             console.log('[download] FSA writable opened — streaming direct to disk');
         } catch (err) {
             if (err.name === 'AbortError') throw err;
-            console.warn('[download] FSA unavailable, falling back to Blob');
+            console.warn('[download] FSA denied, using Blob fallback');
         }
     }
 
@@ -61,7 +52,6 @@ export async function downloadToDiskMultipart({
         const now = performance.now();
         if (!force && now - lastProgressEmit < 150) return;
         lastProgressEmit = now;
-
         const dt = (now - lastEmitTime) / 1000;
         if (dt > 0) {
             const instant = (downloadedBytes - lastEmitBytes) / dt;
@@ -69,7 +59,6 @@ export async function downloadToDiskMultipart({
         }
         lastEmitBytes = downloadedBytes;
         lastEmitTime = now;
-
         onProgress({
             downloadedBytes,
             totalBytes: totalSize,
@@ -77,6 +66,21 @@ export async function downloadToDiskMultipart({
             speedBytesPerSecond: emaSpeed
         });
     };
+
+    // ── Write pre-fetched first chunk if provided ──
+    if (firstChunkData && firstChunkData.length > 0) {
+        let pos = 0;
+        for (const chunk of firstChunkData) {
+            if (writable) {
+                await writable.write({ type: 'write', position: pos, data: chunk });
+            }
+            pos += chunk.byteLength;
+            downloadedBytes += chunk.byteLength;
+        }
+        if (!writable) chunks[0] = firstChunkData;
+        emitProgress();
+        console.log(`[download] part 0 pre-loaded (${(downloadedBytes/1024/1024).toFixed(1)}MB)`);
+    }
 
     const fetchPart = async (partIdx, retryCount = 0) => {
         if (signal?.aborted) {
@@ -93,15 +97,12 @@ export async function downloadToDiskMultipart({
             let url, fetchOptions = { signal };
 
             if (signedParts) {
-                // ✅ Pre-signed — zero backend round trip
                 const p = signedParts[partIdx];
                 url = p.url;
                 fetchOptions.headers = {
                     Range: `bytes=${p.range.start}-${p.range.end}`
                 };
             } else {
-                // Fallback — per-part signing
-                const signStart = performance.now();
                 const response = await downloadPart({
                     id: shortId,
                     key: file.objectKey || file.key || file.fileKey,
@@ -109,7 +110,6 @@ export async function downloadToDiskMultipart({
                     partSize: actualPartSize,
                     password
                 }).unwrap();
-                console.log(`[sign] part ${partIdx + 1}: ${(performance.now() - signStart).toFixed(0)}ms`);
 
                 if (!response?.status || !response?.url)
                     throw new Error(`Failed to get URL for part ${partIdx + 1}`);
@@ -122,39 +122,34 @@ export async function downloadToDiskMultipart({
                 }
             }
 
-            const fetchStart = performance.now();
             const partResponse = await fetch(url, fetchOptions);
-
             if (!partResponse.ok)
                 throw new Error(`HTTP ${partResponse.status} on part ${partIdx + 1}`);
 
             const reader = partResponse.body.getReader();
+            const partChunks = [];
             let partBytes = 0;
 
-            if (writable) {
-                // ✅ Write directly to disk at the correct byte offset
-                // Multiple workers write concurrently — no memory pressure
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    await writable.write({ type: 'write', position: start + partBytes, data: value });
-                    partBytes += value.byteLength;
-                    downloadedBytes += value.byteLength;
-                    emitProgress();
-                }
-            } else {
-                // Fallback: buffer in memory for Blob assembly
-                const partChunks = [];
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                if (writable) {
+                    await writable.write({
+                        type: 'write',
+                        position: start + partBytes,
+                        data: value
+                    });
+                } else {
                     partChunks.push(value);
-                    partBytes += value.byteLength;
-                    downloadedBytes += value.byteLength;
-                    emitProgress();
                 }
-                chunks[partIdx] = partChunks;
+
+                partBytes += value.byteLength;
+                downloadedBytes += value.byteLength;
+                emitProgress();
             }
+
+            if (!writable) chunks[partIdx] = partChunks;
 
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
@@ -166,7 +161,8 @@ export async function downloadToDiskMultipart({
         }
     };
 
-    const queue = Array.from({ length: numParts }, (_, i) => i);
+    const startIdx = firstChunkData ? 1 : 0;
+    const queue = Array.from({ length: numParts - startIdx }, (_, i) => i + startIdx);
 
     const worker = async () => {
         while (queue.length > 0 && !signal?.aborted) {
@@ -177,7 +173,7 @@ export async function downloadToDiskMultipart({
     };
 
     await Promise.all(
-        Array.from({ length: Math.min(CONCURRENCY_LIMIT, numParts) }, () => worker())
+        Array.from({ length: Math.min(CONCURRENCY, queue.length || 1) }, () => worker())
     );
 
     if (signal?.aborted) {
@@ -188,10 +184,8 @@ export async function downloadToDiskMultipart({
 
     emitProgress(true);
 
-    // ── Finalize ──
     if (writable) {
         await writable.close();
-        console.log('[download] FSA stream closed — file saved to disk');
     } else {
         const finalParts = [];
         for (const part of chunks) {
