@@ -174,7 +174,10 @@ export const useFileTransfer = ({
             : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
 
         // 1. Get all URLs in ONE round trip
-        const { urls } = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
+        const result = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
+        console.log('getAllPartUrls result:', result);
+        const { urls } = result;
+        console.log('urls length:', urls?.length, 'first url:', urls?.[0]?.slice(0, 50));
 
         const parts = [];
         const uploadQueue = Array.from({ length: totalParts }, (_, i) => i + 1);
