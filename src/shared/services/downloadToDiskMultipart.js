@@ -1,112 +1,54 @@
-// Download to disk in parts
+import { enforceMaxPartCount } from '../utils/transferSpeedTuning';
+
+/**
+ * Large-file download: one batch presign (`get-all-download-part-urls`), parallel Range fetches.
+ * @param {object} opts
+ * @param {string} opts.shortId
+ * @param {object} opts.file - needs size, fileName/name, objectKey|key|fileKey
+ * @param {string} [opts.password]
+ * @param {AbortSignal} [opts.signal]
+ * @param {{ chunkSize: number, concurrencyLimit: number }} opts.tuning - from measured speed test + same tiers as upload
+ * @param {(args: object) => Promise<{ status?: boolean, parts?: Array<{ partNumber: number, url: string, range: { start: number, end: number } }> }>} opts.getAllDownloadPartUrls - RTK unwrap
+ * @param {function} [opts.onProgress]
+ */
 export async function downloadToDiskMultipart({
     shortId,
     file,
     password,
     onProgress,
     signal,
-    downloadPart
+    tuning,
+    getAllDownloadPartUrls
 }) {
     const totalSize = file.size || 0;
     const fileName = file.fileName || file.name || 'download';
+    const objectKey = file.objectKey || file.key || file.fileKey;
 
     if (totalSize === 0) {
         throw new Error('File size is 0 or unknown.');
     }
 
-    const isMobile =
-        typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+    if (!tuning?.chunkSize || !tuning?.concurrencyLimit) {
+        throw new Error('Download tuning (chunkSize, concurrencyLimit) is required.');
+    }
 
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    let PART_SIZE = enforceMaxPartCount(totalSize, tuning.chunkSize);
+    const CONCURRENCY_LIMIT = tuning.concurrencyLimit;
 
-    const measureDownloadSpeed = async () => {
-        try {
-            const connection =
-                navigator?.connection ||
-                navigator?.mozConnection ||
-                navigator?.webkitConnection;
-
-            const downlinkMbps = connection?.downlink || null;
-
-            const MIN_CHUNK = isMobile ? 2 * 1024 * 1024 : 8 * 1024 * 1024;
-            const MAX_CHUNK = isMobile ? 4 * 1024 * 1024 : 32 * 1024 * 1024;
-
-            const HIGH_SPEED_THRESHOLD = 50 * 1024 * 1024; 
-            const VERY_HIGH_SPEED_THRESHOLD = 90 * 1024 * 1024; 
-
-            let nextChunkSize;
-            let nextLimit;
-
-            if (isMobile) {
-                nextChunkSize = 3 * 1024 * 1024;
-                nextLimit = 3;
-            } else {
-                nextChunkSize = 16 * 1024 * 1024;
-                nextLimit = 10;
-
-                if (downlinkMbps) {
-                    const speedBps = (downlinkMbps * 1024 * 1024) / 8;
-                    const calculatedChunk = speedBps / 5;
-
-                    if (speedBps >= VERY_HIGH_SPEED_THRESHOLD) {
-                        nextChunkSize = Math.round(
-                            clamp(speedBps / 3.5, MIN_CHUNK, MAX_CHUNK)
-                        );
-                        nextLimit = 14;
-                    } else if (speedBps >= HIGH_SPEED_THRESHOLD) {
-                        nextChunkSize = Math.round(
-                            clamp(speedBps / 4, MIN_CHUNK, MAX_CHUNK)
-                        );
-                        nextLimit = 12;
-                    } else {
-                        nextChunkSize = Math.round(
-                            clamp(calculatedChunk, MIN_CHUNK, MAX_CHUNK)
-                        );
-
-                        if (speedBps < 5 * 1024 * 1024) nextLimit = 4;
-                        else if (speedBps < 10 * 1024 * 1024) nextLimit = 6;
-                        else if (speedBps < 25 * 1024 * 1024) nextLimit = 8;
-                        else nextLimit = 10;
-                    }
-
-                    return {
-                        speedBps,
-                        chunkSize: nextChunkSize,
-                        concurrencyLimit: nextLimit
-                    };
-                }
-            }
-
-            return {
-                speedBps: downlinkMbps ? (downlinkMbps * 1024 * 1024) / 8 : null,
-                chunkSize: nextChunkSize,
-                concurrencyLimit: nextLimit
-            };
-        } catch {
-            return {
-                speedBps: null,
-                chunkSize: isMobile ? 3 * 1024 * 1024 : 16 * 1024 * 1024,
-                concurrencyLimit: isMobile ? 3 : 10
-            };
-        }
-    };
-
-    const adaptive = await measureDownloadSpeed();
-    const PART_SIZE = adaptive.chunkSize;
-    const CONCURRENCY_LIMIT = adaptive.concurrencyLimit;
-
-    const numParts = Math.ceil(totalSize / PART_SIZE);
-    const chunks = new Array(numParts);
-
-    console.log({
-        speedMbps: adaptive.speedBps
-            ? (adaptive.speedBps * 8) / (1024 * 1024)
-            : null,
-        partSizeMB: PART_SIZE / (1024 * 1024),
-        concurrency: CONCURRENCY_LIMIT,
-        numParts,
-        totalSizeMB: totalSize / (1024 * 1024)
+    const batch = await getAllDownloadPartUrls({
+        id: shortId,
+        key: objectKey,
+        partSize: PART_SIZE,
+        totalSize,
+        password
     });
+
+    if (!batch?.status || !Array.isArray(batch.parts) || batch.parts.length === 0) {
+        throw new Error('Failed to get batch download URLs');
+    }
+
+    const numParts = batch.parts.length;
+    const chunks = new Array(numParts);
 
     let downloadedBytes = 0;
     const startTime = performance.now();
@@ -133,53 +75,31 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    const fetchPart = async (partIdx, retryCount = 0) => {
+    const fetchPartDef = async (def, retryCount = 0) => {
         if (signal?.aborted) {
             const abortErr = new Error('Download aborted');
             abortErr.name = 'AbortError';
             throw abortErr;
         }
 
-        const start = partIdx * PART_SIZE;
-        const end = Math.min(start + PART_SIZE, totalSize);
-        const actualPartSize = end - start;
+        const partIdx = def.partNumber - 1;
 
         try {
-            const signStart = performance.now();
-            const response = await downloadPart({
-                id: shortId,
-                key: file.objectKey || file.key || file.fileKey,
-                partNumber: partIdx + 1,
-                partSize: actualPartSize,
-                password
-            }).unwrap();
-            const signEnd = performance.now();
+            const fetchOptions = {
+                signal,
+                headers: {
+                    Range: `bytes=${def.range.start}-${def.range.end}`
+                }
+            };
 
-            console.log(
-                `download part ${partIdx + 1} sign time: ${(signEnd - signStart).toFixed(1)}ms`
-            );
-
-            if (!response?.status || !response?.url) {
-                throw new Error(`Failed to get URL for part ${partIdx + 1}`);
-            }
-
-            const fetchOptions = { signal };
-
-            if (response.range) {
-                fetchOptions.headers = {
-                    Range: `bytes=${response.range.start}-${response.range.end}`
-                };
-            }
-
-            const fetchStart = performance.now();
-            const partResponse = await fetch(response.url, fetchOptions);
+            const partResponse = await fetch(def.url, fetchOptions);
 
             if (!partResponse.ok) {
-                throw new Error(`Failed to fetch part ${partIdx + 1} from storage`);
+                throw new Error(`Failed to fetch part ${def.partNumber} from storage`);
             }
 
             if (!partResponse.body) {
-                throw new Error(`Readable stream missing for part ${partIdx + 1}`);
+                throw new Error(`Readable stream missing for part ${def.partNumber}`);
             }
 
             const reader = partResponse.body.getReader();
@@ -194,11 +114,6 @@ export async function downloadToDiskMultipart({
                 emitProgress();
             }
 
-            const fetchEnd = performance.now();
-            console.log(
-                `download part ${partIdx + 1} fetch time: ${(fetchEnd - fetchStart).toFixed(1)}ms`
-            );
-
             chunks[partIdx] = partChunks;
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
@@ -207,20 +122,20 @@ export async function downloadToDiskMultipart({
                 await new Promise((resolve) =>
                     setTimeout(resolve, 300 * Math.pow(2, retryCount))
                 );
-                return fetchPart(partIdx, retryCount + 1);
+                return fetchPartDef(def, retryCount + 1);
             }
 
             throw err;
         }
     };
 
-    const queue = Array.from({ length: numParts }, (_, i) => i);
+    const queue = [...batch.parts];
 
     const worker = async () => {
         while (queue.length > 0 && !signal?.aborted) {
-            const partIdx = queue.shift();
-            if (typeof partIdx !== 'number') return;
-            await fetchPart(partIdx);
+            const def = queue.shift();
+            if (!def) return;
+            await fetchPartDef(def);
         }
     };
 

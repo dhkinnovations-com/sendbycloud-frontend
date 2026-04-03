@@ -1,5 +1,5 @@
 import { baseApi } from "../../../app/baseApi";
-import { home_url } from "../../../app/constant";
+import { BASE_URL, home_url } from "../../../app/constant";
 
 const homeApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
@@ -59,14 +59,79 @@ const homeApi = baseApi.injectEndpoints({
                 params: { preview: false, ...params }
             }),
         }),
+        /**
+         * POST: upload throughput sample (JSON response).
+         * GET + params.download=true: download throughput sample (binary); measures speedBps client-side.
+         */
         speedTest: builder.mutation({
-            query: ({ method = 'POST', body, params }) => ({
-                url: `${home_url}/speed-test`,
-                method,
-                body,
-                params,
-                credentials: 'include',
-            }),
+            async queryFn(arg, api) {
+                const token = api.getState()?.auth?.token;
+                const { method = "POST", body, params, headers: hdrs } = arg || {};
+                const url = `${BASE_URL}${home_url}/speed-test`;
+
+                const authHeaders = {};
+                if (token) authHeaders.Authorization = `Bearer ${token}`;
+
+                if (method === "GET" && params?.download === "true") {
+                    const size = Number(params.size) || 8 * 1024 * 1024;
+                    const qs = new URLSearchParams({
+                        download: "true",
+                        size: String(size),
+                    });
+                    const start = performance.now();
+                    const res = await fetch(`${url}?${qs}`, {
+                        method: "GET",
+                        credentials: "include",
+                        headers: new Headers(authHeaders),
+                    });
+                    if (!res.ok) {
+                        return {
+                            error: {
+                                status: res.status,
+                                data: await res.text(),
+                            },
+                        };
+                    }
+                    const buffer = await res.arrayBuffer();
+                    const durationSec = (performance.now() - start) / 1000;
+                    const bytes = buffer.byteLength;
+                    const speedBps = durationSec > 0 ? bytes / durationSec : 0;
+                    return {
+                        data: {
+                            speedBps,
+                            bytes,
+                            durationSec,
+                            mode: "download",
+                        },
+                    };
+                }
+
+                const headers = new Headers({ ...authHeaders });
+                if (hdrs?.["Content-Type"]) {
+                    headers.set("Content-Type", hdrs["Content-Type"]);
+                } else if (body) {
+                    headers.set("Content-Type", "application/octet-stream");
+                }
+
+                const res = await fetch(url, {
+                    method: "POST",
+                    credentials: "include",
+                    headers,
+                    body: body ?? undefined,
+                });
+
+                if (!res.ok) {
+                    return {
+                        error: {
+                            status: res.status,
+                            data: await res.text(),
+                        },
+                    };
+                }
+
+                const data = await res.json();
+                return { data: { ...data, mode: "upload" } };
+            },
         }),
         verifyPassword: builder.mutation({
             query: ({ id, password }) => ({

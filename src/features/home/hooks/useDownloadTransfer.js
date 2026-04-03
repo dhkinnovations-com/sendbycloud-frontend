@@ -1,12 +1,14 @@
 import { useState, useRef, useCallback } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import { downloadToDiskMultipart } from '../../../shared/services/downloadToDiskMultipart';
+import { chunkAndConcurrencyFromSpeedBps } from '../../../shared/utils/transferSpeedTuning';
 import {
   useStartDownloadSessionMutation,
   useCompleteDownloadSessionMutation,
   useCancelDownloadSessionMutation,
-  useDownloadPartMutation
+  useGetAllDownloadPartUrlsMutation
 } from '../api/downloadApi';
+import { useSpeedTestMutation } from '../api/homeApi';
 
 /**
  * useDownloadTransfer Hook
@@ -24,7 +26,9 @@ export function useDownloadTransfer() {
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
-    const [downloadPart] = useDownloadPartMutation();
+    const [getAllDownloadPartUrls] = useGetAllDownloadPartUrlsMutation();
+    const [speedTest] = useSpeedTestMutation();
+    const downloadTuningCacheRef = useRef(null);
 
     const updateDownloadState = useCallback((fileId, newState, force = false) => {
         const now = performance.now();
@@ -131,12 +135,44 @@ export function useDownloadTransfer() {
             let result;
 
             if (isLargeFile) {
+                const isMobile =
+                    typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+
+                if (!downloadTuningCacheRef.current) {
+                    try {
+                        const measured = await speedTest({
+                            method: 'GET',
+                            params: {
+                                download: 'true',
+                                size: 8 * 1024 * 1024
+                            }
+                        }).unwrap();
+
+                        if (measured?.mode === 'download' && measured.speedBps > 0) {
+                            downloadTuningCacheRef.current = chunkAndConcurrencyFromSpeedBps(
+                                measured.speedBps,
+                                isMobile
+                            );
+                        }
+                    } catch (e) {
+                        console.warn('Download speed test failed, using fallback tuning', e);
+                    }
+
+                    if (!downloadTuningCacheRef.current) {
+                        downloadTuningCacheRef.current = chunkAndConcurrencyFromSpeedBps(
+                            isMobile ? 6 * 1024 * 1024 : 25 * 1024 * 1024,
+                            isMobile
+                        );
+                    }
+                }
+
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
                     password,
                     signal: controller.signal,
-                    downloadPart,
+                    tuning: downloadTuningCacheRef.current,
+                    getAllDownloadPartUrls: (args) => getAllDownloadPartUrls(args).unwrap(),
                     onProgress: progressHandler
                 });
             } else {

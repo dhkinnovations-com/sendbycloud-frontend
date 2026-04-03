@@ -61,7 +61,6 @@ export function useStreamDownload() {
       return result;
     } catch (error) {
       if (error.name === 'AbortError') {
-        // Notify backend that download was cancelled
         await cancelSession({ id: transferId, downloadSessionId }).unwrap();
       } else {
         setDownloadError(error.message || 'Download failed');
