@@ -131,51 +131,12 @@ export function useDownloadTransfer() {
             let result;
 
             if (isLargeFile) {
-                const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
-                const partSize = isMobile ? 16 * 1024 * 1024 : 64 * 1024 * 1024;
-                const BASE_URL = 'https://sbcbackend.sendbycloud.com';
-                let signedParts = null;
-
-                try {
-                    const objectKey = file.objectKey || file.key || file.fileKey;
-                    console.log('[download] attempting batch sign for key:', objectKey);
-
-                    const res = await fetch(
-                        `${BASE_URL}/api/download/get-all-download-part-urls/${transferId}`,
-                        {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                                key: objectKey,
-                                partSize,
-                                totalSize: file.size,
-                                password: password || ''
-                            }),
-                            signal: controller.signal
-                        }
-                    );
-
-                    console.log('[download] batch sign response status:', res.status);
-                    
-                    if (res.ok) {
-                        const data = await res.json();
-                        console.log('[download] batch sign data:', data);
-                        if (data.status && data.parts) {
-                            signedParts = data.parts;
-                            console.log(`[download] batch signed ${signedParts.length} parts`);
-                        }
-                    }
-                } catch (e) {
-                    console.error('[download] batch sign failed:', e.message);
-                }
-
                 result = await downloadToDiskMultipart({
                     shortId: transferId,
                     file,
                     password,
                     signal: controller.signal,
                     downloadPart,
-                    signedParts,
                     onProgress: progressHandler
                 });
             } else {
