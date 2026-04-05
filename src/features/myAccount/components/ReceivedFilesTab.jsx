@@ -1,26 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X, CloudUpload } from 'lucide-react';
+import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X, CloudUpload, Video } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
+import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
+import { BASE_URL, home_url } from '../../../app/constant';
 
 const ReceivedFilesTab = () => {
     const [selectedFile, setSelectedFile] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(3);
 
-    const { data: receivedData, isLoading, isError } = useAllReceivedQuery({ 
-        search: appliedSearch, 
-        page, 
-        limit 
+    const { data: receivedData, isLoading, isError } = useAllReceivedQuery({
+        search: appliedSearch,
+        page,
+        limit
     });
 
     console.log("Received API Response:", receivedData, "Error:", isError);
 
-    const [deleteReceived] = useDeleteReceivedMutation();
+    const [deleteReceived, { isLoading: isDeleting }] = useDeleteReceivedMutation();
 
     // Debounce search
     useEffect(() => {
@@ -44,13 +48,19 @@ const ReceivedFilesTab = () => {
     const totalFiles = receivedData?.pagination?.total || receivedData?.totalFiles || 0;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this received transfer?')) {
-            try {
-                await deleteReceived(id).unwrap();
-            } catch (err) {
-                console.error('Failed to delete received:', err);
-            }
+    const handleDeleteClick = (id) => {
+        setItemToDelete(id);
+        setIsDeleteModalOpen(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!itemToDelete) return;
+        try {
+            await deleteReceived(itemToDelete).unwrap();
+            setIsDeleteModalOpen(false);
+            setItemToDelete(null);
+        } catch (err) {
+            console.error('Failed to delete received:', err);
         }
     };
 
@@ -104,16 +114,16 @@ const ReceivedFilesTab = () => {
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
                             {/* Icon Wrapper */}
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10"
+                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10 overflow-hidden"
                                 style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
                             >
-                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none" />
-                                <DownloadCloud className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" strokeWidth={2.5} />
+                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none z-20" />
+                                <DownloadCloud className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.5} />
                             </div>
 
                             {/* Main Info */}
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
-                                <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || `Transfer ${file.shortId}`}</h3>
+                                <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || file.shortId}</h3>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
                                     <div className="text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2.5 py-1 rounded-lg max-w-[220px] truncate">
                                         {file.senderEmail}
@@ -165,8 +175,8 @@ const ReceivedFilesTab = () => {
                                 </button>
 
                                 <div className="flex items-center gap-1.5">
-                                    <button 
-                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors tooltip-trigger" 
+                                    <button
+                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors tooltip-trigger"
                                         title="Copy Link"
                                         onClick={() => {
                                             if (file.shortId) {
@@ -176,9 +186,9 @@ const ReceivedFilesTab = () => {
                                     >
                                         <Share2 className="w-4 h-4" />
                                     </button>
-                                    <button 
-                                        onClick={() => handleDelete(file._id)}
-                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger" 
+                                    <button
+                                        onClick={() => handleDeleteClick(file._id)}
+                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
                                         title="Delete"
                                     >
                                         <Trash2 className="w-4 h-4" />
@@ -201,7 +211,7 @@ const ReceivedFilesTab = () => {
                         <div className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-zinc-800"></div>
                         <div className="flex items-center gap-2">
                             <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
-                            <select 
+                            <select
                                 value={limit}
                                 onChange={(e) => {
                                     setLimit(Number(e.target.value));
@@ -254,6 +264,15 @@ const ReceivedFilesTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedFile?.files || []}
+            />
+
+            <ConfirmationModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleConfirmDelete}
+                isLoading={isDeleting}
+                title="Delete Received Transfer"
+                message="Are you sure you want to delete this received transfer? This action cannot be undone."
             />
         </div>
     );

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Search, Trash2, HardDrive, Calendar, Video, Play, Pause, X, Clock, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check, ArrowLeft } from 'lucide-react';
 import logo from '../../../assets/logo2.png';
 import { motion, AnimatePresence } from 'framer-motion';
+import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useAllVideosQuery, useDeleteVideoMutation } from '../api/myVideos';
 
 
@@ -293,6 +294,8 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
 ───────────────────────────────────────────────────────── */
 const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -304,7 +307,7 @@ const VideosTab = () => {
         limit
     });
 
-    const [deleteVideo] = useDeleteVideoMutation();
+    const [deleteVideo, { isLoading: isDeleting }] = useDeleteVideoMutation();
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -323,13 +326,19 @@ const VideosTab = () => {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this video?')) {
-            try {
-                await deleteVideo(id).unwrap();
-            } catch (err) {
-                console.error('Failed to delete video:', err);
-            }
+    const handleDeleteClick = (id) => {
+        setItemToDelete(id);
+        setIsDeleteModalOpen(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!itemToDelete) return;
+        try {
+            await deleteVideo(itemToDelete).unwrap();
+            setIsDeleteModalOpen(false);
+            setItemToDelete(null);
+        } catch (err) {
+            console.error('Failed to delete video:', err);
         }
     };
 
@@ -455,7 +464,7 @@ const VideosTab = () => {
                                     Manage
                                 </button>
                                 <button 
-                                    onClick={() => handleDelete(video.id)}
+                                    onClick={() => handleDeleteClick(video.id)}
                                     className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors" 
                                     title="Delete Video"
                                 >
@@ -539,6 +548,15 @@ const VideosTab = () => {
                 </AnimatePresence>,
                 document.body
             )}
+
+            <ConfirmationModal 
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleConfirmDelete}
+                isLoading={isDeleting}
+                title="Delete Video"
+                message="Are you sure you want to delete this video recorded session? This action cannot be undone."
+            />
         </div>
     );
 };

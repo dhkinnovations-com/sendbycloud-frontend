@@ -24,7 +24,7 @@ import SettingsModal from '../components/SettingsModal';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import DownloadCard from '../components/DownloadCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
-import DownloadingOverlay from '../components/DownloadingOverlay';
+import DownloadStartedCard from '../components/DownloadStartedCard';
 import SuccessCard from '../components/SuccessCard';
 import TransferHeader from '../components/TransferHeader';
 import DropZone from '../components/DropZone';
@@ -40,7 +40,6 @@ import Toast from '../../../shared/components/Toast';
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
-
 const Home = ({ isNavOpen }) => {
     const {
         transferType, setTransferType,
@@ -51,10 +50,22 @@ const Home = ({ isNavOpen }) => {
         expiresIn, setExpiresIn,
         message, setMessage,
         recipients, setRecipients,
-        senderEmail, setSenderEmail,
+        senderEmail, setSenderEmail, isEmailPersisted,
         password, setPassword,
         handleFiles, removeFile, removeRecipient,
-        hasFiles
+        hasFiles,
+        // Upload States from Context
+        isUploading,
+        uploadProgress,
+        uploadSpeed,
+        uploadedBytes,
+        totalBytes,
+        generatedLink,
+        setGeneratedLink,
+        newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
+        handleTransfer
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -64,6 +75,7 @@ const Home = ({ isNavOpen }) => {
     const [isMobile] = useState(() => window.innerWidth < 640);
     const [isPreparingZip, setIsPreparingZip] = useState(false);
     const [toast, setToast] = useState(null);
+    const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
@@ -76,8 +88,6 @@ const Home = ({ isNavOpen }) => {
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
-    const isDownloadingRef = useRef(false); 
-    const [isDownloading, setIsDownloading] = useState(false);
 
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
@@ -95,7 +105,7 @@ const Home = ({ isNavOpen }) => {
         error: transferError
     } = useGetTransferQuery(
         transferQueryArg,
-        { skip: !transferId || isDownloadingRef.current }
+        { skip: !transferId }
     );
 
     const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -103,28 +113,6 @@ const Home = ({ isNavOpen }) => {
         transferData?.transferDetails?.isDownloadAble ||
         transferData?.downloadable ||
         transferData?.transferDetails?.downloadable;
-
-
-    const totalSize = uploadedFiles.reduce((acc, file) => acc + file.size, 0);
-    const {
-        isUploading,
-        uploadProgress,
-        uploadSpeed,
-        uploadedBytes,
-        totalBytes: currentTransferTotalBytes,
-        generatedLink,
-        setGeneratedLink,
-        newTransferId,
-        isEmailSuccess,
-        setIsEmailSuccess,
-        handleTransfer
-    } = useFileTransfer({
-        uploadedFiles, setUploadedFiles,
-        senderEmail, recipients, setRecipients,
-        transferType, expiresIn,
-        selectedMethod, selfDestruct, isDownloadAble, message, setMessage,
-        totalSize, password, showToast
-    });
 
     const handleVerifyPassword = async (password) => {
         try {
@@ -197,16 +185,18 @@ const Home = ({ isNavOpen }) => {
     const activeTransferId = transferId || newTransferId;
 
     useEffect(() => {
-        if (activeTransferId && !isDownloadingRef.current) {
+        if (activeTransferId) {
             getDownloadDetails({ id: activeTransferId });
         }
+        // Reset success state when transfer changes
+        setIsDownloadStarted(false);
+        setIsPasswordVerified(false);
+        setVerifiedPassword('');
+        setPasswordError('');
     }, [activeTransferId]);
 
     const {
-        downloads,
         startDownload,
-        cancelDownload,
-        isSupported: isStreamSupported
     } = useDownloadTransfer();
 
     const handleDownload = async (key) => {
@@ -221,9 +211,6 @@ const Home = ({ isNavOpen }) => {
             showToast("Download is restricted for this video.");
             return;
         }
-
-        isDownloadingRef.current = true;
-        setIsDownloading(true);
 
         try {
             const fetchDownload = async () => {
@@ -243,10 +230,7 @@ const Home = ({ isNavOpen }) => {
                                     fileName: `${transferId || 'transfer'}.zip`,
                                     size: response.transferDetails?.totalSize || 0,
                                     key: 'zip'
-                                },
-                                transferId,
-                                downloadSessionId,
-                                password: verifiedPassword
+                                }
                             });
                             return true;
                         } else if (response.zipUrl) {
@@ -257,10 +241,7 @@ const Home = ({ isNavOpen }) => {
                                     fileName: `${transferId || 'transfer'}.zip`,
                                     size: response.transferDetails?.totalSize || 0,
                                     key: 'zip'
-                                },
-                                transferId,
-                                downloadSessionId,
-                                password: verifiedPassword
+                                }
                             });
                             return true;
                         }
@@ -276,9 +257,6 @@ const Home = ({ isNavOpen }) => {
 
                         await startDownload({
                             file,
-                            transferId,
-                            downloadSessionId,
-                            password: verifiedPassword
                         });
                         return true;
                     }
@@ -298,13 +276,13 @@ const Home = ({ isNavOpen }) => {
                     }, 3000);
                 });
             }
+            setIsDownloadStarted(true);
         } catch (err) {
             console.error("Download error:", err);
             setIsPreparingZip(false);
             showToast("Download task failed. Please try again.");
         } finally {
-            isDownloadingRef.current = false;
-            setIsDownloading(false);
+            setIsPreparingZip(false);
         }
     };
 
@@ -399,6 +377,7 @@ const Home = ({ isNavOpen }) => {
                         <SuccessCard
                             shareLink={generatedLink}
                             isDownloadAble={isDownloadAble}
+                            message={message}
                             onReset={() => {
                                 setGeneratedLink('');
                                 setUploadedFiles([]);
@@ -406,11 +385,13 @@ const Home = ({ isNavOpen }) => {
                                 setMessage('');
                                 setSelfDestruct(false);
                                 setIsDownloadAble(false);
+                                setPassword('');
                             }}
                         />
                     ) : isEmailSuccess ? (
                         <SuccessCard
                             isEmail={true}
+                            message={message}
                             onReset={() => {
                                 setIsEmailSuccess(false);
                                 setUploadedFiles([]);
@@ -418,6 +399,7 @@ const Home = ({ isNavOpen }) => {
                                 setMessage('');
                                 setSelfDestruct(false);
                                 setIsDownloadAble(false);
+                                setPassword('');
                             }}
                         />
                     ) : transferId ? (
@@ -428,6 +410,14 @@ const Home = ({ isNavOpen }) => {
                                     isVerifying={isVerifyingPassword}
                                     error={passwordError}
                                     expireDate={transferData?.transferDetails?.expireDate}
+                                />
+                            ) : isDownloadStarted ? (
+                                <DownloadStartedCard 
+                                    onBack={() => setIsDownloadStarted(false)}
+                                    onOkay={() => {
+                                        setIsDownloadStarted(false);
+                                        navigate('/');
+                                    }}
                                 />
                             ) : (
                                 <DownloadCard
@@ -440,17 +430,7 @@ const Home = ({ isNavOpen }) => {
                                 />
                             )}
 
-                            {/* Aggregated Downloading Overlay */}
-                            {Object.values(downloads).some(d => d.status === 'downloading' || d.status === 'preparing') && (
-                                <DownloadingOverlay
-                                    isOpen={true}
-                                    {...Object.values(downloads).find(d => d.status === 'downloading' || d.status === 'preparing')}
-                                    onCancel={() => {
-                                        const activeId = Object.keys(downloads).find(id => downloads[id].status === 'downloading' || downloads[id].status === 'preparing');
-                                        if (activeId) cancelDownload(activeId);
-                                    }}
-                                />
-                            )}
+                            {/* Native Download Handled via startDownload */}
                         </>
                     ) : isOTPModalOpen ? (
                         <OTPVerificationModal
@@ -467,7 +447,7 @@ const Home = ({ isNavOpen }) => {
                             uploadProgress={uploadProgress}
                             uploadSpeed={uploadSpeed}
                             uploadedBytes={uploadedBytes}
-                            totalBytes={currentTransferTotalBytes}
+                            totalBytes={totalBytes}
                             formatBytes={formatBytes}
                         />
                     ) : (
@@ -476,7 +456,7 @@ const Home = ({ isNavOpen }) => {
                             <TransferHeader
                                 transferType={transferType}
                                 hasFiles={hasFiles}
-                                totalSize={totalSize}
+                                totalSize={totalBytes}
                                 formatBytes={formatBytes}
                             />
 
@@ -532,6 +512,7 @@ const Home = ({ isNavOpen }) => {
                                         expiresIn={expiresIn}
                                         setExpiresIn={setExpiresIn}
                                         transferType={transferType}
+                                        isEmailPersisted={isEmailPersisted}
                                     />
                                 )}
 

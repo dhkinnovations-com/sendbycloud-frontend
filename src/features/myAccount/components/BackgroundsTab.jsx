@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image as ImageIcon, Plus, UploadCloud, Link as LinkIcon, Clock, Trash2, Eye, PlayCircle, Crown, Search, Settings2 } from 'lucide-react';
 
+import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation, useGenerateBgUploadUrlMutation } from '../api/myBg';
 
 const BackgroundsTab = () => {
@@ -9,13 +10,15 @@ const BackgroundsTab = () => {
     const [newBgLink, setNewBgLink] = useState('');
     const [newBgName, setNewBgName] = useState('');
     const [isUploading, setIsUploading] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
 
     const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
 
     const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
-    const [deleteBg] = useDeleteBgMutation();
+    const [deleteBg, { isLoading: isDeleting }] = useDeleteBgMutation();
 
     const handleCreate = async () => {
         if (!newBgFile) {
@@ -75,13 +78,20 @@ const BackgroundsTab = () => {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this background?')) {
-            try {
-                await deleteBg(id).unwrap();
-            } catch (error) {
-                console.error('Failed to delete background', error);
-            }
+    const handleDeleteClick = (id) => {
+        setItemToDelete(id);
+        setIsDeleteModalOpen(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!itemToDelete) return;
+        try {
+            await deleteBg(itemToDelete).unwrap();
+            setIsDeleteModalOpen(false);
+            setItemToDelete(null);
+            refetch();
+        } catch (error) {
+            console.error('Failed to delete background', error);
         }
     };
 
@@ -362,8 +372,8 @@ const BackgroundsTab = () => {
                                             <Eye className="w-4 h-4" /> Preview
                                         </button>
                                         <button
-                                            onClick={() => handleDelete(bg._id)}
-                                            disabled={deleteBg.isLoading}
+                                            onClick={() => handleDeleteClick(bg._id)}
+                                            disabled={isDeleting}
                                             className="p-3 text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-100 dark:hover:border-red-500/20 rounded-xl transition-all disabled:opacity-50"
                                         >
                                             <Trash2 className="w-5 h-5" />
@@ -376,6 +386,14 @@ const BackgroundsTab = () => {
                     )}
                 </div>
             )}
+            <ConfirmationModal 
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleConfirmDelete}
+                isLoading={isDeleting}
+                title="Delete Background"
+                message="Are you sure you want to delete this custom background? This action cannot be undone."
+            />
         </div>
     );
 };

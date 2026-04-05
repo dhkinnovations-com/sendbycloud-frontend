@@ -39,7 +39,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             className="flex flex-col items-center justify-center relative z-10 bg-white dark:bg-[#12141c] rounded-[inherit] w-full max-w-[320px] sm:max-w-[330px] min-h-[520px] lg:min-h-[560px] flex-1 px-8 py-10 text-center shadow-2xl dark:shadow-none"
         >
             {/* Circular Progress Section */}
-            <div className="relative w-56 h-56 flex items-center justify-center mb-10 shrink-0">
+            <div className="relative w-56 h-56 flex items-center justify-center mb-6 shrink-0">
                 {/* Inner Shadow/Glow Background */}
                 <div className="absolute inset-4 rounded-full bg-blue-500/5 blur-2xl" />
                 
@@ -80,7 +80,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             </div>
 
             {/* Text Content */}
-            <div className="space-y-4 mb-10 w-full px-2">
+            <div className="space-y-4 mb-6 w-full px-2">
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Transferring files</h2>
                 
                 <div className="space-y-1">
@@ -96,7 +96,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             </div>
 
             {/* Footer Warning */}
-            <p className="text-[13px] font-medium text-gray-400 dark:text-zinc-600 max-w-[200px] leading-relaxed">
+            <p className="text-[13px] font-medium text-gray-400 dark:text-zinc-600 max-w-[200px] leading-relaxed mt-auto">
                 Please keep this window open until the upload finishes.
             </p>
 

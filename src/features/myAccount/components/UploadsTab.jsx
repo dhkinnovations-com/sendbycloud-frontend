@@ -7,19 +7,24 @@ import {
     CloudUpload,
     Share2,
     DownloadCloud,
-    Eye
+    Eye,
+    Video
 } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
+import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import {
     useAllUploadsQuery,
     useDeleteUploadMutation
 } from '../api/myUploads';
 import { useUserStorageQuery } from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import { BASE_URL, home_url } from '../../../app/constant';
 
 const UploadsTab = () => {
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -31,7 +36,7 @@ const UploadsTab = () => {
     });
 
     const { data: storageData } = useUserStorageQuery();
-    const [deleteUpload] = useDeleteUploadMutation();
+    const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
 
     // Debounce search
     useEffect(() => {
@@ -46,13 +51,19 @@ const UploadsTab = () => {
     const totalFiles = uploadsData?.pagination?.total || uploadsData?.totalFiles || 0;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this transfer?')) {
-            try {
-                await deleteUpload(id).unwrap();
-            } catch (err) {
-                console.error('Failed to delete upload:', err);
-            }
+    const handleDeleteClick = (id) => {
+        setItemToDelete(id);
+        setIsDeleteModalOpen(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!itemToDelete) return;
+        try {
+            await deleteUpload(itemToDelete).unwrap();
+            setIsDeleteModalOpen(false);
+            setItemToDelete(null);
+        } catch (err) {
+            console.error('Failed to delete upload:', err);
         }
     };
 
@@ -136,17 +147,17 @@ const UploadsTab = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10"
+                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10 overflow-hidden"
                                 style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
                             >
-                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none" />
-                                <CloudUpload className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" strokeWidth={2.5} />
+                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none z-20" />
+                                <CloudUpload className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.5} />
                             </div>
 
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
                                 <div className="flex items-center gap-3">
                                     <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">
-                                        {upload.message || `Transfer ${upload.shortId}`}
+                                        {upload.message || upload.shortId}
                                     </h3>
                                     {upload.status === 'destroyed' ? (
                                         <span className="text-[10px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
@@ -208,7 +219,7 @@ const UploadsTab = () => {
                                 </button>
 
                                 <button
-                                    onClick={() => handleDelete(upload._id)}
+                                    onClick={() => handleDeleteClick(upload._id)}
                                     className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
                                     title="Delete Transfer"
                                 >
@@ -282,6 +293,15 @@ const UploadsTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedUpload?.files || []}
+            />
+
+            <ConfirmationModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleConfirmDelete}
+                isLoading={isDeleting}
+                title="Delete Transfer"
+                message="Are you sure you want to delete this transfer? This action cannot be undone."
             />
         </div>
     );

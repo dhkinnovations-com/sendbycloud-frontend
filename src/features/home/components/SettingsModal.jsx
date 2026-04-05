@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
-import { HelpCircle, ArrowLeft, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, HardDrive, DownloadCloud } from 'lucide-react';
+import React from 'react';
+import { HelpCircle, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { useUpload } from '../../../shared/context/UploadContext';
 
-const SettingsModal = ({ isOpen, onClose }) => {
-    const [shareMethod, setShareMethod] = useState('email');
-    const [selfDestruct, setSelfDestruct] = useState(false);
+const SettingsModal = ({ isOpen }) => {
+    const {
+        selectedMethod, setSelectedMethod,
+        selfDestruct, setSelfDestruct,
+        password, setPassword,
+        senderEmail
+    } = useUpload();
+
+    const userName = localStorage.getItem('name') || 'Guest User';
 
     return (
         <div
@@ -21,10 +28,35 @@ const SettingsModal = ({ isOpen, onClose }) => {
                     </div>
                     Transfer Settings
                 </h3>
-                <p className="text-[12px] text-white/80 mt-1 relative z-10">Customize how your files are shared</p>
+                <p className="text-[12px] text-white/80 mt-1 relative z-10">
+                    Customize how your files are shared
+                </p>
             </div>
 
             <div className="p-6 flex flex-col overflow-y-auto h-full scrollbar-hide py-6 space-y-6">
+                {/* Account Info Section */}
+                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50 hover:shadow-md dark:hover:shadow-black/20 transition-all">
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="w-8 h-8 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center">
+                            <UserIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                        </div>
+                        <div>
+                            <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Account Info</h4>
+                            <p className="text-[11px] text-gray-500 dark:text-zinc-400">Your profile details</p>
+                        </div>
+                    </div>
+                    <div className="space-y-3 px-1">
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest">Name</span>
+                            <span className="text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{userName}</span>
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest">Email</span>
+                            <span className="text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{senderEmail || 'N/A'}</span>
+                        </div>
+                    </div>
+                </div>
+
                 {/* Share Method Section */}
                 <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50 hover:shadow-md dark:hover:shadow-black/20 transition-all">
                     <div className="flex items-center gap-2 mb-4">
@@ -38,12 +70,12 @@ const SettingsModal = ({ isOpen, onClose }) => {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <button
-                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${shareMethod === 'email'
+                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${selectedMethod === 'email'
                                 ? 'bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-[#2b3a8c]/25 dark:shadow-blue-500/20 scale-105'
                                 : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700'}`}
-                            onClick={() => setShareMethod('email')}
+                            onClick={() => setSelectedMethod('email')}
                         >
-                            {shareMethod === 'email' && (
+                            {selectedMethod === 'email' && (
                                 <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-pulse"></div>
                             )}
                             <div className="relative z-10 flex flex-col items-center gap-1">
@@ -52,12 +84,12 @@ const SettingsModal = ({ isOpen, onClose }) => {
                             </div>
                         </button>
                         <button
-                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${shareMethod === 'link'
+                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${selectedMethod === 'link'
                                 ? 'bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-[#2b3a8c]/25 dark:shadow-blue-500/20 scale-105'
                                 : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700'}`}
-                            onClick={() => setShareMethod('link')}
+                            onClick={() => setSelectedMethod('link')}
                         >
-                            {shareMethod === 'link' && (
+                            {selectedMethod === 'link' && (
                                 <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-pulse"></div>
                             )}
                             <div className="relative z-10 flex flex-col items-center gap-1">
@@ -125,6 +157,8 @@ const SettingsModal = ({ isOpen, onClose }) => {
                     <div className="relative">
                         <input
                             type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
                             placeholder="Enter password (optional)"
                             className="w-full bg-gray-50 dark:bg-zinc-900/50 border border-gray-200 dark:border-zinc-700 rounded-xl py-3 px-4 text-[13px] text-gray-800 dark:text-zinc-200 outline-none focus:border-purple-400 dark:focus:border-purple-500 focus:ring-2 focus:ring-purple-100 dark:focus:ring-purple-900/30 placeholder-gray-500 dark:placeholder-zinc-500 transition-all pr-10"
                         />

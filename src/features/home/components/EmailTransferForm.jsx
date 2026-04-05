@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Eye, EyeOff } from 'lucide-react';
+import { X, Eye, EyeOff, Lock } from 'lucide-react';
 
 const EmailTransferForm = ({
     recipients,
@@ -19,7 +19,8 @@ const EmailTransferForm = ({
     setIsDownloadAble,
     expiresIn,
     setExpiresIn,
-    transferType
+    transferType,
+    isEmailPersisted
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     return (
@@ -66,15 +67,23 @@ const EmailTransferForm = ({
                     </div>
                 </div>
 
-                <div className="relative group/input">
+                <div className={`relative group/input ${isEmailPersisted ? 'opacity-70' : ''}`}>
                     <div className="absolute inset-0 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-zinc-900 dark:to-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl transition-all group-focus-within/input:ring-4 group-focus-within/input:ring-blue-100 dark:group-focus-within/input:ring-blue-900/40 group-focus-within/input:border-blue-400 dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600" />
-                    <input
-                        type="email"
-                        value={senderEmail}
-                        onChange={(e) => setSenderEmail(e.target.value)}
-                        placeholder="Your email"
-                        className="relative w-full bg-transparent outline-none text-[12px] text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500 font-semibold px-2.5 py-1.5 z-10"
-                    />
+                    <div className="relative flex items-center z-10 w-full">
+                        <input
+                            type="email"
+                            value={senderEmail}
+                            onChange={(e) => setSenderEmail(e.target.value)}
+                            placeholder="Your email"
+                            disabled={isEmailPersisted}
+                            className={`w-full bg-transparent outline-none text-[12px] text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500 font-semibold px-2.5 py-1.5 ${isEmailPersisted ? 'cursor-not-allowed select-none' : ''}`}
+                        />
+                        {isEmailPersisted && (
+                            <span className="pr-2.5 text-gray-400 dark:text-zinc-500 flex items-center shrink-0">
+                                <Lock size={11} strokeWidth={2.5} />
+                            </span>
+                        )}
+                    </div>
                 </div>
                 <div className="relative group/input">
                     <div className="absolute inset-0 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-zinc-900 dark:to-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl transition-all group-focus-within/input:ring-4 group-focus-within/input:ring-blue-100 dark:group-focus-within/input:ring-blue-900/40 group-focus-within/input:border-blue-400 dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600" />

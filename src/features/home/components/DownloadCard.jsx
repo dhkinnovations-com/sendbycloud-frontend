@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, Home, RefreshCw, FileText, Info } from 'lucide-react';
+import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, RefreshCw, FileText, Info, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 
@@ -16,9 +16,6 @@ const DownloadCard = ({
     const [isPreparing, setIsPreparing] = useState(false);
     const [showQualities, setShowQualities] = useState(false);
 
-
-
-
     if (isFetchingTransfer) {
         return (
             <div className="flex flex-col items-center justify-center p-12 space-y-4 h-full bg-[#0a0b10] rounded-[inherit] relative overflow-hidden">
@@ -33,6 +30,7 @@ const DownloadCard = ({
     const finalFiles = files.length > 0 ? files : (transferDetails.files || []);
     const totalSize = transferData?.totalSize || transferDetails?.totalSize || 0;
     const expireIn = transferDetails?.expireIn || transferData?.expireIn || '7d';
+    const message = transferDetails?.message || transferData?.message || '';
 
     const isDestroyed = 
         transferDetails?.status === 'destroyed' || 
@@ -144,14 +142,30 @@ const DownloadCard = ({
                 <h2 className="text-[26px] sm:text-[28px] font-black text-white mb-2 leading-tight tracking-tight">
                     Ready to Download
                 </h2>
-                <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
+                <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 mb-4">
                     <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
                     <p className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider">Expires in {expireIn}</p>
                 </div>
+
+                {/* Sender Message Box */}
+                {message && (
+                    <motion.div 
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="w-full max-w-[320px] bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 relative group mb-2"
+                    >
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0a0b10] px-2 text-blue-500 rounded-full border border-white/5">
+                            <MessageSquare className="w-3.5 h-3.5" />
+                        </div>
+                        <p className="text-[13px] text-zinc-300 font-medium italic leading-relaxed">
+                            "{message}"
+                        </p>
+                    </motion.div>
+                )}
             </div>
 
             {/* File Info Box - Refined Glassmorphism */}
-            <div className="w-full mt-10 mb-8 relative z-10 group">
+            <div className="w-full mb-6 relative z-10 group">
                 <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent rounded-[24px] blur-sm -m-px group-hover:from-white/10 transition-colors" />
                 <div className="bg-[#141520]/80 backdrop-blur-2xl rounded-[24px] p-5 flex items-center justify-between border border-white/10 shadow-2xl relative">
                     <div className="flex items-center gap-4">

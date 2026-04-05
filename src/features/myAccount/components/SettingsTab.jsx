@@ -6,6 +6,8 @@ import {
     Zap, Save, Star, TrendingUp, Sun, Moon, Monitor
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '../../../store/authSlice';
 import { useTheme } from '../../../shared/context/ThemeContext';
 import { useSettingsApiQuery } from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -27,7 +29,7 @@ const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
 
 /* ── input field ── */
 const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, readOnly = false, hint, options }) => (
-    <div cla ssName="flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
         <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 ml-1">
             {label}
         </label>
@@ -120,6 +122,13 @@ const SettingsTab = () => {
     const [activeTab, setActiveTab] = useState('Profile');
     const { theme, setTheme } = useTheme();
     const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery();
+
+    const currentUser = useSelector(selectCurrentUser);
+    const nameFromStorage = localStorage.getItem('name');
+    const emailFromStorage = localStorage.getItem('senderEmail');
+
+    const displayName = nameFromStorage || currentUser?.name || 'User';
+    const displayEmail = currentUser?.email || emailFromStorage || 'Not Available';
 
     const settings = settingsData?.settings || {};
     const tier = settings.tier || 'free';
@@ -235,8 +244,8 @@ const SettingsTab = () => {
                                 </div>
 
                                 <div className="relative z-10">
-                                    <h2 className="text-[22px] lg:text-[26px] font-black text-white leading-tight">Muhammad Zeeshan</h2>
-                                    <p className="text-[14px] text-white/60 font-medium mt-1">zeeshandev038@gmail.com</p>
+                                    <h2 className="text-[22px] lg:text-[26px] font-black text-white leading-tight">{displayName}</h2>
+                                    <p className="text-[14px] text-white/60 font-medium mt-1">{displayEmail}</p>
                                 </div>
                             </div>
 
@@ -248,10 +257,10 @@ const SettingsTab = () => {
                                 </div>
 
                                 <div className="flex flex-col gap-5">
-                                    <Field label="Email address" type="email" defaultValue="zeeshandev038@gmail.com" readOnly hint="Email cannot be changed directly. Contact support to update this field." />
+                                    <Field label="Email address" type="email" defaultValue={displayEmail} readOnly hint="Email cannot be changed directly. Contact support to update this field." />
 
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                        <Field label="First name" placeholder="First name" defaultValue="Muhammad Zeeshan" />
+                                        <Field label="First name" placeholder="First name" defaultValue={displayName} />
                                         <Field label="Last name" placeholder="Last name" />
                                     </div>
 

@@ -19,6 +19,7 @@ export const useFileTransfer = ({
     selectedMethod,
     selfDestruct,
     isDownloadAble,
+    message,
     setMessage,
     password
 }) => {
@@ -313,8 +314,9 @@ export const useFileTransfer = ({
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password: password || undefined,
                     selfDestruct,
+                    message: message || undefined,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
-                    type: transferType === 'video' ? 'Video' : 'File'
+                    uploadType: transferType === 'video' ? 'Videos' : (uploadedFiles.some(f => f._isFolder) ? 'Folder' : 'File')
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',

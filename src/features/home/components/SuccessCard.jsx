@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Copy, Check } from 'lucide-react';
+import { CheckCircle2, Copy, Check, MessageSquare } from 'lucide-react';
 
-const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail }) => {
+const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
@@ -50,13 +50,25 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail }) => {
                 </div>
             )}
 
-            <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-10">
+            <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-6">
                 {isEmail ? (
                     <>Your file(s) have been uploaded, you<br /> can expect an email shortly.</>
                 ) : (
                     <>Your file(s) have been uploaded, you<br /> can use the link below.</>
                 )}
             </p>
+
+            {/* User Message */}
+            {message && (
+                <div className="w-full bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100/50 dark:border-blue-900/20 rounded-2xl p-4 mb-8 relative">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-white dark:bg-[#12141c] px-2 text-blue-500 rounded-full">
+                        <MessageSquare className="w-4 h-4" />
+                    </div>
+                    <p className="text-[13px] text-gray-600 dark:text-zinc-400 font-medium italic">
+                        "{message}"
+                    </p>
+                </div>
+            )}
 
             {isEmail ? (
                 <button 

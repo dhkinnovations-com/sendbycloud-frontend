@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../store/authSlice';
+import { useFileTransfer } from '../../features/home/hooks/useFileTransfer';
 
 const UploadContext = createContext(null);
 
@@ -17,33 +18,64 @@ export const UploadProvider = ({ children }) => {
     const [linkShareType, setLinkShareType] = useState('email');
     const [selfDestruct, setSelfDestruct] = useState(false);
     const [isDownloadAble, setIsDownloadAble] = useState(false);
-    const [expiresIn, setExpiresIn] = useState('7');
+    const [expiresIn, setExpiresIn] = useState('1');
     const [message, setMessage] = useState('');
     const [recipients, setRecipients] = useState([]);
-    const [senderEmail, setSenderEmail] = useState('');
+    const [senderEmail, setSenderEmail] = useState(() => user?.email || localStorage.getItem('senderEmail') || '');
     const [password, setPassword] = useState('');
+    const [isEmailSuccess, setIsEmailSuccess] = useState(false);
+    
+    const isEmailPersisted = !!user?.email || !!localStorage.getItem('senderEmail');
 
+    // Transfer hook integrated into context for persistence across navigation
+    const {
+        isUploading,
+        uploadProgress,
+        uploadSpeed,
+        uploadedBytes,
+        totalBytes,
+        generatedLink,
+        newTransferId,
+        setGeneratedLink,
+        handleTransfer,
+        measureUploadSpeed,
+        chunkSize,
+        concurrencyLimit
+    } = useFileTransfer({
+        uploadedFiles,
+        setUploadedFiles,
+        senderEmail,
+        recipients,
+        setRecipients,
+        transferType,
+        expiresIn,
+        selectedMethod,
+        selfDestruct,
+        isDownloadAble,
+        message,
+        setMessage,
+        password
+    });
+
+    // Always sync logged-in user's email (takes priority over localStorage)
     useEffect(() => {
-        if (user?.email && !senderEmail) {
+        if (user?.email) {
             setSenderEmail(user.email);
+            localStorage.setItem('senderEmail', user.email);
         }
-    }, [user, senderEmail]);
+    }, [user?.email]);
 
-    // Clear password when switching between modes (Email/Link)
     useEffect(() => {
-        if (selectedMethod) {
-            setPassword('');
+        if (senderEmail && !user?.email) {
+            localStorage.setItem('senderEmail', senderEmail);
         }
-    }, [selectedMethod]);
+    }, [senderEmail, user?.email]);
 
     const handleFiles = (files) => {
         const newFiles = Array.from(files);
-
-        // Check if this is a folder upload (files have webkitRelativePath)
         const isFolder = newFiles.length > 0 && newFiles[0].webkitRelativePath;
 
         if (isFolder) {
-            // Group files by their top-level folder name
             const folderMap = {};
             newFiles.forEach((file) => {
                 const parts = file.webkitRelativePath.split('/');
@@ -80,7 +112,6 @@ export const UploadProvider = ({ children }) => {
             const next = prev.filter((_, i) => i !== idx);
             if (next.length === 0) {
                 setSelectedMethod(null);
-                // Clear transfer details when no files are left
                 setPassword('');
                 setMessage('');
                 setRecipients([]);
@@ -103,9 +134,12 @@ export const UploadProvider = ({ children }) => {
                 expiresIn, setExpiresIn,
                 message, setMessage,
                 recipients, setRecipients,
-                senderEmail, setSenderEmail,
+                senderEmail, setSenderEmail, isEmailPersisted,
                 password, setPassword,
+                isEmailSuccess, setIsEmailSuccess,
                 handleFiles, removeFile, removeRecipient,
+                isUploading, uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
+                generatedLink, setGeneratedLink, newTransferId, handleTransfer,
                 hasFiles: uploadedFiles.length > 0
             }}
         >

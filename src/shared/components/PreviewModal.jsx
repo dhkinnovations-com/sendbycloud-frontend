@@ -115,10 +115,7 @@ const PreviewModal = ({
     transferId,
     totalSizeOverride,
     onDownload,
-    isDownloadAble,
-    downloadProgress = 0,
-    downloadSpeed = 0,
-    isStreaming = false
+    isDownloadAble
 }) => {
     const [activeImage, setActiveImage] = React.useState(null);
     const [activeVideo, setActiveVideo] = React.useState(null);
@@ -337,19 +334,10 @@ const PreviewModal = ({
                                 {onDownload && (
                                     <button
                                         onClick={handleDownloadClick}
-                                        disabled={isPreparing || isStreaming || isDownloadAble}
+                                        disabled={isPreparing || isDownloadAble}
                                         className="px-6 h-11 bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-bold rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 overflow-hidden relative"
                                     >
-                                        {isStreaming ? (
-                                            <>
-                                                <div
-                                                    className="absolute inset-0 bg-blue-400/30 transition-all duration-300"
-                                                    style={{ width: `${downloadProgress}%` }}
-                                                />
-                                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin relative z-10" />
-                                                <span className="relative z-10">{downloadProgress}% ({formatBytes(downloadSpeed)}/s)</span>
-                                            </>
-                                        ) : isPreparing ? (
+                                        {isPreparing ? (
                                             <>
                                                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                                 Preparing...
