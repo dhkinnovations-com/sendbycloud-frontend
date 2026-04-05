@@ -29,6 +29,13 @@ export const UploadProvider = ({ children }) => {
         }
     }, [user, senderEmail]);
 
+    // Clear password when switching between modes (Email/Link)
+    useEffect(() => {
+        if (selectedMethod) {
+            setPassword('');
+        }
+    }, [selectedMethod]);
+
     const handleFiles = (files) => {
         const newFiles = Array.from(files);
 
@@ -71,7 +78,15 @@ export const UploadProvider = ({ children }) => {
     const removeFile = (idx) => {
         setUploadedFiles((prev) => {
             const next = prev.filter((_, i) => i !== idx);
-            if (next.length === 0) setSelectedMethod(null);
+            if (next.length === 0) {
+                setSelectedMethod(null);
+                // Clear transfer details when no files are left
+                setPassword('');
+                setMessage('');
+                setRecipients([]);
+                setSelfDestruct(false);
+                setIsDownloadAble(false);
+            }
             return next;
         });
     };

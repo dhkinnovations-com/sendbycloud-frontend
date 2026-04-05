@@ -10,15 +10,18 @@ import {
     AlertCircle,
     CheckCircle2
 } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useChangePasswordMutation } from '../../auth/api/auth';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useChangePasswordMutation, useSettingsApiQuery, useToggle2faMutation } from '../../auth/api/auth';
+import { useSendOTPMutation, useVerifyOTPMutation } from '../../home/api/OTP';
+import OTPVerificationModal from '../../home/components/OTPVerificationModal';
 import Toast from '../../../shared/components/Toast';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '../../../store/authSlice';
 
 const PasswordTab = () => {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showReEnterPassword, setShowReEnterPassword] = useState(false);
-    const [is2FAEnabled, setIs2FAEnabled] = useState(false);
 
     // Form State
     const [currentPassword, setCurrentPassword] = useState('');
@@ -27,9 +30,80 @@ const PasswordTab = () => {
     const [toast, setToast] = useState(null);
 
     const [changePassword, { isLoading }] = useChangePasswordMutation();
+    const { data: settingsData } = useSettingsApiQuery();
+    const [toggle2fa, { isLoading: isToggling }] = useToggle2faMutation();
+    const [sendOTP] = useSendOTPMutation();
+    const [verifyOTP] = useVerifyOTPMutation();
+    
+    // User from store as primary for email
+    const currentUser = useSelector(selectCurrentUser);
+    
+    // settingsData typically has the user object in many APIs, or inside 'settings'
+    const userFromSettings = settingsData?.user || settingsData?.settings || {};
+    
+    const email = currentUser?.email || userFromSettings?.email || '';
+    const is2FAEnabled = userFromSettings?.isTwoFactorEnabled || currentUser?.isTwoFactorEnabled || false;
+
+    // 2FA Flow State
+    const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpVerifying, setOtpVerifying] = useState(false);
+    const [otpError, setOtpError] = useState(null);
 
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
+    };
+
+    const handleToggleClick = async () => {
+        if (!email) {
+            showToast("User email not found");
+            return;
+        }
+
+        try {
+            setOtpSending(true);
+            setOtpError(null);
+            await sendOTP({ email }).unwrap();
+            setIsOTPModalOpen(true);
+        } catch (err) {
+            showToast(err?.data?.msg || "Failed to send verification code");
+        } finally {
+            setOtpSending(false);
+        }
+    };
+
+    const handleVerifyOTP = async (otp) => {
+        try {
+            setOtpVerifying(true);
+            setOtpError(null);
+            
+            // 1. Verify OTP
+            await verifyOTP({ email, otp }).unwrap();
+            
+            // 2. Toggle 2FA on backend
+            const response = await toggle2fa().unwrap();
+            
+            if (response.status) {
+                showToast(response.msg || `2FA ${!is2FAEnabled ? 'enabled' : 'disabled'} successfully`, 'success');
+                setIsOTPModalOpen(false);
+            }
+        } catch (err) {
+            setOtpError(err?.data?.msg || "Verification failed. Please try again.");
+        } finally {
+            setOtpVerifying(false);
+        }
+    };
+
+    const handleResendOTP = async () => {
+        try {
+            setOtpSending(true);
+            await sendOTP({ email }).unwrap();
+            showToast("Verification code resent", 'success');
+        } catch (err) {
+            showToast(err?.data?.msg || "Failed to resend code");
+        } finally {
+            setOtpSending(false);
+        }
     };
 
     const handleUpdatePassword = async () => {
@@ -219,14 +293,15 @@ const PasswordTab = () => {
                                     </div>
                                     <div className="flex flex-col min-w-0">
                                         <span className="text-[14px] font-black text-gray-900 dark:text-white tracking-tight">Email Verification</span>
-                                        <span className="text-[12px] text-gray-500 dark:text-zinc-500 font-bold truncate">zeeshandev038@gmail.com</span>
+                                        <span className="text-[12px] text-gray-500 dark:text-zinc-500 font-bold truncate">{email}</span>
                                     </div>
                                 </div>
 
                                 <button
                                     type="button"
-                                    onClick={() => setIs2FAEnabled(!is2FAEnabled)}
-                                    className={`relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-blue-500/20 ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-zinc-700'}`}
+                                    onClick={handleToggleClick}
+                                    disabled={otpSending || isToggling}
+                                    className={`relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-blue-500/20 ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-zinc-700'} ${otpSending || isToggling ? 'opacity-50 cursor-not-allowed' : ''}`}
                                 >
                                     <span
                                         className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition-transform duration-300 ease-in-out ${is2FAEnabled ? 'translate-x-5' : 'translate-x-0'}`}
@@ -257,6 +332,34 @@ const PasswordTab = () => {
                     onClose={() => setToast(null)}
                 />
             )}
+
+            {/* OTP Verification Modal Overlay */}
+            <AnimatePresence>
+                {isOTPModalOpen && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                            animate={{ scale: 1, opacity: 1, y: 0 }}
+                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                            className="bg-white dark:bg-[#12141a] rounded-[24px] shadow-2xl relative w-full max-w-md overflow-hidden border border-gray-100 dark:border-white/5"
+                        >
+                            <OTPVerificationModal
+                                email={email}
+                                onVerify={handleVerifyOTP}
+                                onCancel={() => setIsOTPModalOpen(false)}
+                                onResend={handleResendOTP}
+                                isLoading={otpVerifying || otpSending}
+                                error={otpError}
+                            />
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };

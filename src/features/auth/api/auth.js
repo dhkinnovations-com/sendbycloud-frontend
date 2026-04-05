@@ -49,6 +49,33 @@ const authApi = baseApi.injectEndpoints({
                 body,
             }),
         }),
+        settingsApi : builder.query({
+            query: () => ({
+                url: `${auth_url}/settings`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }),
+        toggle2fa : builder.mutation({
+            query: () => ({
+                url: `${auth_url}/toggle-2fa`,
+                method: "POST"
+            }),
+            invalidatesTags: ["User"],
+        }),
+        verifyToggle2fa: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/verify-toggle-2fa`,
+                method: "POST",
+                body,
+            }),
+        }),
+        checkToggle2fa: builder.query({
+            query: () => ({
+                url: `${auth_url}/check-toggle-2fa`,
+                method: "GET",
+            }),
+        }),
     }),
 });
 
@@ -59,4 +86,8 @@ export const {
     useSignUpWithMicrosoftMutation,
     useUserStorageQuery,
     useChangePasswordMutation,
+    useSettingsApiQuery,
+    useToggle2faMutation,
+    useVerifyToggle2faMutation,
+    useCheckToggle2faQuery,
 } = authApi;

@@ -9,10 +9,9 @@ import logo from '../../../assets/logo5.jpeg';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
 import FloatingLoader from '../../../shared/components/floatingLoader';
-import { signInWithRedirect, getRedirectResult } from 'firebase/auth';
+import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { useLoginMutation, useSignInWithGoogleMutation } from '../api/auth';
-import { useEffect } from 'react';
 
 const Login = () => {
     const dispatch = useDispatch();
@@ -27,51 +26,36 @@ const Login = () => {
     const [login, { isLoading: isLoginLoading }] = useLoginMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
 
-    useEffect(() => {
-        const checkRedirectResult = async () => {
-            try {
-                const result = await getRedirectResult(auth);
-                if (result?.user) {
-                    setIsSocialLoading(true);
-                    
-                    // Get the Firebase ID Token
-                    const idToken = await result.user.getIdToken();
-                    
-                    // Send idToken to backend
-                    const userData = await signInWithGoogle({ idToken }).unwrap();
-
-                    // Store token + display name for navbar rendering.
-                    try {
-                        if (userData?.token) window.localStorage.setItem('token', userData.token);
-                        if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
-                    } catch {
-                        // Ignore storage errors
-                    }
-
-                    dispatch(setCredentials({ ...userData }));
-                    navigate('/');
-                }
-            } catch (err) {
-                console.error("Redirect Result Error:", err);
-                setErrorMsg(err?.data?.message || err?.message || 'Google Sign-In failed.');
-            } finally {
-                setIsSocialLoading(false);
-            }
-        };
-        checkRedirectResult();
-    }, [dispatch, navigate, signInWithGoogle]);
-
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
         try {
-            await signInWithRedirect(auth, googleProvider);
-        } catch (err) {
-            console.error(err);
-            setIsSocialLoading(false);
-            if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-                setErrorMsg(err?.data?.message || err?.message || 'Google Sign-In failed.');
+            const result = await signInWithPopup(auth, googleProvider);
+            if (result.user) {
+                // Get the Firebase ID Token
+                const idToken = await result.user.getIdToken();
+                
+                // Send idToken to backend
+                const userData = await signInWithGoogle({ idToken }).unwrap();
+
+                // Store token + display name for navbar rendering.
+                try {
+                    if (userData?.token) window.localStorage.setItem('token', userData.token);
+                    if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
+                } catch {
+                    // Ignore storage errors
+                }
+
+                dispatch(setCredentials({ ...userData }));
+                navigate('/');
             }
+        } catch (err) {
+            console.error("Google Sign-In Error:", err);
+            if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+                setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
+            }
+        } finally {
+            setIsSocialLoading(false);
         }
     };
 

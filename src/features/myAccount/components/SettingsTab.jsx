@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../../shared/context/ThemeContext';
+import { useSettingsApiQuery } from '../../auth/api/auth';
+import { formatBytes } from '../../../shared/utils/formatBytes';
 
 const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
     <button
@@ -65,7 +67,6 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, re
     </div>
 );
 
-/* ── stat card ── */
 const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
     <motion.div
         whileHover={{ y: -3, scale: 1.01 }}
@@ -74,9 +75,9 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
         style={{ '--card-color': color }}
     >
         <div className="flex items-center justify-between">
-            <div 
+            <div
                 className="w-11 h-11 rounded-[14px] flex items-center justify-center relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-[color:var(--icon-color-20)]"
-                style={{ 
+                style={{
                     background: `linear-gradient(135deg, ${color}15, ${color}08)`,
                     boxShadow: `0 8px 16px -4px ${color}15`,
                     '--icon-color-20': `${color}20`
@@ -84,7 +85,7 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
             >
                 {/* Subtle inner glow */}
                 <div className="absolute inset-0 rounded-[14px] opacity-20 bg-gradient-to-br from-white to-transparent pointer-events-none" />
-                
+
                 <Icon className="w-5.5 h-5.5 transition-transform duration-300 group-hover:scale-110 drop-shadow-sm" style={{ color }} />
             </div>
             <span className="text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-zinc-500">{label}</span>
@@ -94,7 +95,7 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
             {sub && <p className="text-[12px] font-medium text-gray-400 dark:text-zinc-400 mt-1">{sub}</p>}
         </div>
         {progress !== undefined && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5 font-sans">
                 <div className="w-full h-1.5 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                     <motion.div
                         initial={{ width: 0 }}
@@ -105,8 +106,8 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
                     />
                 </div>
                 <div className="flex justify-between text-[11px] font-medium text-gray-400 dark:text-zinc-500">
-                    <span>0 Bytes used</span>
-                    <span>30.0 GB</span>
+                    <span>{value} used</span>
+                    <span>{sub.replace('of ', '').replace(' used', '')}</span>
                 </div>
             </div>
         )}
@@ -118,6 +119,26 @@ const TABS = ['Profile', 'Billing'];
 const SettingsTab = () => {
     const [activeTab, setActiveTab] = useState('Profile');
     const { theme, setTheme } = useTheme();
+    const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery();
+
+    const settings = settingsData?.settings || {};
+    const tier = settings.tier || 'free';
+    const storageUsed = settings.storageUsed || 0;
+    const totalTransfers = settings.totalTransfers || 0;
+    const totalDestroyedTransfers = settings.totalDestroyedTransfers || 0;
+
+    const storageLimitGB = tier === 'premium' ? 30 : 7;
+    const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
+    const storageProgress = Math.min((storageUsed / storageLimitBytes) * 100, 100);
+
+    if (settingsLoading) {
+        return (
+            <div className="w-full flex flex-col items-center justify-center py-20 gap-4">
+                <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading account settings...</p>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full flex flex-col gap-8 pb-8">
@@ -134,14 +155,14 @@ const SettingsTab = () => {
                     <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium mt-1">Manage your profile, security & preferences</p>
                 </div>
                 {/* Plan badge */}
-                <motion.div 
+                <motion.div
                     whileHover={{ scale: 1.05 }}
                     className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-900 dark:to-indigo-900 text-white px-4.5 py-2.5 rounded-2xl text-[13px] font-black shadow-xl shadow-[#2b3a8c]/20 dark:shadow-blue-900/10 self-start sm:self-auto group/plan cursor-pointer border border-white/5"
                 >
                     <div className="w-5 h-5 bg-white/10 rounded-lg flex items-center justify-center group-hover/plan:animate-pulse">
                         <Zap className="w-3.5 h-3.5 text-yellow-300" fill="currentColor" />
                     </div>
-                    <span className="tracking-tight">Free Plan</span>
+                    <span className="tracking-tight uppercase">{tier} Plan</span>
                     <ChevronRight className="w-3.5 h-3.5 opacity-40 transition-transform group-hover/plan:translate-x-1" />
                 </motion.div>
             </motion.div>
@@ -152,11 +173,11 @@ const SettingsTab = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6"
-            >
-                <StatCard icon={ShieldCheck} label="Status" value="Active" sub="Account verified" color="#10b981" />
-                <StatCard icon={Zap} label="Plan" value="Free" sub="Upgrade available" color="#3b82f6" />
-                <StatCard icon={DownloadCloud} label="Downloads" value="0" sub="Total transfers" color="#8b5cf6" />
-                <StatCard icon={HardDrive} label="Storage" value="0 B" sub="of 30 GB used" color="#f59e0b" progress={0.1} />
+            >                <StatCard icon={Zap} label="Plan" value={tier.charAt(0).toUpperCase() + tier.slice(1)} sub="Upgrade available" color="#3b82f6" />
+                <StatCard icon={Trash2} label="Destroyed" value={totalDestroyedTransfers.toString()} sub="Auto-deleted files" color="#ef4444" />
+
+                <StatCard icon={DownloadCloud} label="Transfers" value={totalTransfers.toString()} sub="Total transfers" color="#8b5cf6" />
+                <StatCard icon={HardDrive} label="Storage" value={formatBytes(storageUsed)} sub={`of ${storageLimitGB} GB used`} color="#f59e0b" progress={storageProgress} />
             </motion.div>
 
             {/* ── Tab Navigation ── */}
@@ -216,10 +237,6 @@ const SettingsTab = () => {
                                 <div className="relative z-10">
                                     <h2 className="text-[22px] lg:text-[26px] font-black text-white leading-tight">Muhammad Zeeshan</h2>
                                     <p className="text-[14px] text-white/60 font-medium mt-1">zeeshandev038@gmail.com</p>
-                                    <div className="flex items-center justify-center sm:justify-start gap-1.5 mt-3">
-                                        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                                        <span className="text-[12px] text-emerald-300 font-bold uppercase tracking-wider">Active Account</span>
-                                    </div>
                                 </div>
                             </div>
 
@@ -324,8 +341,8 @@ const SettingsTab = () => {
                                             <Star className="w-4 h-4 text-yellow-300" />
                                             <span className="text-[12px] font-bold text-white/60 uppercase tracking-widest">Current Plan</span>
                                         </div>
-                                        <h3 className="text-[26px] font-black text-white">Free Plan</h3>
-                                        <p className="text-[13px] text-white/60 mt-1">Up to 50 GB per transfer · Basic features</p>
+                                        <h3 className="text-[26px] font-black text-white uppercase">{tier} Plan</h3>
+                                        <p className="text-[13px] text-white/60 mt-1">Up to {tier === 'premium' ? 'Unlimited' : '7'} GB per transfer · {tier === 'premium' ? 'Premium' : 'Basic'} features</p>
                                     </div>
                                     <motion.button
                                         whileHover={{ scale: 1.04 }}
@@ -341,10 +358,10 @@ const SettingsTab = () => {
                                 <div className="relative z-10 mt-6 pt-6 border-t border-white/10">
                                     <div className="flex justify-between text-[12px] font-medium text-white/60 mb-2">
                                         <span>Storage used</span>
-                                        <span>0 B / 30 GB</span>
+                                        <span>{formatBytes(storageUsed)} / {storageLimitGB} GB</span>
                                     </div>
                                     <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-                                        <div className="h-full w-[0.5%] bg-white/60 rounded-full" />
+                                        <div className="h-full bg-white/60 rounded-full" style={{ width: `${storageProgress}%` }} />
                                     </div>
                                 </div>
                             </div>

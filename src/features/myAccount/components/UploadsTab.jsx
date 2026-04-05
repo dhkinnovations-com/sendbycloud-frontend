@@ -1,7 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Trash2, HardDrive, Calendar, Clock, CloudUpload, FileText, Share2, MoreVertical, Settings, DownloadCloud, Eye, X } from 'lucide-react';
+import {
+    Search,
+    Trash2,
+    HardDrive,
+    Calendar,
+    CloudUpload,
+    Share2,
+    DownloadCloud,
+    Eye
+} from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
-import { useAllUploadsQuery, useDeleteUploadMutation } from '../api/myUploads';
+import {
+    useAllUploadsQuery,
+    useDeleteUploadMutation
+} from '../api/myUploads';
 import { useUserStorageQuery } from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
@@ -12,11 +24,10 @@ const UploadsTab = () => {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(3);
-
-    const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({ 
-        search: appliedSearch, 
-        page, 
-        limit 
+    const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
+        search: appliedSearch,
+        page,
+        limit
     });
 
     const { data: storageData } = useUserStorageQuery();
@@ -26,7 +37,7 @@ const UploadsTab = () => {
     useEffect(() => {
         const timer = setTimeout(() => {
             setAppliedSearch(searchQuery);
-            setPage(1); 
+            setPage(1);
         }, 500);
         return () => clearTimeout(timer);
     }, [searchQuery]);
@@ -53,8 +64,8 @@ const UploadsTab = () => {
             .catch(err => console.error('Failed to copy:', err));
     };
 
-    const storageUsed = storageData?.storage || 0;
-    const storageLimitGB = 7; // Backend default is 7GB
+    const storageUsed = Math.max(storageData?.storage || 0, 0);
+    const storageLimitGB = 7;
     const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
     const usagePercent = Math.min((storageUsed / storageLimitBytes) * 100, 100);
 
@@ -76,8 +87,8 @@ const UploadsTab = () => {
                                 <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageLimitGB}.0 GB</span>
                             </div>
                             <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
-                                <div 
-                                    className="bg-gradient-to-r from-[#2b3a8c] to-blue-400 dark:from-blue-600 dark:to-blue-400 h-full rounded-full shadow-[0_0_12px_rgba(43,58,140,0.6)] dark:shadow-[0_0_12px_rgba(96,165,250,0.6)] transition-all duration-1000" 
+                                <div
+                                    className="bg-gradient-to-r from-[#2b3a8c] to-blue-400 dark:from-blue-600 dark:to-blue-400 h-full rounded-full shadow-[0_0_12px_rgba(43,58,140,0.6)] dark:shadow-[0_0_12px_rgba(96,165,250,0.6)] transition-all duration-1000"
                                     style={{ width: `${usagePercent}%` }}
                                 />
                             </div>
@@ -177,7 +188,7 @@ const UploadsTab = () => {
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
                             <div className="flex items-center justify-end gap-2 w-full md:w-auto">
-                                 <button
+                                <button
                                     onClick={() => {
                                         setSelectedUpload(upload);
                                         setIsPreviewOpen(true);
@@ -188,7 +199,7 @@ const UploadsTab = () => {
                                     Preview
                                 </button>
 
-                                <button 
+                                <button
                                     onClick={() => handleCopyLink(upload.shortId)}
                                     className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:bg-gray-50 dark:hover:bg-zinc-700/50 text-[13px] font-semibold rounded-xl transition-all shadow-sm"
                                 >
@@ -196,9 +207,9 @@ const UploadsTab = () => {
                                     Copy URL
                                 </button>
 
-                                <button 
+                                <button
                                     onClick={() => handleDelete(upload._id)}
-                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger" 
+                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
                                     title="Delete Transfer"
                                 >
                                     <Trash2 className="w-4 h-4" />
@@ -218,7 +229,7 @@ const UploadsTab = () => {
                         <div className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-zinc-800"></div>
                         <div className="flex items-center gap-2">
                             <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
-                            <select 
+                            <select
                                 value={limit}
                                 onChange={(e) => {
                                     setLimit(Number(e.target.value));
