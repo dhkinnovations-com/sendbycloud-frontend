@@ -1,11 +1,13 @@
-export async function fallbackBrowserDownload(url) {
+export const triggerBrowserDownload = (blob, fileName) => {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = '';
+  if (fileName) a.download = fileName;
   document.body.appendChild(a);
   a.click();
-  a.remove();
-}
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 export async function streamDownloadToDisk({
   url,
@@ -13,29 +15,11 @@ export async function streamDownloadToDisk({
   onProgress,
   signal
 }) {
-  if (!window.showSaveFilePicker) {
-    console.warn("streamDownloadToDisk: showSaveFilePicker NOT supported in this browser. Falling back to native download.");
-    await fallbackBrowserDownload(url);
-    return { success: true, method: 'fallback' };
-  }
+  console.log("streamDownloadToDisk: Starting in-browser download for", fileName);
 
-  console.log("streamDownloadToDisk: Starting streamed download for", fileName);
-
-  const handle = await window.showSaveFilePicker({
-    suggestedName: fileName,
-    types: [
-      {
-        description: 'Download file',
-        accept: {
-          'application/octet-stream': ['.*']
-        }
-      }
-    ]
-  });
-
-  const writable = await handle.createWritable();
-
+  const chunks = [];
   let response;
+
   try {
     response = await fetch(url, { signal });
 
@@ -60,8 +44,7 @@ export async function streamDownloadToDisk({
 
       if (done) break;
 
-      await writable.write(value);
-
+      chunks.push(value);
       downloadedBytes += value.byteLength;
 
       const elapsedSeconds = (performance.now() - startTime) / 1000;
@@ -76,19 +59,22 @@ export async function streamDownloadToDisk({
       });
     }
 
-    await writable.close();
+    const blob = new Blob(chunks, { type: 'application/octet-stream' });
+    triggerBrowserDownload(blob, fileName);
 
     return {
       success: true,
       downloadedBytes,
       totalBytes,
-      method: 'stream'
+      method: 'blob-stream'
     };
   } catch (error) {
-    try {
-      await writable.abort();
-    } catch (_) {}
-
+    if (error.name === 'AbortError') {
+      console.log('streamDownloadToDisk: Download cancelled.');
+    } else {
+      console.error('streamDownloadToDisk: Error during download:', error);
+    }
     throw error;
   }
 }
+

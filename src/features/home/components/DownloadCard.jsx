@@ -117,7 +117,7 @@ const DownloadCard = ({
                                     className="transition-all duration-700"
                                 />
                                 <defs>
-                                    <linearGradient id="cloudGradient" x1="54" y1="0" x2="54" y2="75" gradientUnits="userSpaceOnPoints">
+                                    <linearGradient id="cloudGradient" x1="54" y1="0" x2="54" y2="75" gradientUnits="userSpaceOnUse">
                                         <stop stopColor="#3b82f6" />
                                         <stop offset="1" stopColor="#1d4ed8" />
                                     </linearGradient>

@@ -35,8 +35,10 @@ import LinkTransferForm from '../components/LinkTransferForm';
 import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
+import DownloadingOverlay from '../components/DownloadingOverlay';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import Toast from '../../../shared/components/Toast';
+import { useNavigate } from 'react-router-dom';
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -185,9 +187,6 @@ const Home = ({ isNavOpen }) => {
     const activeTransferId = transferId || newTransferId;
 
     useEffect(() => {
-        if (activeTransferId) {
-            getDownloadDetails({ id: activeTransferId });
-        }
         // Reset success state when transfer changes
         setIsDownloadStarted(false);
         setIsPasswordVerified(false);
@@ -197,92 +196,82 @@ const Home = ({ isNavOpen }) => {
 
     const {
         startDownload,
+        cancelDownload,
+        downloads,
     } = useDownloadTransfer();
 
-    const handleDownload = async (key) => {
-        if (!transferId) return;
-        const isRestrictedToDownload = isDownloadAbleFromQuery ||
-            transferData?.isDownloadAble ||
-            transferData?.transferDetails?.isDownloadAble ||
-            transferData?.downloadable ||
-            transferData?.transferDetails?.downloadable;
+    const isDownloadingRef = useRef(false);
 
-        if (isRestrictedToDownload) {
-            showToast("Download is restricted for this video.");
-            return;
-        }
+    // Derived state for active download
+    const activeDownload = useMemo(() => {
+        const activeId = Object.keys(downloads).find(id => 
+            ['downloading', 'preparing'].includes(downloads[id]?.status)
+        );
+        return activeId ? downloads[activeId] : null;
+    }, [downloads]);
+
+    const handleDownload = async (key) => {
+        if (!transferId || isDownloadingRef.current) return;
+        isDownloadingRef.current = true;
 
         try {
-            const fetchDownload = async () => {
+            const fetchDownloadOrPoll = async () => {
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword }).unwrap();
-                if (response.status) {
-                    const downloadSessionId = response.downloadSessionId;
+                if (!response.status) return false;
 
-                    if (response.files && response.files.length > 1) {
-                        if (response.zipStatus === 'processing') {
-                            setIsPreparingZip(true);
-                            return false;
-                        } else if (response.zipStatus === 'ready' && response.zipUrl) {
-                            setIsPreparingZip(false);
-                            await startDownload({
-                                file: {
-                                    url: response.zipUrl,
-                                    fileName: `${transferId || 'transfer'}.zip`,
-                                    size: response.transferDetails?.totalSize || 0,
-                                    key: 'zip'
-                                }
-                            });
-                            return true;
-                        } else if (response.zipUrl) {
-                            setIsPreparingZip(false);
-                            await startDownload({
-                                file: {
-                                    url: response.zipUrl,
-                                    fileName: `${transferId || 'transfer'}.zip`,
-                                    size: response.transferDetails?.totalSize || 0,
-                                    key: 'zip'
-                                }
-                            });
-                            return true;
-                        }
-                    } else if (response.files && response.files.length > 0) {
-                        setIsPreparingZip(false);
-                        const file = { ...response.files[0] };
+                const downloadSessionId = response.downloadSessionId;
 
-                        if (!file.size && response.transferDetails?.totalSize) {
-                            file.size = response.transferDetails.totalSize;
-                        } else if (!file.size && response.totalSize) {
-                            file.size = response.totalSize;
-                        }
-
+                // Handle Zip Processing
+                if (response.files && response.files.length > 1) {
+                    if (response.zipStatus === 'processing') {
+                        setIsPreparingZip(true);
+                        // Poll after 3s
+                        setTimeout(fetchDownloadOrPoll, 3000);
+                        return false;
+                    } 
+                    
+                    setIsPreparingZip(false);
+                    const url = response.zipUrl;
+                    if (url) {
                         await startDownload({
-                            file,
+                            file: {
+                                url,
+                                fileName: `${transferId || 'bundle'}.zip`,
+                                size: response.transferDetails?.totalSize || 0,
+                                key: 'zip'
+                            },
+                            transferId,
+                            downloadSessionId
                         });
+                        setIsDownloadStarted(true);
                         return true;
                     }
+                }
+
+                // Handle Single File or Individual quality
+                const file = key 
+                    ? response.files.find(f => f.objectKey === key) || response.files[0]
+                    : response.files[0];
+
+                if (file) {
+                    await startDownload({
+                        file,
+                        transferId,
+                        downloadSessionId
+                    });
+                    setIsDownloadStarted(true);
+                    return true;
                 }
                 return false;
             };
 
-            const isDone = await fetchDownload();
-            if (!isDone) {
-                await new Promise((resolve) => {
-                    const intervalId = setInterval(async () => {
-                        const finished = await fetchDownload();
-                        if (finished) {
-                            clearInterval(intervalId);
-                            resolve();
-                        }
-                    }, 3000);
-                });
-            }
-            setIsDownloadStarted(true);
+            await fetchDownloadOrPoll();
         } catch (err) {
-            console.error("Download error:", err);
+            console.error("Download process error:", err);
             setIsPreparingZip(false);
-            showToast("Download task failed. Please try again.");
+            showToast("Download failed. Please try again.");
         } finally {
-            setIsPreparingZip(false);
+            isDownloadingRef.current = false;
         }
     };
 
@@ -420,14 +409,28 @@ const Home = ({ isNavOpen }) => {
                                     }}
                                 />
                             ) : (
-                                <DownloadCard
-                                    transferData={transferData}
-                                    isFetchingTransfer={isFetchingTransfer}
-                                    transferError={transferError}
-                                    onPreview={() => setIsPreviewOpen(true)}
-                                    onDownload={handleDownload}
-                                    isDownloadAble={isRestrictedToDownload}
-                                />
+                                <>
+                                    {activeDownload && (
+                                        <DownloadingOverlay
+                                            isOpen={!!activeDownload}
+                                            progress={activeDownload.progress}
+                                            downloadedBytes={activeDownload.downloadedBytes}
+                                            totalBytes={activeDownload.totalBytes}
+                                            speed={activeDownload.speed}
+                                            etaSeconds={activeDownload.etaSeconds}
+                                            fileName={activeDownload.fileName}
+                                            onCancel={() => cancelDownload(Object.keys(downloads).find(id => ['downloading', 'preparing'].includes(downloads[id]?.status)))}
+                                        />
+                                    )}
+                                    <DownloadCard
+                                        transferData={transferData}
+                                        isFetchingTransfer={isFetchingTransfer}
+                                        transferError={transferError}
+                                        onPreview={() => setIsPreviewOpen(true)}
+                                        onDownload={handleDownload}
+                                        isDownloadAble={isRestrictedToDownload}
+                                    />
+                                </>
                             )}
 
                             {/* Native Download Handled via startDownload */}
