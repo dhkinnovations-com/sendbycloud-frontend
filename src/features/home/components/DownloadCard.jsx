@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, RefreshCw, FileText, Info, MessageSquare } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
+import { BASE_URL, download_url } from '../../../app/constant';
 
 const DownloadCard = ({ 
     transferData, 
@@ -13,8 +14,44 @@ const DownloadCard = ({
     transferError
 }) => {
     const navigate = useNavigate();
+    const { id: transferId } = useParams();
     const [isPreparing, setIsPreparing] = useState(false);
     const [showQualities, setShowQualities] = useState(false);
+
+    const [zipStatus, setZipStatus] = useState(transferData?.zipStatus || transferData?.transferDetails?.zipStatus || null);
+    const [zipUrl, setZipUrl] = useState(transferData?.zipUrl || transferData?.transferDetails?.zipUrl || null);
+
+    useEffect(() => {
+        const currentStatus = transferData?.zipStatus || transferData?.transferDetails?.zipStatus;
+        const currentUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
+        if (currentStatus) setZipStatus(currentStatus);
+        if (currentUrl) setZipUrl(currentUrl);
+    }, [transferData]);
+
+    useEffect(() => {
+        let interval;
+        
+        // If the ZIP is still being created by the Cloudflare Worker:
+        if (zipStatus === 'processing' && transferId) {
+            interval = setInterval(async () => {
+                try {
+                    // Poll standard download URL endpoint
+                    const res = await fetch(`${BASE_URL}${download_url}/download/${transferId}`);
+                    const data = await res.json();
+                    
+                    // If the worker has finished, the status will change to 'ready'
+                    if (data.zipStatus === 'ready') {
+                        setZipStatus('ready');
+                        if (data.zipUrl) setZipUrl(data.zipUrl);
+                        clearInterval(interval); // Stop polling!
+                    }
+                } catch (err) {
+                    console.error("Error checking ZIP status", err);
+                }
+            }, 5000); // Check every 5 seconds
+        }
+        return () => clearInterval(interval);
+    }, [zipStatus, transferId]);
 
     if (isFetchingTransfer) {
         return (
@@ -258,11 +295,14 @@ const DownloadCard = ({
                     ) : (
                         <button 
                             onClick={() => onDownload()}
-                            disabled={isPreparing || isDownloadAble}
+                            disabled={isPreparing || isDownloadAble || zipStatus === 'processing'}
                             className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
                         >
-                            {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-6 h-6" />}
-                            {isDownloadAble ? 'Restricted Content' : (finalFiles.length > 1 ? 'Download Bundle' : 'Download Now')}
+                            {(isPreparing || zipStatus === 'processing') ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-6 h-6" />}
+                            {isDownloadAble ? 'Restricted Content' : (
+                                zipStatus === 'processing' ? 'Zipping Files (~20s)...' : 
+                                (finalFiles.length > 1 ? 'Download Bundle' : 'Download Now')
+                            )}
                         </button>
                     )}
                 </div>
