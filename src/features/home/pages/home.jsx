@@ -232,53 +232,68 @@ const Home = ({ isNavOpen }) => {
 
                 // Handle Zip Processing via Client Zip
                 if (response.files && response.files.length > 1 && !key) {
-                    try {
-                        const missingUrls = response.files.filter(f => !f.url);
-                        if (missingUrls.length > 0) {
-                            throw new Error("Cannot zip as some files are missing signed URLs");
+                    const files = response.files;
+
+                    // Validate URLs first (cheap, no body opened)
+                    const missingUrls = files.filter(f => !f.url);
+                    if (missingUrls.length > 0) {
+                        throw new Error("Cannot zip: some files are missing signed URLs");
+                    }
+
+                    // Concurrent lazy generator — keeps 3 fetches warm at a time
+                    // so TCP connections ramp up while current file is being consumed,
+                    // without opening all N at once and leaving bodies idle.
+                    async function* lazyFileStream() {
+                        const CONCURRENCY = 3;
+                        const queue = [];
+
+                        const startFetch = (file) =>
+                            fetch(file.url).then(res => {
+                                if (!res.ok) throw new Error(`Fetch failed for ${file.fileName}: ${res.status}`);
+                                return { res, file };
+                            });
+
+                        // Pre-fill queue with first batch
+                        for (let i = 0; i < Math.min(CONCURRENCY, files.length); i++) {
+                            queue.push(startFetch(files[i]));
                         }
 
-                        // Await the fetch headers FIRST so we can catch direct fetch errors clearly
-                        const fetchPromises = response.files.map((file) =>
-                            fetch(file.url).then(res => {
-                                if (!res.ok) throw new Error(`Fetch status ${res.status} for ${file.fileName}`);
-                                return { res, file };
-                            }).catch(err => {
-                                console.error(`Failed to fetch ${file.fileName}:`, err);
-                                throw err;
-                            })
-                        );
+                        for (let i = 0; i < files.length; i++) {
+                            // Yield oldest in-flight fetch — body consumed immediately by client-zip
+                            const { res, file } = await queue.shift();
+                            yield {
+                                name: file.fileName || file.name,
+                                size: file.size || Number(file.totalBytes) || undefined,
+                                input: res,
+                                compression: "store", // zero compression — no CPU waste on MP4s
+                            };
 
-                        const fetchedResults = await Promise.all(fetchPromises);
-
-                        const iterableFiles = fetchedResults.map(({ res, file }) => ({
-                            name: file.fileName || file.name,
-                            size: file.size || Number(file.totalBytes) || undefined,
-                            input: res
-                        }));
-
-                        const zipStream = downloadZip(iterableFiles);
-                        const totalSize = iterableFiles.reduce((sum, f) => sum + (f.size || 0), 0);
-
-                        // Route the zip stream backwards through the normal "DownloadingOverlay" UI
-                        await startDownload({
-                            file: {
-                                url: '',
-                                fileName: `sendbycloud-${transferId}.zip`,
-                                size: totalSize,
-                                key: 'zip'
-                            },
-                            responseObj: zipStream,
-                            totalBytesManual: totalSize,
-                            transferId,
-                            downloadSessionId
-                        });
-
-                        setIsDownloadStarted(true);
-                        return true;
-                    } catch (e) {
-                        throw e;
+                            // Refill queue with next upcoming file
+                            const next = i + CONCURRENCY;
+                            if (next < files.length) {
+                                queue.push(startFetch(files[next]));
+                            }
+                        }
                     }
+
+                    const totalSize = files.reduce((sum, f) => sum + (f.size || 0), 0);
+                    const zipStream = downloadZip(lazyFileStream());
+
+                    await startDownload({
+                        file: {
+                            url: '',
+                            fileName: `sendbycloud-${transferId}.zip`,
+                            size: totalSize,
+                            key: 'zip'
+                        },
+                        responseObj: zipStream,
+                        totalBytesManual: totalSize,
+                        transferId,
+                        downloadSessionId,
+                    });
+
+                    setIsDownloadStarted(true);
+                    return true;
                 }
 
                 // Handle Single File or Individual quality
@@ -307,7 +322,6 @@ const Home = ({ isNavOpen }) => {
             isDownloadingRef.current = false;
         }
     };
-
     const handleRecipientKeyDown = (e) => {
         if (['Enter', ' ', ',', 'Tab'].includes(e.key)) {
             if (e.key !== 'Tab' || recipientInput) e.preventDefault();
