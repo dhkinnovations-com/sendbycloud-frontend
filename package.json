@@ -12,6 +12,7 @@
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
     "@tailwindcss/vite": "^4.2.1",
+    "client-zip": "^2.5.0",
     "firebase": "^12.10.0",
     "framer-motion": "^12.34.3",
     "hls.js": "^1.6.15",
@@ -23,6 +24,7 @@
     "react-router-dom": "^6.30.3",
     "redux-persist": "^6.0.0",
     "screenfull": "^6.0.2",
+    "streamsaver": "^2.0.6",
     "tailwindcss": "^4.2.1"
   },
   "devDependencies": {

@@ -18,6 +18,8 @@ const triggerBrowserDownload = (blob, fileName) => {
 
 export async function downloadToDisk({
     url,
+    responseObj,
+    totalBytesManual,
     fileName,
     onProgress,
     signal
@@ -27,8 +29,8 @@ export async function downloadToDisk({
     try {
         console.log(`downloadToDisk: Starting download for ${fileName} (in-browser fetch with progress)`);
 
-        const response = await fetch(url, { signal });
-        if (!response.ok) {
+        const response = responseObj || await fetch(url, { signal });
+        if (!response.ok && !responseObj) {
             throw new Error(`Fetch failed with status ${response.status}`);
         }
         if (!response.body) {
@@ -36,7 +38,7 @@ export async function downloadToDisk({
         }
 
         const reader = response.body.getReader();
-        const contentLength = Number(response.headers.get('Content-Length')) || 0;
+        const contentLength = totalBytesManual || Number(response.headers.get('Content-Length')) || 0;
 
         let downloadedBytes = 0;
         const startTime = performance.now();

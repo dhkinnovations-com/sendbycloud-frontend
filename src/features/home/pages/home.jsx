@@ -8,6 +8,8 @@ import {
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
+import { downloadZip } from 'client-zip';
+import streamSaver from 'streamsaver';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -221,30 +223,54 @@ const Home = ({ isNavOpen }) => {
 
                 const downloadSessionId = response.downloadSessionId;
 
-                // Handle Zip Processing
-                if (response.files && response.files.length > 1) {
-                    if (response.zipStatus === 'processing') {
-                        setIsPreparingZip(true);
-                        // Poll after 3s
-                        setTimeout(fetchDownloadOrPoll, 3000);
-                        return false;
-                    } 
-                    
-                    setIsPreparingZip(false);
-                    const url = response.zipUrl;
-                    if (url) {
+                // Handle Zip Processing via Client Zip
+                if (response.files && response.files.length > 1 && !key) {
+                    try {
+                        const missingUrls = response.files.filter(f => !f.url);
+                        if (missingUrls.length > 0) {
+                            throw new Error("Cannot zip as some files are missing signed URLs");
+                        }
+
+                        // Await the fetch headers FIRST so we can catch direct fetch errors clearly
+                        const fetchPromises = response.files.map((file) => 
+                            fetch(file.url).then(res => {
+                                if (!res.ok) throw new Error(`Fetch status ${res.status} for ${file.fileName}`);
+                                return { res, file };
+                            }).catch(err => {
+                                console.error(`Failed to fetch ${file.fileName}:`, err);
+                                throw err;
+                            })
+                        );
+
+                        const fetchedResults = await Promise.all(fetchPromises);
+
+                        const iterableFiles = fetchedResults.map(({ res, file }) => ({
+                            name: file.fileName || file.name,
+                            size: file.size || Number(file.totalBytes) || undefined,
+                            input: res
+                        }));
+                        
+                        const zipStream = downloadZip(iterableFiles);
+                        const totalSize = iterableFiles.reduce((sum, f) => sum + (f.size || 0), 0);
+
+                        // Route the zip stream backwards through the normal "DownloadingOverlay" UI
                         await startDownload({
                             file: {
-                                url,
-                                fileName: `${transferId || 'bundle'}.zip`,
-                                size: response.transferDetails?.totalSize || 0,
+                                url: '',
+                                fileName: `sendbycloud-${transferId}.zip`,
+                                size: totalSize,
                                 key: 'zip'
                             },
+                            responseObj: zipStream,
+                            totalBytesManual: totalSize,
                             transferId,
                             downloadSessionId
                         });
+
                         setIsDownloadStarted(true);
                         return true;
+                    } catch (e) {
+                        throw e;
                     }
                 }
 

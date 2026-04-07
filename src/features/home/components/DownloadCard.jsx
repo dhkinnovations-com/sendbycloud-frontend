@@ -22,36 +22,9 @@ const DownloadCard = ({
     const [zipUrl, setZipUrl] = useState(transferData?.zipUrl || transferData?.transferDetails?.zipUrl || null);
 
     useEffect(() => {
-        const currentStatus = transferData?.zipStatus || transferData?.transferDetails?.zipStatus;
         const currentUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
-        if (currentStatus) setZipStatus(currentStatus);
         if (currentUrl) setZipUrl(currentUrl);
     }, [transferData]);
-
-    useEffect(() => {
-        let interval;
-        
-        // If the ZIP is still being created by the Cloudflare Worker:
-        if (zipStatus === 'processing' && transferId) {
-            interval = setInterval(async () => {
-                try {
-                    // Poll standard download URL endpoint
-                    const res = await fetch(`${BASE_URL}${download_url}/download/${transferId}`);
-                    const data = await res.json();
-                    
-                    // If the worker has finished, the status will change to 'ready'
-                    if (data.zipStatus === 'ready') {
-                        setZipStatus('ready');
-                        if (data.zipUrl) setZipUrl(data.zipUrl);
-                        clearInterval(interval); // Stop polling!
-                    }
-                } catch (err) {
-                    console.error("Error checking ZIP status", err);
-                }
-            }, 5000); // Check every 5 seconds
-        }
-        return () => clearInterval(interval);
-    }, [zipStatus, transferId]);
 
     if (isFetchingTransfer) {
         return (
@@ -295,12 +268,11 @@ const DownloadCard = ({
                     ) : (
                         <button 
                             onClick={() => onDownload()}
-                            disabled={isPreparing || isDownloadAble || zipStatus === 'processing'}
+                            disabled={isPreparing || isDownloadAble}
                             className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
                         >
-                            {(isPreparing || zipStatus === 'processing') ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-6 h-6" />}
+                            {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-6 h-6" />}
                             {isDownloadAble ? 'Restricted Content' : (
-                                zipStatus === 'processing' ? 'Zipping Files (~20s)...' : 
                                 (finalFiles.length > 1 ? 'Download Bundle' : 'Download Now')
                             )}
                         </button>

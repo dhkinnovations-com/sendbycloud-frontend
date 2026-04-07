@@ -46,7 +46,7 @@ export function useDownloadTransfer() {
         }));
     }, []);
 
-    const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
+    const startDownload = async ({ file, transferId, downloadSessionId, password, responseObj, totalBytesManual }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const totalBytes = file.size || 0;
 
@@ -110,7 +110,7 @@ export function useDownloadTransfer() {
             };
 
             let result;
-            if (isLargeFile) {
+            if (isLargeFile && !responseObj) {
                 const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
                 if (!downloadTuningCacheRef.current) {
                     try {
@@ -138,6 +138,8 @@ export function useDownloadTransfer() {
             } else {
                 result = await downloadToDisk({
                     url: file.url,
+                    responseObj,
+                    totalBytesManual,
                     fileName: file.fileName || file.name,
                     signal: controller.signal,
                     onProgress: progressHandler
