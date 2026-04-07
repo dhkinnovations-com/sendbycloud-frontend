@@ -1,9 +1,8 @@
 import { enforceMaxPartCount } from '../utils/transferSpeedTuning';
-import { createWriteStream } from 'streamsaver';
 
 /**
  * Large-file download: one batch presign (`get-all-download-part-urls`), parallel Range fetches.
- * Parts are streamed directly to disk in order via StreamSaver — no in-memory Blob assembly.
+ * Chunks are accumulated in memory in order, then assembled into a Blob for browser download.
  */
 export async function downloadToDiskMultipart({
     shortId,
@@ -39,10 +38,7 @@ export async function downloadToDiskMultipart({
     }
 
     const numParts = batch.parts.length;
-
-    // StreamSaver writer — bytes go straight to disk
-    const fileStream = createWriteStream(fileName, { size: totalSize });
-    const writer = fileStream.getWriter();
+    const chunks = new Array(numParts);
 
     let downloadedBytes = 0;
     const startTime = performance.now();
@@ -54,21 +50,23 @@ export async function downloadToDiskMultipart({
         if (!force && now - lastProgressEmit < 150 && downloadedBytes < totalSize) return;
         lastProgressEmit = now;
         const elapsed = (now - startTime) / 1000;
+        const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
         onProgress({
             downloadedBytes,
             totalBytes: totalSize,
             progress: Math.min(100, (downloadedBytes / totalSize) * 100),
-            speedBytesPerSecond: elapsed > 0 ? downloadedBytes / elapsed : 0
+            speedBytesPerSecond: speed
         });
     };
 
-    // Fetch a part and hold its chunks in memory temporarily (only one part at a time per worker)
-    const fetchPartChunks = async (def, retryCount = 0) => {
+    const fetchPartDef = async (def, retryCount = 0) => {
         if (signal?.aborted) {
-            const err = new Error('Download aborted');
-            err.name = 'AbortError';
-            throw err;
+            const abortErr = new Error('Download aborted');
+            abortErr.name = 'AbortError';
+            throw abortErr;
         }
+
+        const partIdx = def.partNumber - 1;
 
         try {
             const partResponse = await fetch(def.url, {
@@ -90,81 +88,62 @@ export async function downloadToDiskMultipart({
                 emitProgress();
             }
 
-            return partChunks;
+            chunks[partIdx] = partChunks;
         } catch (err) {
             if (err?.name === 'AbortError') throw err;
             if (retryCount < 3) {
                 await new Promise(r => setTimeout(r, 300 * Math.pow(2, retryCount)));
-                return fetchPartChunks(def, retryCount + 1);
+                return fetchPartDef(def, retryCount + 1);
             }
             throw err;
         }
     };
 
-    try {
-        // Parts must be written to disk IN ORDER — parallel fetch, sequential write.
-        // Strategy: fetch up to CONCURRENCY_LIMIT parts ahead, but write them
-        // to StreamSaver strictly in part order so the file is assembled correctly.
+    const queue = [...batch.parts];
 
-        const partResults = new Map(); // partNumber → chunks (buffer for out-of-order arrivals)
-        let nextPartToWrite = 1;       // cursor: which part we're waiting to write next
-        const inFlight = new Map();    // partNumber → Promise<chunks>
-
-        const sortedParts = [...batch.parts].sort((a, b) => a.partNumber - b.partNumber);
-        let fetchIdx = 0;
-
-        const writePendingInOrder = async () => {
-            // Flush all consecutive completed parts to disk
-            while (partResults.has(nextPartToWrite)) {
-                const chunks = partResults.get(nextPartToWrite);
-                partResults.delete(nextPartToWrite);
-                for (const chunk of chunks) {
-                    await writer.write(chunk);
-                }
-                nextPartToWrite++;
-            }
-        };
-
-        while (fetchIdx < numParts || inFlight.size > 0) {
-            if (signal?.aborted) {
-                const err = new Error('Download aborted');
-                err.name = 'AbortError';
-                throw err;
-            }
-
-            // Fill up to CONCURRENCY_LIMIT in-flight fetches
-            while (fetchIdx < numParts && inFlight.size < CONCURRENCY_LIMIT) {
-                const def = sortedParts[fetchIdx++];
-                const promise = fetchPartChunks(def).then(chunks => {
-                    partResults.set(def.partNumber, chunks);
-                    inFlight.delete(def.partNumber);
-                    return def.partNumber;
-                });
-                inFlight.set(def.partNumber, promise);
-            }
-
-            // Wait for any one in-flight fetch to complete
-            await Promise.race(inFlight.values());
-
-            // Write all consecutive completed parts to disk
-            await writePendingInOrder();
+    const worker = async () => {
+        while (queue.length > 0 && !signal?.aborted) {
+            const def = queue.shift();
+            if (!def) return;
+            await fetchPartDef(def);
         }
+    };
 
-        // Final flush (should be empty, but safety net)
-        await writePendingInOrder();
+    const workers = Array.from(
+        { length: Math.min(CONCURRENCY_LIMIT, numParts) },
+        () => worker()
+    );
 
-        await writer.close();
-        emitProgress(true);
+    await Promise.all(workers);
 
-        return { success: true, method: 'multipart-stream' };
-
-    } catch (error) {
-        writer.abort();
-        if (error?.name === 'AbortError') {
-            console.log('downloadToDiskMultipart: Cancelled.');
-            throw error;
-        }
-        console.error('downloadToDiskMultipart: Error:', error);
-        throw error;
+    if (signal?.aborted) {
+        const abortErr = new Error('Download aborted');
+        abortErr.name = 'AbortError';
+        throw abortErr;
     }
+
+    emitProgress(true);
+
+    const finalParts = [];
+    for (const part of chunks) {
+        if (part) {
+            finalParts.push(...part);
+        }
+    }
+
+    const finalBlob = new Blob(finalParts, {
+        type: file.contentType || 'application/octet-stream'
+    });
+
+    const blobUrl = URL.createObjectURL(finalBlob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+
+    return { success: true, method: 'multipart' };
 }

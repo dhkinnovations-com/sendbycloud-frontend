@@ -9,7 +9,6 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { downloadZip } from 'client-zip';
-import streamSaver from 'streamsaver';
 
 // Hooks
 import { useSelector } from 'react-redux';

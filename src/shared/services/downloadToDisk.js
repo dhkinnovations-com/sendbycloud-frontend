@@ -1,4 +1,19 @@
-import { createWriteStream } from 'streamsaver';
+/**
+ * Shared utility for direct-to-disk streaming downloads.
+ * Uses Fetch API to stream data, tracks progress, and triggers a browser download via Blob.
+ */
+
+const triggerBrowserDownload = (blob, fileName) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    if (fileName) link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 export async function downloadToDisk({
     url,
@@ -8,33 +23,29 @@ export async function downloadToDisk({
     onProgress,
     signal
 }) {
-    const response = responseObj || await fetch(url, { signal });
-
-    if (!response.ok && !responseObj) {
-        throw new Error(`Fetch failed with status ${response.status}`);
-    }
-    if (!response.body) {
-        throw new Error('Response body is null');
-    }
-
-    const contentLength = totalBytesManual || Number(response.headers.get('Content-Length')) || 0;
-
-    // Stream directly to disk — no RAM accumulation
-    const fileStream = createWriteStream(fileName, { size: contentLength || undefined });
-    const writer = fileStream.getWriter();
-
-    const reader = response.body.getReader();
-    let downloadedBytes = 0;
-    const startTime = performance.now();
-    let lastProgressEmit = 0;
+    let chunks = [];
 
     try {
+        const response = responseObj || await fetch(url, { signal });
+        if (!response.ok && !responseObj) {
+            throw new Error(`Fetch failed with status ${response.status}`);
+        }
+        if (!response.body) {
+            throw new Error('Response body is null');
+        }
+
+        const reader = response.body.getReader();
+        const contentLength = totalBytesManual || Number(response.headers.get('Content-Length')) || 0;
+
+        let downloadedBytes = 0;
+        const startTime = performance.now();
+        let lastProgressEmit = 0;
+
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
 
-            // Write chunk straight to disk
-            await writer.write(value);
+            chunks.push(value);
             downloadedBytes += value.byteLength;
 
             if (onProgress) {
@@ -43,36 +54,43 @@ export async function downloadToDisk({
                     lastProgressEmit = now;
                     const elapsed = (now - startTime) / 1000;
                     const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
+                    const progress = contentLength
+                        ? (downloadedBytes / contentLength) * 100
+                        : 0;
 
                     onProgress({
                         downloadedBytes,
-                        totalBytes: contentLength || downloadedBytes,
-                        progress: contentLength ? Math.min(100, (downloadedBytes / contentLength) * 100) : 0,
+                        totalBytes: contentLength,
+                        progress: Math.min(100, progress),
                         speedBytesPerSecond: speed
                     });
                 }
             }
         }
 
-        await writer.close();
+        // Combine chunks into a single Blob
+        const blob = new Blob(chunks, { type: 'application/octet-stream' });
 
-        // Final progress
+        // Trigger the browser's download manager
+        triggerBrowserDownload(blob, fileName);
+
+        // Force final progress update
         if (onProgress) {
             const elapsed = (performance.now() - startTime) / 1000;
+            const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
+
             onProgress({
                 downloadedBytes,
                 totalBytes: contentLength || downloadedBytes,
                 progress: 100,
-                speedBytesPerSecond: elapsed > 0 ? downloadedBytes / elapsed : 0
+                speedBytesPerSecond: speed
             });
         }
 
-        return { success: true, method: 'stream-to-disk' };
-
+        return { success: true, method: 'blob-stream' };
     } catch (error) {
-        writer.abort();
         if (error?.name === 'AbortError') {
-            console.log('downloadToDisk: Cancelled.');
+            console.log('downloadToDisk: Download cancelled.');
             throw error;
         }
         console.error('downloadToDisk: Error during download:', error);
