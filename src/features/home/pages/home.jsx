@@ -28,6 +28,7 @@ import DownloadCard from '../components/DownloadCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
 import DownloadStartedCard from '../components/DownloadStartedCard';
 import SuccessCard from '../components/SuccessCard';
+import TermsAgreementCard from '../components/TermsAgreementCard';
 import TransferHeader from '../components/TransferHeader';
 import DropZone from '../components/DropZone';
 import FileList from '../components/FileList';
@@ -83,6 +84,12 @@ const Home = ({ isNavOpen }) => {
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
+    const [hasAgreedToTerms, setHasAgreedToTerms] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return localStorage.getItem('hasAgreedToTerms') === 'true';
+        }
+        return false;
+    });
 
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
@@ -206,7 +213,7 @@ const Home = ({ isNavOpen }) => {
 
     // Derived state for active download
     const activeDownload = useMemo(() => {
-        const activeId = Object.keys(downloads).find(id => 
+        const activeId = Object.keys(downloads).find(id =>
             ['downloading', 'preparing'].includes(downloads[id]?.status)
         );
         return activeId ? downloads[activeId] : null;
@@ -232,7 +239,7 @@ const Home = ({ isNavOpen }) => {
                         }
 
                         // Await the fetch headers FIRST so we can catch direct fetch errors clearly
-                        const fetchPromises = response.files.map((file) => 
+                        const fetchPromises = response.files.map((file) =>
                             fetch(file.url).then(res => {
                                 if (!res.ok) throw new Error(`Fetch status ${res.status} for ${file.fileName}`);
                                 return { res, file };
@@ -249,7 +256,7 @@ const Home = ({ isNavOpen }) => {
                             size: file.size || Number(file.totalBytes) || undefined,
                             input: res
                         }));
-                        
+
                         const zipStream = downloadZip(iterableFiles);
                         const totalSize = iterableFiles.reduce((sum, f) => sum + (f.size || 0), 0);
 
@@ -275,7 +282,7 @@ const Home = ({ isNavOpen }) => {
                 }
 
                 // Handle Single File or Individual quality
-                const file = key 
+                const file = key
                     ? response.files.find(f => f.objectKey === key) || response.files[0]
                     : response.files[0];
 
@@ -427,7 +434,7 @@ const Home = ({ isNavOpen }) => {
                                     expireDate={transferData?.transferDetails?.expireDate}
                                 />
                             ) : isDownloadStarted ? (
-                                <DownloadStartedCard 
+                                <DownloadStartedCard
                                     onBack={() => setIsDownloadStarted(false)}
                                     onOkay={() => {
                                         setIsDownloadStarted(false);
@@ -471,6 +478,11 @@ const Home = ({ isNavOpen }) => {
                             isLoading={otpVerifying || otpSending}
                             error={otpError}
                         />
+                    ) : !hasAgreedToTerms ? (
+                        <TermsAgreementCard onAgree={() => {
+                            localStorage.setItem('hasAgreedToTerms', 'true');
+                            setHasAgreedToTerms(true);
+                        }} />
                     ) : isUploading ? (
                         <UploadingCard
                             uploadProgress={uploadProgress}
@@ -522,44 +534,48 @@ const Home = ({ isNavOpen }) => {
                                     />
                                 )}
 
-                                {selectedMethod === 'email' && (
-                                    <EmailTransferForm
-                                        recipients={recipients}
-                                        removeRecipient={removeRecipient}
-                                        recipientInput={recipientInput}
-                                        setRecipientInput={setRecipientInput}
-                                        handleRecipientKeyDown={handleRecipientKeyDown}
-                                        handleRecipientBlur={handleRecipientBlur}
-                                        senderEmail={senderEmail}
-                                        setSenderEmail={setSenderEmail}
-                                        message={message}
-                                        setMessage={setMessage}
-                                        password={password}
-                                        setPassword={setPassword}
-                                        isDownloadAble={isDownloadAble}
-                                        setIsDownloadAble={setIsDownloadAble}
-                                        expiresIn={expiresIn}
-                                        setExpiresIn={setExpiresIn}
-                                        transferType={transferType}
-                                        isEmailPersisted={isEmailPersisted}
-                                    />
-                                )}
+                                <AnimatePresence mode="wait">
+                                    {selectedMethod === 'email' && (
+                                        <EmailTransferForm
+                                            key="email-form"
+                                            recipients={recipients}
+                                            removeRecipient={removeRecipient}
+                                            recipientInput={recipientInput}
+                                            setRecipientInput={setRecipientInput}
+                                            handleRecipientKeyDown={handleRecipientKeyDown}
+                                            handleRecipientBlur={handleRecipientBlur}
+                                            senderEmail={senderEmail}
+                                            setSenderEmail={setSenderEmail}
+                                            message={message}
+                                            setMessage={setMessage}
+                                            password={password}
+                                            setPassword={setPassword}
+                                            isDownloadAble={isDownloadAble}
+                                            setIsDownloadAble={setIsDownloadAble}
+                                            expiresIn={expiresIn}
+                                            setExpiresIn={setExpiresIn}
+                                            transferType={transferType}
+                                            isEmailPersisted={isEmailPersisted}
+                                        />
+                                    )}
 
-                                {selectedMethod === 'link' && (
-                                    <LinkTransferForm
-                                        message={message}
-                                        setMessage={setMessage}
-                                        password={password}
-                                        setPassword={setPassword}
-                                        selfDestruct={selfDestruct}
-                                        setSelfDestruct={setSelfDestruct}
-                                        isDownloadAble={isDownloadAble}
-                                        setIsDownloadAble={setIsDownloadAble}
-                                        expiresIn={expiresIn}
-                                        setExpiresIn={setExpiresIn}
-                                        transferType={transferType}
-                                    />
-                                )}
+                                    {selectedMethod === 'link' && (
+                                        <LinkTransferForm
+                                            key="link-form"
+                                            message={message}
+                                            setMessage={setMessage}
+                                            password={password}
+                                            setPassword={setPassword}
+                                            selfDestruct={selfDestruct}
+                                            setSelfDestruct={setSelfDestruct}
+                                            isDownloadAble={isDownloadAble}
+                                            setIsDownloadAble={setIsDownloadAble}
+                                            expiresIn={expiresIn}
+                                            setExpiresIn={setExpiresIn}
+                                            transferType={transferType}
+                                        />
+                                    )}
+                                </AnimatePresence>
                             </div>
 
                             {hasFiles && (

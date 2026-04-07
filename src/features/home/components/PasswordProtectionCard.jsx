@@ -44,6 +44,8 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                     <div className="relative group">
                         <input
                             type={showPassword ? "text" : "password"}
+                            name="transfer-unlock-password"
+                            autoComplete="new-password"
                             placeholder="Password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}

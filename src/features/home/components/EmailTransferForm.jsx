@@ -25,11 +25,11 @@ const EmailTransferForm = ({
     const [showPassword, setShowPassword] = useState(false);
     return (
         <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.35, ease: "easeInOut" }}
-            className="overflow-hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="w-full"
         >
             <div className="flex flex-col gap-1.5 mb-2 pr-1">
                 <div className="flex flex-col gap-1.5">
@@ -135,6 +135,8 @@ const EmailTransferForm = ({
                                 type={showPassword ? "text" : "password"}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
+                                autoComplete="new-password"
+                                name="transfer-password-email"
                                 placeholder="password"
                                 className="w-full bg-transparent outline-none text-[12px] text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500 font-semibold px-2.5 py-1.5"
                             />
