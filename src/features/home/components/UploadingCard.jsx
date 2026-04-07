@@ -85,7 +85,10 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 
                 <div className="space-y-1">
                     <p className="text-[15px] font-medium text-gray-700 dark:text-white opacity-90">
-                        {formatBytes(uploadedBytes)} uploaded of {formatBytes(totalBytes)} ({formatSpeed(uploadSpeed)})
+                        {formatBytes(uploadedBytes)} uploaded of {formatBytes(totalBytes)}
+                    </p>
+                    <p className="text-[15px] font-medium text-gray-700 dark:text-white opacity-90">
+                        ({formatSpeed(uploadSpeed)})
                     </p>
                     {remainingTime && (
                         <p className="text-[14px] font-medium text-gray-500 dark:text-zinc-500">

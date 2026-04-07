@@ -88,7 +88,10 @@ const DownloadingOverlay = ({
                                     </p>
                                 )}
                                 <p className="text-[12.5px] sm:text-[13px] font-semibold text-gray-800 dark:text-white/90">
-                                    {formatBytes(downloadedBytes)} downloaded of {formatBytes(totalBytes)} ({formatSpeed(speed)})
+                                    {formatBytes(downloadedBytes)} downloaded of {formatBytes(totalBytes)}
+                                </p>
+                                <p className="text-[12.5px] sm:text-[13px] font-semibold text-gray-800 dark:text-white/90">
+                                    ({formatSpeed(speed)})
                                 </p>
                                 <p className="text-[12px] font-semibold text-gray-500 dark:text-zinc-500">
                                     {formatETA(etaSeconds)}
