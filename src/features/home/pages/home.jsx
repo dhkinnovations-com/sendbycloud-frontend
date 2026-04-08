@@ -8,7 +8,6 @@ import {
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
-import { downloadZip } from 'client-zip';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -25,9 +24,8 @@ import SettingsModal from '../components/SettingsModal';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import DownloadCard from '../components/DownloadCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
-import DownloadStartedCard from '../components/DownloadStartedCard';
+import DownloadingOverlay from '../components/DownloadingOverlay';
 import SuccessCard from '../components/SuccessCard';
-import TermsAgreementCard from '../components/TermsAgreementCard';
 import TransferHeader from '../components/TransferHeader';
 import DropZone from '../components/DropZone';
 import FileList from '../components/FileList';
@@ -37,15 +35,13 @@ import LinkTransferForm from '../components/LinkTransferForm';
 import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
-import DownloadingOverlay from '../components/DownloadingOverlay';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import Toast from '../../../shared/components/Toast';
-import { useNavigate } from 'react-router-dom';
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
+
 const Home = ({ isNavOpen }) => {
-    const navigate = useNavigate();
     const {
         transferType, setTransferType,
         uploadedFiles, setUploadedFiles,
@@ -55,22 +51,10 @@ const Home = ({ isNavOpen }) => {
         expiresIn, setExpiresIn,
         message, setMessage,
         recipients, setRecipients,
-        senderEmail, setSenderEmail, isEmailPersisted,
+        senderEmail, setSenderEmail,
         password, setPassword,
         handleFiles, removeFile, removeRecipient,
-        hasFiles,
-        // Upload States from Context
-        isUploading,
-        uploadProgress,
-        uploadSpeed,
-        uploadedBytes,
-        totalBytes,
-        generatedLink,
-        setGeneratedLink,
-        newTransferId,
-        isEmailSuccess,
-        setIsEmailSuccess,
-        handleTransfer
+        hasFiles
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -80,16 +64,9 @@ const Home = ({ isNavOpen }) => {
     const [isMobile] = useState(() => window.innerWidth < 640);
     const [isPreparingZip, setIsPreparingZip] = useState(false);
     const [toast, setToast] = useState(null);
-    const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
-    const [hasAgreedToTerms, setHasAgreedToTerms] = useState(() => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem('hasAgreedToTerms') === 'true';
-        }
-        return false;
-    });
 
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
@@ -99,6 +76,8 @@ const Home = ({ isNavOpen }) => {
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
+    const isDownloadingRef = useRef(false); 
+    const [isDownloading, setIsDownloading] = useState(false);
 
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
@@ -107,8 +86,6 @@ const Home = ({ isNavOpen }) => {
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
-    const isDebugDownload = import.meta.env.DEV || searchParams.get('debugDownload') === 'true';
-    const showPreparingOverlay = searchParams.get('debugPreparingOverlay') === 'true';
 
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
 
@@ -118,7 +95,7 @@ const Home = ({ isNavOpen }) => {
         error: transferError
     } = useGetTransferQuery(
         transferQueryArg,
-        { skip: !transferId }
+        { skip: !transferId || isDownloadingRef.current }
     );
 
     const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -126,6 +103,28 @@ const Home = ({ isNavOpen }) => {
         transferData?.transferDetails?.isDownloadAble ||
         transferData?.downloadable ||
         transferData?.transferDetails?.downloadable;
+
+
+    const totalSize = uploadedFiles.reduce((acc, file) => acc + file.size, 0);
+    const {
+        isUploading,
+        uploadProgress,
+        uploadSpeed,
+        uploadedBytes,
+        totalBytes: currentTransferTotalBytes,
+        generatedLink,
+        setGeneratedLink,
+        newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
+        handleTransfer
+    } = useFileTransfer({
+        uploadedFiles, setUploadedFiles,
+        senderEmail, recipients, setRecipients,
+        transferType, expiresIn,
+        selectedMethod, selfDestruct, isDownloadAble, message, setMessage,
+        totalSize, password, showToast
+    });
 
     const handleVerifyPassword = async (password) => {
         try {
@@ -198,212 +197,117 @@ const Home = ({ isNavOpen }) => {
     const activeTransferId = transferId || newTransferId;
 
     useEffect(() => {
-        // Reset success state when transfer changes
-        setIsDownloadStarted(false);
-        setIsPasswordVerified(false);
-        setVerifiedPassword('');
-        setPasswordError('');
+        if (activeTransferId && !isDownloadingRef.current) {
+            getDownloadDetails({ id: activeTransferId });
+        }
     }, [activeTransferId]);
 
     const {
+        downloads,
         startDownload,
         cancelDownload,
-        downloads,
+        isSupported: isStreamSupported
     } = useDownloadTransfer();
 
-    const isDownloadingRef = useRef(false);
-
-    // Derived state for active download
-    const activeDownload = useMemo(() => {
-        const activeId = Object.keys(downloads).find(id =>
-            ['downloading', 'preparing'].includes(downloads[id]?.status)
-        );
-        return activeId ? downloads[activeId] : null;
-    }, [downloads]);
-
     const handleDownload = async (key) => {
-        if (!transferId || isDownloadingRef.current) return;
-        isDownloadingRef.current = true;
-        setIsPreparingZip(true);
-        if (isDebugDownload) {
-            console.info('[download] start', {
-                transferId,
-                key: key || null,
-                at: new Date().toISOString()
-            });
+        if (!transferId) return;
+        const isRestrictedToDownload = isDownloadAbleFromQuery ||
+            transferData?.isDownloadAble ||
+            transferData?.transferDetails?.isDownloadAble ||
+            transferData?.downloadable ||
+            transferData?.transferDetails?.downloadable;
+
+        if (isRestrictedToDownload) {
+            showToast("Download is restricted for this video.");
+            return;
         }
 
+        isDownloadingRef.current = true;
+        setIsDownloading(true);
+
         try {
-            const fetchDownloadOrPoll = async () => {
-                if (isDebugDownload) {
-                    console.info('[download] requesting details', { transferId });
-                }
+            const fetchDownload = async () => {
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword }).unwrap();
-                if (!response.status) return false;
+                if (response.status) {
+                    const downloadSessionId = response.downloadSessionId;
 
-                const downloadSessionId = response.downloadSessionId;
-                if (isDebugDownload) {
-                    console.info('[download] details ready', {
-                        transferId,
-                        files: response.files?.length || 0,
-                        hasSession: !!downloadSessionId
-                    });
-                }
-
-                // Handle Zip Processing via Client Zip
-                if (response.files && response.files.length > 1 && !key) {
-                    const files = response.files;
-
-                    // Validate URLs first (cheap, no body opened)
-                    const missingUrls = files.filter(f => !f.url);
-                    if (missingUrls.length > 0) {
-                        throw new Error("Cannot zip: some files are missing signed URLs");
-                    }
-
-                    const connection = typeof navigator !== 'undefined' ? navigator.connection : null;
-                    const downlinkMbps = Number(connection?.downlink) || 0;
-                    const veryLargeFileThreshold = 150 * 1024 * 1024;
-                    const hasVeryLargeFile = files.some(f => Number(f.size || f.totalBytes || 0) >= veryLargeFileThreshold);
-                    const basePrefetch = downlinkMbps > 80 ? 3 : (downlinkMbps > 35 ? 2 : 1);
-                    const PREFETCH = hasVeryLargeFile ? 1 : Math.min(3, Math.max(1, basePrefetch));
-                    const zipStartTs = performance.now();
-
-                    if (isDebugDownload) {
-                        console.info('[zip-monitor] config', {
-                            transferId,
-                            fileCount: files.length,
-                            downlinkMbps: downlinkMbps || null,
-                            effectiveType: connection?.effectiveType || null,
-                            prefetch: PREFETCH,
-                            hasVeryLargeFile
-                        });
-                    }
-
-                    // Adaptive low-prefetch generator:
-                    // avoids opening too many response bodies in parallel, which can contend network bandwidth.
-                    async function* lazyFileStream() {
-                        const queue = [];
-
-                        const startFetch = (file) =>
-                            fetch(file.url).then(res => {
-                                if (!res.ok) throw new Error(`Fetch failed for ${file.fileName}: ${res.status}`);
-                                return { res, file, openedAt: performance.now() };
+                    if (response.files && response.files.length > 1) {
+                        if (response.zipStatus === 'processing') {
+                            setIsPreparingZip(true);
+                            return false;
+                        } else if (response.zipStatus === 'ready' && response.zipUrl) {
+                            setIsPreparingZip(false);
+                            await startDownload({
+                                file: {
+                                    url: response.zipUrl,
+                                    fileName: `${transferId || 'transfer'}.zip`,
+                                    size: response.transferDetails?.totalSize || 0,
+                                    key: 'zip'
+                                },
+                                transferId,
+                                downloadSessionId,
+                                password: verifiedPassword
                             });
+                            return true;
+                        } else if (response.zipUrl) {
+                            setIsPreparingZip(false);
+                            await startDownload({
+                                file: {
+                                    url: response.zipUrl,
+                                    fileName: `${transferId || 'transfer'}.zip`,
+                                    size: response.transferDetails?.totalSize || 0,
+                                    key: 'zip'
+                                },
+                                transferId,
+                                downloadSessionId,
+                                password: verifiedPassword
+                            });
+                            return true;
+                        }
+                    } else if (response.files && response.files.length > 0) {
+                        setIsPreparingZip(false);
+                        const file = { ...response.files[0] };
 
-                        // Pre-fill queue with first batch
-                        for (let i = 0; i < Math.min(PREFETCH, files.length); i++) {
-                            queue.push(startFetch(files[i]));
+                        if (!file.size && response.transferDetails?.totalSize) {
+                            file.size = response.transferDetails.totalSize;
+                        } else if (!file.size && response.totalSize) {
+                            file.size = response.totalSize;
                         }
 
-                        for (let i = 0; i < files.length; i++) {
-                            // Yield oldest in-flight fetch — body consumed immediately by client-zip
-                            const waitStart = performance.now();
-                            const { res, file, openedAt } = await queue.shift();
-                            if (isDebugDownload) {
-                                console.info('[zip-monitor] file-opened', {
-                                    index: i + 1,
-                                    of: files.length,
-                                    name: file.fileName || file.name || `file-${i + 1}`,
-                                    waitMs: Math.round(performance.now() - waitStart),
-                                    fetchToOpenMs: Math.round(performance.now() - openedAt)
-                                });
-                            }
-                            yield {
-                                name: file.fileName || file.name,
-                                size: file.size || Number(file.totalBytes) || undefined,
-                                input: res,
-                                compression: "store", // zero compression — no CPU waste on MP4s
-                            };
-
-                            // Refill queue with next upcoming file
-                            const next = i + PREFETCH;
-                            if (next < files.length) {
-                                queue.push(startFetch(files[next]));
-                            }
-                        }
-                    }
-
-                    const totalPayload = files.reduce((sum, f) => sum + (f.size || 0), 0);
-                    const zipOverheadEstimate = files.reduce((sum, f) => {
-                        const nameLen = String(f.fileName || f.name || '').length;
-                        return sum + 120 + nameLen * 2;
-                    }, 0);
-                    const totalSize = totalPayload + zipOverheadEstimate;
-                    const zipStream = downloadZip(lazyFileStream());
-                    if (isDebugDownload) {
-                        console.info('[download] zip preparation done', {
+                        await startDownload({
+                            file,
                             transferId,
-                            fileCount: files.length,
-                            totalPayload,
-                            zipOverheadEstimate,
-                            totalSize,
-                            prepareMs: Math.round(performance.now() - zipStartTs)
+                            downloadSessionId,
+                            password: verifiedPassword
                         });
+                        return true;
                     }
-
-                    await startDownload({
-                        file: {
-                            url: '',
-                            fileName: `sendbycloud-${transferId}.zip`,
-                            size: totalSize,
-                            key: 'zip'
-                        },
-                        responseObj: zipStream,
-                        totalBytesManual: totalSize,
-                        transferId,
-                        downloadSessionId,
-                    });
-                    if (isDebugDownload) {
-                        console.info('[download] zip download completed', { transferId });
-                    }
-
-                    setIsDownloadStarted(true);
-                    return true;
-                }
-
-                // Handle Single File or Individual quality
-                const file = key
-                    ? response.files.find(f => f.objectKey === key) || response.files[0]
-                    : response.files[0];
-
-                if (file) {
-                    if (isDebugDownload) {
-                        console.info('[download] single-file mode', {
-                            transferId,
-                            objectKey: file.objectKey || null,
-                            fileName: file.fileName || file.name || null,
-                            size: file.size || null
-                        });
-                    }
-                    await startDownload({
-                        file,
-                        transferId,
-                        downloadSessionId
-                    });
-                    if (isDebugDownload) {
-                        console.info('[download] single-file completed', { transferId });
-                    }
-                    setIsDownloadStarted(true);
-                    return true;
                 }
                 return false;
             };
 
-            await fetchDownloadOrPoll();
-        } catch (err) {
-            console.error("Download process error:", err);
-            showToast("Download failed. Please try again.");
-        } finally {
-            setIsPreparingZip(false);
-            isDownloadingRef.current = false;
-            if (isDebugDownload) {
-                console.info('[download] finished', {
-                    transferId,
-                    at: new Date().toISOString()
+            const isDone = await fetchDownload();
+            if (!isDone) {
+                await new Promise((resolve) => {
+                    const intervalId = setInterval(async () => {
+                        const finished = await fetchDownload();
+                        if (finished) {
+                            clearInterval(intervalId);
+                            resolve();
+                        }
+                    }, 3000);
                 });
             }
+        } catch (err) {
+            console.error("Download error:", err);
+            setIsPreparingZip(false);
+            showToast("Download task failed. Please try again.");
+        } finally {
+            isDownloadingRef.current = false;
+            setIsDownloading(false);
         }
     };
+
     const handleRecipientKeyDown = (e) => {
         if (['Enter', ' ', ',', 'Tab'].includes(e.key)) {
             if (e.key !== 'Tab' || recipientInput) e.preventDefault();
@@ -495,7 +399,6 @@ const Home = ({ isNavOpen }) => {
                         <SuccessCard
                             shareLink={generatedLink}
                             isDownloadAble={isDownloadAble}
-                            message={message}
                             onReset={() => {
                                 setGeneratedLink('');
                                 setUploadedFiles([]);
@@ -503,13 +406,11 @@ const Home = ({ isNavOpen }) => {
                                 setMessage('');
                                 setSelfDestruct(false);
                                 setIsDownloadAble(false);
-                                setPassword('');
                             }}
                         />
                     ) : isEmailSuccess ? (
                         <SuccessCard
                             isEmail={true}
-                            message={message}
                             onReset={() => {
                                 setIsEmailSuccess(false);
                                 setUploadedFiles([]);
@@ -517,7 +418,6 @@ const Home = ({ isNavOpen }) => {
                                 setMessage('');
                                 setSelfDestruct(false);
                                 setIsDownloadAble(false);
-                                setPassword('');
                             }}
                         />
                     ) : transferId ? (
@@ -529,41 +429,28 @@ const Home = ({ isNavOpen }) => {
                                     error={passwordError}
                                     expireDate={transferData?.transferDetails?.expireDate}
                                 />
-                            ) : isDownloadStarted ? (
-                                <DownloadStartedCard
-                                    onBack={() => setIsDownloadStarted(false)}
-                                    onOkay={() => {
-                                        setIsDownloadStarted(false);
-                                        navigate('/');
-                                    }}
-                                />
                             ) : (
-                                <>
-                                    {activeDownload && (
-                                        <DownloadingOverlay
-                                            isOpen={!!activeDownload}
-                                            progress={activeDownload.progress}
-                                            downloadedBytes={activeDownload.downloadedBytes}
-                                            totalBytes={activeDownload.totalBytes}
-                                            speed={activeDownload.speed}
-                                            etaSeconds={activeDownload.etaSeconds}
-                                            fileName={activeDownload.fileName}
-                                            onCancel={() => cancelDownload(Object.keys(downloads).find(id => ['downloading', 'preparing'].includes(downloads[id]?.status)))}
-                                        />
-                                    )}
-                                    <DownloadCard
-                                        transferData={transferData}
-                                        isFetchingTransfer={isFetchingTransfer}
-                                        transferError={transferError}
-                                        onPreview={() => setIsPreviewOpen(true)}
-                                        onDownload={handleDownload}
-                                        isDownloadAble={isRestrictedToDownload}
-                                        isPreparing={isPreparingZip || !!activeDownload}
-                                    />
-                                </>
+                                <DownloadCard
+                                    transferData={transferData}
+                                    isFetchingTransfer={isFetchingTransfer}
+                                    transferError={transferError}
+                                    onPreview={() => setIsPreviewOpen(true)}
+                                    onDownload={handleDownload}
+                                    isDownloadAble={isRestrictedToDownload}
+                                />
                             )}
 
-                            {/* Native Download Handled via startDownload */}
+                            {/* Aggregated Downloading Overlay */}
+                            {Object.values(downloads).some(d => d.status === 'downloading' || d.status === 'preparing') && (
+                                <DownloadingOverlay
+                                    isOpen={true}
+                                    {...Object.values(downloads).find(d => d.status === 'downloading' || d.status === 'preparing')}
+                                    onCancel={() => {
+                                        const activeId = Object.keys(downloads).find(id => downloads[id].status === 'downloading' || downloads[id].status === 'preparing');
+                                        if (activeId) cancelDownload(activeId);
+                                    }}
+                                />
+                            )}
                         </>
                     ) : isOTPModalOpen ? (
                         <OTPVerificationModal
@@ -575,17 +462,12 @@ const Home = ({ isNavOpen }) => {
                             isLoading={otpVerifying || otpSending}
                             error={otpError}
                         />
-                    ) : !hasAgreedToTerms ? (
-                        <TermsAgreementCard onAgree={() => {
-                            localStorage.setItem('hasAgreedToTerms', 'true');
-                            setHasAgreedToTerms(true);
-                        }} />
                     ) : isUploading ? (
                         <UploadingCard
                             uploadProgress={uploadProgress}
                             uploadSpeed={uploadSpeed}
                             uploadedBytes={uploadedBytes}
-                            totalBytes={totalBytes}
+                            totalBytes={currentTransferTotalBytes}
                             formatBytes={formatBytes}
                         />
                     ) : (
@@ -594,7 +476,7 @@ const Home = ({ isNavOpen }) => {
                             <TransferHeader
                                 transferType={transferType}
                                 hasFiles={hasFiles}
-                                totalSize={totalBytes}
+                                totalSize={totalSize}
                                 formatBytes={formatBytes}
                             />
 
@@ -631,48 +513,43 @@ const Home = ({ isNavOpen }) => {
                                     />
                                 )}
 
-                                <AnimatePresence mode="wait">
-                                    {selectedMethod === 'email' && (
-                                        <EmailTransferForm
-                                            key="email-form"
-                                            recipients={recipients}
-                                            removeRecipient={removeRecipient}
-                                            recipientInput={recipientInput}
-                                            setRecipientInput={setRecipientInput}
-                                            handleRecipientKeyDown={handleRecipientKeyDown}
-                                            handleRecipientBlur={handleRecipientBlur}
-                                            senderEmail={senderEmail}
-                                            setSenderEmail={setSenderEmail}
-                                            message={message}
-                                            setMessage={setMessage}
-                                            password={password}
-                                            setPassword={setPassword}
-                                            isDownloadAble={isDownloadAble}
-                                            setIsDownloadAble={setIsDownloadAble}
-                                            expiresIn={expiresIn}
-                                            setExpiresIn={setExpiresIn}
-                                            transferType={transferType}
-                                            isEmailPersisted={isEmailPersisted}
-                                        />
-                                    )}
+                                {selectedMethod === 'email' && (
+                                    <EmailTransferForm
+                                        recipients={recipients}
+                                        removeRecipient={removeRecipient}
+                                        recipientInput={recipientInput}
+                                        setRecipientInput={setRecipientInput}
+                                        handleRecipientKeyDown={handleRecipientKeyDown}
+                                        handleRecipientBlur={handleRecipientBlur}
+                                        senderEmail={senderEmail}
+                                        setSenderEmail={setSenderEmail}
+                                        message={message}
+                                        setMessage={setMessage}
+                                        password={password}
+                                        setPassword={setPassword}
+                                        isDownloadAble={isDownloadAble}
+                                        setIsDownloadAble={setIsDownloadAble}
+                                        expiresIn={expiresIn}
+                                        setExpiresIn={setExpiresIn}
+                                        transferType={transferType}
+                                    />
+                                )}
 
-                                    {selectedMethod === 'link' && (
-                                        <LinkTransferForm
-                                            key="link-form"
-                                            message={message}
-                                            setMessage={setMessage}
-                                            password={password}
-                                            setPassword={setPassword}
-                                            selfDestruct={selfDestruct}
-                                            setSelfDestruct={setSelfDestruct}
-                                            isDownloadAble={isDownloadAble}
-                                            setIsDownloadAble={setIsDownloadAble}
-                                            expiresIn={expiresIn}
-                                            setExpiresIn={setExpiresIn}
-                                            transferType={transferType}
-                                        />
-                                    )}
-                                </AnimatePresence>
+                                {selectedMethod === 'link' && (
+                                    <LinkTransferForm
+                                        message={message}
+                                        setMessage={setMessage}
+                                        password={password}
+                                        setPassword={setPassword}
+                                        selfDestruct={selfDestruct}
+                                        setSelfDestruct={setSelfDestruct}
+                                        isDownloadAble={isDownloadAble}
+                                        setIsDownloadAble={setIsDownloadAble}
+                                        expiresIn={expiresIn}
+                                        setExpiresIn={setExpiresIn}
+                                        transferType={transferType}
+                                    />
+                                )}
                             </div>
 
                             {hasFiles && (
@@ -700,9 +577,9 @@ const Home = ({ isNavOpen }) => {
                 isDownloadAble={transferId && isRestrictedToDownload}
             />
 
-            {/* Debug-only preparing overlay */}
+            {/* Polling/Processing Overlay */}
             <AnimatePresence>
-                {showPreparingOverlay && isPreparingZip && (
+                {isPreparingZip && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}

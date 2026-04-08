@@ -12,18 +12,16 @@ import { useSpeedTestMutation } from '../api/homeApi';
 
 /**
  * useDownloadTransfer Hook
- * In-browser Fetch + Blob strategy for universal compatibility.
+ * Download speed calculation aligned with upload hook.
  */
 export function useDownloadTransfer() {
-    const DEBUG_DOWNLOAD = typeof import.meta !== 'undefined' && !!import.meta.env?.DEV;
     const [downloads, setDownloads] = useState({});
     const controllersRef = useRef({});
 
-    const lastUpdateRef = useRef({});
-    const startTimeRef = useRef({});
-    const lastProgressSampleRef = useRef({});
-    const smoothedSpeedRef = useRef({});
-    const lastLogRef = useRef({});
+    // Throttle + smoothing refs per file
+    const lastUpdateRef = useRef({});      // { [fileId]: timestamp }
+    const startTimeRef = useRef({});       // { [fileId]: timestamp }
+    const speedSamplesRef = useRef({});    // { [fileId]: [{ time, bytes }] }
 
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
@@ -43,30 +41,24 @@ export function useDownloadTransfer() {
         setDownloads(prev => ({
             ...prev,
             [fileId]: {
-                ...(prev[fileId] || {}),
+                ...prev[fileId],
                 ...newState
             }
         }));
     }, []);
 
-    const startDownload = async ({ file, transferId, downloadSessionId, password, responseObj, totalBytesManual }) => {
-        const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
-        const totalBytes = file.size || 0;
-        if (DEBUG_DOWNLOAD) {
-            console.info('[download-hook] start', {
-                transferId,
-                fileId,
-                fileName: file.fileName || file.name || null,
-                totalBytes,
-                hasZipResponseObj: !!responseObj
-            });
-        }
+    const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
+        const fileId =
+            file.objectKey ||
+            file.key ||
+            Math.random().toString(36).slice(2, 11);
 
+        const totalBytes = file.size || 0;
+
+        // Init refs for this file
         startTimeRef.current[fileId] = performance.now();
-        lastProgressSampleRef.current[fileId] = null;
-        smoothedSpeedRef.current[fileId] = 0;
+        speedSamplesRef.current[fileId] = [];
         lastUpdateRef.current[fileId] = 0;
-        lastLogRef.current[fileId] = 0;
 
         updateDownloadState(fileId, {
             fileName: file.fileName || file.name,
@@ -83,82 +75,94 @@ export function useDownloadTransfer() {
         controllersRef.current[fileId] = controller;
 
         try {
-            // Signal backend session start
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
             const isLargeFile = totalBytes > 5 * 1024 * 1024;
 
-            const progressHandler = ({ downloadedBytes: received, totalBytes: tBytes, progress }) => {
+            const progressHandler = ({
+                downloadedBytes,
+                totalBytes: incomingTotalBytes,
+                progress
+            }) => {
                 const now = performance.now();
-                const prevSample = lastProgressSampleRef.current[fileId];
-                let rawInstant = 0;
-                if (prevSample) {
-                    const dtSec = (now - prevSample.time) / 1000;
-                    if (dtSec >= 0.04) {
-                        rawInstant = (received - prevSample.bytes) / dtSec;
-                        if (!Number.isFinite(rawInstant) || rawInstant < 0) rawInstant = 0;
-                        if (rawInstant > 500 * 1024 * 1024) rawInstant = prevSample.lastInstant || 0;
+                const resolvedTotalBytes = incomingTotalBytes || totalBytes || 0;
+
+                // Same moving-window logic as upload hook
+                const samples = speedSamplesRef.current[fileId] || [];
+                samples.push({ time: now, bytes: downloadedBytes });
+
+                // Keep only last 3 seconds of samples
+                while (samples.length > 2 && now - samples[0].time > 3000) {
+                    samples.shift();
+                }
+
+                speedSamplesRef.current[fileId] = samples;
+
+                let speed = 0;
+
+                if (samples.length >= 2) {
+                    const first = samples[0];
+                    const last = samples[samples.length - 1];
+                    const dt = (last.time - first.time) / 1000;
+                    if (dt > 0) {
+                        speed = (last.bytes - first.bytes) / dt;
+                    }
+                } else {
+                    const dt = (now - startTimeRef.current[fileId]) / 1000;
+                    if (dt > 0) {
+                        speed = downloadedBytes / dt;
                     }
                 }
-                lastProgressSampleRef.current[fileId] = {
-                    time: now,
-                    bytes: received,
-                    lastInstant: rawInstant || prevSample?.lastInstant || 0
-                };
 
-                let speed = smoothedSpeedRef.current[fileId] || 0;
-                if (rawInstant > 0) {
-                    const alpha = 0.14;
-                    speed = speed * (1 - alpha) + rawInstant * alpha;
-                } else if (!prevSample) {
-                    const dt = (now - startTimeRef.current[fileId]) / 1000;
-                    if (dt > 0.2) speed = received / dt;
-                }
+                const safeProgress = resolvedTotalBytes > 0
+                    ? Math.round((downloadedBytes / resolvedTotalBytes) * 100)
+                    : progress || 0;
 
-                smoothedSpeedRef.current[fileId] = speed;
-
-                const resolvedTotal = tBytes || totalBytes || 0;
-                const safeProgress = resolvedTotal > 0 ? Math.round((received / resolvedTotal) * 100) : progress || 0;
-                const etaSeconds = speed > 0 ? (resolvedTotal - received) / speed : 0;
+                const etaSeconds = speed > 0
+                    ? (resolvedTotalBytes - downloadedBytes) / speed
+                    : 0;
 
                 updateDownloadState(fileId, {
-                    downloadedBytes: received,
-                    totalBytes: resolvedTotal,
+                    downloadedBytes,
+                    totalBytes: resolvedTotalBytes,
                     progress: safeProgress,
                     speed,
                     etaSeconds,
                     status: 'downloading'
                 });
-
-                if (DEBUG_DOWNLOAD && now - (lastLogRef.current[fileId] || 0) > 1000) {
-                    lastLogRef.current[fileId] = now;
-                    console.info('[download-hook] progress', {
-                        fileId,
-                        received,
-                        resolvedTotal,
-                        progress: safeProgress,
-                        speedBps: Math.round(speed)
-                    });
-                }
             };
 
             let result;
-            if (isLargeFile && !responseObj) {
-                if (DEBUG_DOWNLOAD) {
-                    console.info('[download-hook] multipart mode', { fileId, transferId });
-                }
-                const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+
+            if (isLargeFile) {
+                const isMobile =
+                    typeof window !== 'undefined' ? window.innerWidth < 640 : false;
+
                 if (!downloadTuningCacheRef.current) {
                     try {
-                        const measured = await speedTest({ method: 'GET', params: { download: 'true', size: 8 * 1024 * 1024 } }).unwrap();
+                        const measured = await speedTest({
+                            method: 'GET',
+                            params: {
+                                download: 'true',
+                                size: 8 * 1024 * 1024
+                            }
+                        }).unwrap();
+
                         if (measured?.mode === 'download' && measured.speedBps > 0) {
-                            downloadTuningCacheRef.current = chunkAndConcurrencyFromSpeedBps(measured.speedBps, isMobile);
+                            downloadTuningCacheRef.current = chunkAndConcurrencyFromSpeedBps(
+                                measured.speedBps,
+                                isMobile
+                            );
                         }
                     } catch (e) {
-                        console.warn('Speed test failed for download tuning', e);
+                        console.warn('Download speed test failed, using fallback tuning', e);
                     }
+
                     if (!downloadTuningCacheRef.current) {
-                        downloadTuningCacheRef.current = chunkAndConcurrencyFromSpeedBps(isMobile ? 1024*1024*5 : 1024*1024*25, isMobile);
+                        downloadTuningCacheRef.current = chunkAndConcurrencyFromSpeedBps(
+                            isMobile ? 6 * 1024 * 1024 : 25 * 1024 * 1024,
+                            isMobile
+                        );
                     }
                 }
 
@@ -172,17 +176,8 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
-                if (DEBUG_DOWNLOAD) {
-                    console.info('[download-hook] stream mode', {
-                        fileId,
-                        transferId,
-                        isZipStream: !!responseObj
-                    });
-                }
                 result = await downloadToDisk({
                     url: file.url,
-                    responseObj,
-                    totalBytesManual,
                     fileName: file.fileName || file.name,
                     signal: controller.signal,
                     onProgress: progressHandler
@@ -191,54 +186,36 @@ export function useDownloadTransfer() {
 
             if (result?.success) {
                 await completeSession({ id: transferId, downloadSessionId }).unwrap();
+
                 updateDownloadState(fileId, {
-                    downloadedBytes: totalBytes || result.size || 0,
+                    downloadedBytes: totalBytes,
                     progress: 100,
+                    etaSeconds: 0,
                     status: 'completed'
                 }, true);
-                if (DEBUG_DOWNLOAD) {
-                    console.info('[download-hook] completed', {
-                        fileId,
-                        transferId,
-                        method: result.method || 'unknown'
-                    });
-                }
             }
-            return result;
         } catch (error) {
-            const isAbort = error.name === 'AbortError' || error.message === 'Aborted';
-            updateDownloadState(fileId, { 
-                status: isAbort ? 'cancelled' : 'failed',
-                error: isAbort ? null : (error.message || 'Download failed')
-            }, true);
+            if (error.name === 'AbortError') {
+                updateDownloadState(fileId, { status: 'cancelled' }, true);
+                try {
+                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+                } catch (_) {}
+            } else {
+                console.error(`Download error for ${fileId}:`, error);
+                updateDownloadState(fileId, {
+                    status: 'failed',
+                    error: error.message || 'Download failed'
+                }, true);
 
-            try {
-                await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-            } catch (cancelErr) {
-                if (DEBUG_DOWNLOAD) {
-                    console.warn('[download-hook] cancel-session failed', {
-                        fileId,
-                        transferId,
-                        message: cancelErr?.message || 'unknown'
-                    });
-                }
+                try {
+                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+                } catch (_) {}
             }
-            if (DEBUG_DOWNLOAD) {
-                console.error('[download-hook] failed', {
-                    fileId,
-                    transferId,
-                    isAbort,
-                    message: error?.message || 'unknown'
-                });
-            }
-            throw error;
         } finally {
             delete controllersRef.current[fileId];
             delete lastUpdateRef.current[fileId];
             delete startTimeRef.current[fileId];
-            delete lastProgressSampleRef.current[fileId];
-            delete smoothedSpeedRef.current[fileId];
-            delete lastLogRef.current[fileId];
+            delete speedSamplesRef.current[fileId];
         }
     };
 
@@ -248,8 +225,8 @@ export function useDownloadTransfer() {
         }
     }, []);
 
-    // Fetch + Blob approach is supported everywhere
-    const isSupported = true;
+    const isSupported =
+        typeof window !== 'undefined' && !!window.showSaveFilePicker;
 
     return {
         downloads,

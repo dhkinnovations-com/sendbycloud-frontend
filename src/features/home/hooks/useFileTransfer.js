@@ -19,11 +19,9 @@ export const useFileTransfer = ({
     selectedMethod,
     selfDestruct,
     isDownloadAble,
-    message,
     setMessage,
     password
 }) => {
-    const DEBUG_MULTIPART = typeof import.meta !== 'undefined' && !!import.meta.env?.DEV;
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadSpeed, setUploadSpeed] = useState(0);
@@ -61,6 +59,7 @@ export const useFileTransfer = ({
 
         try {
             const testSize = 4 * 1024 * 1024;
+            // ✅ Random bytes — prevents compression from inflating speed readings
             const testData = crypto.getRandomValues(new Uint8Array(testSize));
             const startTime = performance.now();
 
@@ -91,7 +90,7 @@ export const useFileTransfer = ({
             } else if (speedMbps < 600) {
                 nextLimit = isMobile ? 7 : 32;
             } else {
-                nextLimit = isMobile ? 8 : 40;
+                nextLimit = isMobile ? 8 : 40; // 600Mbps+
             }
 
             chunkSizeRef.current = nextChunkSize;
@@ -139,9 +138,7 @@ export const useFileTransfer = ({
                         reject(new Error(`No ETag found for part ${partNumber}`));
                         return;
                     }
-                    // Keep ETag exactly as S3 returns it (usually quoted). Stripping quotes breaks
-                    // CompleteMultipartUpload XML that must match S3's published schema.
-                    resolve({ PartNumber: partNumber, ETag: etag.trim() });
+                    resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
                 } else {
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
                     if (retryCount < 3) {
@@ -179,14 +176,6 @@ export const useFileTransfer = ({
         let activeParts = 0;
         let isRejected = false;
 
-        const normalizeEtag = (raw) => {
-            const trimmed = String(raw || '').trim();
-            const withoutWeak = trimmed.startsWith('W/') ? trimmed.slice(2).trim() : trimmed;
-            const bare = withoutWeak.replace(/^"+|"+$/g, '');
-            const quoted = `"${bare}"`;
-            return { bare, quoted };
-        };
-
         return new Promise((resolve, reject) => {
             const failOnce = (err) => {
                 if (isRejected) return;
@@ -198,73 +187,11 @@ export const useFileTransfer = ({
                 if (isRejected) return;
 
                 if (queue.length === 0 && activeParts === 0) {
-                    let sortedParts;
-                    try {
-                        sortedParts = [...parts]
-                            .sort((a, b) => Number(a.PartNumber) - Number(b.PartNumber))
-                            .map((p) => {
-                                const partNumber = Number(p.PartNumber);
-                                const { bare, quoted } = normalizeEtag(p.ETag);
-                                if (!Number.isInteger(partNumber) || partNumber <= 0 || !bare) {
-                                    throw new Error(`Invalid multipart part payload: part=${p.PartNumber} etag=${p.ETag}`);
-                                }
-                                return {
-                                    PartNumber: partNumber,
-                                    ETag: quoted
-                                };
-                            });
-                    } catch (err) {
-                        failOnce(err);
-                        return;
-                    }
-
-                    const partsBareEtag = sortedParts.map((p) => ({
-                        PartNumber: p.PartNumber,
-                        ETag: String(p.ETag).replace(/^"+|"+$/g, '')
-                    }));
-
-                    const completePayload = { uploadId, key, parts: sortedParts };
-
-                    if (DEBUG_MULTIPART) {
-                        console.info('[multipart] complete payload', {
-                            fileName: file.name,
-                            uploadId,
-                            key,
-                            partsCount: sortedParts.length,
-                            firstPart: sortedParts[0] || null,
-                            lastPart: sortedParts[sortedParts.length - 1] || null
-                        });
-                    }
-
-                    completeMultipart(completePayload).unwrap()
+                    const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                    completeMultipart({ uploadId, key, parts: sortedParts })
+                        .unwrap()
                         .then(() => resolve({ fileName: file.name, key, size: file.size }))
-                        .catch(async (err) => {
-                            const msg = String(err?.data?.msg || err?.data?.message || err?.message || '');
-                            const shouldRetryWithBare =
-                                msg.includes('XML you provided') ||
-                                msg.includes('MalformedXML') ||
-                                msg.includes('schema');
-
-                            if (!shouldRetryWithBare) {
-                                failOnce(err);
-                                return;
-                            }
-
-                            if (DEBUG_MULTIPART) {
-                                console.warn('[multipart] retry complete with bare ETag', {
-                                    fileName: file.name,
-                                    uploadId,
-                                    key
-                                });
-                            }
-
-                            try {
-                                await completeMultipart({ uploadId, key, parts: partsBareEtag }).unwrap();
-                                resolve({ fileName: file.name, key, size: file.size });
-                            } catch (retryErr) {
-                                failOnce(retryErr);
-                            }
-                        });
+                        .catch(failOnce);
                     return;
                 }
 
@@ -387,9 +314,8 @@ export const useFileTransfer = ({
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password: password || undefined,
                     selfDestruct,
-                    message: message || undefined,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
-                    uploadType: transferType === 'video' ? 'Videos' : (uploadedFiles.some(f => f._isFolder) ? 'Folder' : 'File')
+                    type: transferType === 'video' ? 'Video' : 'File'
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',
@@ -411,7 +337,7 @@ export const useFileTransfer = ({
 
         } catch (err) {
             console.error('Transfer error:', err);
-            const details = err?.data?.msg || err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
+            const details = err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
             alert('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);
