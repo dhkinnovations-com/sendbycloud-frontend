@@ -23,6 +23,7 @@ export const useFileTransfer = ({
     setMessage,
     password
 }) => {
+    const DEBUG_MULTIPART = typeof import.meta !== 'undefined' && !!import.meta.env?.DEV;
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadSpeed, setUploadSpeed] = useState(0);
@@ -178,6 +179,14 @@ export const useFileTransfer = ({
         let activeParts = 0;
         let isRejected = false;
 
+        const normalizeEtag = (raw) => {
+            const trimmed = String(raw || '').trim();
+            const withoutWeak = trimmed.startsWith('W/') ? trimmed.slice(2).trim() : trimmed;
+            const bare = withoutWeak.replace(/^"+|"+$/g, '');
+            const quoted = `"${bare}"`;
+            return { bare, quoted };
+        };
+
         return new Promise((resolve, reject) => {
             const failOnce = (err) => {
                 if (isRejected) return;
@@ -189,11 +198,73 @@ export const useFileTransfer = ({
                 if (isRejected) return;
 
                 if (queue.length === 0 && activeParts === 0) {
-                    const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
-                    completeMultipart({ uploadId, key, parts: sortedParts })
-                        .unwrap()
+                    let sortedParts;
+                    try {
+                        sortedParts = [...parts]
+                            .sort((a, b) => Number(a.PartNumber) - Number(b.PartNumber))
+                            .map((p) => {
+                                const partNumber = Number(p.PartNumber);
+                                const { bare, quoted } = normalizeEtag(p.ETag);
+                                if (!Number.isInteger(partNumber) || partNumber <= 0 || !bare) {
+                                    throw new Error(`Invalid multipart part payload: part=${p.PartNumber} etag=${p.ETag}`);
+                                }
+                                return {
+                                    PartNumber: partNumber,
+                                    ETag: quoted
+                                };
+                            });
+                    } catch (err) {
+                        failOnce(err);
+                        return;
+                    }
+
+                    const partsBareEtag = sortedParts.map((p) => ({
+                        PartNumber: p.PartNumber,
+                        ETag: String(p.ETag).replace(/^"+|"+$/g, '')
+                    }));
+
+                    const completePayload = { uploadId, key, parts: sortedParts };
+
+                    if (DEBUG_MULTIPART) {
+                        console.info('[multipart] complete payload', {
+                            fileName: file.name,
+                            uploadId,
+                            key,
+                            partsCount: sortedParts.length,
+                            firstPart: sortedParts[0] || null,
+                            lastPart: sortedParts[sortedParts.length - 1] || null
+                        });
+                    }
+
+                    completeMultipart(completePayload).unwrap()
                         .then(() => resolve({ fileName: file.name, key, size: file.size }))
-                        .catch(failOnce);
+                        .catch(async (err) => {
+                            const msg = String(err?.data?.msg || err?.data?.message || err?.message || '');
+                            const shouldRetryWithBare =
+                                msg.includes('XML you provided') ||
+                                msg.includes('MalformedXML') ||
+                                msg.includes('schema');
+
+                            if (!shouldRetryWithBare) {
+                                failOnce(err);
+                                return;
+                            }
+
+                            if (DEBUG_MULTIPART) {
+                                console.warn('[multipart] retry complete with bare ETag', {
+                                    fileName: file.name,
+                                    uploadId,
+                                    key
+                                });
+                            }
+
+                            try {
+                                await completeMultipart({ uploadId, key, parts: partsBareEtag }).unwrap();
+                                resolve({ fileName: file.name, key, size: file.size });
+                            } catch (retryErr) {
+                                failOnce(retryErr);
+                            }
+                        });
                     return;
                 }
 
