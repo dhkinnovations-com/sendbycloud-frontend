@@ -51,12 +51,23 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         if (isHLS) {
             if (Hls.isSupported()) {
                 const hls = new Hls({
+                    startPosition: -1,
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 600,
+                    backBufferLength: 90,
+                    maxBufferSize: 60 * 1000 * 1000,
+                    maxBufferHole: 2,
+                    fragLoadingTimeOut: 20000,
+                    fragLoadingMaxRetry: 3,
+                    fragLoadingRetryDelay: 1000,
+                    liveSyncDurationCount: 3,
+                    liveMaxLatencyDurationCount: 10,
                     enableWorker: true,
-                    lowLatencyMode: true,
-                    backBufferLength: 60,
-                    maxBufferLength: 30, // Increase buffer for smoother playback
-                    maxMaxBufferLength: 60,
-                    appendErrorMaxRetry: 3,
+                    // Auto quality selection
+                    startLevel: -1,
+                    abrEwmaDefaultEstimate: 500000,
+                    abrBandWidthFactor: 0.95,
+                    abrBandWidthUpFactor: 0.7,
                 });
                 hlsRef.current = hls;
                 hls.loadSource(src);
@@ -209,6 +220,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 onPause={() => setIsPlaying(false)}
                 onClick={togglePlay}
                 playsInline
+                preload="auto"
             />
 
             {/* Loading Spinner */}
