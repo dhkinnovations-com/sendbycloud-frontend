@@ -239,10 +239,11 @@ const Home = ({ isNavOpen }) => {
                         throw new Error("Cannot zip: some files are missing signed URLs");
                     }
 
-                    // Concurrent lazy generator — keeps several fetches warm so the next
-                    // file starts while the current body streams into client-zip.
+                    // Concurrent lazy generator — client-zip still consumes one file body at a time,
+                    // but higher concurrency keeps the next signed-URL responses opening / buffering
+                    // so less dead time between files (helps multi-file zips; single huge file stays ~one-stream limited).
                     async function* lazyFileStream() {
-                        const CONCURRENCY = Math.min(6, Math.max(3, files.length));
+                        const CONCURRENCY = Math.min(12, Math.max(4, files.length));
                         const queue = [];
 
                         const startFetch = (file) =>
