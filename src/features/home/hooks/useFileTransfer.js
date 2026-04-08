@@ -138,7 +138,9 @@ export const useFileTransfer = ({
                         reject(new Error(`No ETag found for part ${partNumber}`));
                         return;
                     }
-                    resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
+                    // Keep ETag exactly as S3 returns it (usually quoted). Stripping quotes breaks
+                    // CompleteMultipartUpload XML that must match S3's published schema.
+                    resolve({ PartNumber: partNumber, ETag: etag.trim() });
                 } else {
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
                     if (retryCount < 3) {
@@ -338,7 +340,7 @@ export const useFileTransfer = ({
 
         } catch (err) {
             console.error('Transfer error:', err);
-            const details = err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
+            const details = err?.data?.msg || err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
             alert('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);
