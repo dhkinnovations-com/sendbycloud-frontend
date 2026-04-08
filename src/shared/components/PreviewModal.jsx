@@ -5,6 +5,36 @@ import { X, FileText, ImageIcon, Music, Video, File, DownloadCloud } from 'lucid
 import VideoPlayer from './VideoPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
 
+// Helper functions for video streaming
+const getVideoSrc = (file, transferId) => {
+    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
+    
+    const hlsMaster = file.qualities?.find(q => q.label === 'HLS_Master');
+    
+    if (hlsMaster && (hlsMaster.streamUrl || hlsMaster.url)) {
+        // Use HLS master stream URL — goes through backend for adaptive streaming
+        return hlsMaster.streamUrl || hlsMaster.url;
+    }
+    
+    // Fallback to direct stream URL or presigned URL
+    return file.streamUrl || ((transferId && file.key) ? getStreamUrl(file.key) : file.url);
+};
+
+const getVideoQualities = (file, transferId) => {
+    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
+    
+    if (!file.qualities) return [];
+    
+    return file.qualities
+        .filter(q => q.label !== 'HLS_Master') // hide master from UI
+        .map(q => ({
+            label: q.label,
+            url: q.streamUrl || ((transferId && q.key) ? getStreamUrl(q.key) : q.url),
+            key: q.key,
+            isOriginal: q.isOriginal
+        }));
+};
+
 const FileIcon = ({ type, name, className = '' }) => {
     const extension = name.split('.').pop().toLowerCase();
 
@@ -165,17 +195,11 @@ const PreviewModal = ({
         if (isImage(name)) {
             setActiveImage(file.url);
         } else if (isVideo(name)) {
-            const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
-            const activeUrl = file.streamUrl || ((transferId && file.key) ? getStreamUrl(file.key) : file.url);
-
             setActiveVideo({
-                url: activeUrl,
+                url: getVideoSrc(file, transferId),
                 title: name,
                 resolution: file.resolution || file.metadata?.resolution,
-                qualities: (file.qualities || []).map(q => ({
-                    ...q,
-                    url: q.url || ((transferId && q.key) ? getStreamUrl(q.key) : q.url)
-                }))
+                qualities: getVideoQualities(file, transferId)
             });
         }
     };

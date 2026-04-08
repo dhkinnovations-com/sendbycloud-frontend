@@ -305,6 +305,9 @@ export const useFileTransfer = ({
             setUploadedBytes(totalBytes);
             setUploadProgress(100);
 
+            const hasFolder = uploadedFiles.some(item => item._isFolder);
+            const uploadType = transferType === 'video' ? 'Videos' : (hasFolder ? 'Folder' : 'File');
+
             const finalizeResponse = await finalizeTransfer({
                 body: {
                     senderEmail,
@@ -315,7 +318,8 @@ export const useFileTransfer = ({
                     password: password || undefined,
                     selfDestruct,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
-                    type: transferType === 'video' ? 'Video' : 'File'
+                    type: transferType === 'video' ? 'Video' : 'File',
+                    uploadType
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',
