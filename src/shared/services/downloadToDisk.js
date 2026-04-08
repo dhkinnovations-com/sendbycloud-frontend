@@ -37,9 +37,14 @@ export async function downloadToDisk({
         const reader = response.body.getReader();
         const contentLength = totalBytesManual || Number(response.headers.get('Content-Length')) || 0;
 
+        const isZipStream = !!responseObj;
+        const progressIntervalMs = isZipStream ? 300 : 150;
+        const progressMinBytes = isZipStream ? 256 * 1024 : 0;
+
         let downloadedBytes = 0;
         const startTime = performance.now();
         let lastProgressEmit = 0;
+        let lastReportedBytes = 0;
 
         while (true) {
             const { done, value } = await reader.read();
@@ -50,8 +55,14 @@ export async function downloadToDisk({
 
             if (onProgress) {
                 const now = performance.now();
-                if (now - lastProgressEmit > 150 || (contentLength && downloadedBytes >= contentLength)) {
+                const timeOk = now - lastProgressEmit >= progressIntervalMs;
+                const bytesSinceReport = downloadedBytes - lastReportedBytes;
+                const bytesOk = !isZipStream || bytesSinceReport >= progressMinBytes;
+                const hitTotal = contentLength && downloadedBytes >= contentLength;
+
+                if (timeOk && (bytesOk || hitTotal)) {
                     lastProgressEmit = now;
+                    lastReportedBytes = downloadedBytes;
                     const elapsed = (now - startTime) / 1000;
                     const speed = elapsed > 0 ? downloadedBytes / elapsed : 0;
                     const progress = contentLength

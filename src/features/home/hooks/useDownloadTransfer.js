@@ -20,7 +20,8 @@ export function useDownloadTransfer() {
 
     const lastUpdateRef = useRef({});
     const startTimeRef = useRef({});
-    const speedSamplesRef = useRef({});
+    const lastProgressSampleRef = useRef({});
+    const smoothedSpeedRef = useRef({});
 
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
@@ -51,7 +52,8 @@ export function useDownloadTransfer() {
         const totalBytes = file.size || 0;
 
         startTimeRef.current[fileId] = performance.now();
-        speedSamplesRef.current[fileId] = [];
+        lastProgressSampleRef.current[fileId] = null;
+        smoothedSpeedRef.current[fileId] = 0;
         lastUpdateRef.current[fileId] = 0;
 
         updateDownloadState(fileId, {
@@ -76,24 +78,32 @@ export function useDownloadTransfer() {
 
             const progressHandler = ({ downloadedBytes: received, totalBytes: tBytes, progress }) => {
                 const now = performance.now();
-                const samples = speedSamplesRef.current[fileId] || [];
-                samples.push({ time: now, bytes: received });
-
-                while (samples.length > 2 && now - samples[0].time > 3000) {
-                    samples.shift();
+                const prevSample = lastProgressSampleRef.current[fileId];
+                let rawInstant = 0;
+                if (prevSample) {
+                    const dtSec = (now - prevSample.time) / 1000;
+                    if (dtSec >= 0.04) {
+                        rawInstant = (received - prevSample.bytes) / dtSec;
+                        if (!Number.isFinite(rawInstant) || rawInstant < 0) rawInstant = 0;
+                        if (rawInstant > 500 * 1024 * 1024) rawInstant = prevSample.lastInstant || 0;
+                    }
                 }
-                speedSamplesRef.current[fileId] = samples;
+                lastProgressSampleRef.current[fileId] = {
+                    time: now,
+                    bytes: received,
+                    lastInstant: rawInstant || prevSample?.lastInstant || 0
+                };
 
-                let speed = 0;
-                if (samples.length >= 2) {
-                    const first = samples[0];
-                    const last = samples[samples.length - 1];
-                    const dt = (last.time - first.time) / 1000;
-                    if (dt > 0) speed = (last.bytes - first.bytes) / dt;
-                } else {
+                let speed = smoothedSpeedRef.current[fileId] || 0;
+                if (rawInstant > 0) {
+                    const alpha = 0.14;
+                    speed = speed * (1 - alpha) + rawInstant * alpha;
+                } else if (!prevSample) {
                     const dt = (now - startTimeRef.current[fileId]) / 1000;
-                    if (dt > 0) speed = received / dt;
+                    if (dt > 0.2) speed = received / dt;
                 }
+
+                smoothedSpeedRef.current[fileId] = speed;
 
                 const resolvedTotal = tBytes || totalBytes || 0;
                 const safeProgress = resolvedTotal > 0 ? Math.round((received / resolvedTotal) * 100) : progress || 0;
@@ -170,7 +180,8 @@ export function useDownloadTransfer() {
             delete controllersRef.current[fileId];
             delete lastUpdateRef.current[fileId];
             delete startTimeRef.current[fileId];
-            delete speedSamplesRef.current[fileId];
+            delete lastProgressSampleRef.current[fileId];
+            delete smoothedSpeedRef.current[fileId];
         }
     };
 
