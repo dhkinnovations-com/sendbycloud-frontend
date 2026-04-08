@@ -11,11 +11,11 @@ const DownloadCard = ({
     onPreview, 
     onDownload, 
     isDownloadAble,
+    isPreparing = false,
     transferError
 }) => {
     const navigate = useNavigate();
     const { id: transferId } = useParams();
-    const [isPreparing, setIsPreparing] = useState(false);
     const [showQualities, setShowQualities] = useState(false);
 
     const [zipStatus, setZipStatus] = useState(transferData?.zipStatus || transferData?.transferDetails?.zipStatus || null);

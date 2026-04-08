@@ -45,6 +45,7 @@ import { useNavigate } from 'react-router-dom';
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
 const Home = ({ isNavOpen }) => {
+    const navigate = useNavigate();
     const {
         transferType, setTransferType,
         uploadedFiles, setUploadedFiles,
@@ -106,6 +107,8 @@ const Home = ({ isNavOpen }) => {
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
+    const isDebugDownload = import.meta.env.DEV || searchParams.get('debugDownload') === 'true';
+    const showPreparingOverlay = searchParams.get('debugPreparingOverlay') === 'true';
 
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
 
@@ -221,13 +224,31 @@ const Home = ({ isNavOpen }) => {
     const handleDownload = async (key) => {
         if (!transferId || isDownloadingRef.current) return;
         isDownloadingRef.current = true;
+        setIsPreparingZip(true);
+        if (isDebugDownload) {
+            console.info('[download] start', {
+                transferId,
+                key: key || null,
+                at: new Date().toISOString()
+            });
+        }
 
         try {
             const fetchDownloadOrPoll = async () => {
+                if (isDebugDownload) {
+                    console.info('[download] requesting details', { transferId });
+                }
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword }).unwrap();
                 if (!response.status) return false;
 
                 const downloadSessionId = response.downloadSessionId;
+                if (isDebugDownload) {
+                    console.info('[download] details ready', {
+                        transferId,
+                        files: response.files?.length || 0,
+                        hasSession: !!downloadSessionId
+                    });
+                }
 
                 // Handle Zip Processing via Client Zip
                 if (response.files && response.files.length > 1 && !key) {
@@ -239,27 +260,54 @@ const Home = ({ isNavOpen }) => {
                         throw new Error("Cannot zip: some files are missing signed URLs");
                     }
 
-                    // Concurrent lazy generator — client-zip still consumes one file body at a time,
-                    // but higher concurrency keeps the next signed-URL responses opening / buffering
-                    // so less dead time between files (helps multi-file zips; single huge file stays ~one-stream limited).
+                    const connection = typeof navigator !== 'undefined' ? navigator.connection : null;
+                    const downlinkMbps = Number(connection?.downlink) || 0;
+                    const veryLargeFileThreshold = 150 * 1024 * 1024;
+                    const hasVeryLargeFile = files.some(f => Number(f.size || f.totalBytes || 0) >= veryLargeFileThreshold);
+                    const basePrefetch = downlinkMbps > 80 ? 3 : (downlinkMbps > 35 ? 2 : 1);
+                    const PREFETCH = hasVeryLargeFile ? 1 : Math.min(3, Math.max(1, basePrefetch));
+                    const zipStartTs = performance.now();
+
+                    if (isDebugDownload) {
+                        console.info('[zip-monitor] config', {
+                            transferId,
+                            fileCount: files.length,
+                            downlinkMbps: downlinkMbps || null,
+                            effectiveType: connection?.effectiveType || null,
+                            prefetch: PREFETCH,
+                            hasVeryLargeFile
+                        });
+                    }
+
+                    // Adaptive low-prefetch generator:
+                    // avoids opening too many response bodies in parallel, which can contend network bandwidth.
                     async function* lazyFileStream() {
-                        const CONCURRENCY = Math.min(12, Math.max(4, files.length));
                         const queue = [];
 
                         const startFetch = (file) =>
                             fetch(file.url).then(res => {
                                 if (!res.ok) throw new Error(`Fetch failed for ${file.fileName}: ${res.status}`);
-                                return { res, file };
+                                return { res, file, openedAt: performance.now() };
                             });
 
                         // Pre-fill queue with first batch
-                        for (let i = 0; i < Math.min(CONCURRENCY, files.length); i++) {
+                        for (let i = 0; i < Math.min(PREFETCH, files.length); i++) {
                             queue.push(startFetch(files[i]));
                         }
 
                         for (let i = 0; i < files.length; i++) {
                             // Yield oldest in-flight fetch — body consumed immediately by client-zip
-                            const { res, file } = await queue.shift();
+                            const waitStart = performance.now();
+                            const { res, file, openedAt } = await queue.shift();
+                            if (isDebugDownload) {
+                                console.info('[zip-monitor] file-opened', {
+                                    index: i + 1,
+                                    of: files.length,
+                                    name: file.fileName || file.name || `file-${i + 1}`,
+                                    waitMs: Math.round(performance.now() - waitStart),
+                                    fetchToOpenMs: Math.round(performance.now() - openedAt)
+                                });
+                            }
                             yield {
                                 name: file.fileName || file.name,
                                 size: file.size || Number(file.totalBytes) || undefined,
@@ -268,7 +316,7 @@ const Home = ({ isNavOpen }) => {
                             };
 
                             // Refill queue with next upcoming file
-                            const next = i + CONCURRENCY;
+                            const next = i + PREFETCH;
                             if (next < files.length) {
                                 queue.push(startFetch(files[next]));
                             }
@@ -282,6 +330,16 @@ const Home = ({ isNavOpen }) => {
                     }, 0);
                     const totalSize = totalPayload + zipOverheadEstimate;
                     const zipStream = downloadZip(lazyFileStream());
+                    if (isDebugDownload) {
+                        console.info('[download] zip preparation done', {
+                            transferId,
+                            fileCount: files.length,
+                            totalPayload,
+                            zipOverheadEstimate,
+                            totalSize,
+                            prepareMs: Math.round(performance.now() - zipStartTs)
+                        });
+                    }
 
                     await startDownload({
                         file: {
@@ -295,6 +353,9 @@ const Home = ({ isNavOpen }) => {
                         transferId,
                         downloadSessionId,
                     });
+                    if (isDebugDownload) {
+                        console.info('[download] zip download completed', { transferId });
+                    }
 
                     setIsDownloadStarted(true);
                     return true;
@@ -306,11 +367,22 @@ const Home = ({ isNavOpen }) => {
                     : response.files[0];
 
                 if (file) {
+                    if (isDebugDownload) {
+                        console.info('[download] single-file mode', {
+                            transferId,
+                            objectKey: file.objectKey || null,
+                            fileName: file.fileName || file.name || null,
+                            size: file.size || null
+                        });
+                    }
                     await startDownload({
                         file,
                         transferId,
                         downloadSessionId
                     });
+                    if (isDebugDownload) {
+                        console.info('[download] single-file completed', { transferId });
+                    }
                     setIsDownloadStarted(true);
                     return true;
                 }
@@ -320,10 +392,16 @@ const Home = ({ isNavOpen }) => {
             await fetchDownloadOrPoll();
         } catch (err) {
             console.error("Download process error:", err);
-            setIsPreparingZip(false);
             showToast("Download failed. Please try again.");
         } finally {
+            setIsPreparingZip(false);
             isDownloadingRef.current = false;
+            if (isDebugDownload) {
+                console.info('[download] finished', {
+                    transferId,
+                    at: new Date().toISOString()
+                });
+            }
         }
     };
     const handleRecipientKeyDown = (e) => {
@@ -480,6 +558,7 @@ const Home = ({ isNavOpen }) => {
                                         onPreview={() => setIsPreviewOpen(true)}
                                         onDownload={handleDownload}
                                         isDownloadAble={isRestrictedToDownload}
+                                        isPreparing={isPreparingZip || !!activeDownload}
                                     />
                                 </>
                             )}
@@ -621,9 +700,9 @@ const Home = ({ isNavOpen }) => {
                 isDownloadAble={transferId && isRestrictedToDownload}
             />
 
-            {/* Polling/Processing Overlay */}
+            {/* Debug-only preparing overlay */}
             <AnimatePresence>
-                {isPreparingZip && (
+                {showPreparingOverlay && isPreparingZip && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}

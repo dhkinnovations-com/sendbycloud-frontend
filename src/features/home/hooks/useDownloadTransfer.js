@@ -15,6 +15,7 @@ import { useSpeedTestMutation } from '../api/homeApi';
  * In-browser Fetch + Blob strategy for universal compatibility.
  */
 export function useDownloadTransfer() {
+    const DEBUG_DOWNLOAD = typeof import.meta !== 'undefined' && !!import.meta.env?.DEV;
     const [downloads, setDownloads] = useState({});
     const controllersRef = useRef({});
 
@@ -22,6 +23,7 @@ export function useDownloadTransfer() {
     const startTimeRef = useRef({});
     const lastProgressSampleRef = useRef({});
     const smoothedSpeedRef = useRef({});
+    const lastLogRef = useRef({});
 
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
@@ -50,11 +52,21 @@ export function useDownloadTransfer() {
     const startDownload = async ({ file, transferId, downloadSessionId, password, responseObj, totalBytesManual }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const totalBytes = file.size || 0;
+        if (DEBUG_DOWNLOAD) {
+            console.info('[download-hook] start', {
+                transferId,
+                fileId,
+                fileName: file.fileName || file.name || null,
+                totalBytes,
+                hasZipResponseObj: !!responseObj
+            });
+        }
 
         startTimeRef.current[fileId] = performance.now();
         lastProgressSampleRef.current[fileId] = null;
         smoothedSpeedRef.current[fileId] = 0;
         lastUpdateRef.current[fileId] = 0;
+        lastLogRef.current[fileId] = 0;
 
         updateDownloadState(fileId, {
             fileName: file.fileName || file.name,
@@ -117,10 +129,24 @@ export function useDownloadTransfer() {
                     etaSeconds,
                     status: 'downloading'
                 });
+
+                if (DEBUG_DOWNLOAD && now - (lastLogRef.current[fileId] || 0) > 1000) {
+                    lastLogRef.current[fileId] = now;
+                    console.info('[download-hook] progress', {
+                        fileId,
+                        received,
+                        resolvedTotal,
+                        progress: safeProgress,
+                        speedBps: Math.round(speed)
+                    });
+                }
             };
 
             let result;
             if (isLargeFile && !responseObj) {
+                if (DEBUG_DOWNLOAD) {
+                    console.info('[download-hook] multipart mode', { fileId, transferId });
+                }
                 const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
                 if (!downloadTuningCacheRef.current) {
                     try {
@@ -146,6 +172,13 @@ export function useDownloadTransfer() {
                     onProgress: progressHandler
                 });
             } else {
+                if (DEBUG_DOWNLOAD) {
+                    console.info('[download-hook] stream mode', {
+                        fileId,
+                        transferId,
+                        isZipStream: !!responseObj
+                    });
+                }
                 result = await downloadToDisk({
                     url: file.url,
                     responseObj,
@@ -163,6 +196,13 @@ export function useDownloadTransfer() {
                     progress: 100,
                     status: 'completed'
                 }, true);
+                if (DEBUG_DOWNLOAD) {
+                    console.info('[download-hook] completed', {
+                        fileId,
+                        transferId,
+                        method: result.method || 'unknown'
+                    });
+                }
             }
             return result;
         } catch (error) {
@@ -174,7 +214,23 @@ export function useDownloadTransfer() {
 
             try {
                 await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-            } catch (_) {}
+            } catch (cancelErr) {
+                if (DEBUG_DOWNLOAD) {
+                    console.warn('[download-hook] cancel-session failed', {
+                        fileId,
+                        transferId,
+                        message: cancelErr?.message || 'unknown'
+                    });
+                }
+            }
+            if (DEBUG_DOWNLOAD) {
+                console.error('[download-hook] failed', {
+                    fileId,
+                    transferId,
+                    isAbort,
+                    message: error?.message || 'unknown'
+                });
+            }
             throw error;
         } finally {
             delete controllersRef.current[fileId];
@@ -182,6 +238,7 @@ export function useDownloadTransfer() {
             delete startTimeRef.current[fileId];
             delete lastProgressSampleRef.current[fileId];
             delete smoothedSpeedRef.current[fileId];
+            delete lastLogRef.current[fileId];
         }
     };
 
