@@ -74,10 +74,16 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             const hls = new Hls({
                 capLevelToPlayerSize: true,
                 autoStartLoad: true,
-                startLevel: -1, // Auto
-                abrEwmaDefaultEstimate: 500000,
-                testBandwidth: true,
+                startLevel: 0, // Start at lowest quality for slow connections
+                abrEwmaDefaultEstimate: 100000, // Very low initial estimate (100kbps)
+                abrBandWidthFactor: 0.6, // Only use 60% of estimated bandwidth (very conservative)
+                abrBandWidthUpFactor: 0.5, // Even more conservative when moving UP in quality
+                maxBufferLength: 60, // Increase buffer to 1 min
+                maxMaxBufferLength: 120,
+                maxBufferHole: 0.5,
+                backBufferLength: 30,
                 enableWorker: true,
+                testBandwidth: false, // Don't test bandwidth separately, use segment loading timings
             });
 
             hlsRef.current = hls;
@@ -90,11 +96,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             });
 
             hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
-                if (hls.autoLevelEnabled) {
-                    const level = data.level;
-                    const res = hls.levels[level]?.height;
-                    // We don't change the UI 'Auto' label, but we could show the current active res
-                }
+                // If on Auto, we can log or debug the level switch
+                // const level = data.level;
             });
 
             hls.on(Hls.Events.ERROR, (event, data) => {
@@ -260,9 +263,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const handleVideoClick = (e) => {
         const now = Date.now();
         if (now - lastClickTime.current < 300) {
-            // Double click: seek or toggle fullscreen?
-            // For now just toggle play
-            togglePlay(e);
+            // Double click: toggle fullscreen
+            toggleFullscreen(e);
         } else {
             togglePlay(e);
         }
@@ -275,7 +277,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     return (
         <div 
             ref={containerRef} 
-            className="relative w-full aspect-video bg-[#0c0c0e] rounded-2xl overflow-hidden group shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 select-none"
+            className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden group shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 select-none"
             onMouseMove={resetControlsTimeout}
             onMouseLeave={() => isPlaying && setShowControls(false)}
         >
@@ -308,6 +310,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 playsInline
                 preload="auto"
                 crossOrigin="anonymous"
+                autoPlay={false}
             />
 
             {/* Loading Spinner */}
@@ -317,7 +320,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none bg-black/10 backdrop-blur-[2px]"
+                        className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none bg-black/5"
                     >
                         <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
                     </motion.div>
