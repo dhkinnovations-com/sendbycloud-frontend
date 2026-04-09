@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check, SkipForward, SkipBack, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
 
@@ -8,19 +8,25 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const [progress, setProgress] = useState(0);
     const [currentTime, setCurrentTime] = useState('0:00');
     const [duration, setDuration] = useState('0:00');
+    const [durationSec, setDurationSec] = useState(0);
     const [isMuted, setIsMuted] = useState(false);
+    const [volume, setVolume] = useState(1);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const [settingsView, setSettingsView] = useState('main');
     const [playbackRate, setPlaybackRate] = useState(1);
-    const [quality, setQuality] = useState(resolution || 'Auto');
+    const [quality, setQuality] = useState('Auto');
     const [currentSrc, setCurrentSrc] = useState(src);
     const [bufferedProgress, setBufferedProgress] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
+    const [showControls, setShowControls] = useState(true);
+    const [hlsLevels, setHlsLevels] = useState([]);
+    const [currentLevel, setCurrentLevel] = useState(-1);
 
     const videoRef = useRef(null);
     const containerRef = useRef(null);
     const hlsRef = useRef(null);
+    const controlsTimeoutRef = useRef(null);
 
     // Initial setup and clean up
     useEffect(() => {
@@ -29,18 +35,34 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 hlsRef.current.destroy();
                 hlsRef.current = null;
             }
+            if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
         };
     }, []);
 
-    // Sync with prop changes
+    const resetControlsTimeout = useCallback(() => {
+        setShowControls(true);
+        if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+        if (isPlaying) {
+            controlsTimeoutRef.current = setTimeout(() => {
+                setShowControls(false);
+                setShowSettings(false);
+            }, 3000);
+        }
+    }, [isPlaying]);
+
     useEffect(() => {
-        setCurrentSrc(src);
-        setQuality(resolution || 'Auto');
-        
+        resetControlsTimeout();
+    }, [resetControlsTimeout]);
+
+    // HLS initialization
+    useEffect(() => {
         const video = videoRef.current;
         if (!video || !src) return;
 
-        // Clean up previous HLS instance
+        // Reset state
+        setIsLoading(true);
+        setQuality('Auto');
+
         if (hlsRef.current) {
             hlsRef.current.destroy();
             hlsRef.current = null;
@@ -48,105 +70,119 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
         const isHLS = src.includes('.m3u8');
 
-        if (isHLS) {
-            if (Hls.isSupported()) {
-                const hls = new Hls({
-                    startPosition: -1,
-                    maxBufferLength: 30,
-                    maxMaxBufferLength: 600,
-                    backBufferLength: 90,
-                    maxBufferSize: 60 * 1000 * 1000,
-                    maxBufferHole: 2,
-                    fragLoadingTimeOut: 20000,
-                    fragLoadingMaxRetry: 3,
-                    fragLoadingRetryDelay: 1000,
-                    liveSyncDurationCount: 3,
-                    liveMaxLatencyDurationCount: 10,
-                    enableWorker: true,
-                    // Auto quality selection
-                    startLevel: -1,
-                    abrEwmaDefaultEstimate: 500000,
-                    abrBandWidthFactor: 0.95,
-                    abrBandWidthUpFactor: 0.7,
-                });
-                hlsRef.current = hls;
-                hls.loadSource(src);
-                hls.attachMedia(video);
-                hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    if (isPlaying) video.play().catch(() => {});
-                });
-                hls.on(Hls.Events.ERROR, (event, data) => {
-                    if (data.fatal) {
-                        switch (data.type) {
-                            case Hls.ErrorTypes.NETWORK_ERROR:
-                                console.log("HLS network error, retrying...", data);
-                                hls.startLoad();
-                                break;
-                            case Hls.ErrorTypes.MEDIA_ERROR:
-                                console.log("HLS media error, recovering...", data);
-                                hls.recoverMediaError();
-                                break;
-                            default:
-                                hls.destroy();
-                                break;
-                        }
+        if (isHLS && Hls.isSupported()) {
+            const hls = new Hls({
+                capLevelToPlayerSize: true,
+                autoStartLoad: true,
+                startLevel: -1, // Auto
+                abrEwmaDefaultEstimate: 500000,
+                testBandwidth: true,
+                enableWorker: true,
+            });
+
+            hlsRef.current = hls;
+            hls.loadSource(src);
+            hls.attachMedia(video);
+
+            hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+                setHlsLevels(data.levels);
+                if (isPlaying) video.play().catch(() => {});
+            });
+
+            hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+                if (hls.autoLevelEnabled) {
+                    const level = data.level;
+                    const res = hls.levels[level]?.height;
+                    // We don't change the UI 'Auto' label, but we could show the current active res
+                }
+            });
+
+            hls.on(Hls.Events.ERROR, (event, data) => {
+                if (data.fatal) {
+                    switch (data.type) {
+                        case Hls.ErrorTypes.NETWORK_ERROR:
+                            hls.startLoad();
+                            break;
+                        case Hls.ErrorTypes.MEDIA_ERROR:
+                            hls.recoverMediaError();
+                            break;
+                        default:
+                            hls.destroy();
+                            break;
                     }
-                });
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // Native HLS support (Safari)
-                video.src = src;
-            }
+                }
+            });
         } else {
             video.src = src;
+            if (isPlaying) video.play().catch(() => {});
         }
-    }, [src, resolution]);
+    }, [src]);
 
-    const handleQualityChange = (qObj) => {
+    const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         if (!videoRef.current) return;
         const video = videoRef.current;
-        const time = video.currentTime;
         const wasPlaying = isPlaying;
-        const newSrc = qObj.url || qObj.key;
+        const time = video.currentTime;
 
-        setQuality(qObj.label);
-        setCurrentSrc(newSrc);
+        setQuality(qLabel);
         setShowSettings(false);
 
-        const isHLS = newSrc.includes('.m3u8');
-
-        if (isHLS && hlsRef.current) {
-            hlsRef.current.loadSource(newSrc);
-            hlsRef.current.on(Hls.Events.MANIFEST_PARSED, () => {
-                video.currentTime = time;
-                if (wasPlaying) video.play().catch(() => { });
-            }, { once: true });
-        } else {
-            const onMetadata = () => {
-                video.currentTime = time;
-                if (wasPlaying) {
-                    video.play().catch(() => { });
-                }
-                video.removeEventListener('loadedmetadata', onMetadata);
-            };
-            video.addEventListener('loadedmetadata', onMetadata);
-            video.addEventListener('canplay', onMetadata, { once: true });
+        if (qLabel === 'Auto') {
+            if (hlsRef.current) {
+                hlsRef.current.currentLevel = -1;
+            }
+            return;
         }
-    };
 
-    const handleProgress = () => {
-        if (videoRef.current) {
-            const buffered = videoRef.current.buffered;
-            const duration = videoRef.current.duration;
-            if (buffered.length > 0 && duration > 0) {
-                const end = buffered.end(buffered.length - 1);
-                setBufferedProgress((end / duration) * 100);
+        // Try to find matching HLS level by resolution height if levelIndex is not provided
+        let targetLevel = levelIndex;
+        if (targetLevel === undefined && hlsRef.current) {
+            const height = parseInt(qLabel);
+            if (!isNaN(height)) {
+                targetLevel = hlsRef.current.levels.findIndex(l => l.height === height);
+            }
+        }
+
+        // If it's an HLS level index switch (the smoothest way)
+        if (targetLevel !== undefined && targetLevel !== -1 && hlsRef.current && hlsRef.current.levels[targetLevel]) {
+            hlsRef.current.currentLevel = targetLevel;
+            return;
+        }
+
+        // If we are switching to a completely different URL (like Original mp4 or a specific HLS playlist)
+        // We only do this if we can't switch levels within the current HLS instance
+        if (qUrl && qUrl !== currentSrc) {
+            const isHLS = qUrl.includes('.m3u8');
+            setCurrentSrc(qUrl);
+
+            if (isHLS && hlsRef.current) {
+                hlsRef.current.loadSource(qUrl);
+                hlsRef.current.once(Hls.Events.MANIFEST_PARSED, () => {
+                    video.currentTime = time;
+                    if (wasPlaying) video.play().catch(() => { });
+                });
+            } else {
+                if (hlsRef.current) {
+                    hlsRef.current.destroy();
+                    hlsRef.current = null;
+                }
+                video.src = qUrl;
+                const onLoaded = () => {
+                    video.currentTime = time;
+                    if (wasPlaying) video.play().catch(() => { });
+                    video.removeEventListener('loadedmetadata', onLoaded);
+                };
+                video.addEventListener('loadedmetadata', onLoaded);
             }
         }
     };
 
     const fmt = (t) => {
         if (isNaN(t)) return '0:00';
-        const m = Math.floor(t / 60), s = Math.floor(t % 60);
+        const h = Math.floor(t / 3600);
+        const m = Math.floor((t % 3600) / 60);
+        const s = Math.floor(t % 60);
+        if (h > 0) return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
         return `${m}:${s < 10 ? '0' : ''}${s}`;
     };
 
@@ -158,23 +194,43 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         } else {
             videoRef.current.pause();
         }
+        resetControlsTimeout();
     };
 
     const handleSeek = (e) => {
         e?.stopPropagation();
         const bar = e.currentTarget;
         const rect = bar.getBoundingClientRect();
-        const pct = (e.clientX - rect.left) / rect.width;
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         if (videoRef.current && videoRef.current.duration) {
             videoRef.current.currentTime = pct * videoRef.current.duration;
+            setProgress(pct * 100);
+        }
+    };
+
+    const handleVolumeChange = (e) => {
+        e?.stopPropagation();
+        const bar = e.currentTarget;
+        const rect = bar.getBoundingClientRect();
+        const val = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        setVolume(val);
+        if (videoRef.current) {
+            videoRef.current.volume = val;
+            videoRef.current.muted = val === 0;
+            setIsMuted(val === 0);
         }
     };
 
     const toggleMute = (e) => {
         e?.stopPropagation();
-        if (videoRef.current) { 
-            videoRef.current.muted = !isMuted; 
-            setIsMuted(!isMuted); 
+        if (videoRef.current) {
+            const newMuted = !isMuted;
+            videoRef.current.muted = newMuted;
+            setIsMuted(newMuted);
+            if (!newMuted && volume === 0) {
+                setVolume(0.5);
+                videoRef.current.volume = 0.5;
+            }
         }
     };
 
@@ -187,40 +243,71 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         }
     };
 
+    const skip = (seconds) => {
+        if (videoRef.current) {
+            videoRef.current.currentTime += seconds;
+        }
+    };
+
     useEffect(() => {
         const handler = () => setIsFullscreen(!!document.fullscreenElement);
         document.addEventListener('fullscreenchange', handler);
         return () => document.removeEventListener('fullscreenchange', handler);
     }, []);
 
+    // Double tap/click to seek
+    const lastClickTime = useRef(0);
+    const handleVideoClick = (e) => {
+        const now = Date.now();
+        if (now - lastClickTime.current < 300) {
+            // Double click: seek or toggle fullscreen?
+            // For now just toggle play
+            togglePlay(e);
+        } else {
+            togglePlay(e);
+        }
+        lastClickTime.current = now;
+    };
+
+    // Filter qualities to only show available ones
+    const availableQualities = qualities.filter(q => q.label !== 'HLS_Master');
+
     return (
-        <div ref={containerRef} className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden group shadow-2xl border border-white/10" onClick={(e) => e.stopPropagation()}>
+        <div 
+            ref={containerRef} 
+            className="relative w-full aspect-video bg-[#0c0c0e] rounded-2xl overflow-hidden group shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 select-none"
+            onMouseMove={resetControlsTimeout}
+            onMouseLeave={() => isPlaying && setShowControls(false)}
+        >
             <video
                 ref={videoRef}
-                className="w-full h-full object-contain cursor-pointer"
-                src={currentSrc}
+                className="w-full h-full object-contain cursor-default"
                 onTimeUpdate={() => {
                     const cur = videoRef.current;
                     if (cur) {
                         setCurrentTime(fmt(cur.currentTime));
                         if (cur.duration > 0) setProgress((cur.currentTime / cur.duration) * 100);
                     }
-                    handleProgress();
+                    if (cur && cur.buffered.length > 0 && cur.duration > 0) {
+                        const end = cur.buffered.end(cur.buffered.length - 1);
+                        setBufferedProgress((end / cur.duration) * 100);
+                    }
                 }}
-                onProgress={handleProgress}
                 onWaiting={() => setIsLoading(true)}
                 onPlaying={() => setIsLoading(false)}
                 onLoadedMetadata={() => { 
                     if (videoRef.current) {
                         setDuration(fmt(videoRef.current.duration));
+                        setDurationSec(videoRef.current.duration);
                         setIsLoading(false);
                     }
                 }}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
-                onClick={togglePlay}
+                onClick={handleVideoClick}
                 playsInline
                 preload="auto"
+                crossOrigin="anonymous"
             />
 
             {/* Loading Spinner */}
@@ -230,145 +317,253 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ delay: 0.5 }} // Delay spinner slightly to avoid flicker on fast loads
-                        className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none"
+                        className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none bg-black/10 backdrop-blur-[2px]"
                     >
-                        <div className="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+                        <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
                     </motion.div>
                 )}
             </AnimatePresence>
 
             {/* Big play overlay */}
-            {!isPlaying && (
-                <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-                    <div
-                        className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 transition-transform border border-white/20 shadow-2xl"
-                        onClick={togglePlay}
+            <AnimatePresence>
+                {!isPlaying && !isLoading && (
+                    <motion.div 
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
                     >
-                        <Play className="w-6 h-6 text-white fill-white ml-1" />
+                        <div
+                            className="w-20 h-20 rounded-full bg-blue-600/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_40px_rgba(37,99,235,0.4)] border border-white/30"
+                            onClick={togglePlay}
+                        >
+                            <Play className="w-8 h-8 text-white fill-white ml-1" />
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Controls Overlay */}
+            <div className={`absolute inset-0 z-20 transition-opacity duration-500 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none ${showControls ? 'opacity-100' : 'opacity-0'}`}>
+                
+                {/* Top bar */}
+                <div className="absolute top-0 left-0 w-full p-6 flex items-center justify-between pointer-events-auto">
+                    <div className="flex flex-col">
+                        <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
+                        <div className="flex items-center gap-2 mt-1">
+                            {quality !== 'Auto' && (
+                                <span className="px-2 py-0.5 bg-blue-600 text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">
+                                    {quality}
+                                </span>
+                            )}
+                            <span className="text-white/60 text-xs font-medium">Streaming 4K Ready</span>
+                        </div>
                     </div>
                 </div>
-            )}
 
-            {/* Bottom controls */}
-            <div
-                className="absolute bottom-0 left-0 w-full px-4 py-3 flex flex-col gap-2 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Progress Bar */}
-                <div className="w-full h-1 bg-white/20 rounded-full relative cursor-pointer group/bar" onClick={handleSeek}>
-                    {/* Buffer Bar */}
-                    <div 
-                        className="absolute left-0 h-full bg-white/30 rounded-full transition-all duration-300" 
-                        style={{ width: `${bufferedProgress}%` }} 
-                    />
-                    {/* Active Progress */}
-                    <div className="absolute left-0 h-full bg-blue-500 rounded-full" style={{ width: `${progress}%` }}>
-                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full scale-0 group-hover/bar:scale-100 transition-transform translate-x-1/2 shadow-lg" />
+                {/* Bottom section */}
+                <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 flex flex-col gap-4 pointer-events-auto">
+                    
+                    {/* Progress slider */}
+                    <div className="relative w-full group/slider cursor-pointer" onClick={handleSeek}>
+                        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden relative">
+                            <div 
+                                className="absolute top-0 left-0 h-full bg-white/20 transition-all duration-300" 
+                                style={{ width: `${bufferedProgress}%` }} 
+                            />
+                            <div 
+                                className="absolute top-0 left-0 h-full bg-blue-500 shadow-[0_0_10px_rgba(37,99,235,0.6)]" 
+                                style={{ width: `${progress}%` }} 
+                            />
+                        </div>
+                        <div 
+                            className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-xl opacity-0 group-hover/slider:opacity-100 transition-opacity"
+                            style={{ left: `calc(${progress}% - 8px)` }}
+                        />
                     </div>
-                </div>
 
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <button onClick={togglePlay} className="text-white hover:text-blue-400 transition-colors focus:outline-none">
-                            {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
-                        </button>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4 sm:gap-6">
+                            <div className="flex items-center gap-4">
+                                <button onClick={() => skip(-10)} className="text-white/80 hover:text-white transition-colors" title="Back 10s">
+                                    <SkipBack className="w-5 h-5" />
+                                </button>
+                                <button onClick={togglePlay} className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-all transform active:scale-90">
+                                    {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+                                </button>
+                                <button onClick={() => skip(10)} className="text-white/80 hover:text-white transition-colors" title="Forward 10s">
+                                    <SkipForward className="w-5 h-5" />
+                                </button>
+                            </div>
 
-                        <div className="flex items-center gap-2">
-                            <button onClick={toggleMute} className="text-white hover:text-blue-400 transition-colors focus:outline-none">
-                                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                            </button>
+                            <div className="flex items-center gap-3">
+                                <button onClick={toggleMute} className="text-white/80 hover:text-white transition-colors">
+                                    {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                                </button>
+                                <div className="hidden sm:block w-20 h-1 bg-white/10 rounded-full relative cursor-pointer" onClick={handleVolumeChange}>
+                                    <div className="absolute top-0 left-0 h-full bg-white rounded-full" style={{ width: `${volume * 100}%` }} />
+                                    <div 
+                                        className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-lg" 
+                                        style={{ left: `calc(${volume * 100}% - 5px)` }} 
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="text-white font-medium text-sm tabular-nums flex items-center gap-1">
+                                <span className="text-white">{currentTime}</span>
+                                <span className="text-white/40">/</span>
+                                <span className="text-white/60">{duration}</span>
+                            </div>
                         </div>
 
-                        <span className="text-white/90 text-xs font-medium tabular-nums">{currentTime} / {duration}</span>
-                        {quality !== 'Auto' && (
-                            <span className="px-1.5 py-0.5 bg-white/20 rounded text-[10px] font-bold text-white uppercase tracking-tight">
-                                {quality}
-                            </span>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-4">
-                        {/* Settings */}
-                        <div className="relative">
-                            <button
-                                onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`text-white hover:text-blue-400 transition-colors focus:outline-none ${showSettings ? 'text-blue-400' : ''}`}
-                            >
-                                <Settings className="w-5 h-5" />
-                            </button>
-                            <AnimatePresence>
-                                {showSettings && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        className="absolute bottom-full right-0 mb-2 bg-[#18181b]/95 backdrop-blur-xl rounded-xl border border-white/10 w-48 overflow-hidden z-50 shadow-2xl"
-                                    >
-                                        {settingsView === 'main' && (
-                                            <div className="py-1">
-                                                <button className="w-full px-4 py-2.5 hover:bg-white/10 flex items-center justify-between text-xs font-medium transition-colors text-white border-b border-white/5" onClick={() => setSettingsView('speed')}>
-                                                    <span className="flex items-center gap-2"><Settings className="w-3.5 h-3.5 opacity-50" /> Speed</span>
-                                                    <span className="flex items-center text-[#2b3a8c] dark:text-blue-400 font-bold">{playbackRate === 1 ? 'Normal' : `${playbackRate}x`} <ChevronRight className="w-4 h-4 ml-1 opacity-50" /></span>
-                                                </button>
-                                                <button className="w-full px-4 py-2.5 hover:bg-white/10 flex items-center justify-between text-xs font-medium transition-colors text-white" onClick={() => setSettingsView('quality')}>
-                                                    <span className="flex items-center gap-2">Quality</span>
-                                                    <span className="flex items-center text-white/50">{quality} <ChevronRight className="w-4 h-4 ml-1 opacity-50" /></span>
-                                                </button>
-                                            </div>
-                                        )}
-                                        {settingsView === 'speed' && (
-                                            <div className="py-1">
-                                                <button className="w-full px-4 py-2 border-b border-white/5 flex items-center gap-2 text-xs font-bold text-white/50" onClick={() => setSettingsView('main')}>
-                                                    <ChevronLeft className="w-4 h-4" /> Back
-                                                </button>
-                                                {[0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => (
-                                                    <button key={rate} className="w-full px-4 py-2 hover:bg-white/10 flex items-center justify-between text-xs transition-colors text-white"
-                                                        onClick={() => { setPlaybackRate(rate); if (videoRef.current) videoRef.current.playbackRate = rate; setShowSettings(false); }}>
-                                                        <span>{rate === 1 ? 'Normal' : `${rate}x`}</span>
-                                                        {playbackRate === rate && <Check className="w-4 h-4 text-blue-500" />}
+                        <div className="flex items-center gap-3 sm:gap-5">
+                            {/* Adaptive Settings */}
+                            <div className="relative">
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                    className={`w-10 h-10 flex items-center justify-center rounded-full transition-all ${showSettings ? 'bg-blue-600 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
+                                    title="Playback Settings"
+                                >
+                                    <Settings className={`w-5 h-5 ${showSettings ? 'animate-spin-slow' : ''}`} />
+                                </button>
+                                
+                                <AnimatePresence>
+                                    {showSettings && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                            className="absolute bottom-full right-0 mb-4 bg-[#161618]/95 backdrop-blur-2xl rounded-2xl border border-white/10 w-64 overflow-hidden z-50 shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
+                                            onClick={e => e.stopPropagation()}
+                                        >
+                                            {settingsView === 'main' && (
+                                                <div className="p-2 flex flex-col divide-y divide-white/5">
+                                                    <div className="px-4 py-3 text-xs font-bold text-white/40 uppercase tracking-widest">Settings</div>
+                                                    <button 
+                                                        className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white" 
+                                                        onClick={() => setSettingsView('quality')}
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                                                <Maximize className="w-4 h-4 text-blue-400" />
+                                                            </div>
+                                                            <span>Quality</span>
+                                                        </div>
+                                                        <div className="flex items-center text-blue-400 font-bold gap-1">
+                                                            {quality} <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        </div>
                                                     </button>
-                                                ))}
-                                            </div>
-                                        )}
-                                        {settingsView === 'quality' && (
-                                            <div className="py-1">
-                                                <button className="w-full px-4 py-2 border-b border-white/5 flex items-center gap-2 text-xs font-bold text-white/50" onClick={() => setSettingsView('main')}>
-                                                    <ChevronLeft className="w-4 h-4" /> Back
-                                                </button>
-                                                {qualities.length > 0 ? (
-                                                    qualities.map((q, idx) => (
-                                                        <button key={idx} className="w-full px-4 py-2 hover:bg-white/10 flex items-center justify-between text-xs transition-colors text-white"
-                                                            onClick={() => handleQualityChange(q)}>
-                                                            <span className="flex items-center gap-2">
-                                                                {q.label}
-                                                                {q.isOriginal && <span className="text-[8px] bg-blue-500/20 text-blue-400 px-1 rounded">ORIGINAL</span>}
-                                                            </span>
-                                                            {quality === q.label && <Check className="w-4 h-4 text-blue-500" />}
-                                                        </button>
-                                                    ))
-                                                ) : (
-                                                    ['1080p', '720p', '480p', '360p', '240p', '144p'].map(q => (
-                                                        <button key={q} className="w-full px-4 py-2 hover:bg-white/10 flex items-center justify-between text-xs transition-colors text-white"
-                                                            onClick={() => { setQuality(q); setShowSettings(false); }}>
-                                                            <span>{q}</span>
-                                                            {quality === q && <Check className="w-4 h-4 text-blue-500" />}
-                                                        </button>
-                                                    ))
-                                                )}
-                                            </div>
-                                        )}
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
+                                                    <button 
+                                                        className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white" 
+                                                        onClick={() => setSettingsView('speed')}
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                                                                <Settings className="w-4 h-4 text-emerald-400" />
+                                                            </div>
+                                                            <span>Speed</span>
+                                                        </div>
+                                                        <div className="flex items-center text-emerald-400 font-bold gap-1">
+                                                            {playbackRate === 1 ? 'Normal' : `${playbackRate}x`} <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        </div>
+                                                    </button>
+                                                </div>
+                                            )}
 
-                        <button onClick={toggleFullscreen} className="text-white hover:text-blue-400 transition-colors focus:outline-none">
-                            {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-                        </button>
+                                            {settingsView === 'quality' && (
+                                                <div className="p-2 flex flex-col">
+                                                    <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
+                                                        <ChevronLeft className="w-4 h-4" /> Quality Settings
+                                                    </button>
+                                                    <div className="flex flex-col gap-1 max-h-64 overflow-y-auto no-scrollbar">
+                                                        <button 
+                                                            className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                            onClick={() => handleQualityChange('Auto')}
+                                                        >
+                                                            <div className="flex flex-col items-start leading-none">
+                                                                <span className="font-bold">Auto</span>
+                                                                <span className="text-[10px] opacity-60 mt-1">Recommended for your speed</span>
+                                                            </div>
+                                                            {quality === 'Auto' && <Check className="w-4 h-4" />}
+                                                        </button>
+                                                        
+                                                        {availableQualities.map((q, idx) => (
+                                                            <button 
+                                                                key={idx} 
+                                                                className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                                onClick={() => handleQualityChange(q.label, undefined, q.url)}
+                                                            >
+                                                                <div className="flex items-center gap-2">
+                                                                    <span className="font-bold">{q.label}</span>
+                                                                    {q.isOriginal && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded uppercase font-black">Master</span>}
+                                                                </div>
+                                                                {quality === q.label && <Check className="w-4 h-4" />}
+                                                            </button>
+                                                        ))}
+
+                                                        {/* Fallback to HLS levels if no qualities prop provided or to complement it */}
+                                                        {availableQualities.length === 0 && hlsLevels.map((level, idx) => (
+                                                            <button 
+                                                                key={`level-${idx}`} 
+                                                                className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === `${level.height}p` ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                                onClick={() => handleQualityChange(`${level.height}p`, idx)}
+                                                            >
+                                                                <span className="font-bold">{level.height}p</span>
+                                                                {quality === `${level.height}p` && <Check className="w-4 h-4" />}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {settingsView === 'speed' && (
+                                                <div className="p-2 flex flex-col">
+                                                    <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
+                                                        <ChevronLeft className="w-4 h-4" /> Playback Speed
+                                                    </button>
+                                                    <div className="flex flex-col gap-1">
+                                                        {[0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => (
+                                                            <button 
+                                                                key={rate} 
+                                                                className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${playbackRate === rate ? 'bg-emerald-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                                onClick={() => { setPlaybackRate(rate); if (videoRef.current) videoRef.current.playbackRate = rate; setShowSettings(false); }}
+                                                            >
+                                                                <span className="font-bold">{rate === 1 ? 'Normal' : `${rate}x`}</span>
+                                                                {playbackRate === rate && <Check className="w-4 h-4" />}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+
+                            <button onClick={toggleFullscreen} className="w-10 h-10 flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all">
+                                {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <style jsx>{`
+                .animate-spin-slow {
+                    animation: spin 3s linear infinite;
+                }
+                @keyframes spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+                .no-scrollbar::-webkit-scrollbar {
+                    display: none;
+                }
+                .no-scrollbar {
+                    -ms-overflow-style: none;
+                    scrollbar-width: none;
+                }
+            `}</style>
         </div>
     );
 };
