@@ -22,6 +22,10 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const [showControls, setShowControls] = useState(true);
     const [hlsLevels, setHlsLevels] = useState([]);
     const [currentLevel, setCurrentLevel] = useState(-1);
+    const [autoResolution, setAutoResolution] = useState('');
+    const [isEnding, setIsEnding] = useState(false);
+    const [isChangingQuality, setIsChangingQuality] = useState(false);
+    const [snapshotUrl, setSnapshotUrl] = useState(null);
 
     const videoRef = useRef(null);
     const containerRef = useRef(null);
@@ -36,8 +40,40 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 hlsRef.current = null;
             }
             if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+            if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
         };
     }, []);
+
+    const loadingTimeoutRef = useRef(null);
+    const [shouldShowSpinner, setShouldShowSpinner] = useState(false);
+
+    useEffect(() => {
+        if (isLoading && !isChangingQuality) {
+            loadingTimeoutRef.current = setTimeout(() => {
+                setShouldShowSpinner(true);
+            }, 800); // Only show spinner if stalled for 800ms
+        } else {
+            setShouldShowSpinner(false);
+            if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
+        }
+        return () => {
+            if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
+        };
+    }, [isLoading, isChangingQuality]);
+
+    const captureFrame = () => {
+        if (!videoRef.current) return null;
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = videoRef.current.videoWidth || 640;
+            canvas.height = videoRef.current.videoHeight || 360;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', 0.8);
+        } catch (e) {
+            return null;
+        }
+    };
 
     const resetControlsTimeout = useCallback(() => {
         setShowControls(true);
@@ -72,18 +108,25 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
         if (isHLS && Hls.isSupported()) {
             const hls = new Hls({
-                capLevelToPlayerSize: true,
+                capLevelToPlayerSize: false, // Prevents capping quality based on window size
                 autoStartLoad: true,
-                startLevel: 0, // Start at lowest quality for slow connections
-                abrEwmaDefaultEstimate: 100000, // Very low initial estimate (100kbps)
-                abrBandWidthFactor: 0.6, // Only use 60% of estimated bandwidth (very conservative)
-                abrBandWidthUpFactor: 0.5, // Even more conservative when moving UP in quality
-                maxBufferLength: 60, // Increase buffer to 1 min
-                maxMaxBufferLength: 120,
+                startLevel: -1,
+                abrEwmaDefaultEstimate: 500000,
+                abrBandWidthFactor: 0.9, 
+                abrBandWidthUpFactor: 0.7,
+                maxBufferLength: 30,
+                maxMaxBufferLength: 60,
                 maxBufferHole: 0.5,
                 backBufferLength: 30,
                 enableWorker: true,
-                testBandwidth: false, // Don't test bandwidth separately, use segment loading timings
+                lowLatencyMode: true,
+                // Critical for no-load switching
+                fPMLog: false,
+                progressive: true,
+                appendErrorMaxRetry: 3,
+                // Don't clear buffer on quality change
+                currPlaylistRetryMaxIntvl: 0,
+                manualLevelSelectionId: -1,
             });
 
             hlsRef.current = hls;
@@ -92,12 +135,19 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
             hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
                 setHlsLevels(data.levels);
+                // Set initial resolution display for Auto mode
+                if (data.levels && data.levels.length > 0) {
+                    const initialLevel = data.levels[hls.startLevel === -1 ? 0 : hls.startLevel];
+                    if (initialLevel) setAutoResolution(`${initialLevel.height}p`);
+                }
                 if (isPlaying) video.play().catch(() => {});
             });
 
             hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
-                // If on Auto, we can log or debug the level switch
-                // const level = data.level;
+                const level = hls.levels[data.level];
+                if (level) {
+                    setAutoResolution(`${level.height}p`);
+                }
             });
 
             hls.on(Hls.Events.ERROR, (event, data) => {
@@ -133,32 +183,62 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         if (qLabel === 'Auto') {
             if (hlsRef.current) {
                 hlsRef.current.currentLevel = -1;
+                hlsRef.current.loadLevel = -1;
+                hlsRef.current.nextLevel = -1;
+                hlsRef.current.startLoad();
             }
+            setIsChangingQuality(false);
+            setSnapshotUrl(null);
             return;
         }
 
-        // Try to find matching HLS level by resolution height if levelIndex is not provided
         let targetLevel = levelIndex;
         if (targetLevel === undefined && hlsRef.current) {
-            const height = parseInt(qLabel);
-            if (!isNaN(height)) {
-                targetLevel = hlsRef.current.levels.findIndex(l => l.height === height);
+            const h = parseInt(qLabel);
+            targetLevel = hlsRef.current.levels.findIndex(l => {
+                if (!isNaN(h) && (l.height === h || Math.abs(l.height - h) < 10)) return true;
+                if (qLabel.toLowerCase().includes('4k') && l.height >= 2160) return true;
+                return false;
+            });
+
+            if (targetLevel === -1 && qUrl) {
+                const getBaseName = (url) => url.split(/[?#]/)[0].split('/').pop();
+                const targetBase = getBaseName(qUrl);
+                targetLevel = hlsRef.current.levels.findIndex(l => {
+                    const levelUrl = l.url?.[0] || '';
+                    return getBaseName(levelUrl) === targetBase || levelUrl.includes(targetBase) || qUrl.includes(getBaseName(levelUrl));
+                });
+            }
+            
+            if (targetLevel === -1 && qLabel.toLowerCase().includes('original')) {
+                targetLevel = hlsRef.current.levels.length - 1;
             }
         }
 
-        // If it's an HLS level index switch (the smoothest way)
+        // Seamless switch using HLS levels (YouTube style)
         if (targetLevel !== undefined && targetLevel !== -1 && hlsRef.current && hlsRef.current.levels[targetLevel]) {
-            hlsRef.current.currentLevel = targetLevel;
+            // nextLevel is the holy grail for seamlessness. 
+            // It downloads the new quality in the background without clearing the current buffer.
+            hlsRef.current.nextLevel = targetLevel;
+            
+            // For seamless switches, we DO NOT want to show a loader or freeze frame.
+            setIsChangingQuality(false);
+            setSnapshotUrl(null);
             return;
         }
 
-        // If we are switching to a completely different URL (like Original mp4 or a specific HLS playlist)
-        // We only do this if we can't switch levels within the current HLS instance
+        // Capture frame ONLY for non-seamless switches (hard URL reloads)
+        const frame = captureFrame();
+        if (frame) setSnapshotUrl(frame);
+        setIsChangingQuality(true);
+        setTimeout(() => setIsChangingQuality(false), 5000);
+
+        // Non-seamless: only if we must switch to a different file/URL
         if (qUrl && qUrl !== currentSrc) {
-            const isHLS = qUrl.includes('.m3u8');
+            setIsLoading(true);
             setCurrentSrc(qUrl);
 
-            if (isHLS && hlsRef.current) {
+            if (qUrl.includes('.m3u8') && hlsRef.current) {
                 hlsRef.current.loadSource(qUrl);
                 hlsRef.current.once(Hls.Events.MANIFEST_PARSED, () => {
                     video.currentTime = time;
@@ -255,8 +335,59 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     useEffect(() => {
         const handler = () => setIsFullscreen(!!document.fullscreenElement);
         document.addEventListener('fullscreenchange', handler);
-        return () => document.removeEventListener('fullscreenchange', handler);
-    }, []);
+        
+        const handleKeyDown = (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            
+            switch (e.key.toLowerCase()) {
+                case ' ':
+                case 'k':
+                    e.preventDefault();
+                    togglePlay();
+                    break;
+                case 'f':
+                    e.preventDefault();
+                    toggleFullscreen();
+                    break;
+                case 'm':
+                    e.preventDefault();
+                    toggleMute();
+                    break;
+                case 'arrowright':
+                    e.preventDefault();
+                    skip(10);
+                    break;
+                case 'arrowleft':
+                    e.preventDefault();
+                    skip(-10);
+                    break;
+                case 'arrowup':
+                    e.preventDefault();
+                    setVolume(prev => {
+                        const next = Math.min(1, prev + 0.1);
+                        if (videoRef.current) videoRef.current.volume = next;
+                        return next;
+                    });
+                    break;
+                case 'arrowdown':
+                    e.preventDefault();
+                    setVolume(prev => {
+                        const next = Math.max(0, prev - 0.1);
+                        if (videoRef.current) videoRef.current.volume = next;
+                        return next;
+                    });
+                    break;
+                default:
+                    break;
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('fullscreenchange', handler);
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [togglePlay, toggleMute, toggleFullscreen]);
 
     // Double tap/click to seek
     const lastClickTime = useRef(0);
@@ -272,7 +403,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     };
 
     // Filter qualities to only show available ones
-    const availableQualities = qualities.filter(q => q.label !== 'HLS_Master');
+    const availableQualities = qualities.filter(q => q.label !== 'HLS_Master' && q.label !== 'Original');
 
     return (
         <div 
@@ -296,7 +427,11 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     }
                 }}
                 onWaiting={() => setIsLoading(true)}
-                onPlaying={() => setIsLoading(false)}
+                onPlaying={() => {
+                    setIsLoading(false);
+                    // Clear snapshot after a tiny delay once playing starts
+                    setTimeout(() => setSnapshotUrl(null), 150);
+                }}
                 onLoadedMetadata={() => { 
                     if (videoRef.current) {
                         setDuration(fmt(videoRef.current.duration));
@@ -304,8 +439,9 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         setIsLoading(false);
                     }
                 }}
-                onPlay={() => setIsPlaying(true)}
+                onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
                 onPause={() => setIsPlaying(false)}
+                onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
                 onClick={handleVideoClick}
                 playsInline
                 preload="auto"
@@ -313,9 +449,28 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 autoPlay={false}
             />
 
-            {/* Loading Spinner */}
+            {/* Freeze frame overlay to prevent black screen */}
             <AnimatePresence>
-                {isLoading && (
+                {snapshotUrl && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute inset-0 z-10"
+                    >
+                        <img src={snapshotUrl} className="w-full h-full object-contain" alt="" />
+                        {/* Optional subtle loader on top of the frozen frame */}
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                            <Loader2 className="w-8 h-8 text-white/50 animate-spin" />
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Loading Spinner - Suppressed during seamless quality change or short buffers */}
+            <AnimatePresence>
+                {shouldShowSpinner && (
                     <motion.div 
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -340,7 +495,14 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                             className="w-20 h-20 rounded-full bg-blue-600/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_40px_rgba(37,99,235,0.4)] border border-white/30"
                             onClick={togglePlay}
                         >
-                            <Play className="w-8 h-8 text-white fill-white ml-1" />
+                            {isEnding ? (
+                                <div className="flex flex-col items-center gap-1">
+                                    <SkipBack className="w-8 h-8 text-white rotate-180" />
+                                    <span className="text-[10px] font-bold text-white uppercase">Replay</span>
+                                </div>
+                            ) : (
+                                <Play className="w-8 h-8 text-white fill-white ml-1" />
+                            )}
                         </div>
                     </motion.div>
                 )}
@@ -354,12 +516,16 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     <div className="flex flex-col">
                         <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
                         <div className="flex items-center gap-2 mt-1">
-                            {quality !== 'Auto' && (
+                            {(quality !== 'Auto' || autoResolution) && (
                                 <span className="px-2 py-0.5 bg-blue-600 text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">
-                                    {quality}
+                                    {quality === 'Auto' ? (autoResolution ? `Auto ${autoResolution}` : 'Auto') : quality}
                                 </span>
                             )}
-                            <span className="text-white/60 text-xs font-medium">Streaming 4K Ready</span>
+                            <span className="text-white/60 text-xs font-medium">
+                                {videoRef.current?.videoHeight >= 2160 ? 'Stunning 4K Reality' : 
+                                 videoRef.current?.videoHeight >= 1080 ? 'Full HD Experience' : 
+                                 'Optimized Streaming'}
+                            </span>
                         </div>
                     </div>
                 </div>
