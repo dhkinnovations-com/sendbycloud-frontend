@@ -112,7 +112,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 autoStartLoad: true,
                 startLevel: -1,
                 abrEwmaDefaultEstimate: 500000,
-                abrBandWidthFactor: 0.9, 
+                abrBandWidthFactor: 0.9,
                 abrBandWidthUpFactor: 0.7,
                 maxBufferLength: 30,
                 maxMaxBufferLength: 60,
@@ -140,7 +140,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     const initialLevel = data.levels[hls.startLevel === -1 ? 0 : hls.startLevel];
                     if (initialLevel) setAutoResolution(`${initialLevel.height}p`);
                 }
-                if (isPlaying) video.play().catch(() => {});
+                if (isPlaying) video.play().catch(() => { });
             });
 
             hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
@@ -167,7 +167,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             });
         } else {
             video.src = src;
-            if (isPlaying) video.play().catch(() => {});
+            if (isPlaying) video.play().catch(() => { });
         }
     }, [src]);
 
@@ -209,7 +209,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     return getBaseName(levelUrl) === targetBase || levelUrl.includes(targetBase) || qUrl.includes(getBaseName(levelUrl));
                 });
             }
-            
+
             if (targetLevel === -1 && qLabel.toLowerCase().includes('original')) {
                 targetLevel = hlsRef.current.levels.length - 1;
             }
@@ -220,7 +220,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             // nextLevel is the holy grail for seamlessness. 
             // It downloads the new quality in the background without clearing the current buffer.
             hlsRef.current.nextLevel = targetLevel;
-            
+
             // For seamless switches, we DO NOT want to show a loader or freeze frame.
             setIsChangingQuality(false);
             setSnapshotUrl(null);
@@ -273,7 +273,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         e?.stopPropagation();
         if (!videoRef.current) return;
         if (videoRef.current.paused) {
-            videoRef.current.play().catch(() => {});
+            videoRef.current.play().catch(() => { });
         } else {
             videoRef.current.pause();
         }
@@ -335,10 +335,10 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     useEffect(() => {
         const handler = () => setIsFullscreen(!!document.fullscreenElement);
         document.addEventListener('fullscreenchange', handler);
-        
+
         const handleKeyDown = (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-            
+
             switch (e.key.toLowerCase()) {
                 case ' ':
                 case 'k':
@@ -406,8 +406,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const availableQualities = qualities.filter(q => q.label !== 'HLS_Master' && q.label !== 'Original');
 
     return (
-        <div 
-            ref={containerRef} 
+        <div
+            ref={containerRef}
             className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden group shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 select-none"
             onMouseMove={resetControlsTimeout}
             onMouseLeave={() => isPlaying && setShowControls(false)}
@@ -432,7 +432,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     // Clear snapshot after a tiny delay once playing starts
                     setTimeout(() => setSnapshotUrl(null), 150);
                 }}
-                onLoadedMetadata={() => { 
+                onLoadedMetadata={() => {
                     if (videoRef.current) {
                         setDuration(fmt(videoRef.current.duration));
                         setDurationSec(videoRef.current.duration);
@@ -471,7 +471,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             {/* Loading Spinner - Suppressed during seamless quality change or short buffers */}
             <AnimatePresence>
                 {shouldShowSpinner && (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -485,7 +485,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             {/* Big play overlay */}
             <AnimatePresence>
                 {!isPlaying && !isLoading && (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.9 }}
@@ -510,7 +510,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
             {/* Controls Overlay */}
             <div className={`absolute inset-0 z-20 transition-opacity duration-500 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none ${showControls ? 'opacity-100' : 'opacity-0'}`}>
-                
+
                 {/* Top bar */}
                 <div className="absolute top-0 left-0 w-full p-6 flex items-center justify-between pointer-events-auto">
                     <div className="flex flex-col">
@@ -522,199 +522,172 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                                 </span>
                             )}
                             <span className="text-white/60 text-xs font-medium">
-                                {videoRef.current?.videoHeight >= 2160 ? 'Stunning 4K Reality' : 
-                                 videoRef.current?.videoHeight >= 1080 ? 'Full HD Experience' : 
-                                 'Optimized Streaming'}
+                                {videoRef.current?.videoHeight >= 2160 ? 'Stunning 4K Reality' :
+                                    videoRef.current?.videoHeight >= 1080 ? 'Full HD Experience' :
+                                        'Optimized Streaming'}
                             </span>
                         </div>
                     </div>
                 </div>
 
                 {/* Bottom section */}
-                <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 flex flex-col gap-4 pointer-events-auto">
-                    
-                    {/* Progress slider */}
-                    <div className="relative w-full group/slider cursor-pointer" onClick={handleSeek}>
-                        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden relative">
-                            <div 
-                                className="absolute top-0 left-0 h-full bg-white/20 transition-all duration-300" 
-                                style={{ width: `${bufferedProgress}%` }} 
+                <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 flex items-center gap-4 pointer-events-auto bg-gradient-to-t from-black/90 to-transparent">
+
+                    <button onClick={togglePlay} className="text-white hover:scale-110 transition-transform active:scale-95 flex-shrink-0">
+                        {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
+                    </button>
+
+                    <div className="relative flex-grow group/slider cursor-pointer h-1.5 flex items-center" onClick={handleSeek}>
+                        <div className="h-1.5 w-full bg-white rounded-full overflow-hidden relative">
+                            <div
+                                className="absolute top-0 left-0 h-full bg-white/30 transition-all duration-300"
+                                style={{ width: `${bufferedProgress}%` }}
                             />
-                            <div 
-                                className="absolute top-0 left-0 h-full bg-blue-500 shadow-[0_0_10px_rgba(37,99,235,0.6)]" 
-                                style={{ width: `${progress}%` }} 
+                            <div
+                                className="absolute top-0 left-0 h-full bg-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.8)] z-10"
+                                style={{ width: `${progress}%` }}
                             />
                         </div>
-                        <div 
-                            className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-xl opacity-0 group-hover/slider:opacity-100 transition-opacity"
-                            style={{ left: `calc(${progress}% - 8px)` }}
+                        <div
+                            className="absolute w-3 h-3 bg-white rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity z-20"
+                            style={{ left: `calc(${progress}% - 6px)` }}
                         />
                     </div>
 
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4 sm:gap-6">
-                            <div className="flex items-center gap-4">
-                                <button onClick={() => skip(-10)} className="text-white/80 hover:text-white transition-colors" title="Back 10s">
-                                    <SkipBack className="w-5 h-5" />
-                                </button>
-                                <button onClick={togglePlay} className="w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-all transform active:scale-90">
-                                    {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
-                                </button>
-                                <button onClick={() => skip(10)} className="text-white/80 hover:text-white transition-colors" title="Forward 10s">
-                                    <SkipForward className="w-5 h-5" />
-                                </button>
-                            </div>
+                    <div className="text-white font-medium text-[13px] tabular-nums flex-shrink-0 whitespace-nowrap">
+                        {currentTime}/{duration}
+                    </div>
 
-                            <div className="flex items-center gap-3">
-                                <button onClick={toggleMute} className="text-white/80 hover:text-white transition-colors">
-                                    {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                                </button>
-                                <div className="hidden sm:block w-20 h-1 bg-white/10 rounded-full relative cursor-pointer" onClick={handleVolumeChange}>
-                                    <div className="absolute top-0 left-0 h-full bg-white rounded-full" style={{ width: `${volume * 100}%` }} />
-                                    <div 
-                                        className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full shadow-lg" 
-                                        style={{ left: `calc(${volume * 100}% - 5px)` }} 
-                                    />
-                                </div>
-                            </div>
+                    <div className="flex items-center gap-4 flex-shrink-0">
+                        <button onClick={toggleMute} className="text-white/90 hover:text-white transition-opacity">
+                            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                        </button>
 
-                            <div className="text-white font-medium text-sm tabular-nums flex items-center gap-1">
-                                <span className="text-white">{currentTime}</span>
-                                <span className="text-white/40">/</span>
-                                <span className="text-white/60">{duration}</span>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 sm:gap-5">
-                            {/* Adaptive Settings */}
-                            <div className="relative">
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                    className={`w-10 h-10 flex items-center justify-center rounded-full transition-all ${showSettings ? 'bg-blue-600 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
-                                    title="Playback Settings"
-                                >
-                                    <Settings className={`w-5 h-5 ${showSettings ? 'animate-spin-slow' : ''}`} />
-                                </button>
-                                
-                                <AnimatePresence>
-                                    {showSettings && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                            className="absolute bottom-full right-0 mb-4 bg-[#161618]/95 backdrop-blur-2xl rounded-2xl border border-white/10 w-64 overflow-hidden z-50 shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
-                                            onClick={e => e.stopPropagation()}
-                                        >
-                                            {settingsView === 'main' && (
-                                                <div className="p-2 flex flex-col divide-y divide-white/5">
-                                                    <div className="px-4 py-3 text-xs font-bold text-white/40 uppercase tracking-widest">Settings</div>
-                                                    <button 
-                                                        className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white" 
-                                                        onClick={() => setSettingsView('quality')}
-                                                    >
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                                                                <Maximize className="w-4 h-4 text-blue-400" />
-                                                            </div>
-                                                            <span>Quality</span>
-                                                        </div>
-                                                        <div className="flex items-center text-blue-400 font-bold gap-1">
-                                                            {quality} <ChevronRight className="w-4 h-4 opacity-50" />
-                                                        </div>
-                                                    </button>
-                                                    <button 
-                                                        className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white" 
-                                                        onClick={() => setSettingsView('speed')}
-                                                    >
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                                                                <Settings className="w-4 h-4 text-emerald-400" />
-                                                            </div>
-                                                            <span>Speed</span>
-                                                        </div>
-                                                        <div className="flex items-center text-emerald-400 font-bold gap-1">
-                                                            {playbackRate === 1 ? 'Normal' : `${playbackRate}x`} <ChevronRight className="w-4 h-4 opacity-50" />
-                                                        </div>
-                                                    </button>
-                                                </div>
-                                            )}
-
-                                            {settingsView === 'quality' && (
-                                                <div className="p-2 flex flex-col">
-                                                    <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
-                                                        <ChevronLeft className="w-4 h-4" /> Quality Settings
-                                                    </button>
-                                                    <div className="flex flex-col gap-1 max-h-64 overflow-y-auto no-scrollbar">
-                                                        <button 
-                                                            className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                            onClick={() => handleQualityChange('Auto')}
-                                                        >
-                                                            <div className="flex flex-col items-start leading-none">
-                                                                <span className="font-bold">Auto</span>
-                                                                <span className="text-[10px] opacity-60 mt-1">Recommended for your speed</span>
-                                                            </div>
-                                                            {quality === 'Auto' && <Check className="w-4 h-4" />}
-                                                        </button>
-                                                        
-                                                        {availableQualities.map((q, idx) => (
-                                                            <button 
-                                                                key={idx} 
-                                                                className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                                onClick={() => handleQualityChange(q.label, undefined, q.url)}
-                                                            >
-                                                                <div className="flex items-center gap-2">
-                                                                    <span className="font-bold">{q.label}</span>
-                                                                    {q.isOriginal && <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded uppercase font-black">Master</span>}
-                                                                </div>
-                                                                {quality === q.label && <Check className="w-4 h-4" />}
-                                                            </button>
-                                                        ))}
-
-                                                        {/* Fallback to HLS levels if no qualities prop provided or to complement it */}
-                                                        {availableQualities.length === 0 && hlsLevels.map((level, idx) => (
-                                                            <button 
-                                                                key={`level-${idx}`} 
-                                                                className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === `${level.height}p` ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                                onClick={() => handleQualityChange(`${level.height}p`, idx)}
-                                                            >
-                                                                <span className="font-bold">{level.height}p</span>
-                                                                {quality === `${level.height}p` && <Check className="w-4 h-4" />}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            {settingsView === 'speed' && (
-                                                <div className="p-2 flex flex-col">
-                                                    <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
-                                                        <ChevronLeft className="w-4 h-4" /> Playback Speed
-                                                    </button>
-                                                    <div className="flex flex-col gap-1">
-                                                        {[0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => (
-                                                            <button 
-                                                                key={rate} 
-                                                                className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${playbackRate === rate ? 'bg-emerald-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                                onClick={() => { setPlaybackRate(rate); if (videoRef.current) videoRef.current.playbackRate = rate; setShowSettings(false); }}
-                                                            >
-                                                                <span className="font-bold">{rate === 1 ? 'Normal' : `${rate}x`}</span>
-                                                                {playbackRate === rate && <Check className="w-4 h-4" />}
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            <button onClick={toggleFullscreen} className="w-10 h-10 flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all">
-                                {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                        <div className="relative">
+                            <button
+                                onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                className={`transition-all ${showSettings ? 'text-blue-400' : 'text-white/90 hover:text-white'}`}
+                            >
+                                <Settings className="w-5 h-5" />
                             </button>
+
+                            <AnimatePresence>
+                                {showSettings && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                        className="absolute bottom-full right-0 mb-6 bg-[#161618]/95 backdrop-blur-2xl rounded-2xl border border-white/10 w-64 overflow-hidden z-50 shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
+                                        onClick={e => e.stopPropagation()}
+                                    >
+                                        {settingsView === 'main' && (
+                                            <div className="p-2 flex flex-col divide-y divide-white/5">
+                                                <div className="px-4 py-3 text-xs font-bold text-white/40 uppercase tracking-widest">Settings</div>
+                                                <button
+                                                    className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white"
+                                                    onClick={() => setSettingsView('quality')}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                                            <Maximize className="w-4 h-4 text-blue-400" />
+                                                        </div>
+                                                        <span>Quality</span>
+                                                    </div>
+                                                    <div className="flex items-center text-blue-400 font-bold gap-1">
+                                                        {quality === 'Auto' ? (autoResolution || 'Auto') : quality} <ChevronRight className="w-4 h-4 opacity-50" />
+                                                    </div>
+                                                </button>
+                                                <button
+                                                    className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white"
+                                                    onClick={() => setSettingsView('speed')}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                                                            <Settings className="w-4 h-4 text-emerald-400" />
+                                                        </div>
+                                                        <span>Speed</span>
+                                                    </div>
+                                                    <div className="flex items-center text-emerald-400 font-bold gap-1">
+                                                        {playbackRate === 1 ? 'Normal' : `${playbackRate}x`} <ChevronRight className="w-4 h-4 opacity-50" />
+                                                    </div>
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {settingsView === 'quality' && (
+                                            <div className="p-2 flex flex-col">
+                                                <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
+                                                    <ChevronLeft className="w-4 h-4" /> Qualities
+                                                </button>
+                                                <div className="flex flex-col gap-1 max-h-64 overflow-y-auto no-scrollbar">
+                                                    <button
+                                                        className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                        onClick={() => handleQualityChange('Auto')}
+                                                    >
+                                                        <div className="flex flex-col items-start leading-none">
+                                                            <span className="font-bold">Auto</span>
+                                                            <span className="text-[10px] opacity-60 mt-1">Recommended for combined speed</span>
+                                                        </div>
+                                                        {quality === 'Auto' && <Check className="w-4 h-4" />}
+                                                    </button>
+
+                                                    {availableQualities.map((q, idx) => (
+                                                        <button
+                                                            key={idx}
+                                                            className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                            onClick={() => handleQualityChange(q.label, undefined, q.url)}
+                                                        >
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-bold">{q.label}</span>
+                                                            </div>
+                                                            {quality === q.label && <Check className="w-4 h-4" />}
+                                                        </button>
+                                                    ))}
+
+                                                    {availableQualities.length === 0 && hlsLevels.map((level, idx) => (
+                                                        <button
+                                                            key={`level-${idx}`}
+                                                            className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === `${level.height}p` ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                            onClick={() => handleQualityChange(`${level.height}p`, idx)}
+                                                        >
+                                                            <span className="font-bold">{level.height}p</span>
+                                                            {quality === `${level.height}p` && <Check className="w-4 h-4" />}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {settingsView === 'speed' && (
+                                            <div className="p-2 flex flex-col">
+                                                <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
+                                                    <ChevronLeft className="w-4 h-4" /> Playback Speed
+                                                </button>
+                                                <div className="flex flex-col gap-1">
+                                                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => (
+                                                        <button
+                                                            key={rate}
+                                                            className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${playbackRate === rate ? 'bg-emerald-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                            onClick={() => { setPlaybackRate(rate); if (videoRef.current) videoRef.current.playbackRate = rate; setShowSettings(false); }}
+                                                        >
+                                                            <span className="font-bold">{rate === 1 ? 'Normal' : `${rate}x`}</span>
+                                                            {playbackRate === rate && <Check className="w-4 h-4" />}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                         </div>
+
+                        <button onClick={toggleFullscreen} className="text-white hover:scale-110 transition-transform">
+                            {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                        </button>
                     </div>
                 </div>
+
             </div>
 
             <style jsx>{`
