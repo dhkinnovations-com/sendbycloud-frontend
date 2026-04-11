@@ -170,6 +170,13 @@ export const useFileTransfer = ({
             : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
+
+        // ✅ Guard against empty or invalid files
+        if (!totalParts || totalParts === 0) {
+            console.error(`[UPLOAD] Skipping ${file.name} — invalid size: ${file.size}`);
+            throw new Error(`File "${file.name}" appears to be empty or invalid (size: ${file.size} bytes)`);
+        }
+
         const parts = [];
         let isRejected = false;
 
@@ -261,6 +268,9 @@ export const useFileTransfer = ({
                 item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
             );
             const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
+
+            // ✅ Debug log to see which file has size 0
+            console.log('[UPLOAD] Files:', allFiles.map(f => ({ name: f.name, size: f.size })));
 
             // ✅ If files were added normally, speed test is already done by now.
             // This await is a no-op in that case (guard exits immediately).
