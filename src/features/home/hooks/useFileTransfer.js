@@ -59,7 +59,6 @@ export const useFileTransfer = ({
 
         try {
             const testSize = 4 * 1024 * 1024;
-            // ✅ Random bytes — prevents compression from inflating speed readings
             const testData = crypto.getRandomValues(new Uint8Array(testSize));
             const startTime = performance.now();
 
@@ -174,7 +173,6 @@ export const useFileTransfer = ({
         const parts = [];
         let isRejected = false;
 
-        // ✅ Get ALL part URLs in one request instead of one by one
         const { urls } = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
 
         return new Promise((resolve, reject) => {
