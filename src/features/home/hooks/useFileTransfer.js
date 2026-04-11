@@ -59,6 +59,7 @@ export const useFileTransfer = ({
 
         try {
             const testSize = 4 * 1024 * 1024;
+            // ✅ Random bytes — prevents compression from inflating speed readings
             const testData = crypto.getRandomValues(new Uint8Array(testSize));
             const startTime = performance.now();
 
@@ -89,7 +90,7 @@ export const useFileTransfer = ({
             } else if (speedMbps < 600) {
                 nextLimit = isMobile ? 7 : 32;
             } else {
-                nextLimit = isMobile ? 8 : 40; 
+                nextLimit = isMobile ? 8 : 40; // 600Mbps+
             }
 
             chunkSizeRef.current = nextChunkSize;
@@ -137,7 +138,7 @@ export const useFileTransfer = ({
                         reject(new Error(`No ETag found for part ${partNumber}`));
                         return;
                     }
-                    resolve({ PartNumber: partNumber, ETag: etag });
+                    resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
                 } else {
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
                     if (retryCount < 3) {
