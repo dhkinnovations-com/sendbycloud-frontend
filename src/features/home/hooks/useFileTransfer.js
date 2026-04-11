@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import {
     useInitiateMultipartMutation,
-    useGetPartUrlMutation,
+    useGetAllPartUrlsMutation,
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
     useSpeedTestMutation
@@ -30,7 +30,7 @@ export const useFileTransfer = ({
     const [generatedLink, setGeneratedLink] = useState(null);
 
     const [initiateMultipart] = useInitiateMultipartMutation();
-    const [getPartUrl] = useGetPartUrlMutation();
+    const [getAllPartUrls] = useGetAllPartUrlsMutation();
     const [completeMultipart] = useCompleteMultipartMutation();
     const [finalizeTransfer] = useFinalizeTransferMutation();
     const [speedTest] = useSpeedTestMutation();
@@ -172,9 +172,10 @@ export const useFileTransfer = ({
 
         const totalParts = Math.ceil(file.size / activeChunkSize);
         const parts = [];
-        const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
-        let activeParts = 0;
         let isRejected = false;
+
+        // ✅ Get ALL part URLs in one request instead of one by one
+        const { urls } = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
 
         return new Promise((resolve, reject) => {
             const failOnce = (err) => {
@@ -183,11 +184,15 @@ export const useFileTransfer = ({
                 reject(err);
             };
 
+            const queue = Array.from({ length: totalParts }, (_, i) => i + 1);
+            let activeParts = 0;
+
             const runNext = () => {
                 if (isRejected) return;
 
                 if (queue.length === 0 && activeParts === 0) {
                     const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
+                    console.log(`[UPLOAD] Completing ${file.name} with ${sortedParts.length} parts`);
                     completeMultipart({ uploadId, key, parts: sortedParts })
                         .unwrap()
                         .then(() => resolve({ fileName: file.name, key, size: file.size }))
@@ -201,11 +206,13 @@ export const useFileTransfer = ({
                     const partNumber = queue.shift();
                     activeParts++;
 
-                    getPartUrl({ uploadId, key, partNumber }).unwrap()
-                        .then(({ url }) => uploadFilePart(
-                            file, uploadId, key, partNumber,
-                            activeChunkSize, onProgressDelta, url
-                        ))
+                    // ✅ Use pre-fetched URL directly — no extra API call per part
+                    const partUrl = urls[partNumber - 1];
+
+                    uploadFilePart(
+                        file, uploadId, key, partNumber,
+                        activeChunkSize, onProgressDelta, partUrl
+                    )
                         .then((result) => {
                             if (isRejected) return;
                             parts.push(result);
