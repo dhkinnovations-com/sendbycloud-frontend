@@ -20,7 +20,9 @@ export const useFileTransfer = ({
     selfDestruct,
     isDownloadAble,
     setMessage,
-    password
+    password,
+    price,
+    isSellMode
 }) => {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -39,6 +41,10 @@ export const useFileTransfer = ({
     const startTimeRef = useRef(0);
     const lastUpdateRef = useRef(0);
     const speedSamplesRef = useRef([]);
+
+    // EMA smoothing: lower = smoother/slower to react, higher = faster/more jumpy
+    const emaSpeedRef = useRef(0);
+    const EMA_ALPHA = 0.15;
 
     const speedTestDoneRef = useRef(false);
 
@@ -261,61 +267,88 @@ export const useFileTransfer = ({
         startTimeRef.current = performance.now();
         lastUpdateRef.current = 0;
         speedSamplesRef.current = [];
+        emaSpeedRef.current = 0;
 
         try {
             const allFiles = [];
             uploadedFiles.forEach(item =>
                 item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
             );
-            const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
+            const localFiles = allFiles.filter(f => !f.isRemote);
+            const remoteFiles = allFiles.filter(f => f.isRemote);
+
+            const totalBytes = localFiles.reduce((acc, f) => acc + f.size, 0);
 
             // ✅ Debug log to see which file has size 0
-            console.log('[UPLOAD] Files:', allFiles.map(f => ({ name: f.name, size: f.size })));
+            console.log('[UPLOAD] Files:', localFiles.map(f => ({ name: f.name, size: f.size })));
+            console.log('[UPLOAD] Remote Links:', remoteFiles.map(f => f.url));
 
-            // ✅ If files were added normally, speed test is already done by now.
-            // This await is a no-op in that case (guard exits immediately).
-            // Only blocks if somehow measureUploadSpeed was never called externally.
             await measureUploadSpeed();
 
-            const multipartResults = await Promise.all(
-                allFiles.map(file =>
-                    initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
-                )
-            );
+            let completedFiles = [];
 
-            const throttleProgressUpdate = (delta) => {
-                uploadedBytesRef.current += delta;
-                const now = performance.now();
+            if (localFiles.length > 0) {
+                const multipartResults = await Promise.all(
+                    localFiles.map(file =>
+                        initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
+                    )
+                );
 
-                if (now - lastUpdateRef.current > 150 || uploadedBytesRef.current >= totalBytes) {
+                const throttleProgressUpdate = (delta) => {
+                    uploadedBytesRef.current += delta;
+                    const now = performance.now();
+
+                    // Throttle to 300ms — halved frequency reduces noise spikes
+                    if (now - lastUpdateRef.current < 300 && uploadedBytesRef.current < totalBytes) return;
                     lastUpdateRef.current = now;
-                    const totalUploaded = uploadedBytesRef.current;
 
+                    const totalUploaded = uploadedBytesRef.current;
                     setUploadedBytes(totalUploaded);
                     setUploadProgress(Math.round((totalUploaded / totalBytes) * 100));
 
+                    // Add sample to sliding window
                     const samples = speedSamplesRef.current;
                     samples.push({ time: now, bytes: totalUploaded });
-                    while (samples.length > 2 && now - samples[0].time > 3000) samples.shift();
 
+                    // Prune samples older than 8 seconds (was 3s — longer window = more stable anchor)
+                    while (samples.length > 2 && now - samples[0].time > 8000) samples.shift();
+
+                    // Compute raw speed from window
+                    let rawSpeed = 0;
                     if (samples.length >= 2) {
                         const first = samples[0];
                         const last = samples[samples.length - 1];
                         const dt = (last.time - first.time) / 1000;
-                        if (dt > 0) setUploadSpeed((last.bytes - first.bytes) / dt);
+                        if (dt > 0.1) rawSpeed = (last.bytes - first.bytes) / dt;
                     } else {
                         const dt = (now - startTimeRef.current) / 1000;
-                        if (dt > 0) setUploadSpeed(totalUploaded / dt);
+                        if (dt > 0) rawSpeed = totalUploaded / dt;
                     }
-                }
-            };
 
-            const fileConcurrency = isMobile ? 2 : 4;
-            const completedFiles = await runLimitedParallel(
-                allFiles,
-                fileConcurrency,
-                (file, index) => processFile(file, throttleProgressUpdate, multipartResults[index])
-            );
+                    // EMA smoothing: blend raw reading into running average.
+                    // First sample bootstraps directly to avoid starting from 0.
+                    if (emaSpeedRef.current === 0) {
+                        emaSpeedRef.current = rawSpeed;
+                    } else {
+                        emaSpeedRef.current = EMA_ALPHA * rawSpeed + (1 - EMA_ALPHA) * emaSpeedRef.current;
+                    }
+
+                    setUploadSpeed(emaSpeedRef.current);
+                };
+
+                const fileConcurrency = isMobile ? 2 : 4;
+                completedFiles = await runLimitedParallel(
+                    localFiles,
+                    fileConcurrency,
+                    (file, index) => processFile(file, throttleProgressUpdate, multipartResults[index])
+                );
+            }
+
+            // Combine local and remote for finalization
+            const allCompleted = [
+                ...completedFiles.map(f => ({ name: f.fileName, key: f.key, size: f.size })),
+                ...remoteFiles.map(f => ({ name: f.name, url: f.url, size: 0, isRemote: true }))
+            ];
 
             setUploadedBytes(totalBytes);
             setUploadProgress(100);
@@ -327,10 +360,11 @@ export const useFileTransfer = ({
                 body: {
                     senderEmail,
                     recevierEmails: recipients,
-                    files: completedFiles.map(f => ({ name: f.fileName, key: f.key, size: f.size })),
+                    files: allCompleted,
                     totalSize: totalBytes,
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password: password || undefined,
+                    price: price && parseFloat(price) > 0 ? parseFloat(price) : undefined,
                     selfDestruct,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
                     type: transferType === 'video' ? 'Video' : 'File',
@@ -368,8 +402,10 @@ export const useFileTransfer = ({
         uploadProgress,
         uploadSpeed,
         uploadedBytes,
-        totalBytes: uploadedFiles.reduce((acc, item) =>
-            acc + (item._isFolder ? item.files.reduce((a, b) => a + b.size, 0) : item.size), 0),
+        totalBytes: uploadedFiles.reduce((acc, item) => {
+            if (item.isRemote) return acc;
+            return acc + (item._isFolder ? item.files.reduce((a, b) => a + b.size, 0) : (item.size || 0));
+        }, 0),
         generatedLink,
         newTransferId,
         setGeneratedLink,

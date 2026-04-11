@@ -1,6 +1,7 @@
-import React from 'react';
-import { HelpCircle, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, User as UserIcon } from 'lucide-react';
+import React, { useState } from 'react';
+import { HelpCircle, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, User as UserIcon, Wallet, ArrowUpRight, History, DollarSign, TrendingUp, CreditCard } from 'lucide-react';
 import { useUpload } from '../../../shared/context/UploadContext';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const SettingsModal = ({ isOpen }) => {
     const {
@@ -10,7 +11,20 @@ const SettingsModal = ({ isOpen }) => {
         senderEmail
     } = useUpload();
 
+    const [activeTab, setActiveTab] = useState('settings');
     const userName = localStorage.getItem('name') || 'Guest User';
+
+    // Mock data for earnings
+    const earningsData = {
+        balance: 124.50,
+        totalSales: 48,
+        pending: 12.00,
+        transactions: [
+            { id: 1, title: 'React Mastery Course', amount: 25.00, date: '2024-03-20', status: 'completed' },
+            { id: 2, title: 'Asset Pack v2', amount: 15.00, date: '2024-03-18', status: 'completed' },
+            { id: 3, title: 'Video Tutorial #4', amount: 10.00, date: '2024-03-15', status: 'pending' },
+        ]
+    };
 
     return (
         <div
@@ -19,154 +33,260 @@ const SettingsModal = ({ isOpen }) => {
                 : 'translate-x-full opacity-0 invisible rounded-[24px]'
                 }`}
         >
-            {/* Settings Header */}
-            <div className="bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] px-6 py-4 rounded-tr-[24px] relative overflow-hidden">
+            {/* Header with Tabs */}
+            <div className="bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] pt-6 px-6 pb-2 rounded-tr-[24px] relative overflow-hidden shrink-0">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
-                <h3 className="text-[16px] font-bold text-white relative z-10 flex items-center gap-2">
-                    <div className="w-8 h-8 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                        <HelpCircle className="w-4 h-4 text-white" />
+                
+                <h3 className="text-[16px] font-bold text-white relative z-10 flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                            {activeTab === 'settings' ? <HelpCircle className="w-4 h-4 text-white" /> : <Wallet className="w-4 h-4 text-white" />}
+                        </div>
+                        {activeTab === 'settings' ? 'My Account' : 'My Earnings'}
                     </div>
-                    Transfer Settings
                 </h3>
-                <p className="text-[12px] text-white/80 mt-1 relative z-10">
-                    Customize how your files are shared
-                </p>
+
+                <div className="flex gap-1 bg-white/10 backdrop-blur-md p-1 rounded-xl relative z-10 border border-white/10 overflow-x-auto scrollbar-hide">
+                    <button 
+                        onClick={() => setActiveTab('settings')}
+                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'settings' ? 'bg-white text-[#2b3a8c] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
+                    >
+                        Account
+                    </button>
+                    <button 
+                        onClick={() => setActiveTab('earnings')}
+                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'earnings' ? 'bg-white text-[#2b3a8c] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
+                    >
+                        Wallet
+                    </button>
+                    <button 
+                        onClick={() => setActiveTab('sales')}
+                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'sales' ? 'bg-white text-[#2b3a8c] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
+                    >
+                        Sales
+                    </button>
+                </div>
             </div>
 
-            <div className="p-6 flex flex-col overflow-y-auto h-full scrollbar-hide py-6 space-y-6">
-                {/* Account Info Section */}
-                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50 hover:shadow-md dark:hover:shadow-black/20 transition-all">
-                    <div className="flex items-center gap-2 mb-4">
-                        <div className="w-8 h-8 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center">
-                            <UserIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                        </div>
-                        <div>
-                            <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Account Info</h4>
-                            <p className="text-[11px] text-gray-500 dark:text-zinc-400">Your profile details</p>
-                        </div>
-                    </div>
-                    <div className="space-y-3 px-1">
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest">Name</span>
-                            <span className="text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{userName}</span>
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest">Email</span>
-                            <span className="text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{senderEmail || 'N/A'}</span>
-                        </div>
-                    </div>
-                </div>
+            <div className="flex-1 overflow-y-auto scrollbar-hide">
+                <AnimatePresence mode="wait">
+                    {activeTab === 'settings' ? (
+                        <motion.div 
+                            key="settings"
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: 10 }}
+                            className="p-6 space-y-6"
+                        >
+                            {/* Account Info Section */}
+                            <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <div className="w-8 h-8 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center">
+                                        <UserIcon className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                                    </div>
+                                    <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Profile</h4>
+                                </div>
+                                <div className="space-y-3">
+                                    <div className="flex flex-col">
+                                        <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest">Name</span>
+                                        <span className="text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{userName}</span>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-widest">Email</span>
+                                        <span className="text-[13px] font-semibold text-gray-700 dark:text-zinc-200">{senderEmail || 'N/A'}</span>
+                                    </div>
+                                </div>
+                                <div className="mt-4 pt-4 border-t border-gray-50 dark:border-zinc-700/50 grid grid-cols-2 gap-4">
+                                    <div className="flex flex-col">
+                                        <span className="text-[18px] font-bold text-gray-900 dark:text-white">24</span>
+                                        <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase">Active Links</span>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="text-[18px] font-bold text-gray-900 dark:text-white">1.2k</span>
+                                        <span className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase">Total DLs</span>
+                                    </div>
+                                </div>
+                            </div>
 
-                {/* Share Method Section */}
-                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50 hover:shadow-md dark:hover:shadow-black/20 transition-all">
-                    <div className="flex items-center gap-2 mb-4">
-                        <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
-                            <HelpCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <div>
-                            <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Share Method</h4>
-                            <p className="text-[11px] text-gray-500 dark:text-zinc-400">Choose how recipients access your files</p>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                        <button
-                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${selectedMethod === 'email'
-                                ? 'bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-[#2b3a8c]/25 dark:shadow-blue-500/20 scale-105'
-                                : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700'}`}
-                            onClick={() => setSelectedMethod('email')}
-                        >
-                            {selectedMethod === 'email' && (
-                                <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-pulse"></div>
-                            )}
-                            <div className="relative z-10 flex flex-col items-center gap-1">
-                                <Mail className="w-4 h-4" />
-                                <span>Email</span>
+                            {/* Share Method Section */}
+                            <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
+                                        <LinkIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                    </div>
+                                    <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Share Method</h4>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[#2b3a8c] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        onClick={() => setSelectedMethod('email')}
+                                    >
+                                        <Mail className="w-4 h-4 mx-auto mb-1" />
+                                        Email
+                                    </button>
+                                    <button
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[#2b3a8c] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        onClick={() => setSelectedMethod('link')}
+                                    >
+                                        <LinkIcon className="w-4 h-4 mx-auto mb-1" />
+                                        Link
+                                    </button>
+                                </div>
                             </div>
-                        </button>
-                        <button
-                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${selectedMethod === 'link'
-                                ? 'bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-600 dark:to-indigo-600 text-white shadow-lg shadow-[#2b3a8c]/25 dark:shadow-blue-500/20 scale-105'
-                                : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700'}`}
-                            onClick={() => setSelectedMethod('link')}
-                        >
-                            {selectedMethod === 'link' && (
-                                <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-indigo-400/20 animate-pulse"></div>
-                            )}
-                            <div className="relative z-10 flex flex-col items-center gap-1">
-                                <LinkIcon className="w-4 h-4" />
-                                <span>Link</span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
 
-                {/* Self Destruct Section */}
-                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50 hover:shadow-md dark:hover:shadow-black/20 transition-all">
-                    <div className="flex items-center gap-2 mb-4">
-                        <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
-                            <HelpCircle className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                        </div>
-                        <div>
-                            <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Auto-Delete</h4>
-                            <p className="text-[11px] text-gray-500 dark:text-zinc-400">Files self-destruct after download</p>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                        <button
-                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${!selfDestruct
-                                ? 'bg-gradient-to-r from-green-500 to-emerald-600 dark:from-green-600 dark:to-emerald-700 text-white shadow-lg shadow-green-500/25 dark:shadow-green-500/20 scale-105'
-                                : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700'}`}
-                            onClick={() => setSelfDestruct(false)}
-                        >
-                            {!selfDestruct && (
-                                <div className="absolute inset-0 bg-gradient-to-r from-green-400/20 to-emerald-400/20 animate-pulse"></div>
-                            )}
-                            <div className="relative z-10 flex flex-col items-center gap-1">
-                                <CheckCircle2 className="w-4 h-4" />
-                                <span>Keep</span>
+                            {/* Security Section */}
+                            <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50">
+                                <div className="flex items-center gap-2 mb-4">
+                                    <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
+                                        <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                    </div>
+                                    <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Security</h4>
+                                </div>
+                                <input
+                                    type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="Set transfer password"
+                                    className="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-100 dark:border-zinc-700 rounded-xl py-2.5 px-4 text-[13px] outline-none focus:ring-2 focus:ring-purple-500/20"
+                                />
                             </div>
-                        </button>
-                        <button
-                            className={`relative overflow-hidden rounded-xl py-3 px-4 text-[13px] font-semibold transition-all duration-300 ${selfDestruct
-                                ? 'bg-gradient-to-r from-red-500 to-pink-600 dark:from-red-600 dark:to-pink-700 text-white shadow-lg shadow-red-500/25 dark:shadow-red-500/20 scale-105'
-                                : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 border border-gray-200 dark:border-zinc-700'}`}
-                            onClick={() => setSelfDestruct(true)}
-                        >
-                            {selfDestruct && (
-                                <div className="absolute inset-0 bg-gradient-to-r from-red-400/20 to-pink-400/20 animate-pulse"></div>
-                            )}
-                            <div className="relative z-10 flex flex-col items-center gap-1">
-                                <ShieldCheck className="w-4 h-4" />
-                                <span>Delete</span>
-                            </div>
-                        </button>
-                    </div>
-                </div>
 
-                {/* Password Protection Section */}
-                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50 hover:shadow-md dark:hover:shadow-black/20 transition-all">
-                    <div className="flex items-center gap-2 mb-4">
-                        <div className="w-8 h-8 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center">
-                            <HelpCircle className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                        </div>
-                        <div>
-                            <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Password Protection</h4>
-                            <p className="text-[11px] text-gray-500 dark:text-zinc-400">Add an extra layer of security</p>
-                        </div>
-                    </div>
-                    <div className="relative">
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Enter password (optional)"
-                            className="w-full bg-gray-50 dark:bg-zinc-900/50 border border-gray-200 dark:border-zinc-700 rounded-xl py-3 px-4 text-[13px] text-gray-800 dark:text-zinc-200 outline-none focus:border-purple-400 dark:focus:border-purple-500 focus:ring-2 focus:ring-purple-100 dark:focus:ring-purple-900/30 placeholder-gray-500 dark:placeholder-zinc-500 transition-all pr-10"
-                        />
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                            <ShieldCheck className="w-4 h-4 text-gray-400 dark:text-zinc-500" />
-                        </div>
-                    </div>
-                </div>
+                            {/* Earnings Summary Quick View */}
+                            <div 
+                                className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 rounded-2xl p-4 border border-green-100 dark:border-green-900/30 cursor-pointer group"
+                                onClick={() => setActiveTab('earnings')}
+                            >
+                                <div className="flex items-center justify-between mb-3">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-7 h-7 bg-green-100 dark:bg-green-900/40 rounded-lg flex items-center justify-center">
+                                            <Wallet className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
+                                        </div>
+                                        <span className="text-[12px] font-bold text-gray-800 dark:text-zinc-200">Wallet</span>
+                                    </div>
+                                    <ArrowUpRight className="w-4 h-4 text-green-600 dark:text-green-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                                </div>
+                                <div className="flex items-baseline gap-1">
+                                    <span className="text-[12px] font-medium text-gray-400">$</span>
+                                    <span className="text-xl font-bold text-gray-900 dark:text-white">{earningsData.balance.toFixed(2)}</span>
+                                    <span className="text-[10px] text-green-600 font-bold ml-auto bg-green-100 dark:bg-green-900/40 px-2 py-0.5 rounded-full">Available</span>
+                                </div>
+                            </div>
+                        </motion.div>
+                    ) : activeTab === 'earnings' ? (
+                        <motion.div 
+                            key="earnings"
+                            initial={{ opacity: 0, x: 10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -10 }}
+                            className="p-6 space-y-6"
+                        >
+                            {/* Balance Card */}
+                            <div className="bg-gradient-to-br from-[#2b3a8c] to-[#1e2a6a] rounded-[24px] p-6 text-white shadow-xl relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-4 opacity-10">
+                                    <TrendingUp className="w-24 h-24" />
+                                </div>
+                                <div className="relative z-10">
+                                    <span className="text-[12px] font-medium text-white/70 uppercase tracking-widest">Available Balance</span>
+                                    <div className="text-4xl font-bold mt-1.5 flex items-baseline gap-1">
+                                        <span className="text-2xl font-medium">$</span>
+                                        {earningsData.balance.toFixed(2)}
+                                    </div>
+                                    <div className="flex gap-2 mt-6">
+                                        <button className="flex-1 bg-white text-[#1e2a6a] py-2.5 rounded-xl text-[12px] font-bold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2">
+                                            <ArrowUpRight className="w-4 h-4" />
+                                            Withdraw
+                                        </button>
+                                        <button className="w-12 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center hover:bg-white/20 transition-colors">
+                                            <CreditCard className="w-5 h-5" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Wallet Info */}
+                            <div className="bg-amber-50 dark:bg-amber-950/20 rounded-2xl p-4 border border-amber-100 dark:border-amber-900/30">
+                                <h5 className="text-[12px] font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2 mb-2">
+                                    <ShieldCheck className="w-4 h-4" />
+                                    Payout Information
+                                </h5>
+                                <p className="text-[11px] text-amber-700/80 dark:text-amber-500/80 leading-relaxed">
+                                    Payouts are processed every Friday. Minimum withdrawal amount is $50.00.
+                                </p>
+                            </div>
+
+                            {/* Stats Grid */}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 border border-gray-100 dark:border-zinc-700/50">
+                                    <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 mb-1">
+                                        <DollarSign className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">Total Sales</span>
+                                    </div>
+                                    <div className="text-lg font-bold text-gray-900 dark:text-white">{earningsData.totalSales}</div>
+                                </div>
+                                <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 border border-gray-100 dark:border-zinc-700/50">
+                                    <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 mb-1">
+                                        <History className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-bold uppercase tracking-wider">Pending</span>
+                                    </div>
+                                    <div className="text-lg font-bold text-gray-900 dark:text-white">${earningsData.pending.toFixed(2)}</div>
+                                </div>
+                            </div>
+                        </motion.div>
+                    ) : (
+                        <motion.div 
+                            key="sales"
+                            initial={{ opacity: 0, x: 10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ opacity: 0, x: -10 }}
+                            className="p-6 space-y-6"
+                        >
+                            {/* History */}
+                            <div className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h5 className="text-[13px] font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                        <History className="w-4 h-4 text-blue-600" />
+                                        Sales History
+                                    </h5>
+                                    <span className="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-zinc-800 px-2 py-1 rounded-lg">
+                                        {earningsData.transactions.length} sales
+                                    </span>
+                                </div>
+                                
+                                <div className="space-y-2.5">
+                                    {earningsData.transactions.map((tx) => (
+                                        <div key={tx.id} className="bg-white dark:bg-zinc-800/50 rounded-xl p-3.5 flex items-center justify-between border border-gray-50 dark:border-zinc-800/30 transition-shadow hover:shadow-md cursor-pointer">
+                                            <div className="flex flex-col gap-0.5">
+                                                <span className="text-[12px] font-bold text-gray-800 dark:text-zinc-200 truncate max-w-[150px]">{tx.title}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[10px] text-gray-400">{tx.date}</span>
+                                                    <span className="w-1 h-1 bg-gray-300 rounded-full" />
+                                                    <span className="text-[10px] text-gray-400">Order #{tx.id + 1000}</span>
+                                                </div>
+                                            </div>
+                                            <div className="flex flex-col items-end gap-1.5">
+                                                <span className="text-[13px] font-bold text-green-600">+${tx.amount.toFixed(2)}</span>
+                                                <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${tx.status === 'completed' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                                                    {tx.status}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="bg-blue-50 dark:bg-blue-900/20 rounded-2xl p-4 border border-blue-100 dark:border-blue-900/30">
+                                <p className="text-[11px] text-blue-700/80 dark:text-blue-400/80 text-center flex items-center justify-center gap-2">
+                                    <DollarSign className="w-3.5 h-3.5" />
+                                    Total earnings: <strong>${(earningsData.balance + earningsData.pending).toFixed(2)}</strong>
+                                </p>
+                            </div>
+
+                            <button className="w-full text-center py-2.5 text-[11px] font-bold text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-widest bg-blue-50/50 dark:bg-blue-900/10 rounded-xl">
+                                Download Statement
+                            </button>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         </div>
     );

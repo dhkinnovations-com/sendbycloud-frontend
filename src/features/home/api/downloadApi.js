@@ -37,7 +37,7 @@ const downloadApi = baseApi.injectEndpoints({
                 method: 'POST',
                 body
             })
-        })
+        }),
     }),
 });
 

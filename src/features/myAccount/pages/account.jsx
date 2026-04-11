@@ -8,7 +8,8 @@ import {
     Video as VideoIcon,
     Users,
     Lock,
-    Settings
+    Settings,
+    Wallet
 } from "lucide-react";
 
 const navItems = [
@@ -18,6 +19,7 @@ const navItems = [
     { icon: ImageIcon, label: "Backgrounds", path: "/my-account/backgrounds" },
     { icon: Users, label: "Sub-users", path: "/my-account/sub-users" },
     { icon: Lock, label: "Security", path: "/my-account/password" },
+    { icon: Wallet, label: "Earnings", path: "/my-account/earnings" },
     { icon: Settings, label: "Settings", path: "/my-account/settings" },
 ];
 

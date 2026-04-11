@@ -53,6 +53,8 @@ const Home = ({ isNavOpen }) => {
         recipients, setRecipients,
         senderEmail, setSenderEmail,
         password, setPassword,
+        price, setPrice,
+        isSellMode, setIsSellMode,
         handleFiles, removeFile, removeRecipient,
         hasFiles
     } = useUpload();
@@ -76,7 +78,7 @@ const Home = ({ isNavOpen }) => {
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
-    const isDownloadingRef = useRef(false); 
+    const isDownloadingRef = useRef(false);
     const [isDownloading, setIsDownloading] = useState(false);
 
     // API Mutations/Queries
@@ -104,8 +106,10 @@ const Home = ({ isNavOpen }) => {
         transferData?.downloadable ||
         transferData?.transferDetails?.downloadable;
 
-
-    const totalSize = uploadedFiles.reduce((acc, file) => acc + file.size, 0);
+    const totalSize = uploadedFiles.reduce((acc, file) => {
+        if (file.isRemote) return acc;
+        return acc + file.size;
+    }, 0);
     const {
         isUploading,
         uploadProgress,
@@ -527,6 +531,10 @@ const Home = ({ isNavOpen }) => {
                                         setMessage={setMessage}
                                         password={password}
                                         setPassword={setPassword}
+                                        price={price}
+                                        setPrice={setPrice}
+                                        isSellMode={isSellMode}
+                                        setIsSellMode={setIsSellMode}
                                         isDownloadAble={isDownloadAble}
                                         setIsDownloadAble={setIsDownloadAble}
                                         expiresIn={expiresIn}
@@ -541,6 +549,10 @@ const Home = ({ isNavOpen }) => {
                                         setMessage={setMessage}
                                         password={password}
                                         setPassword={setPassword}
+                                        price={price}
+                                        setPrice={setPrice}
+                                        isSellMode={isSellMode}
+                                        setIsSellMode={setIsSellMode}
                                         selfDestruct={selfDestruct}
                                         setSelfDestruct={setSelfDestruct}
                                         isDownloadAble={isDownloadAble}

@@ -23,6 +23,8 @@ export const UploadProvider = ({ children }) => {
     const [recipients, setRecipients] = useState([]);
     const [senderEmail, setSenderEmail] = useState(() => user?.email || localStorage.getItem('senderEmail') || '');
     const [password, setPassword] = useState('');
+    const [price, setPrice] = useState('0');
+    const [isSellMode, setIsSellMode] = useState(false);
     const [isEmailSuccess, setIsEmailSuccess] = useState(false);
     
     const isEmailPersisted = !!user?.email || !!localStorage.getItem('senderEmail');
@@ -54,7 +56,9 @@ export const UploadProvider = ({ children }) => {
         isDownloadAble,
         message,
         setMessage,
-        password
+        password,
+        price,
+        isSellMode
     });
 
     // Always sync logged-in user's email (takes priority over localStorage)
@@ -113,6 +117,8 @@ export const UploadProvider = ({ children }) => {
             if (next.length === 0) {
                 setSelectedMethod(null);
                 setPassword('');
+                setPrice('0');
+                setIsSellMode(false);
                 setMessage('');
                 setRecipients([]);
                 setSelfDestruct(false);
@@ -136,6 +142,8 @@ export const UploadProvider = ({ children }) => {
                 recipients, setRecipients,
                 senderEmail, setSenderEmail, isEmailPersisted,
                 password, setPassword,
+                price, setPrice,
+                isSellMode, setIsSellMode,
                 isEmailSuccess, setIsEmailSuccess,
                 handleFiles, removeFile, removeRecipient,
                 isUploading, uploadProgress, uploadSpeed, uploadedBytes, totalBytes,

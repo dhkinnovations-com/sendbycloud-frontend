@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Folder, Plus, X, FilePlus, FolderPlus } from 'lucide-react';
+import { FileText, Folder, Plus, X, FilePlus, FolderPlus, Link } from 'lucide-react';
 
 const FileList = ({
     uploadedFiles,
@@ -36,6 +36,8 @@ const FileList = ({
                             >
                                 {file._isFolder ? (
                                     <Folder className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
+                                ) : file.isRemote ? (
+                                    <Link className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
                                 ) : (
                                     <FileText className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
                                 )}
