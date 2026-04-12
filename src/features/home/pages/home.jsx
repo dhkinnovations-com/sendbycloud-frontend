@@ -23,8 +23,8 @@ import { selectIsAuthenticated } from '../../../store/authSlice';
 import SettingsModal from '../components/SettingsModal';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import DownloadCard from '../components/DownloadCard';
+import DownloadStartedCard from '../components/DownloadStartedCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
-import DownloadingOverlay from '../components/DownloadingOverlay';
 import SuccessCard from '../components/SuccessCard';
 import TransferHeader from '../components/TransferHeader';
 import DropZone from '../components/DropZone';
@@ -64,7 +64,9 @@ const Home = ({ isNavOpen }) => {
     const [addMenuOpen, setAddMenuOpen] = useState(false);
     const [recipientInput, setRecipientInput] = useState('');
     const [isMobile] = useState(() => window.innerWidth < 640);
-    const [isPreparingZip, setIsPreparingZip] = useState(false);
+    const [zipProgress, setZipProgress] = useState(0);
+    const [isDownloadStarted, setIsDownloadStarted] = useState(false);
+    const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
@@ -227,20 +229,20 @@ const Home = ({ isNavOpen }) => {
         }
 
         isDownloadingRef.current = true;
-        setIsDownloading(true);
-
+        setIsPollingDownload(true);
+        
         try {
             const fetchDownload = async () => {
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword }).unwrap();
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
+                    setZipProgress(response.zipProgress || response.progress || 0);
 
                     if (response.files && response.files.length > 1) {
                         if (response.zipStatus === 'processing') {
-                            setIsPreparingZip(true);
                             return false;
                         } else if (response.zipStatus === 'ready' && response.zipUrl) {
-                            setIsPreparingZip(false);
+                            setZipProgress(100);
                             await startDownload({
                                 file: {
                                     url: response.zipUrl,
@@ -252,9 +254,10 @@ const Home = ({ isNavOpen }) => {
                                 downloadSessionId,
                                 password: verifiedPassword
                             });
+                            setIsDownloadStarted(true);
+                            setIsPollingDownload(false);
                             return true;
                         } else if (response.zipUrl) {
-                            setIsPreparingZip(false);
                             await startDownload({
                                 file: {
                                     url: response.zipUrl,
@@ -266,24 +269,23 @@ const Home = ({ isNavOpen }) => {
                                 downloadSessionId,
                                 password: verifiedPassword
                             });
+                            setIsDownloadStarted(true);
+                            setIsPollingDownload(false);
                             return true;
                         }
                     } else if (response.files && response.files.length > 0) {
-                        setIsPreparingZip(false);
                         const file = { ...response.files[0] };
-
                         if (!file.size && response.transferDetails?.totalSize) {
                             file.size = response.transferDetails.totalSize;
-                        } else if (!file.size && response.totalSize) {
-                            file.size = response.totalSize;
                         }
-
                         await startDownload({
                             file,
                             transferId,
                             downloadSessionId,
                             password: verifiedPassword
                         });
+                        setIsDownloadStarted(true);
+                        setIsPollingDownload(false);
                         return true;
                     }
                 }
@@ -304,11 +306,11 @@ const Home = ({ isNavOpen }) => {
             }
         } catch (err) {
             console.error("Download error:", err);
-            setIsPreparingZip(false);
             showToast("Download task failed. Please try again.");
+            setIsDownloadStarted(false);
+            setIsPollingDownload(false);
         } finally {
             isDownloadingRef.current = false;
-            setIsDownloading(false);
         }
     };
 
@@ -426,7 +428,12 @@ const Home = ({ isNavOpen }) => {
                         />
                     ) : transferId ? (
                         <>
-                            {transferData?.isProtected && !isPasswordVerified ? (
+                            {isDownloadStarted ? (
+                                <DownloadStartedCard 
+                                    onBack={() => setIsDownloadStarted(false)} 
+                                    onOkay={() => setIsDownloadStarted(false)} 
+                                />
+                            ) : transferData?.isProtected && !isPasswordVerified ? (
                                 <PasswordProtectionCard
                                     onVerify={handleVerifyPassword}
                                     isVerifying={isVerifyingPassword}
@@ -436,23 +443,12 @@ const Home = ({ isNavOpen }) => {
                             ) : (
                                 <DownloadCard
                                     transferData={transferData}
+                                    isPreparing={isPollingDownload}
                                     isFetchingTransfer={isFetchingTransfer}
                                     transferError={transferError}
                                     onPreview={() => setIsPreviewOpen(true)}
                                     onDownload={handleDownload}
                                     isDownloadAble={isRestrictedToDownload}
-                                />
-                            )}
-
-                            {/* Aggregated Downloading Overlay */}
-                            {Object.values(downloads).some(d => d.status === 'downloading' || d.status === 'preparing') && (
-                                <DownloadingOverlay
-                                    isOpen={true}
-                                    {...Object.values(downloads).find(d => d.status === 'downloading' || d.status === 'preparing')}
-                                    onCancel={() => {
-                                        const activeId = Object.keys(downloads).find(id => downloads[id].status === 'downloading' || downloads[id].status === 'preparing');
-                                        if (activeId) cancelDownload(activeId);
-                                    }}
                                 />
                             )}
                         </>
@@ -589,32 +585,6 @@ const Home = ({ isNavOpen }) => {
                 isDownloadAble={transferId && isRestrictedToDownload}
             />
 
-            {/* Polling/Processing Overlay */}
-            <AnimatePresence>
-                {isPreparingZip && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-6"
-                    >
-                        <motion.div
-                            initial={{ scale: 0.9, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="bg-white dark:bg-[#121217] rounded-[32px] p-10 flex flex-col items-center max-w-sm text-center shadow-2xl border border-white/5"
-                        >
-                            <div className="w-20 h-20 bg-blue-50 dark:bg-blue-900/20 rounded-full flex items-center justify-center mb-6 relative">
-                                <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-                                <div className="absolute inset-0 border-4 border-blue-600/20 rounded-full" />
-                            </div>
-                            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2 tracking-tight">Preparing your files...</h3>
-                            <p className="text-gray-500 dark:text-zinc-400 text-sm font-medium leading-relaxed">
-                                We're bundling your files into a high-speed ZIP archive. This may take a moment depending on the size.
-                            </p>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
 
             <AnimatePresence>
                 {toast && (

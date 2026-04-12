@@ -267,13 +267,22 @@ const DownloadCard = ({
                         </div>
                     ) : (
                         <button 
-                            onClick={() => onDownload()}
+                            onClick={() => {
+                                if (finalFiles.length > 1) {
+                                    // ✅ ZIP stream — native browser download
+                                    window.location.href = `${BASE_URL}/api/download/stream-zip/${transferId}`;
+                                    // Optionally trigger success UI if needed, but sticking to user's exact request
+                                } else {
+                                    // Single file — existing download logic
+                                    onDownload();
+                                }
+                            }}
                             disabled={isPreparing || isDownloadAble}
                             className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
                         >
                             {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-6 h-6" />}
                             {isDownloadAble ? 'Restricted Content' : (
-                                (finalFiles.length > 1 ? 'Download Bundle' : 'Download Now')
+                                finalFiles.length > 1 ? 'Download Bundle' : 'Download Now'
                             )}
                         </button>
                     )}

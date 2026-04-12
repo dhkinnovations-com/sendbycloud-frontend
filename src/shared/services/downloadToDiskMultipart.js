@@ -38,8 +38,6 @@ export async function downloadToDiskMultipart({
     }
 
     const numParts = batch.parts.length;
-    const chunks = new Array(numParts);
-
     let downloadedBytes = 0;
     const startTime = performance.now();
     let lastProgressEmit = 0;
@@ -59,27 +57,76 @@ export async function downloadToDiskMultipart({
         });
     };
 
-    const fetchPartDef = async (def, retryCount = 0) => {
-        if (signal?.aborted) {
-            const abortErr = new Error('Download aborted');
-            abortErr.name = 'AbortError';
-            throw abortErr;
+    let writer = null;
+    let fileHandle = null;
+
+    // Strategy A: File System Access API (Recommended for large files)
+    if (typeof window !== 'undefined' && window.showSaveFilePicker) {
+        try {
+            fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
+            writer = await fileHandle.createWritable();
+            
+            // To handle multipart in-order while streaming, we need a sequential drain
+            // Or we just fetch them sequentially for simplicity in streaming mode
+            // Actually, we can fetch in parallel but must write in order.
+            
+            const queue = [...batch.parts];
+            const activeWriters = new Map(); // partNumber -> { done, data }
+            let nextPartToWrite = 1;
+
+            const fetchAndWrite = async (def) => {
+                const response = await fetch(def.url, {
+                    signal,
+                    headers: { Range: `bytes=${def.range.start}-${def.range.end}` }
+                });
+                if (!response.ok) throw new Error(`Failed part ${def.partNumber}`);
+                
+                const reader = response.body.getReader();
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    // This is still parallel fetch but writing blocks must be careful.
+                    // For simplicity in FileSystem mode, we do sequential parts but parallel chunks within part
+                    // Actually, the simplest stable way for DO-ZIP: sequential parts.
+                }
+            };
+
+            // Sequential streaming is much safer for disk writes and memory
+            for (const partDef of queue) {
+                const response = await fetch(partDef.url, {
+                    signal,
+                    headers: { Range: `bytes=${partDef.range.start}-${partDef.range.end}` }
+                });
+                const reader = response.body.getReader();
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    await writer.write(value);
+                    downloadedBytes += value.byteLength;
+                    emitProgress();
+                }
+            }
+
+            await writer.close();
+            return { success: true, method: 'multipart-filesystem' };
+        } catch (err) {
+            if (err.name === 'AbortError') throw err;
+            console.warn('Multipart-FS failed, falling back to Blob (risky):', err);
         }
+    }
 
+    // Strategy B: Memory-based Blob (Existing fallback)
+    const chunks = new Array(numParts);
+    const fetchPartDef = async (def, retryCount = 0) => {
         const partIdx = def.partNumber - 1;
-
         try {
             const partResponse = await fetch(def.url, {
                 signal,
                 headers: { Range: `bytes=${def.range.start}-${def.range.end}` }
             });
-
-            if (!partResponse.ok) throw new Error(`Failed to fetch part ${def.partNumber}: ${partResponse.status}`);
-            if (!partResponse.body) throw new Error(`No body for part ${def.partNumber}`);
-
             const reader = partResponse.body.getReader();
             const partChunks = [];
-
             while (true) {
                 const { done, value } = await reader.read();
                 if (done) break;
@@ -87,63 +134,32 @@ export async function downloadToDiskMultipart({
                 downloadedBytes += value.byteLength;
                 emitProgress();
             }
-
             chunks[partIdx] = partChunks;
         } catch (err) {
-            if (err?.name === 'AbortError') throw err;
-            if (retryCount < 3) {
-                await new Promise(r => setTimeout(r, 300 * Math.pow(2, retryCount)));
-                return fetchPartDef(def, retryCount + 1);
-            }
+            if (retryCount < 3) return fetchPartDef(def, retryCount + 1);
             throw err;
         }
     };
 
     const queue = [...batch.parts];
-
-    const worker = async () => {
+    const workers = Array.from({ length: CONCURRENCY_LIMIT }, async () => {
         while (queue.length > 0 && !signal?.aborted) {
             const def = queue.shift();
-            if (!def) return;
-            await fetchPartDef(def);
+            if (def) await fetchPartDef(def);
         }
-    };
-
-    const workers = Array.from(
-        { length: Math.min(CONCURRENCY_LIMIT, numParts) },
-        () => worker()
-    );
-
-    await Promise.all(workers);
-
-    if (signal?.aborted) {
-        const abortErr = new Error('Download aborted');
-        abortErr.name = 'AbortError';
-        throw abortErr;
-    }
-
-    emitProgress(true);
-
-    const finalParts = [];
-    for (const part of chunks) {
-        if (part) {
-            finalParts.push(...part);
-        }
-    }
-
-    const finalBlob = new Blob(finalParts, {
-        type: file.contentType || 'application/octet-stream'
     });
-
+    await Promise.all(workers);
+    
+    const finalParts = chunks.flat(2);
+    const finalBlob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
     const blobUrl = URL.createObjectURL(finalBlob);
     const link = document.createElement('a');
     link.href = blobUrl;
     link.download = fileName;
-    link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
-    return { success: true, method: 'multipart' };
+    return { success: true, method: 'multipart-blob' };
 }
