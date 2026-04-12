@@ -18,11 +18,11 @@ const navItemMyAccount = { name: "My Account", path: "/my-account" };
 const Navbar = ({ onMenuToggle }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
-    
+
     const location = useLocation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    
+
     const currentUser = useSelector(selectCurrentUser);
 
     const tokenFromLocalStorageKey =
@@ -66,15 +66,8 @@ const Navbar = ({ onMenuToggle }) => {
     };
 
     const handleLogout = () => {
-        // Clear persisted auth token so navbar state updates immediately.
-        try {
-            window.localStorage.removeItem('persist:root');
-            window.localStorage.removeItem('root');
-            window.localStorage.removeItem('token');
-            window.localStorage.removeItem('name');
-        } catch {
-            // Ignore storage errors
-        }
+
+        window.localStorage.clear();
 
         dispatch(logOut());
         navigate('/login');
@@ -149,7 +142,7 @@ const Navbar = ({ onMenuToggle }) => {
                             </div>
                         </>
                     ) : (
-                        <div 
+                        <div
                             className="relative"
                             onMouseEnter={() => setIsUserDropdownOpen(true)}
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
@@ -180,7 +173,7 @@ const Navbar = ({ onMenuToggle }) => {
                                             </p>
                                         </div>
                                         <div className="p-1.5">
-                                            <button 
+                                            <button
                                                 onClick={handleLogout}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors group"
                                             >
@@ -237,7 +230,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         <div className="px-6 py-4 bg-gray-50/50 dark:bg-white/5">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
                                             <p className="text-[15px] font-bold text-zinc-900 dark:text-white truncate">
-                                                    {currentUser?.email || nameFromLocalStorageKey || 'User'}
+                                                {currentUser?.email || nameFromLocalStorageKey || 'User'}
                                             </p>
                                         </div>
                                         <button

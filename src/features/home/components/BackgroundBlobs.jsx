@@ -1,11 +1,24 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useSelector } from 'react-redux';
+import { selectIsAuthenticated } from '../../../store/authSlice';
+import { useAllBgQuery } from '../../myAccount/api/myBg';
 
 const BackgroundBlobs = ({ transferDetails }) => {
-    const { background, backgroundType, backgroundLink } = transferDetails || {};
+    const isAuthenticated = useSelector(selectIsAuthenticated);
+    
+    // Only fetch backgrounds if the user is authenticated and we aren't already overriding with a specific transfer link
+    const { data: bgsData } = useAllBgQuery({ page: 1, limit: 50 }, { skip: !isAuthenticated || !!transferDetails?.background });
+    
+    const backgrounds = bgsData?.data || [];
+    const activeBg = backgrounds.find(bg => bg.isActive);
+
+    const bgUrl = transferDetails?.background || activeBg?.url;
+    const bgType = transferDetails?.background ? transferDetails.backgroundType : activeBg?.type;
+    const bgLink = transferDetails?.background ? transferDetails.backgroundLink : activeBg?.link;
 
     const renderBackground = () => {
-        if (!background) {
+        if (!bgUrl) {
             return (
                 <>
                     <motion.div
@@ -22,20 +35,20 @@ const BackgroundBlobs = ({ transferDetails }) => {
             );
         }
 
-        const isVideo = backgroundType === 'video';
+        const isVideo = bgType === 'video';
 
         return (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
-                {backgroundLink ? (
+                {bgLink ? (
                     <a 
-                        href={backgroundLink} 
+                        href={bgLink} 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="block w-full h-full cursor-pointer relative z-[1]"
                     >
                         {isVideo ? (
                             <video 
-                                src={background} 
+                                src={bgUrl} 
                                 className="w-full h-full object-cover" 
                                 autoPlay 
                                 muted 
@@ -44,7 +57,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             />
                         ) : (
                             <img 
-                                src={background} 
+                                src={bgUrl} 
                                 className="w-full h-full object-cover" 
                                 alt="Background" 
                             />
@@ -53,7 +66,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 ) : (
                     isVideo ? (
                         <video 
-                            src={background} 
+                            src={bgUrl} 
                             className="w-full h-full object-cover" 
                             autoPlay 
                             muted 
@@ -62,7 +75,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         />
                     ) : (
                         <img 
-                            src={background} 
+                            src={bgUrl} 
                             className="w-full h-full object-cover" 
                             alt="Background" 
                         />

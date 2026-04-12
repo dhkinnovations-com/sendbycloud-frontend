@@ -99,6 +99,9 @@ const BackgroundsTab = () => {
         window.open(url, '_blank');
     };
 
+    const activeBg = backgrounds.find(bg => bg.isActive);
+    const inactiveBackgrounds = backgrounds.filter(bg => !bg.isActive);
+
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
 
@@ -194,6 +197,7 @@ const BackgroundsTab = () => {
 
                                 <input 
                                     type="file" 
+                                    accept="image/*,video/*"
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
@@ -304,84 +308,92 @@ const BackgroundsTab = () => {
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-5">
-                            {backgrounds.map((bg, idx) => (
-                                <div
-                                    key={idx}
-                                    className="group flex flex-col md:flex-row items-center gap-6 p-4 pr-6 bg-white dark:bg-zinc-900/50 border border-gray-100 dark:border-zinc-800 rounded-[20px] shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden"
-                                >
-                                    <div className="relative w-full md:w-[240px] h-[140px] md:h-[120px] rounded-[14px] bg-gray-100 dark:bg-zinc-800 overflow-hidden flex-shrink-0 group-hover:shadow-md transition-shadow flex items-center justify-center">
-                                        {bg.type === 'video' ? (
-                                            <video 
-                                                src={bg.url} 
-                                                className="w-full h-full object-cover" 
-                                                muted 
-                                                playsInline 
-                                                onError={(e) => {
-                                                    e.target.style.display = 'none';
-                                                    e.target.parentElement.classList.add('bg-zinc-100');
-                                                }}
-                                            />
-                                        ) : (
-                                            <img 
-                                                src={bg.url} 
-                                                className="w-full h-full object-cover" 
-                                                alt={bg.name} 
-                                                onError={(e) => {
-                                                    e.target.src = 'https://via.placeholder.com/240x120?text=Invalid+Media+URL';
-                                                    e.target.classList.add('opacity-50');
-                                                }}
-                                            />
-                                        )}
-                                        <div className="absolute inset-0 flex items-center justify-center bg-gray-800/5 dark:bg-gray-800/10 group-hover:bg-gray-800/20 transition-colors">
-                                            {bg.type === 'video' && <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" />}
+                        <div className="flex flex-col gap-12">
+                            {/* Active Hero Background */}
+                            {activeBg && (
+                                <div className="flex flex-col gap-4 relative animate-in fade-in zoom-in-95 duration-500">
+                                    <h3 className="text-[13px] font-black text-gray-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-2 border-b border-gray-100 dark:border-zinc-800 pb-3">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]"></span>
+                                        Livestreaming on your transfer page
+                                    </h3>
+                                    <div className="group flex flex-col items-start gap-0 bg-white dark:bg-zinc-900 border-2 border-[#2b3a8c]/10 dark:border-blue-500/20 rounded-[32px] shadow-[0_20px_50px_rgba(43,58,140,0.05)] dark:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden">
+                                        <div className="relative w-full h-[280px] lg:h-[360px] bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+                                            {activeBg.type === 'video' ? (
+                                                <video src={activeBg.url} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+                                            ) : (
+                                                <img src={activeBg.url} className="w-full h-full object-cover" alt={activeBg.name} />
+                                            )}
                                         </div>
-                                        {/* Status Badge inside image */}
-                                        <div className="absolute top-3 right-3 flex">
-                                            <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white rounded-md shadow-sm backdrop-blur-md ${bg.isActive ? 'bg-emerald-500/80 dark:bg-emerald-600/80' : 'bg-gray-800/50 dark:bg-zinc-900/80'}`}>
-                                                {bg.isActive ? 'Active' : 'Inactive'}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Data Area */}
-                                    <div className="flex flex-col gap-3 flex-1 w-full min-w-0">
-                                        <h3 className="text-[18px] font-bold text-gray-900 dark:text-white truncate pr-4">{bg.name || bg._id}</h3>
-
-                                        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px]">
-                                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
-                                                <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.link ? bg.link : 'No Website Link'}</span>
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full p-6 sm:px-8 sm:py-6 gap-6 relative bg-white dark:bg-zinc-900">
+                                            <div className="flex flex-col gap-1.5">
+                                                <h2 className="text-[20px] sm:text-[24px] font-black text-gray-900 dark:text-white capitalize tracking-tight">{activeBg.name || activeBg._id}</h2>
+                                                <div className="flex items-center gap-3 text-[13px]">
+                                                    <span className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 font-bold"><LinkIcon className="w-4 h-4"/>{activeBg.link || 'No attached link'}</span>
+                                                </div>
                                             </div>
-                                            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
-                                                <ImageIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                <span className="capitalize">{bg.type}</span>
-                                            </div>
-                                            <div className="flex items-center gap-1.5 text-gray-400 dark:text-zinc-500 font-medium ml-1">
-                                                <span>{new Date(bg.createdAt).toLocaleDateString()}</span>
+                                            <div className="flex items-center gap-3 w-full sm:w-auto mt-2 sm:mt-0">
+                                                <button onClick={() => handlePreview(activeBg.url)} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-[#2b3a8c] dark:bg-blue-600 text-white hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-[14px] font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-[#2b3a8c]/20 hover:-translate-y-0.5">
+                                                    <Eye className="w-4 h-4" /> Live Preview
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
-
-                                    {/* Large Action Buttons */}
-                                    <div className="flex items-center gap-3 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800 mt-2 md:mt-0">
-                                        <button 
-                                            onClick={() => handlePreview(bg.url)}
-                                            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-[#2b3a8c]/5 dark:bg-blue-900/20 hover:bg-[#2b3a8c] dark:hover:bg-blue-600 text-[#2b3a8c] dark:text-blue-400 hover:text-white dark:hover:text-white text-[14px] font-bold rounded-xl transition-all"
-                                        >
-                                            <Eye className="w-4 h-4" /> Preview
-                                        </button>
-                                        <button
-                                            onClick={() => handleDeleteClick(bg._id)}
-                                            disabled={isDeleting}
-                                            className="p-3 text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-100 dark:hover:border-red-500/20 rounded-xl transition-all disabled:opacity-50"
-                                        >
-                                            <Trash2 className="w-5 h-5" />
-                                        </button>
-                                    </div>
-
                                 </div>
-                            ))}
+                            )}
+
+                            {/* Inactive Backgrounds Library */}
+                            {inactiveBackgrounds.length > 0 && (
+                                <div className="flex flex-col gap-6">
+                                    <h3 className="text-[14px] font-bold text-gray-800 dark:text-white uppercase tracking-widest pl-1">
+                                        Media Library <span className="text-gray-400 font-medium lowercase ml-1">({inactiveBackgrounds.length} past uploads)</span>
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-5">
+                                        {inactiveBackgrounds.map((bg, idx) => (
+                                            <div key={idx} className="group flex flex-col md:flex-row items-center gap-6 p-4 pr-6 bg-white dark:bg-zinc-900/50 border border-gray-100 dark:border-zinc-800 rounded-[24px] shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden">
+                                                {/* Thumbnail */}
+                                                <div className="relative w-full md:w-[240px] h-[140px] md:h-[120px] rounded-[16px] bg-gray-100 dark:bg-zinc-800 overflow-hidden flex-shrink-0 group-hover:shadow-md transition-shadow flex items-center justify-center">
+                                                    {bg.type === 'video' ? (
+                                                        <video src={bg.url} className="w-full h-full object-cover" muted playsInline onError={(e) => { e.target.style.display = 'none'; e.target.parentElement.classList.add('bg-zinc-100'); }} />
+                                                    ) : (
+                                                        <img src={bg.url} className="w-full h-full object-cover" alt={bg.name} onError={(e) => { e.target.src = 'https://via.placeholder.com/240x120?text=Invalid+Media+URL'; e.target.classList.add('opacity-50'); }} />
+                                                    )}
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-gray-800/5 dark:bg-gray-800/10 group-hover:bg-gray-800/30 transition-colors">
+                                                        {bg.type === 'video' && <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" />}
+                                                    </div>
+                                                </div>
+
+                                                {/* Data Area */}
+                                                <div className="flex flex-col gap-3 flex-1 w-full min-w-0">
+                                                    <h3 className="text-[18px] font-bold text-gray-900 dark:text-white truncate pr-4">{bg.name || bg._id}</h3>
+                                                    <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px]">
+                                                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
+                                                            <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
+                                                            <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.link ? bg.link : 'No Website Link'}</span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
+                                                            <ImageIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
+                                                            <span className="capitalize">{bg.type}</span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1.5 text-gray-400 dark:text-zinc-500 font-medium ml-2">
+                                                            <span>{new Date(bg.createdAt).toLocaleDateString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Action Buttons */}
+                                                <div className="flex items-center gap-3 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800 mt-2 md:mt-0">
+                                                    <button onClick={() => handlePreview(bg.url)} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-white dark:bg-zinc-800 hover:bg-[#2b3a8c]/5 text-[#2b3a8c] dark:text-blue-400 border border-gray-200 dark:border-zinc-700 text-[14px] font-bold rounded-xl transition-all shadow-sm">
+                                                        <Eye className="w-4 h-4" /> Preview
+                                                    </button>
+                                                    <button onClick={() => handleDeleteClick(bg._id)} disabled={isDeleting} className="p-2.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-100 dark:hover:border-red-500/20 rounded-xl transition-all disabled:opacity-50">
+                                                        <Trash2 className="w-5 h-5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

@@ -1,5 +1,5 @@
-// export const BASE_URL = "http://localhost:3000"
-export const BASE_URL = "https://sbcbackend.sendbycloud.com";
+export const BASE_URL = "http://localhost:3000"
+// export const BASE_URL = "https://sbcbackend.sendbycloud.com";
 // export const BASE_URL = "https://sendbycloud-backend.onrender.com";
 // export const BASE_URL = "https://sendbycloud-backend-production.up.railway.app";
 
@@ -11,3 +11,4 @@ export const received_url = '/api/received';
 export const video_url = "/api/videos";
 export const bg_url = "/api/background";
 export const otp_url = "/api/otp";
+export const report_url = "/api/report"

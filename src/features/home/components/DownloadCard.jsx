@@ -4,6 +4,7 @@ import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, Refresh
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import { BASE_URL, download_url } from '../../../app/constant';
+import ReportModal from './ReportModal';
 
 const DownloadCard = ({ 
     transferData, 
@@ -17,6 +18,7 @@ const DownloadCard = ({
     const navigate = useNavigate();
     const { id: transferId } = useParams();
     const [showQualities, setShowQualities] = useState(false);
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
     const [zipStatus, setZipStatus] = useState(transferData?.zipStatus || transferData?.transferDetails?.zipStatus || null);
     const [zipUrl, setZipUrl] = useState(transferData?.zipUrl || transferData?.transferDetails?.zipUrl || null);
@@ -203,6 +205,7 @@ const DownloadCard = ({
             {/* Action Bar */}
             <div className="w-full flex items-center gap-4 mt-auto relative z-10">
                 <button 
+                    onClick={() => setIsReportModalOpen(true)}
                     className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center bg-zinc-900/50 hover:bg-red-500/10 rounded-[20px] text-zinc-600 hover:text-red-500 transition-all border border-white/5 active:scale-95 group"
                     title="Report transfer"
                 >
@@ -300,6 +303,12 @@ const DownloadCard = ({
                     <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-tighter">Encrypted</span>
                  </div>
             </div>
+
+            <ReportModal 
+                isOpen={isReportModalOpen} 
+                onClose={() => setIsReportModalOpen(false)} 
+                transferId={transferId}
+            />
         </div>
     );
 };

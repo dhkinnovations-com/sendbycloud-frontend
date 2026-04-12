@@ -10,8 +10,12 @@ import {
     Eye,
     Video,
     DollarSign,
-    Settings
+    Settings,
+    ChevronDown,
+    Edit2,
+    BarChart2
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import {
@@ -23,6 +27,8 @@ import { formatBytes } from '../../../shared/utils/formatBytes';
 import { BASE_URL, home_url } from '../../../app/constant';
 
 const UploadsTab = () => {
+    const navigate = useNavigate();
+    const [openMenuId, setOpenMenuId] = useState(null);
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -269,42 +275,52 @@ const UploadsTab = () => {
 
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
-                            <div className="flex items-center justify-end gap-2 w-full md:w-auto">
-                                {(upload.price > 0 || upload.isLocked) && (
-                                    <button
-                                        onClick={() => alert('Manage pricing modal goes here!')}
-                                        className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-[13px] font-semibold rounded-xl transition-all shadow-sm"
-                                    >
-                                        <Settings className="w-4 h-4" />
-                                        Manage
-                                    </button>
-                                )}
-
+                            <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                 <button
                                     onClick={() => {
                                         setSelectedUpload(upload);
                                         setIsPreviewOpen(true);
                                     }}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[13px] font-semibold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20 hover:shadow-lg hover:-translate-y-0.5"
+                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    title="Preview"
                                 >
-                                    <Eye className="w-4 h-4" />
-                                    Preview
+                                    <Eye className="w-[18px] h-[18px]" />
                                 </button>
+                                
+                                {(upload.price > 0 || upload.isLocked) && (
+                                    <>
+                                        <button
+                                            onClick={() => navigate(`/my-account/stats/${upload.shortId}`)}
+                                            className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-xl transition-colors tooltip-trigger"
+                                            title="Stats"
+                                        >
+                                            <BarChart2 className="w-[18px] h-[18px]" />
+                                        </button>
+
+                                        <button
+                                            onClick={() => alert('Edit implementation pending')}
+                                            className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-xl transition-colors tooltip-trigger"
+                                            title="Edit"
+                                        >
+                                            <Edit2 className="w-[18px] h-[18px]" />
+                                        </button>
+                                    </>
+                                )}
 
                                 <button
                                     onClick={() => handleCopyLink(upload.shortId)}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:bg-gray-50 dark:hover:bg-zinc-700/50 text-[13px] font-semibold rounded-xl transition-all shadow-sm"
+                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    title="Copy Link"
                                 >
-                                    <Share2 className="w-4 h-4" />
-                                    Copy URL
+                                    <Share2 className="w-[18px] h-[18px]" />
                                 </button>
 
                                 <button
                                     onClick={() => handleDeleteClick(upload._id)}
-                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
                                     title="Delete Transfer"
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="w-[18px] h-[18px]" />
                                 </button>
                             </div>
                         </div>

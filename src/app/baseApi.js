@@ -6,7 +6,6 @@ const baseQuery = fetchBaseQuery({
   credentials: "include",
   prepareHeaders: (headers, { getState, endpoint }) => {
     const token = getState().auth.token;
-    // Endpoints that do NOT require authentication
     const publicEndpoints = [
       'login', 'register', 'sendOTP', 'verifyOTP'
     ];
