@@ -8,7 +8,9 @@ import {
     Share2,
     DownloadCloud,
     Eye,
-    Video
+    Video,
+    DollarSign,
+    Settings
 } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
@@ -26,6 +28,7 @@ const UploadsTab = () => {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
+    const [activeSubTab, setActiveSubTab] = useState('all'); // 'all', 'paid'
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(3);
@@ -47,8 +50,41 @@ const UploadsTab = () => {
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
-    const uploads = uploadsData?.data || [];
-    const totalFiles = uploadsData?.pagination?.total || uploadsData?.totalFiles || 0;
+    const dummyPaidLinks = [
+        {
+            _id: 'dummy-paid-1',
+            shortId: 'react-course',
+            message: 'React Mastery Course Bundle',
+            status: 'active',
+            price: 25.00,
+            isLocked: true,
+            totalSize: 1024 * 1024 * 150, // 150MB
+            downloadCount: 24,
+            createdAt: '2024-03-20T10:00:00.000Z'
+        },
+        {
+            _id: 'dummy-paid-2',
+            shortId: 'ui-kit-v2',
+            message: 'SendByCloud Full UI Kit',
+            status: 'active',
+            price: 15.00,
+            isLocked: true,
+            totalSize: 1024 * 1024 * 45, // 45MB
+            downloadCount: 12,
+            createdAt: '2024-03-18T14:30:00.000Z'
+        }
+    ];
+
+    const baseData = [...(uploadsData?.data || []), ...dummyPaidLinks];
+
+    const uploads = baseData.filter(upload => {
+        if (activeSubTab === 'paid') return upload.price > 0 || upload.isLocked;
+        return true;
+    });
+
+    const totalFiles = activeSubTab === 'all' 
+        ? (uploadsData?.pagination?.total || uploadsData?.totalFiles || 0) + dummyPaidLinks.length
+        : uploads.length;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
 
     const handleDeleteClick = (id) => {
@@ -106,7 +142,23 @@ const UploadsTab = () => {
                         </div>
                     </div>
                     <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
+
+                    <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1.5 rounded-[22px] w-fit border border-gray-100 dark:border-zinc-700 mt-2">
+                        {[
+                            { id: 'all', label: 'All Links' },
+                            { id: 'paid', label: 'Paid Links' }
+                        ].map((tab) => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveSubTab(tab.id)}
+                                className={`px-6 py-2 rounded-2xl text-[13px] font-black transition-all ${activeSubTab === tab.id ? 'bg-white dark:bg-zinc-700 text-[#2b3a8c] dark:text-white shadow-xl shadow-blue-500/10' : 'text-gray-400 hover:text-gray-500'}`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
+
 
                 <div className="relative w-full md:w-[360px] group">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -187,6 +239,25 @@ const UploadsTab = () => {
                                         <span>{upload.downloadCount || 0}</span>
                                     </div>
                                 </div>
+
+                                {(upload.price > 0 || upload.isLocked) && (
+                                    <>
+                                        <div className="flex flex-col gap-1 items-start md:items-end">
+                                            <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Price</span>
+                                            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
+                                                <DollarSign className="w-4 h-4" />
+                                                <span>{upload.price?.toFixed(2) || '0.00'}</span>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-1 items-start md:items-end">
+                                            <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Earned</span>
+                                            <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-black bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
+                                                <span>${((upload.downloadCount || 0) * (upload.price || 0)).toFixed(2)}</span>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+
                                 <div className="flex flex-col gap-1 items-start md:items-end">
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Sent On</span>
                                     <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
@@ -199,6 +270,16 @@ const UploadsTab = () => {
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
                             <div className="flex items-center justify-end gap-2 w-full md:w-auto">
+                                {(upload.price > 0 || upload.isLocked) && (
+                                    <button
+                                        onClick={() => alert('Manage pricing modal goes here!')}
+                                        className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 text-[13px] font-semibold rounded-xl transition-all shadow-sm"
+                                    >
+                                        <Settings className="w-4 h-4" />
+                                        Manage
+                                    </button>
+                                )}
+
                                 <button
                                     onClick={() => {
                                         setSelectedUpload(upload);
