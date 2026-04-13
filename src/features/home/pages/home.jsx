@@ -233,12 +233,12 @@ const Home = ({ isNavOpen }) => {
         
         try {
             const fetchDownload = async () => {
-                const response = await getDownloadDetails({ id: transferId, password: verifiedPassword }).unwrap();
+                const response = await getDownloadDetails({ id: transferId, password: verifiedPassword, key }).unwrap();
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
                     setZipProgress(response.zipProgress || response.progress || 0);
 
-                    if (response.files && response.files.length > 1) {
+                    if (response.files && response.files.length > 1 && !key) {
                         if (response.zipStatus === 'processing') {
                             return false;
                         } else if (response.zipStatus === 'ready' && response.zipUrl) {
@@ -274,7 +274,13 @@ const Home = ({ isNavOpen }) => {
                             return true;
                         }
                     } else if (response.files && response.files.length > 0) {
-                        const file = { ...response.files[0] };
+                        // If a key is provided, try to find that specific file/quality
+                        // Otherwise default to the first file
+                        let file = key ? response.files.find(f => f.key === key) : response.files[0];
+                        
+                        // Fallback if key not found in response
+                        if (!file) file = response.files[0];
+
                         if (!file.size && response.transferDetails?.totalSize) {
                             file.size = response.transferDetails.totalSize;
                         }

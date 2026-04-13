@@ -405,6 +405,14 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     // Filter qualities to only show available ones
     const availableQualities = qualities.filter(q => q.label !== 'HLS_Master' && q.label !== 'Original');
 
+    // Check if current resolution is HD (720p or higher)
+    const currentRes = quality === 'Auto' ? autoResolution : quality;
+    const isHD = currentRes && (
+        parseInt(currentRes) >= 720 || 
+        currentRes.toLowerCase().includes('4k') || 
+        currentRes.toLowerCase().includes('original')
+    );
+
     return (
         <div
             ref={containerRef}
@@ -538,18 +546,18 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     </button>
 
                     <div className="relative flex-grow group/slider cursor-pointer h-1.5 flex items-center" onClick={handleSeek}>
-                        <div className="h-1.5 w-full bg-white rounded-full overflow-hidden relative">
+                        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden relative">
                             <div
-                                className="absolute top-0 left-0 h-full bg-white/30 transition-all duration-300"
+                                className="absolute top-0 left-0 h-full bg-white/40 transition-all duration-300"
                                 style={{ width: `${bufferedProgress}%` }}
                             />
                             <div
-                                className="absolute top-0 left-0 h-full bg-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.8)] z-10"
+                                className="absolute top-0 left-0 h-full bg-[#2b3a8c] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10"
                                 style={{ width: `${progress}%` }}
                             />
                         </div>
                         <div
-                            className="absolute w-3 h-3 bg-white rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity z-20"
+                            className="absolute w-3 h-3 bg-[#2b3a8c] rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity z-20"
                             style={{ left: `calc(${progress}% - 6px)` }}
                         />
                     </div>
@@ -566,9 +574,14 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         <div className="relative">
                             <button
                                 onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`transition-all ${showSettings ? 'text-blue-400' : 'text-white/90 hover:text-white'}`}
+                                className={`relative transition-all ${showSettings ? 'text-blue-400' : 'text-white/90 hover:text-white'}`}
                             >
                                 <Settings className="w-5 h-5" />
+                                {isHD && (
+                                    <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-[8px] font-black text-white px-0.5 rounded-[2px] shadow-sm leading-none flex items-center justify-center min-w-[12px] h-[10px] border-[0.5px] border-black/20">
+                                        HD
+                                    </span>
+                                )}
                             </button>
 
                             <AnimatePresence>

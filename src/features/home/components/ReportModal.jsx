@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Flag, Loader2 } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import { useCreateReportMutation } from '../../myAccount/api/Report';
 import Toast from '../../../shared/components/Toast';
+import { selectCurrentUser } from '../../../store/authSlice';
 
 const ReportModal = ({ isOpen, onClose, transferId }) => {
+    const user = useSelector(selectCurrentUser);
     const [createReport, { isLoading }] = useCreateReportMutation();
     const [toast, setToast] = useState(null);
 
@@ -22,6 +25,18 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
             setForm(prev => ({ ...prev, subject: `Report for ${transferId}` }));
         }
     }, [transferId, isOpen]);
+
+    // Populate form with logged-in user data
+    useEffect(() => {
+        if (user && isOpen) {
+            setForm(prev => ({
+                ...prev,
+                name: user.name || user.fullName || prev.name,
+                email: user.email || prev.email,
+                company: user.company || user.companyName || prev.company
+            }));
+        }
+    }, [user, isOpen]);
 
     const categories = [
         "Copyright Infringement",

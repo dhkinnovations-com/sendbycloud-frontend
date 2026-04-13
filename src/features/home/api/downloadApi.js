@@ -4,10 +4,10 @@ import { download_url } from "../../../app/constant";
 const downloadApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         getDownloadDetails: builder.query({
-            query: ({ id, password }) => ({
+            query: ({ id, password, key }) => ({
                 url: `${download_url}/download/${id}`,
                 method: 'GET',
-                params: { password }
+                params: { password, key }
             }),
         }),
         startDownloadSession: builder.mutation({

@@ -78,9 +78,15 @@ const VideoThumbnail = ({ src, alt }) => {
             }
         };
 
-        const handleLoadedData = () => {
+        const handleLoadedMetadata = () => {
             try {
-                video.currentTime = 0.1;
+                if (video.duration && isFinite(video.duration)) {
+                    // Seek to exactly the middle of the video
+                    video.currentTime = video.duration / 2;
+                } else {
+                    // Fallback: seek to 1 second to avoid potential black start frames
+                    video.currentTime = 1;
+                }
             } catch (err) {
                 captureFrame();
             }
@@ -89,12 +95,12 @@ const VideoThumbnail = ({ src, alt }) => {
         const handleSeeked = () => captureFrame();
         const handleError = () => setFailed(true);
 
-        video.addEventListener('loadeddata', handleLoadedData);
+        video.addEventListener('loadedmetadata', handleLoadedMetadata);
         video.addEventListener('seeked', handleSeeked);
         video.addEventListener('error', handleError);
 
         return () => {
-            video.removeEventListener('loadeddata', handleLoadedData);
+            video.removeEventListener('loadedmetadata', handleLoadedMetadata);
             video.removeEventListener('seeked', handleSeeked);
             video.removeEventListener('error', handleError);
         };
@@ -119,7 +125,23 @@ const VideoThumbnail = ({ src, alt }) => {
     }
 
     return (
-        <>
+        <div className="w-full h-full bg-zinc-100 dark:bg-zinc-800 relative overflow-hidden group">
+            {/* Shimmer Placeholder while loading */}
+            {!thumbnail && (
+                <div className="absolute inset-0 bg-zinc-200/50 dark:bg-zinc-800/50 overflow-hidden">
+                    <motion.div
+                        initial={{ x: '-100%' }}
+                        animate={{ x: '100%' }}
+                        transition={{ 
+                            repeat: Infinity, 
+                            duration: 1.2, 
+                            ease: "linear" 
+                        }}
+                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+                    />
+                </div>
+            )}
+
             <video
                 ref={videoRef}
                 src={src}
@@ -127,14 +149,21 @@ const VideoThumbnail = ({ src, alt }) => {
                 playsInline
                 preload="metadata"
                 className="w-full h-full object-cover"
-                style={{ display: 'none' }}
                 crossOrigin="anonymous"
+                style={{ 
+                    display: thumbnail ? 'none' : 'block',
+                    backgroundColor: '#18181b'
+                }}
             />
+            {thumbnail && (
+                <img
+                    src={thumbnail}
+                    alt={alt}
+                    className="w-full h-full object-cover"
+                />
+            )}
             <canvas ref={canvasRef} style={{ display: 'none' }} />
-            <div className="w-full h-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                <div className="w-5 h-5 border-2 border-zinc-300 border-t-zinc-500 rounded-full animate-spin" />
-            </div>
-        </>
+        </div>
     );
 };
 
