@@ -5,28 +5,29 @@ import { X, FileText, ImageIcon, Music, Video, File, DownloadCloud } from 'lucid
 import VideoPlayer from './VideoPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
 
-// Helper functions for video streaming
 const getVideoSrc = (file, transferId) => {
-    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
-    
+    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${encodeURIComponent(key)}` : null;
+
+    // ✅ Find master playlist and use it as src
     const hlsMaster = file.qualities?.find(q => q.label === 'HLS_Master');
-    
-    if (hlsMaster && (hlsMaster.streamUrl || hlsMaster.url)) {
-        // Use HLS master stream URL — goes through backend for adaptive streaming
-        return hlsMaster.streamUrl || hlsMaster.url;
+    if (hlsMaster?.key && transferId) {
+        return getStreamUrl(hlsMaster.key);
     }
-    
-    // Fallback to direct stream URL or presigned URL
+
+    // Fallback to direct stream or presigned URL
     return file.streamUrl || ((transferId && file.key) ? getStreamUrl(file.key) : file.url);
 };
 
+
 const getVideoQualities = (file, transferId) => {
-    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
-    
+    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${encodeURIComponent(key)}` : null;
+
     if (!file.qualities) return [];
-    
+
+    // ✅ Filter out HLS_Master from quality selector UI
+    // All qualities are handled by HLS.js via nextLevel when master playlist is the src
     return file.qualities
-        .filter(q => q.label !== 'HLS_Master') // hide master from UI
+        .filter(q => q.label !== 'HLS_Master')
         .map(q => ({
             label: q.label,
             url: q.streamUrl || ((transferId && q.key) ? getStreamUrl(q.key) : q.url),
@@ -132,10 +133,10 @@ const VideoThumbnail = ({ src, alt }) => {
                     <motion.div
                         initial={{ x: '-100%' }}
                         animate={{ x: '100%' }}
-                        transition={{ 
-                            repeat: Infinity, 
-                            duration: 1.2, 
-                            ease: "linear" 
+                        transition={{
+                            repeat: Infinity,
+                            duration: 1.2,
+                            ease: "linear"
                         }}
                         className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
                     />
@@ -150,7 +151,7 @@ const VideoThumbnail = ({ src, alt }) => {
                 preload="metadata"
                 className="w-full h-full object-cover"
                 crossOrigin="anonymous"
-                style={{ 
+                style={{
                     display: thumbnail ? 'none' : 'block',
                     backgroundColor: '#18181b'
                 }}

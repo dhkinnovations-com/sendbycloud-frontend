@@ -26,13 +26,16 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const [isEnding, setIsEnding] = useState(false);
     const [isChangingQuality, setIsChangingQuality] = useState(false);
     const [snapshotUrl, setSnapshotUrl] = useState(null);
+    const [shouldShowSpinner, setShouldShowSpinner] = useState(false);
 
     const videoRef = useRef(null);
     const containerRef = useRef(null);
     const hlsRef = useRef(null);
     const controlsTimeoutRef = useRef(null);
+    const loadingTimeoutRef = useRef(null);
+    const isChangingQualityRef = useRef(false);
+    const bufferingTimeoutRef = useRef(null);
 
-    // Initial setup and clean up
     useEffect(() => {
         return () => {
             if (hlsRef.current) {
@@ -41,25 +44,56 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             }
             if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
             if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
+            if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
         };
     }, []);
 
-    const loadingTimeoutRef = useRef(null);
-    const [shouldShowSpinner, setShouldShowSpinner] = useState(false);
 
     useEffect(() => {
-        if (isLoading && !isChangingQuality) {
-            loadingTimeoutRef.current = setTimeout(() => {
-                setShouldShowSpinner(true);
-            }, 800); // Only show spinner if stalled for 800ms
-        } else {
-            setShouldShowSpinner(false);
-            if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
-        }
-        return () => {
-            if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
+        const video = videoRef.current;
+        if (!video) return;
+
+        const handleWaiting = () => {
+            if (isChangingQualityRef.current) return;
+            if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
+            bufferingTimeoutRef.current = setTimeout(() => {
+                if (!isChangingQualityRef.current) setShouldShowSpinner(true);
+            }, 300);
         };
-    }, [isLoading, isChangingQuality]);
+
+        const handlePlaying = () => {
+            if (bufferingTimeoutRef.current) {
+                clearTimeout(bufferingTimeoutRef.current);
+                bufferingTimeoutRef.current = null;
+            }
+            setShouldShowSpinner(false);
+            setIsLoading(false);
+            // ✅ Clear quality change flags
+            isChangingQualityRef.current = false;
+            setIsChangingQuality(false);
+            // ✅ Clear freeze frame after video actually starts playing
+            setTimeout(() => setSnapshotUrl(null), 200);
+        };
+
+        const handlePause = () => {
+            if (bufferingTimeoutRef.current) {
+                clearTimeout(bufferingTimeoutRef.current);
+                bufferingTimeoutRef.current = null;
+            }
+            setShouldShowSpinner(false);
+        };
+
+        video.addEventListener('waiting', handleWaiting);
+        video.addEventListener('playing', handlePlaying);
+        video.addEventListener('pause', handlePause);
+
+        return () => {
+            video.removeEventListener('waiting', handleWaiting);
+            video.removeEventListener('playing', handlePlaying);
+            video.removeEventListener('pause', handlePause);
+            if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
+        };
+    }, []);
 
     const captureFrame = () => {
         if (!videoRef.current) return null;
@@ -90,12 +124,11 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         resetControlsTimeout();
     }, [resetControlsTimeout]);
 
-    // HLS initialization
+    // ✅ HLS initialization
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !src) return;
 
-        // Reset state
         setIsLoading(true);
         setQuality('Auto');
 
@@ -108,23 +141,21 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
         if (isHLS && Hls.isSupported()) {
             const hls = new Hls({
-                capLevelToPlayerSize: false, // Prevents capping quality based on window size
+                capLevelToPlayerSize: false,
                 autoStartLoad: true,
-                startLevel: -1,
-                abrEwmaDefaultEstimate: 500000,
+                startLevel: 0,                    // ✅ Start at lowest quality immediately (was -1)
+                abrEwmaDefaultEstimate: 1000000,  // ✅ Assume 1Mbps initially (was 500k)
                 abrBandWidthFactor: 0.9,
                 abrBandWidthUpFactor: 0.7,
-                maxBufferLength: 30,
-                maxMaxBufferLength: 60,
+                maxBufferLength: 8,               // ✅ Only need 8s to start (was 30s)
+                maxMaxBufferLength: 30,           // ✅ Max 30s buffer (was 60s)
                 maxBufferHole: 0.5,
-                backBufferLength: 30,
+                backBufferLength: 5,              // ✅ Keep 5s back buffer (was 30s)
                 enableWorker: true,
-                lowLatencyMode: true,
-                // Critical for no-load switching
+                lowLatencyMode: false,            // ✅ OFF — not live streaming (was true)
                 fPMLog: false,
                 progressive: true,
                 appendErrorMaxRetry: 3,
-                // Don't clear buffer on quality change
                 currPlaylistRetryMaxIntvl: 0,
                 manualLevelSelectionId: -1,
             });
@@ -135,19 +166,16 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
             hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
                 setHlsLevels(data.levels);
-                // Set initial resolution display for Auto mode
                 if (data.levels && data.levels.length > 0) {
-                    const initialLevel = data.levels[hls.startLevel === -1 ? 0 : hls.startLevel];
-                    if (initialLevel) setAutoResolution(`${initialLevel.height}p`);
+                    // ✅ Show lowest quality label initially since we start at level 0
+                    setAutoResolution(`${data.levels[0].height}p`);
                 }
-                if (isPlaying) video.play().catch(() => { });
+                video.play().catch(() => { });
             });
 
             hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
                 const level = hls.levels[data.level];
-                if (level) {
-                    setAutoResolution(`${level.height}p`);
-                }
+                if (level) setAutoResolution(`${level.height}p`);
             });
 
             hls.on(Hls.Events.ERROR, (event, data) => {
@@ -167,14 +195,14 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             });
         } else {
             video.src = src;
-            if (isPlaying) video.play().catch(() => { });
+            video.play().catch(() => { });
         }
     }, [src]);
 
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         if (!videoRef.current) return;
         const video = videoRef.current;
-        const wasPlaying = isPlaying;
+        const wasPlaying = !video.paused;
         const time = video.currentTime;
 
         setQuality(qLabel);
@@ -182,81 +210,65 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
         if (qLabel === 'Auto') {
             if (hlsRef.current) {
+                hlsRef.current.nextLevel = -1;
                 hlsRef.current.currentLevel = -1;
                 hlsRef.current.loadLevel = -1;
-                hlsRef.current.nextLevel = -1;
-                hlsRef.current.startLoad();
+                hlsRef.current.startLoad(); // ✅ restart ABR engine
             }
+            isChangingQualityRef.current = false;
             setIsChangingQuality(false);
             setSnapshotUrl(null);
             return;
         }
 
-        let targetLevel = levelIndex;
-        if (targetLevel === undefined && hlsRef.current) {
-            const h = parseInt(qLabel);
-            targetLevel = hlsRef.current.levels.findIndex(l => {
-                if (!isNaN(h) && (l.height === h || Math.abs(l.height - h) < 10)) return true;
-                if (qLabel.toLowerCase().includes('4k') && l.height >= 2160) return true;
-                return false;
-            });
-
-            if (targetLevel === -1 && qUrl) {
-                const getBaseName = (url) => url.split(/[?#]/)[0].split('/').pop();
-                const targetBase = getBaseName(qUrl);
-                targetLevel = hlsRef.current.levels.findIndex(l => {
-                    const levelUrl = l.url?.[0] || '';
-                    return getBaseName(levelUrl) === targetBase || levelUrl.includes(targetBase) || qUrl.includes(getBaseName(levelUrl));
-                });
+        // ✅ Try seamless nextLevel first (master playlist with multiple levels)
+        if (hlsRef.current && hlsRef.current.levels.length > 0) {
+            let targetLevel = levelIndex;
+            if (targetLevel === undefined || targetLevel === -1) {
+                const h = parseInt(qLabel);
+                targetLevel = hlsRef.current.levels.findIndex(l =>
+                    (!isNaN(h) && (l.height === h || Math.abs(l.height - h) < 10)) ||
+                    (qLabel.toLowerCase().includes('4k') && l.height >= 2160)
+                );
             }
-
-            if (targetLevel === -1 && qLabel.toLowerCase().includes('original')) {
-                targetLevel = hlsRef.current.levels.length - 1;
+            if (targetLevel !== -1 && hlsRef.current.levels[targetLevel]) {
+                // ✅ Seamless — video keeps playing at current quality in background
+                hlsRef.current.nextLevel = targetLevel;
+                isChangingQualityRef.current = false;
+                setIsChangingQuality(false);
+                setSnapshotUrl(null);
+                return;
             }
         }
 
-        // Seamless switch using HLS levels (YouTube style)
-        if (targetLevel !== undefined && targetLevel !== -1 && hlsRef.current && hlsRef.current.levels[targetLevel]) {
-            // nextLevel is the holy grail for seamlessness. 
-            // It downloads the new quality in the background without clearing the current buffer.
-            hlsRef.current.nextLevel = targetLevel;
+        // ✅ Separate playlist URL — capture frame first to avoid black screen
+        if (!qUrl || qUrl === currentSrc) return;
 
-            // For seamless switches, we DO NOT want to show a loader or freeze frame.
-            setIsChangingQuality(false);
-            setSnapshotUrl(null);
-            return;
-        }
-
-        // Capture frame ONLY for non-seamless switches (hard URL reloads)
         const frame = captureFrame();
         if (frame) setSnapshotUrl(frame);
+        isChangingQualityRef.current = true;
         setIsChangingQuality(true);
-        setTimeout(() => setIsChangingQuality(false), 5000);
+        setCurrentSrc(qUrl);
 
-        // Non-seamless: only if we must switch to a different file/URL
-        if (qUrl && qUrl !== currentSrc) {
-            setIsLoading(true);
-            setCurrentSrc(qUrl);
-
-            if (qUrl.includes('.m3u8') && hlsRef.current) {
-                hlsRef.current.loadSource(qUrl);
-                hlsRef.current.once(Hls.Events.MANIFEST_PARSED, () => {
-                    video.currentTime = time;
-                    if (wasPlaying) video.play().catch(() => { });
-                });
-            } else {
-                if (hlsRef.current) {
-                    hlsRef.current.destroy();
-                    hlsRef.current = null;
-                }
-                video.src = qUrl;
-                const onLoaded = () => {
-                    video.currentTime = time;
-                    if (wasPlaying) video.play().catch(() => { });
-                    video.removeEventListener('loadedmetadata', onLoaded);
-                };
-                video.addEventListener('loadedmetadata', onLoaded);
+        if (qUrl.includes('.m3u8') && hlsRef.current) {
+            hlsRef.current.loadSource(qUrl);
+            hlsRef.current.once(Hls.Events.MANIFEST_PARSED, () => {
+                video.currentTime = time;
+                if (wasPlaying) video.play().catch(() => { });
+            });
+        } else {
+            if (hlsRef.current) {
+                hlsRef.current.destroy();
+                hlsRef.current = null;
             }
+            video.src = qUrl;
+            video.load();
+            const onLoaded = () => {
+                video.currentTime = time;
+                if (wasPlaying) video.play().catch(() => { });
+                video.removeEventListener('loadedmetadata', onLoaded);
+            };
+            video.addEventListener('loadedmetadata', onLoaded);
         }
     };
 
@@ -338,7 +350,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
         const handleKeyDown = (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-
             switch (e.key.toLowerCase()) {
                 case ' ':
                 case 'k':
@@ -389,12 +400,10 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         };
     }, [togglePlay, toggleMute, toggleFullscreen]);
 
-    // Double tap/click to seek
     const lastClickTime = useRef(0);
     const handleVideoClick = (e) => {
         const now = Date.now();
         if (now - lastClickTime.current < 300) {
-            // Double click: toggle fullscreen
             toggleFullscreen(e);
         } else {
             togglePlay(e);
@@ -402,14 +411,12 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         lastClickTime.current = now;
     };
 
-    // Filter qualities to only show available ones
     const availableQualities = qualities.filter(q => q.label !== 'HLS_Master' && q.label !== 'Original');
 
-    // Check if current resolution is HD (720p or higher)
     const currentRes = quality === 'Auto' ? autoResolution : quality;
     const isHD = currentRes && (
-        parseInt(currentRes) >= 720 || 
-        currentRes.toLowerCase().includes('4k') || 
+        parseInt(currentRes) >= 720 ||
+        currentRes.toLowerCase().includes('4k') ||
         currentRes.toLowerCase().includes('original')
     );
 
@@ -434,12 +441,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         setBufferedProgress((end / cur.duration) * 100);
                     }
                 }}
-                onWaiting={() => setIsLoading(true)}
-                onPlaying={() => {
-                    setIsLoading(false);
-                    // Clear snapshot after a tiny delay once playing starts
-                    setTimeout(() => setSnapshotUrl(null), 150);
-                }}
                 onLoadedMetadata={() => {
                     if (videoRef.current) {
                         setDuration(fmt(videoRef.current.duration));
@@ -454,10 +455,10 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 playsInline
                 preload="auto"
                 crossOrigin="anonymous"
-                autoPlay={false}
+                autoPlay={true}
             />
 
-            {/* Freeze frame overlay to prevent black screen */}
+            {/* ✅ Freeze frame — shown during quality switch, no spinner on top */}
             <AnimatePresence>
                 {snapshotUrl && (
                     <motion.div
@@ -468,15 +469,11 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         className="absolute inset-0 z-10"
                     >
                         <img src={snapshotUrl} className="w-full h-full object-contain" alt="" />
-                        {/* Optional subtle loader on top of the frozen frame */}
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                            <Loader2 className="w-8 h-8 text-white/50 animate-spin" />
-                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* Loading Spinner - Suppressed during seamless quality change or short buffers */}
+            {/* ✅ Spinner — only for real buffering stalls, never during quality change */}
             <AnimatePresence>
                 {shouldShowSpinner && (
                     <motion.div
@@ -700,7 +697,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                         </button>
                     </div>
                 </div>
-
             </div>
 
             <style jsx>{`
