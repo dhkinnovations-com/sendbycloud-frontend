@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Search,
     Trash2,
@@ -8,10 +8,7 @@ import {
     Share2,
     DownloadCloud,
     Eye,
-    Video,
     DollarSign,
-    Settings,
-    ChevronDown,
     Edit2,
     BarChart2
 } from 'lucide-react';
@@ -24,17 +21,15 @@ import {
 } from '../api/myUploads';
 import { useUserStorageQuery } from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
-import { BASE_URL, home_url } from '../../../app/constant';
 
 const UploadsTab = () => {
     const navigate = useNavigate();
-    const [openMenuId, setOpenMenuId] = useState(null);
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeSubTab, setActiveSubTab] = useState('all'); // 'all', 'paid'
+    const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(3);
@@ -64,7 +59,7 @@ const UploadsTab = () => {
             status: 'active',
             price: 25.00,
             isLocked: true,
-            totalSize: 1024 * 1024 * 150, // 150MB
+            totalSize: 1024 * 1024 * 150, 
             downloadCount: 24,
             createdAt: '2024-03-20T10:00:00.000Z'
         },
@@ -75,7 +70,7 @@ const UploadsTab = () => {
             status: 'active',
             price: 15.00,
             isLocked: true,
-            totalSize: 1024 * 1024 * 45, // 45MB
+            totalSize: 1024 * 1024 * 45,
             downloadCount: 12,
             createdAt: '2024-03-18T14:30:00.000Z'
         }
@@ -88,7 +83,7 @@ const UploadsTab = () => {
         return true;
     });
 
-    const totalFiles = activeSubTab === 'all' 
+    const totalFiles = activeSubTab === 'all'
         ? (uploadsData?.pagination?.total || uploadsData?.totalFiles || 0) + dummyPaidLinks.length
         : uploads.length;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
@@ -108,7 +103,7 @@ const UploadsTab = () => {
             console.error('Failed to delete upload:', err);
         }
     };
-
+    
     const handleCopyLink = (shortId) => {
         if (!shortId) return;
         const link = `${window.location.origin}/${shortId}`;
@@ -118,7 +113,7 @@ const UploadsTab = () => {
     };
 
     const storageUsed = Math.max(storageData?.storage || 0, 0);
-    const storageLimitGB = 7;
+    const storageLimitGB = 30;
     const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
     const usagePercent = Math.min((storageUsed / storageLimitBytes) * 100, 100);
 
@@ -233,6 +228,11 @@ const UploadsTab = () => {
                                         <span>{formatBytes(upload.totalSize)}</span>
                                     </div>
                                 </div>
+                                {upload.message && (
+                                    <p className="text-[12px] text-gray-400 dark:text-zinc-500 italic font-medium line-clamp-1 max-w-[400px]">
+                                        "{upload.message}"
+                                    </p>
+                                )}
                             </div>
                         </div>
 
@@ -286,7 +286,7 @@ const UploadsTab = () => {
                                 >
                                     <Eye className="w-[18px] h-[18px]" />
                                 </button>
-                                
+
                                 {(upload.price > 0 || upload.isLocked) && (
                                     <>
                                         <button
@@ -391,7 +391,6 @@ const UploadsTab = () => {
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedUpload?.files || []}
             />
-
             <ConfirmationModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}

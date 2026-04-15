@@ -5,67 +5,11 @@ import logo from '../../../assets/logo2.png';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useAllVideosQuery, useDeleteVideoMutation } from '../api/myVideos';
+import VideoPlayer from '../../../shared/components/VideoPlayer';
 
 
-/* ─────────────────────────────────────────────────────────
-   Individual inline video player used inside the feed
-───────────────────────────────────────────────────────── */
 const InlinePlayer = ({ video }) => {
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [progress, setProgress] = useState(0);
-    const [currentTime, setCurrentTime] = useState('0:00');
-    const [duration, setDuration] = useState('0:00');
-    const [isMuted, setIsMuted] = useState(false);
-    const [isFullscreen, setIsFullscreen] = useState(false);
-    const [showSettings, setShowSettings] = useState(false);
-    const [settingsView, setSettingsView] = useState('main');
-    const [playbackRate, setPlaybackRate] = useState(1);
-    const [quality, setQuality] = useState('Auto');
-
-    const videoRef = useRef(null);
-    const containerRef = useRef(null);
-
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
-    const fmt = (t) => {
-        if (isNaN(t)) return '0:00';
-        const m = Math.floor(t / 60), s = Math.floor(t % 60);
-        return `${m}:${s < 10 ? '0' : ''}${s}`;
-    };
-
-    const togglePlay = (e) => {
-        e?.stopPropagation();
-        if (!videoRef.current) return;
-        if (isPlaying) { videoRef.current.pause(); } else { videoRef.current.play(); }
-        setIsPlaying(!isPlaying);
-    };
-
-    const handleSeek = (e) => {
-        e?.stopPropagation();
-        const bar = e.currentTarget;
-        const pct = (e.clientX - bar.getBoundingClientRect().left) / bar.offsetWidth;
-        if (videoRef.current) videoRef.current.currentTime = pct * videoRef.current.duration;
-    };
-
-    const toggleMute = (e) => {
-        e?.stopPropagation();
-        if (videoRef.current) { videoRef.current.muted = !isMuted; setIsMuted(!isMuted); }
-    };
-
-    const toggleFullscreen = (e) => {
-        e?.stopPropagation();
-        if (!document.fullscreenElement) {
-            containerRef.current?.requestFullscreen().catch(() => { });
-        } else {
-            document.exitFullscreen();
-        }
-    };
-
-    useEffect(() => {
-        const handler = () => setIsFullscreen(!!document.fullscreenElement);
-        document.addEventListener('fullscreenchange', handler);
-        return () => document.removeEventListener('fullscreenchange', handler);
-    }, []);
 
     return (
         <div style={{
@@ -79,159 +23,25 @@ const InlinePlayer = ({ video }) => {
             justifyContent: 'center',
             padding: isMobile ? '0 16px' : '0 24px'
         }}>
-            <div
-                ref={containerRef}
-                className="bg-black w-full max-w-4xl aspect-video relative group flex items-center justify-center rounded-3xl overflow-hidden shadow-[0_8px_40px_rgba(0,0,0,0.7)] border border-white/10"
-            >
-
-                <video
-                    ref={videoRef}
-                    className="w-full h-full object-cover cursor-pointer"
+            <div className="w-full max-w-4xl">
+                <VideoPlayer 
                     src={video.src}
-                    onTimeUpdate={() => {
-                        const cur = videoRef.current;
-                        if (cur) {
-                            setCurrentTime(fmt(cur.currentTime));
-                            if (cur.duration > 0) setProgress((cur.currentTime / cur.duration) * 100);
-                        }
-                    }}
-                    onLoadedMetadata={() => { if (videoRef.current) setDuration(fmt(videoRef.current.duration)); }}
-                    onClick={togglePlay}
-                    loop
-                    playsInline
+                    title={video.title}
+                    qualities={video.qualities}
+                    resolution={video.resolution}
                 />
-
-                {/* Big play overlay */}
-                {!isPlaying && (
-                    <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-                        <div
-                            className="w-16 h-16 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-105 transition-transform border border-white/10 shadow-xl"
-                            onClick={togglePlay}
-                        >
-                            <Play className="w-6 h-6 text-white fill-white ml-1" />
-                        </div>
-                    </div>
-                )}
-
-                {/* Bottom controls */}
-                <div
-                    className="absolute bottom-0 left-0 w-full px-4 py-3 flex items-center gap-3 bg-gradient-to-t from-black/80 to-transparent z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <button onClick={togglePlay} className="text-white hover:text-blue-400 transition-colors focus:outline-none shrink-0">
-                        {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-                    </button>
-
-                    <div className="flex-1 h-1 bg-white/30 rounded-full relative cursor-pointer group/bar overflow-hidden" onClick={handleSeek}>
-                        <div className="absolute left-0 h-1 bg-blue-500 rounded-full" style={{ width: `${progress}%` }}>
-                            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 bg-white rounded-full opacity-0 group-hover/bar:opacity-100 translate-x-1/2 pointer-events-none" />
-                        </div>
-                    </div>
-
-                    <span className="text-white/80 text-[10px] font-mono shrink-0">{currentTime}/{duration}</span>
-
-                    <div className="flex items-center gap-3 text-white/80 shrink-0">
-                        <button onClick={toggleMute} className="hover:text-white transition-colors focus:outline-none">
-                            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                        </button>
-
-                        {/* Settings */}
-                        <div className="relative">
-                            <button
-                                onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`hover:text-white transition-colors focus:outline-none ${showSettings ? 'text-blue-400' : ''}`}
-                            >
-                                <Settings className="w-4 h-4" />
-                            </button>
-                            <AnimatePresence>
-                                {showSettings && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                                        transition={{ duration: 0.13 }}
-                                        className="absolute bottom-[110%] right-0 bg-black/95 backdrop-blur-xl rounded-xl border border-white/10 w-[220px] overflow-hidden z-[200] text-white shadow-2xl origin-bottom-right"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        {settingsView === 'main' && (
-                                            <div className="py-2">
-                                                <button className="w-full px-5 py-3 hover:bg-white/10 flex items-center justify-between text-[13px] font-medium transition-colors" onClick={() => setSettingsView('quality')}>
-                                                    <span>Quality</span>
-                                                    <span className="flex items-center text-white/50 text-[12px]">{quality} <ChevronRight className="w-4 h-4 ml-1" /></span>
-                                                </button>
-                                                <button className="w-full px-5 py-3 hover:bg-white/10 flex items-center justify-between text-[13px] font-medium transition-colors" onClick={() => setSettingsView('speed')}>
-                                                    <span>Playback speed</span>
-                                                    <span className="flex items-center text-white/50 text-[12px]">{playbackRate === 1 ? 'Normal' : `${playbackRate}x`} <ChevronRight className="w-4 h-4 ml-1" /></span>
-                                                </button>
-                                            </div>
-                                        )}
-                                        {settingsView === 'speed' && (
-                                            <div className="py-2 flex flex-col max-h-[240px] overflow-y-auto">
-                                                <div className="px-3 pb-2 mb-1 border-b border-white/10 sticky top-0 bg-black/95">
-                                                    <button className="flex items-center gap-2 text-[13px] py-1 px-2 hover:text-white/70" onClick={() => setSettingsView('main')}><ChevronLeft className="w-4 h-4" /> Playback speed</button>
-                                                </div>
-                                                {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(rate => (
-                                                    <button key={rate} className="w-full px-5 py-2.5 hover:bg-white/10 flex items-center gap-2 text-[13px] transition-colors"
-                                                        onClick={() => { setPlaybackRate(rate); if (videoRef.current) videoRef.current.playbackRate = rate; setShowSettings(false); }}>
-                                                        <span className="w-5 flex justify-center">{playbackRate === rate && <Check className="w-4 h-4 text-blue-500" />}</span>
-                                                        <span>{rate === 1 ? 'Normal' : rate}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-                                        {settingsView === 'quality' && (
-                                            <div className="py-2 flex flex-col max-h-[240px] overflow-y-auto">
-                                                <div className="px-3 pb-2 mb-1 border-b border-white/10 sticky top-0 bg-black/95">
-                                                    <button className="flex items-center gap-2 text-[13px] py-1 px-2 hover:text-white/70" onClick={() => setSettingsView('main')}><ChevronLeft className="w-4 h-4" /> Quality</button>
-                                                </div>
-                                                {['Auto', '1080p', '720p', '480p', '360p', '144p'].map(q => (
-                                                    <button key={q} className="w-full px-5 py-2.5 hover:bg-white/10 flex items-center gap-2 text-[13px] transition-colors"
-                                                        onClick={() => { setQuality(q); setShowSettings(false); }}>
-                                                        <span className="w-5 flex justify-center">{quality === q && <Check className="w-4 h-4 text-blue-500" />}</span>
-                                                        <span>{q}</span>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </div>
-
-                        <button onClick={toggleFullscreen} className="hover:text-white transition-colors focus:outline-none">
-                            {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-                        </button>
-                    </div>
-                </div>
             </div>
 
             {/* Title */}
-            <p className="mt-3 w-full max-w-3xl text-[14px] text-white/80 font-medium pl-1">{video.title}</p>
+            <p className="mt-3 w-full max-w-4xl text-[14px] text-white/80 font-medium pl-1">{video.title}</p>
         </div>
     );
 };
 
 
 const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
-    const scrollRef = useRef(null);
-    const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
-
-    useEffect(() => {
-        const handleResize = () => setIsMobile(window.innerWidth < 768);
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
-
-    const slotRatio = isMobile ? 0.5 : 0.65;
-    const paddingRatio = (1 - slotRatio) / 2;
-
-    // Scroll to the starting video on open
-    useEffect(() => {
-        if (scrollRef.current && startIndex >= 0) {
-            const vh = window.innerHeight;
-            scrollRef.current.scrollTop = startIndex * (slotRatio * vh);
-        }
-    }, [startIndex, videos.length, isMobile]);
+    const video = videos[startIndex];
+    if (!video) return null;
 
     return (
         <motion.div
@@ -241,12 +51,11 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
             style={{
                 position: 'fixed', inset: 0, zIndex: 200,
                 display: 'flex', flexDirection: 'column',
+                alignItems: 'center', justifyContent: 'center'
             }}
         >
-            {/* Dark animated background */}
-            <div className="absolute inset-0 bg-[#0e0e16]">
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/15 via-purple-600/15 to-pink-600/20 blur-3xl animate-pulse pointer-events-none" />
-            </div>
+            {/* Dark background */}
+            <div className="absolute inset-0 bg-black/95 backdrop-blur-sm" onClick={onClose} />
 
             {/* Floating logo top-left */}
             <div className="absolute top-5 left-6 z-[300] pointer-events-none">
@@ -261,29 +70,9 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
                 <X className="w-5 h-5" />
             </button>
 
-            {/* Scrollable feed */}
-            <div
-                ref={scrollRef}
-                className="feed-scroll"
-                style={{
-                    position: 'relative',
-                    zIndex: 10,
-                    width: '100%',
-                    height: '100vh',
-                    overflowY: 'scroll',
-                    scrollSnapType: 'y mandatory',
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none',
-                    paddingTop: `${paddingRatio * 100}vh`,
-                    paddingBottom: `${paddingRatio * 100}vh`,
-                }}
-            >
-                <style>{`
-                    .feed-scroll::-webkit-scrollbar { display: none; }
-                `}</style>
-                {videos.map((video) => (
-                    <InlinePlayer key={video.id} video={video} />
-                ))}
+            {/* Single Video Container */}
+            <div className="relative z-10 w-full max-w-5xl px-4">
+                <InlinePlayer video={video} />
             </div>
         </motion.div>
     );
@@ -346,18 +135,20 @@ const VideosTab = () => {
     const totalVideosCount = videosData?.totalVideos || 0;
     const totalPages = Math.ceil(totalVideosCount / limit) || 1;
 
-    // Transform raw server videos to the UI mock shape for backward compatibility with InlinePlayer
+    // Transform raw server videos to the UI shape
     const displayVideos = rawVideos.map((v) => {
         const file = v.files && v.files[0];
         return {
             ...v,
             id: v._id,
             title: file ? file.name : v.shortId,
-            src: 'https://www.w3schools.com/html/mov_bbb.mp4', // Fallback for preview since we don't have presigned URLs here yet
-            duration: '0:00', // Real duration would need metadata parsing
+            src: file?.streamUrl || '',
+            qualities: file?.qualities || [],
+            resolution: file?.resolution || null,
+            duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
             size: formatBytes(v.totalSize),
             date: new Date(v.createdAt).toLocaleDateString(),
-            thumbnail: null // Assuming no dynamic thumbnail yet
+            thumbnail: null
         };
     });
 

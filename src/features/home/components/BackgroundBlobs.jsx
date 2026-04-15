@@ -47,14 +47,18 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         className="block w-full h-full cursor-pointer relative z-[1]"
                     >
                         {isVideo ? (
-                            <video 
-                                src={bgUrl} 
-                                className="w-full h-full object-cover" 
-                                autoPlay 
-                                muted 
-                                loop 
-                                playsInline 
-                            />
+                            <div className="relative w-full h-full">
+                                <video 
+                                    src={bgUrl} 
+                                    className="w-full h-full object-cover" 
+                                    autoPlay 
+                                    muted 
+                                    loop 
+                                    playsInline 
+                                    disablePictureInPicture
+                                />
+                                <div className="absolute inset-0 z-10" />
+                            </div>
                         ) : (
                             <img 
                                 src={bgUrl} 
@@ -65,14 +69,18 @@ const BackgroundBlobs = ({ transferDetails }) => {
                     </a>
                 ) : (
                     isVideo ? (
-                        <video 
-                            src={bgUrl} 
-                            className="w-full h-full object-cover" 
-                            autoPlay 
-                            muted 
-                            loop 
-                            playsInline 
-                        />
+                        <div className="relative w-full h-full">
+                            <video 
+                                src={bgUrl} 
+                                className="w-full h-full object-cover" 
+                                autoPlay 
+                                muted 
+                                loop 
+                                playsInline 
+                                disablePictureInPicture
+                            />
+                            <div className="absolute inset-0 z-10" />
+                        </div>
                     ) : (
                         <img 
                             src={bgUrl} 

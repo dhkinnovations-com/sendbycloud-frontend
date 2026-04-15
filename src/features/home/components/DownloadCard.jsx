@@ -6,11 +6,11 @@ import { formatBytes } from '../../../shared/utils/formatTransfer';
 import { BASE_URL, download_url } from '../../../app/constant';
 import ReportModal from './ReportModal';
 
-const DownloadCard = ({ 
-    transferData, 
-    isFetchingTransfer, 
-    onPreview, 
-    onDownload, 
+const DownloadCard = ({
+    transferData,
+    isFetchingTransfer,
+    onPreview,
+    onDownload,
     isDownloadAble,
     isPreparing = false,
     transferError
@@ -44,22 +44,22 @@ const DownloadCard = ({
     const expireIn = transferDetails?.expireIn || transferData?.expireIn || '7d';
     const message = transferDetails?.message || transferData?.message || '';
 
-    const isDestroyed = 
-        transferDetails?.status === 'destroyed' || 
+    const isDestroyed =
+        transferDetails?.status === 'destroyed' ||
         (transferError?.status === 410 || transferError?.status === 404);
 
     if (isDestroyed) {
         return (
-            <motion.div 
+            <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="flex flex-col items-center justify-center h-full bg-[#0a0b10] rounded-[inherit] p-8 text-center relative overflow-hidden"
             >
                 <div className="absolute inset-0 bg-red-600/5 blur-[100px]" />
-                
+
                 <div className="relative mb-8">
                     <motion.div
-                        animate={{ 
+                        animate={{
                             scale: [1, 1.2, 1],
                             opacity: [0.1, 0.2, 0.1]
                         }}
@@ -68,7 +68,7 @@ const DownloadCard = ({
                     />
                     <div className="relative bg-zinc-900/40 w-24 h-24 rounded-3xl flex items-center justify-center border border-white/5 backdrop-blur-xl shadow-2xl">
                         <Wind className="w-12 h-12 text-zinc-700" />
-                        <motion.div 
+                        <motion.div
                             initial={{ opacity: 0, scale: 0 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: 0.3, type: "spring" }}
@@ -86,7 +86,7 @@ const DownloadCard = ({
                     </p>
                 </div>
 
-                <button 
+                <button
                     onClick={() => navigate('/')}
                     className="mt-12 w-full h-14 bg-white/5 hover:bg-white/10 text-white rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-3 border border-white/10 active:scale-95 group relative z-10"
                 >
@@ -108,14 +108,14 @@ const DownloadCard = ({
             {/* Header Section */}
             <div className="flex flex-col items-center w-full relative z-10">
                 <div className="relative mb-8 mt-4 group">
-                    <motion.div 
-                        animate={{ 
+                    <motion.div
+                        animate={{
                             y: [0, -8, 0],
                         }}
-                        transition={{ 
-                            duration: 4, 
-                            repeat: Infinity, 
-                            ease: "easeInOut" 
+                        transition={{
+                            duration: 4,
+                            repeat: Infinity,
+                            ease: "easeInOut"
                         }}
                         className="relative"
                     >
@@ -123,8 +123,8 @@ const DownloadCard = ({
                         <div className="relative w-32 h-24 flex items-center justify-center">
                             <div className="absolute inset-0 bg-blue-500/20 blur-3xl rounded-full scale-150 group-hover:bg-blue-500/30 transition-colors" />
                             <svg width="120" height="90" viewBox="0 0 120 90" fill="none" className="relative drop-shadow-[0_10px_30px_rgba(59,130,246,0.5)]">
-                                <path 
-                                    d="M84.5 75C98.4787 75 110 63.4787 110 49.5C110 36.1951 99.548 25.103 86.48 23.756C83.42 8.65 69.91 0 54 0C40.89 0 29.42 6.75 22.8 16.54C11.1 18.51 2 28.84 2 41.12C2 54.76 13.24 66 26.88 66" 
+                                <path
+                                    d="M84.5 75C98.4787 75 110 63.4787 110 49.5C110 36.1951 99.548 25.103 86.48 23.756C83.42 8.65 69.91 0 54 0C40.89 0 29.42 6.75 22.8 16.54C11.1 18.51 2 28.84 2 41.12C2 54.76 13.24 66 26.88 66"
                                     fill="url(#cloudGradient)"
                                     className="transition-all duration-700"
                                 />
@@ -134,16 +134,16 @@ const DownloadCard = ({
                                         <stop offset="1" stopColor="#1d4ed8" />
                                     </linearGradient>
                                 </defs>
-                                <motion.path 
-                                    animate={{ 
+                                <motion.path
+                                    animate={{
                                         y: [0, 4, 0],
                                         opacity: [0.8, 1, 0.8]
                                     }}
                                     transition={{ duration: 2, repeat: Infinity }}
-                                    d="M54 35V75M54 75L40 61M54 75L68 61" 
-                                    stroke="white" 
-                                    strokeWidth="6" 
-                                    strokeLinecap="round" 
+                                    d="M54 35V75M54 75L40 61M54 75L68 61"
+                                    stroke="white"
+                                    strokeWidth="6"
+                                    strokeLinecap="round"
                                     strokeLinejoin="round"
                                 />
                             </svg>
@@ -161,7 +161,7 @@ const DownloadCard = ({
 
                 {/* Sender Message Box */}
                 {message && (
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="w-full max-w-[320px] bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 relative group mb-2"
@@ -193,7 +193,7 @@ const DownloadCard = ({
                             </span>
                         </div>
                     </div>
-                    <button 
+                    <button
                         onClick={onPreview}
                         className="h-10 px-4 bg-white/5 hover:bg-white/10 text-[13px] font-black text-white rounded-xl transition-all border border-white/5 flex items-center gap-2 active:scale-95"
                     >
@@ -204,7 +204,7 @@ const DownloadCard = ({
 
             {/* Action Bar */}
             <div className="w-full flex items-center gap-4 mt-auto relative z-10">
-                <button 
+                <button
                     onClick={() => setIsReportModalOpen(true)}
                     className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center bg-zinc-900/50 hover:bg-red-500/10 rounded-[20px] text-zinc-600 hover:text-red-500 transition-all border border-white/5 active:scale-95 group"
                     title="Report transfer"
@@ -215,7 +215,7 @@ const DownloadCard = ({
                 <div className="flex-1 relative">
                     {singleVideo && !isDownloadAble ? (
                         <div className="relative w-full">
-                            <button 
+                            <button
                                 onClick={() => setShowQualities(!showQualities)}
                                 disabled={isPreparing}
                                 className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 px-6 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
@@ -224,18 +224,18 @@ const DownloadCard = ({
                                 Download
                                 <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${showQualities ? 'rotate-180' : ''}`} />
                             </button>
-                            
+
                             <AnimatePresence>
                                 {showQualities && (
                                     <>
-                                        <motion.div 
+                                        <motion.div
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
                                             exit={{ opacity: 0 }}
-                                            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" 
-                                            onClick={() => setShowQualities(false)} 
+                                            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
+                                            onClick={() => setShowQualities(false)}
                                         />
-                                        <motion.div 
+                                        <motion.div
                                             initial={{ opacity: 0, scale: 0.9, y: 10 }}
                                             animate={{ opacity: 1, scale: 1, y: 0 }}
                                             exit={{ opacity: 0, scale: 0.9, y: 10 }}
@@ -246,22 +246,25 @@ const DownloadCard = ({
                                                 <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest text-left">Select Download Quality</p>
                                             </div>
                                             <div className="max-h-64 overflow-y-auto no-scrollbar space-y-1">
-                                                {[...singleVideo.qualities].sort((a,b) => b.isOriginal ? 1 : -1).map((q, idx) => (
-                                                    <button
-                                                        key={idx}
-                                                        onClick={() => {
-                                                            setShowQualities(false);
-                                                            onDownload(q.key);
-                                                        }}
-                                                        className="w-full text-left px-5 py-4 hover:bg-blue-600 text-white rounded-[16px] text-[15px] font-bold flex items-center justify-between group transition-all"
-                                                    >
-                                                        <div className="flex flex-col">
-                                                            <span>{q.label}</span>
-                                                            <span className="text-[11px] opacity-60 group-hover:opacity-100 uppercase tracking-tight">Best for {q.label === 'Original' ? 'Archive' : 'Mobile'}</span>
-                                                        </div>
-                                                        <DownloadCloud className="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:translate-y-px transition-all" />
-                                                    </button>
-                                                ))}
+                                                {[...singleVideo.qualities]
+                                                    .filter(q => q.label !== 'HLS_Master')
+                                                    .sort((a, b) => b.isOriginal ? 1 : -1)
+                                                    .map((q, idx) => (
+                                                        <button
+                                                            key={idx}
+                                                            onClick={() => {
+                                                                setShowQualities(false);
+                                                                onDownload(q.key);
+                                                            }}
+                                                            className="w-full text-left px-5 py-4 hover:bg-blue-600 text-white rounded-[16px] text-[15px] font-bold flex items-center justify-between group transition-all"
+                                                        >
+                                                            <div className="flex flex-col">
+                                                                <span>{q.label}</span>
+                                                                <span className="text-[11px] opacity-60 group-hover:opacity-100 uppercase tracking-tight">Best for {q.label === 'Original' ? 'Archive' : 'Mobile'}</span>
+                                                            </div>
+                                                            <DownloadCloud className="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:translate-y-px transition-all" />
+                                                        </button>
+                                                    ))}
                                             </div>
                                         </motion.div>
                                     </>
@@ -269,14 +272,11 @@ const DownloadCard = ({
                             </AnimatePresence>
                         </div>
                     ) : (
-                        <button 
+                        <button
                             onClick={() => {
                                 if (finalFiles.length > 1) {
-                                    // ✅ ZIP stream — native browser download
                                     window.location.href = `${BASE_URL}/api/download/stream-zip/${transferId}`;
-                                    // Optionally trigger success UI if needed, but sticking to user's exact request
                                 } else {
-                                    // Single file — existing download logic
                                     onDownload();
                                 }
                             }}
@@ -294,19 +294,19 @@ const DownloadCard = ({
 
             {/* Extra Premium Detail: Bottom Bar */}
             <div className="mt-8 flex items-center justify-center gap-6 opacity-40 group hover:opacity-100 transition-opacity">
-                 <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-green-500" />
                     <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-tighter">Virus Scanned</span>
-                 </div>
-                 <div className="flex items-center gap-2">
+                </div>
+                <div className="flex items-center gap-2">
                     <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
                     <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-tighter">Encrypted</span>
-                 </div>
+                </div>
             </div>
 
-            <ReportModal 
-                isOpen={isReportModalOpen} 
-                onClose={() => setIsReportModalOpen(false)} 
+            <ReportModal
+                isOpen={isReportModalOpen}
+                onClose={() => setIsReportModalOpen(false)}
                 transferId={transferId}
             />
         </div>

@@ -25,10 +25,8 @@ export const UploadProvider = ({ children }) => {
     const [password, setPassword] = useState('');
     const [price, setPrice] = useState('0');
     const [isSellMode, setIsSellMode] = useState(false);
-    const [isEmailSuccess, setIsEmailSuccess] = useState(false);
-    
     const isEmailPersisted = !!user?.email || !!localStorage.getItem('senderEmail');
-
+ 
     // Transfer hook integrated into context for persistence across navigation
     const {
         isUploading,
@@ -38,6 +36,8 @@ export const UploadProvider = ({ children }) => {
         totalBytes,
         generatedLink,
         newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
         setGeneratedLink,
         handleTransfer,
         measureUploadSpeed,

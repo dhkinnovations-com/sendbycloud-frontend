@@ -3,7 +3,7 @@ import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLef
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
 
-const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
+const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
     const [currentTime, setCurrentTime] = useState('0:00');
@@ -21,7 +21,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
     const [isLoading, setIsLoading] = useState(true);
     const [showControls, setShowControls] = useState(true);
     const [hlsLevels, setHlsLevels] = useState([]);
-    const [currentLevel, setCurrentLevel] = useState(-1);
     const [autoResolution, setAutoResolution] = useState('');
     const [isEnding, setIsEnding] = useState(false);
     const [isChangingQuality, setIsChangingQuality] = useState(false);
@@ -48,7 +47,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         };
     }, []);
 
-
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
@@ -68,10 +66,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             }
             setShouldShowSpinner(false);
             setIsLoading(false);
-            // ✅ Clear quality change flags
             isChangingQualityRef.current = false;
             setIsChangingQuality(false);
-            // ✅ Clear freeze frame after video actually starts playing
             setTimeout(() => setSnapshotUrl(null), 200);
         };
 
@@ -124,7 +120,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         resetControlsTimeout();
     }, [resetControlsTimeout]);
 
-    // ✅ HLS initialization
+    // ── HLS initialization ────────────────────────────────────────────────────
     useEffect(() => {
         const video = videoRef.current;
         if (!video || !src) return;
@@ -141,23 +137,25 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
         if (isHLS && Hls.isSupported()) {
             const hls = new Hls({
-                capLevelToPlayerSize: false,
-                autoStartLoad: true,
-                startLevel: 0,                    // ✅ Start at lowest quality immediately (was -1)
-                abrEwmaDefaultEstimate: 1000000,  // ✅ Assume 1Mbps initially (was 500k)
-                abrBandWidthFactor: 0.9,
-                abrBandWidthUpFactor: 0.7,
-                maxBufferLength: 8,               // ✅ Only need 8s to start (was 30s)
-                maxMaxBufferLength: 30,           // ✅ Max 30s buffer (was 60s)
-                maxBufferHole: 0.5,
-                backBufferLength: 5,              // ✅ Keep 5s back buffer (was 30s)
+                // ── ABR / quality switching ───────────────────────────────────
+                capLevelToPlayerSize: true,       // never pick quality above rendered size
+                                                  // stops 4K↔1080p thrashing on laptop screens
+                startLevel: -1,                   // let ABR pick start, don't assume highest
+                abrEwmaDefaultEstimate: 500000,   // start conservative (500kbps)
+                abrBandWidthFactor: 0.8,          // switch up only at 80% bandwidth confidence
+                abrBandWidthUpFactor: 0.5,        // switch UP slowly — prevents thrashing
+                abrEwmaFastLive: 3,               // fast EWMA window — reacts to drops quickly
+                abrEwmaSlowLive: 9,               // slow EWMA window — avoids overreacting
+                // ── Buffering ────────────────────────────────────────────────
+                maxBufferLength: 30,              // 30s buffer — less switching due to micro-stalls
+                maxMaxBufferLength: 60,
+                backBufferLength: 30,             // keep 30s back buffer for seeks
+                maxBufferHole: 0.3,
+                // ── General ──────────────────────────────────────────────────
                 enableWorker: true,
-                lowLatencyMode: false,            // ✅ OFF — not live streaming (was true)
-                fPMLog: false,
+                lowLatencyMode: false,
                 progressive: true,
                 appendErrorMaxRetry: 3,
-                currPlaylistRetryMaxIntvl: 0,
-                manualLevelSelectionId: -1,
             });
 
             hlsRef.current = hls;
@@ -167,7 +165,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
                 setHlsLevels(data.levels);
                 if (data.levels && data.levels.length > 0) {
-                    // ✅ Show lowest quality label initially since we start at level 0
                     setAutoResolution(`${data.levels[0].height}p`);
                 }
                 video.play().catch(() => { });
@@ -199,6 +196,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         }
     }, [src]);
 
+    // ── Quality change ────────────────────────────────────────────────────────
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         if (!videoRef.current) return;
         const video = videoRef.current;
@@ -208,12 +206,12 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         setQuality(qLabel);
         setShowSettings(false);
 
+        // ── Auto mode: hand control back to ABR engine ────────────────────────
         if (qLabel === 'Auto') {
             if (hlsRef.current) {
-                hlsRef.current.nextLevel = -1;
                 hlsRef.current.currentLevel = -1;
                 hlsRef.current.loadLevel = -1;
-                hlsRef.current.startLoad(); // ✅ restart ABR engine
+                hlsRef.current.nextLevel = -1;
             }
             isChangingQualityRef.current = false;
             setIsChangingQuality(false);
@@ -221,19 +219,21 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             return;
         }
 
-        // ✅ Try seamless nextLevel first (master playlist with multiple levels)
+        // ── Same master playlist: use currentLevel for immediate switch ───────
+        // currentLevel + loadLevel = instant switch at next segment boundary
+        // nextLevel alone = "switch when convenient" = causes the frame unsync
         if (hlsRef.current && hlsRef.current.levels.length > 0) {
             let targetLevel = levelIndex;
             if (targetLevel === undefined || targetLevel === -1) {
                 const h = parseInt(qLabel);
                 targetLevel = hlsRef.current.levels.findIndex(l =>
-                    (!isNaN(h) && (l.height === h || Math.abs(l.height - h) < 10)) ||
+                    (!isNaN(h) && Math.abs(l.height - h) < 10) ||
                     (qLabel.toLowerCase().includes('4k') && l.height >= 2160)
                 );
             }
             if (targetLevel !== -1 && hlsRef.current.levels[targetLevel]) {
-                // ✅ Seamless — video keeps playing at current quality in background
-                hlsRef.current.nextLevel = targetLevel;
+                hlsRef.current.currentLevel = targetLevel;
+                hlsRef.current.loadLevel = targetLevel;
                 isChangingQualityRef.current = false;
                 setIsChangingQuality(false);
                 setSnapshotUrl(null);
@@ -241,7 +241,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             }
         }
 
-        // ✅ Separate playlist URL — capture frame first to avoid black screen
+        // ── Separate playlist URL fallback (individual quality files) ─────────
         if (!qUrl || qUrl === currentSrc) return;
 
         const frame = captureFrame();
@@ -303,6 +303,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         }
     };
 
+    const [isDraggingVolume, setIsDraggingVolume] = useState(false);
+
     const handleVolumeChange = (e) => {
         e?.stopPropagation();
         const bar = e.currentTarget;
@@ -315,6 +317,35 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             setIsMuted(val === 0);
         }
     };
+
+    const onVolumeMouseDown = (e) => {
+        setIsDraggingVolume(true);
+        handleVolumeChange(e);
+    };
+
+    useEffect(() => {
+        if (!isDraggingVolume) return;
+        const onMouseMove = (e) => {
+            const bar = containerRef.current?.querySelector('.volume-slider-bar');
+            if (bar) {
+                const rect = bar.getBoundingClientRect();
+                const val = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                setVolume(val);
+                if (videoRef.current) {
+                    videoRef.current.volume = val;
+                    videoRef.current.muted = val === 0;
+                    setIsMuted(val === 0);
+                }
+            }
+        };
+        const onMouseUp = () => setIsDraggingVolume(false);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        return () => {
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onMouseUp);
+        };
+    }, [isDraggingVolume]);
 
     const toggleMute = (e) => {
         e?.stopPropagation();
@@ -411,7 +442,14 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         lastClickTime.current = now;
     };
 
-    const availableQualities = qualities.filter(q => q.label !== 'HLS_Master' && q.label !== 'Original');
+    // Sort qualities highest → lowest so 2160p appears at top
+    const availableQualities = qualities
+        .filter(q => q.label !== 'HLS_Master' && q.label !== 'Original')
+        .sort((a, b) => {
+            const ha = parseInt(a.label) || 0;
+            const hb = parseInt(b.label) || 0;
+            return hb - ha;
+        });
 
     const currentRes = quality === 'Auto' ? autoResolution : quality;
     const isHD = currentRes && (
@@ -419,6 +457,13 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
         currentRes.toLowerCase().includes('4k') ||
         currentRes.toLowerCase().includes('original')
     );
+
+    // Label helper — show "4K" badge for 2160p
+    const qualityLabel = (label) => {
+        if (label === '2160p') return '4K (2160p)';
+        if (label === '1440p') return '2K (1440p)';
+        return label;
+    };
 
     return (
         <div
@@ -458,7 +503,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 autoPlay={true}
             />
 
-            {/* ✅ Freeze frame — shown during quality switch, no spinner on top */}
             <AnimatePresence>
                 {snapshotUrl && (
                     <motion.div
@@ -473,7 +517,6 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                 )}
             </AnimatePresence>
 
-            {/* ✅ Spinner — only for real buffering stalls, never during quality change */}
             <AnimatePresence>
                 {shouldShowSpinner && (
                     <motion.div
@@ -535,7 +578,7 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     </div>
                 </div>
 
-                {/* Bottom section */}
+                {/* Bottom controls */}
                 <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 flex items-center gap-4 pointer-events-auto bg-gradient-to-t from-black/90 to-transparent">
 
                     <button onClick={togglePlay} className="text-white hover:scale-110 transition-transform active:scale-95 flex-shrink-0">
@@ -564,9 +607,24 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                     </div>
 
                     <div className="flex items-center gap-4 flex-shrink-0">
-                        <button onClick={toggleMute} className="text-white/90 hover:text-white transition-opacity">
-                            {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                        </button>
+                        {/* Volume controls with expandable slider */}
+                        <div className="flex items-center group/volume gap-2">
+                            <button onClick={toggleMute} className="text-white/90 hover:text-white transition-opacity flex-shrink-0">
+                                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                            </button>
+                            
+                            <div 
+                                className={`${isDraggingVolume ? 'w-20' : 'w-0 group-hover/volume:w-20'} overflow-hidden transition-all duration-300 h-1 flex items-center cursor-pointer volume-slider-bar`}
+                                onMouseDown={onVolumeMouseDown}
+                            >
+                                <div className="w-20 h-1 bg-white/20 rounded-full relative">
+                                    <div 
+                                        className="absolute top-0 left-0 h-full bg-white rounded-full"
+                                        style={{ width: `${isMuted ? 0 : volume * 100}%` }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
 
                         <div className="relative">
                             <button
@@ -604,7 +662,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                                                         <span>Quality</span>
                                                     </div>
                                                     <div className="flex items-center text-blue-400 font-bold gap-1">
-                                                        {quality === 'Auto' ? (autoResolution || 'Auto') : quality} <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        {quality === 'Auto' ? (autoResolution || 'Auto') : qualityLabel(quality)}
+                                                        <ChevronRight className="w-4 h-4 opacity-50" />
                                                     </div>
                                                 </button>
                                                 <button
@@ -618,7 +677,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                                                         <span>Speed</span>
                                                     </div>
                                                     <div className="flex items-center text-emerald-400 font-bold gap-1">
-                                                        {playbackRate === 1 ? 'Normal' : `${playbackRate}x`} <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        {playbackRate === 1 ? 'Normal' : `${playbackRate}x`}
+                                                        <ChevronRight className="w-4 h-4 opacity-50" />
                                                     </div>
                                                 </button>
                                             </div>
@@ -626,42 +686,68 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
                                         {settingsView === 'quality' && (
                                             <div className="p-2 flex flex-col">
-                                                <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
+                                                <button
+                                                    className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors"
+                                                    onClick={() => setSettingsView('main')}
+                                                >
                                                     <ChevronLeft className="w-4 h-4" /> Qualities
                                                 </button>
                                                 <div className="flex flex-col gap-1 max-h-64 overflow-y-auto no-scrollbar">
+
+                                                    {/* Auto option */}
                                                     <button
                                                         className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
                                                         onClick={() => handleQualityChange('Auto')}
                                                     >
                                                         <div className="flex flex-col items-start leading-none">
                                                             <span className="font-bold">Auto</span>
-                                                            <span className="text-[10px] opacity-60 mt-1">Recommended for combined speed</span>
+                                                            <span className="text-[10px] opacity-60 mt-1">Adjusts to your connection</span>
                                                         </div>
                                                         {quality === 'Auto' && <Check className="w-4 h-4" />}
                                                     </button>
 
-                                                    {availableQualities.map((q, idx) => (
+                                                    {/* Quality levels from master playlist (hls.js ABR levels) */}
+                                                    {hlsLevels.length > 0 && [...hlsLevels]
+                                                        .sort((a, b) => b.height - a.height)
+                                                        .map((level, idx) => {
+                                                            const label = `${level.height}p`;
+                                                            const originalIdx = hlsLevels.indexOf(level);
+                                                            return (
+                                                                <button
+                                                                    key={`level-${idx}`}
+                                                                    className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
+                                                                    onClick={() => handleQualityChange(label, originalIdx)}
+                                                                >
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="font-bold">{qualityLabel(label)}</span>
+                                                                        {level.height >= 1080 && (
+                                                                            <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-bold">
+                                                                                {level.height >= 2160 ? '4K' : 'HD'}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    {quality === label && <Check className="w-4 h-4" />}
+                                                                </button>
+                                                            );
+                                                        })
+                                                    }
+
+                                                    {/* Fallback: separate quality files (no master playlist) */}
+                                                    {hlsLevels.length === 0 && availableQualities.map((q, idx) => (
                                                         <button
                                                             key={idx}
                                                             className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
                                                             onClick={() => handleQualityChange(q.label, undefined, q.url)}
                                                         >
                                                             <div className="flex items-center gap-2">
-                                                                <span className="font-bold">{q.label}</span>
+                                                                <span className="font-bold">{qualityLabel(q.label)}</span>
+                                                                {parseInt(q.label) >= 1080 && (
+                                                                    <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-bold">
+                                                                        {parseInt(q.label) >= 2160 ? '4K' : 'HD'}
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                             {quality === q.label && <Check className="w-4 h-4" />}
-                                                        </button>
-                                                    ))}
-
-                                                    {availableQualities.length === 0 && hlsLevels.map((level, idx) => (
-                                                        <button
-                                                            key={`level-${idx}`}
-                                                            className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === `${level.height}p` ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                            onClick={() => handleQualityChange(`${level.height}p`, idx)}
-                                                        >
-                                                            <span className="font-bold">{level.height}p</span>
-                                                            {quality === `${level.height}p` && <Check className="w-4 h-4" />}
                                                         </button>
                                                     ))}
                                                 </div>
@@ -670,7 +756,10 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
 
                                         {settingsView === 'speed' && (
                                             <div className="p-2 flex flex-col">
-                                                <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}>
+                                                <button
+                                                    className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors"
+                                                    onClick={() => setSettingsView('main')}
+                                                >
                                                     <ChevronLeft className="w-4 h-4" /> Playback Speed
                                                 </button>
                                                 <div className="flex flex-col gap-1">
@@ -678,7 +767,11 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
                                                         <button
                                                             key={rate}
                                                             className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${playbackRate === rate ? 'bg-emerald-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                            onClick={() => { setPlaybackRate(rate); if (videoRef.current) videoRef.current.playbackRate = rate; setShowSettings(false); }}
+                                                            onClick={() => {
+                                                                setPlaybackRate(rate);
+                                                                if (videoRef.current) videoRef.current.playbackRate = rate;
+                                                                setShowSettings(false);
+                                                            }}
                                                         >
                                                             <span className="font-bold">{rate === 1 ? 'Normal' : `${rate}x`}</span>
                                                             {playbackRate === rate && <Check className="w-4 h-4" />}
@@ -700,20 +793,8 @@ const VideoPlayer = ({ src, title, resolution, qualities = [], onClose }) => {
             </div>
 
             <style jsx>{`
-                .animate-spin-slow {
-                    animation: spin 3s linear infinite;
-                }
-                @keyframes spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-                .no-scrollbar::-webkit-scrollbar {
-                    display: none;
-                }
-                .no-scrollbar {
-                    -ms-overflow-style: none;
-                    scrollbar-width: none;
-                }
+                .no-scrollbar::-webkit-scrollbar { display: none; }
+                .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
             `}</style>
         </div>
     );

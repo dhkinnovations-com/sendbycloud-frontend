@@ -30,6 +30,7 @@ export const useFileTransfer = ({
     const [uploadedBytes, setUploadedBytes] = useState(0);
     const [newTransferId, setNewTransferId] = useState(null);
     const [generatedLink, setGeneratedLink] = useState(null);
+    const [isEmailSuccess, setIsEmailSuccess] = useState(false);
 
     const [initiateMultipart] = useInitiateMultipartMutation();
     const [getAllPartUrls] = useGetAllPartUrlsMutation();
@@ -366,6 +367,7 @@ export const useFileTransfer = ({
                     password: password || undefined,
                     price: price && parseFloat(price) > 0 ? parseFloat(price) : undefined,
                     selfDestruct,
+                    message: message || undefined,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
                     type: transferType === 'video' ? 'Video' : 'File',
                     uploadType
@@ -380,13 +382,17 @@ export const useFileTransfer = ({
             if (finalizeResponse.shortId) setNewTransferId(finalizeResponse.shortId);
             if (selectedMethod === 'link' && finalizeResponse.shareLink) {
                 setGeneratedLink(finalizeResponse.shareLink);
+            } else if (selectedMethod === 'email') {
+                setIsEmailSuccess(true);
             } else {
                 alert('Transfer successful!');
-                setUploadedFiles([]);
-                setRecipients([]);
-                setMessage('');
-                speedTestDoneRef.current = false;
             }
+
+            // Always clear uploader state on success as requested
+            setUploadedFiles([]);
+            setRecipients([]);
+            setMessage('');
+            speedTestDoneRef.current = false;
 
         } catch (err) {
             console.error('Transfer error:', err);
@@ -408,6 +414,8 @@ export const useFileTransfer = ({
         }, 0),
         generatedLink,
         newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
         setGeneratedLink,
         handleTransfer,
         measureUploadSpeed,

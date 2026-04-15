@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, File, Folder, Video, Link } from 'lucide-react';
+import { useSelector } from 'react-redux';
 
 const DropZone = ({
     transferType,
@@ -10,6 +11,8 @@ const DropZone = ({
     folderInputRef,
     handleFiles
 }) => {
+    const { token } = useSelector((state) => state.auth);
+    const isLoggedIn = !!token;
     const [isDragging, setIsDragging] = useState(false);
     const [plusClicked, setPlusClicked] = useState(false);
     const [showUrlInput, setShowUrlInput] = useState(false);
@@ -160,7 +163,7 @@ const DropZone = ({
                                     {isDragging ? 'Drop to upload' : `Upload ${transferType}`}
                                 </span>
                                 <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
-                                    Fast transfer up to <strong className="text-gray-700 dark:text-zinc-200">50 GB</strong>
+                                    Fast transfer up to <strong className="text-gray-700 dark:text-zinc-200">{isLoggedIn ? '30 GB' : '7 GB'}</strong>
                                 </span>
                             </motion.div>
 

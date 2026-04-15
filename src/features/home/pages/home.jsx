@@ -56,7 +56,18 @@ const Home = ({ isNavOpen }) => {
         price, setPrice,
         isSellMode, setIsSellMode,
         handleFiles, removeFile, removeRecipient,
-        hasFiles
+        hasFiles,
+        isUploading,
+        uploadProgress,
+        uploadSpeed,
+        uploadedBytes,
+        totalBytes: currentTransferTotalBytes,
+        generatedLink,
+        setGeneratedLink,
+        newTransferId,
+        isEmailSuccess,
+        setIsEmailSuccess,
+        handleTransfer
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -112,25 +123,6 @@ const Home = ({ isNavOpen }) => {
         if (file.isRemote) return acc;
         return acc + file.size;
     }, 0);
-    const {
-        isUploading,
-        uploadProgress,
-        uploadSpeed,
-        uploadedBytes,
-        totalBytes: currentTransferTotalBytes,
-        generatedLink,
-        setGeneratedLink,
-        newTransferId,
-        isEmailSuccess,
-        setIsEmailSuccess,
-        handleTransfer
-    } = useFileTransfer({
-        uploadedFiles, setUploadedFiles,
-        senderEmail, recipients, setRecipients,
-        transferType, expiresIn,
-        selectedMethod, selfDestruct, isDownloadAble, message, setMessage,
-        totalSize, password, showToast
-    });
 
     const handleVerifyPassword = async (password) => {
         try {
@@ -230,7 +222,7 @@ const Home = ({ isNavOpen }) => {
 
         isDownloadingRef.current = true;
         setIsPollingDownload(true);
-        
+
         try {
             const fetchDownload = async () => {
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword, key }).unwrap();
@@ -274,11 +266,38 @@ const Home = ({ isNavOpen }) => {
                             return true;
                         }
                     } else if (response.files && response.files.length > 0) {
-                        // If a key is provided, try to find that specific file/quality
-                        // Otherwise default to the first file
-                        let file = key ? response.files.find(f => f.key === key) : response.files[0];
-                        
-                        // Fallback if key not found in response
+                        // 🎯 Search for the exact file or quality key
+                        let file = null;
+                        if (key) {
+                            for (const f of response.files) {
+                                // ✅ Exact match on main file key
+                                if (f.key === key) {
+                                    file = f;
+                                    break;
+                                }
+                                if (f.qualities) {
+                                    const qualityFile = f.qualities.find(q => q.key === key);
+                                    if (qualityFile) {
+                                        // ✅ If it's an m3u8 key — user clicked HLS quality by mistake
+                                        // Fall back to original file for download
+                                        if (key.endsWith('.m3u8')) {
+                                            file = f; // use original
+                                        } else {
+                                            file = {
+                                                ...qualityFile,
+                                                fileName: qualityFile.label
+                                                    ? `${qualityFile.label}_${f.name}`
+                                                    : f.name,
+                                                size: f.size
+                                            };
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!file) file = response.files[0];
                         if (!file) file = response.files[0];
 
                         if (!file.size && response.transferDetails?.totalSize) {
@@ -435,9 +454,9 @@ const Home = ({ isNavOpen }) => {
                     ) : transferId ? (
                         <>
                             {isDownloadStarted ? (
-                                <DownloadStartedCard 
-                                    onBack={() => setIsDownloadStarted(false)} 
-                                    onOkay={() => setIsDownloadStarted(false)} 
+                                <DownloadStartedCard
+                                    onBack={() => setIsDownloadStarted(false)}
+                                    onOkay={() => setIsDownloadStarted(false)}
                                 />
                             ) : transferData?.isProtected && !isPasswordVerified ? (
                                 <PasswordProtectionCard
