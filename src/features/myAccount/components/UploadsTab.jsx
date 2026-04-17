@@ -407,6 +407,7 @@ const UploadsTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedUpload?.files || []}
+                transferId={selectedUpload?._id}
             />
             <ConfirmationModal
                 isOpen={isDeleteModalOpen}

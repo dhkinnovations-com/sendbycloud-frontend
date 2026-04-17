@@ -10,27 +10,40 @@ const ReceivedFilesTab = () => {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
+    const [pollingInterval, setPollingInterval] = useState(5000); // start polling
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(3);
 
-    const { data: receivedData, isLoading, isError } = useAllReceivedQuery({
-        search: appliedSearch,
-        page,
-        limit
-    });
-
-    console.log("Received API Response:", receivedData, "Error:", isError);
+    const { data: receivedData, isLoading, isError } = useAllReceivedQuery(
+        { search: appliedSearch, page, limit },
+        { pollingInterval } // ← polls every 5s while any file is transcoding
+    );
 
     const [deleteReceived, { isLoading: isDeleting }] = useDeleteReceivedMutation();
+
+    // Stop polling once no files are transcoding
+    useEffect(() => {
+        const hasTranscoding = (receivedData?.data || []).some(transfer =>
+            transfer.files?.some(f => f.transcoding)
+        );
+        setPollingInterval(hasTranscoding ? 5000 : 0);
+    }, [receivedData]);
+
+    // Also update selectedFile when data refreshes so PreviewModal gets fresh qualities
+    useEffect(() => {
+        if (!selectedFile || !receivedData?.data) return;
+        const updated = receivedData.data.find(f => f._id === selectedFile._id);
+        if (updated) setSelectedFile(updated);
+    }, [receivedData]);
 
     // Debounce search
     useEffect(() => {
         const timer = setTimeout(() => {
             setAppliedSearch(searchQuery);
-            setPage(1); // Reset to first page on search
+            setPage(1);
         }, 500);
         return () => clearTimeout(timer);
     }, [searchQuery]);
@@ -109,11 +122,9 @@ const ReceivedFilesTab = () => {
                         key={file._id || idx}
                         className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
                     >
-                        {/* Subtle decorative gradient background on hover */}
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            {/* Icon Wrapper */}
                             <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10 overflow-hidden"
                                 style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
                             >
@@ -121,7 +132,6 @@ const ReceivedFilesTab = () => {
                                 <DownloadCloud className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.5} />
                             </div>
 
-                            {/* Main Info */}
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
                                 <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || file.shortId}</h3>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
@@ -137,10 +147,7 @@ const ReceivedFilesTab = () => {
                             </div>
                         </div>
 
-                        {/* Metadata & Actions */}
                         <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
-
-                            {/* Stats */}
                             <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
                                 <div className="flex flex-col gap-1 items-start md:items-end">
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Files</span>
@@ -158,15 +165,15 @@ const ReceivedFilesTab = () => {
                                 </div>
                             </div>
 
-                            {/* Divider */}
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
-                            {/* Action Buttons */}
                             <div className="flex items-center gap-2 w-full md:w-auto">
                                 <button
                                     onClick={() => {
                                         setSelectedFile(file);
                                         setIsPreviewOpen(true);
+                                        // Start polling when modal opens in case transcoding is active
+                                        setPollingInterval(5000);
                                     }}
                                     className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[13px] font-semibold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20 hover:shadow-lg hover:-translate-y-0.5"
                                 >
@@ -176,7 +183,7 @@ const ReceivedFilesTab = () => {
 
                                 <div className="flex items-center gap-1.5">
                                     <button
-                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors tooltip-trigger"
+                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors"
                                         title="Copy Link"
                                         onClick={() => {
                                             if (file.shortId) {
@@ -188,7 +195,7 @@ const ReceivedFilesTab = () => {
                                     </button>
                                     <button
                                         onClick={() => handleDeleteClick(file._id)}
-                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
+                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors"
                                         title="Delete"
                                     >
                                         <Trash2 className="w-4 h-4" />
@@ -196,12 +203,11 @@ const ReceivedFilesTab = () => {
                                 </div>
                             </div>
                         </div>
-
                     </div>
                 ))}
             </div>
 
-            {/* Premium Pagination & Limit Selector */}
+            {/* Pagination */}
             {totalFiles > 0 && (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 p-4 bg-gray-50/50 dark:bg-zinc-900/30 rounded-3xl border border-gray-100 dark:border-zinc-800/50">
                     <div className="flex items-center gap-4">
@@ -213,10 +219,7 @@ const ReceivedFilesTab = () => {
                             <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
                             <select
                                 value={limit}
-                                onChange={(e) => {
-                                    setLimit(Number(e.target.value));
-                                    setPage(1);
-                                }}
+                                onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
                                 className="bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-[12px] font-bold text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-blue-500/20"
                             >
                                 <option value={3}>3</option>
@@ -234,27 +237,21 @@ const ReceivedFilesTab = () => {
                                 onClick={() => setPage(prev => Math.max(prev - 1, 1))}
                                 disabled={page === 1}
                                 className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === 1 ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
-                            >
-                                Prev
-                            </button>
+                            >Prev</button>
                             <div className="flex items-center gap-1">
                                 {[...Array(totalPages)].map((_, i) => (
                                     <button
                                         key={i + 1}
                                         onClick={() => setPage(i + 1)}
-                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2b3a8c] dark:bg-blue-600 shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                    >
-                                        {i + 1}
-                                    </button>
+                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2b3a8c] dark:bg-blue-600 shadow-md' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                    >{i + 1}</button>
                                 ))}
                             </div>
                             <button
                                 onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
                                 disabled={page === totalPages}
                                 className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === totalPages ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
-                            >
-                                Next
-                            </button>
+                            >Next</button>
                         </div>
                     )}
                 </div>
@@ -264,6 +261,7 @@ const ReceivedFilesTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedFile?.files || []}
+                transferId={selectedFile?.shortId}  // ← was missing, streaming won't work without this
             />
 
             <ConfirmationModal
