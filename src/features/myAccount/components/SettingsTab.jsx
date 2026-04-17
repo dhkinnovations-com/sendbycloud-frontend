@@ -1,21 +1,38 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
-    User, Mail, Briefcase, MapPin, Building2,
-    DownloadCloud, HardDrive, ShieldCheck, CreditCard,
-    Globe, Trash2, Camera, ChevronRight,
-    Zap, Save, Star, TrendingUp, Sun, Moon, Monitor
+    User,
+    DownloadCloud,
+    HardDrive,
+    ShieldCheck,
+    CreditCard,
+    Trash2,
+    Camera,
+    ChevronRight,
+    Zap,
+    Save,
+    Star,
+    TrendingUp,
+    Sun,
+    Moon,
+    Monitor
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
 import { useTheme } from '../../../shared/context/ThemeContext';
-import { useSettingsApiQuery } from '../../auth/api/auth';
+import {
+    useSettingsApiQuery,
+    useCheckToggle2faQuery,
+    useToggle2faMutation,
+    useVerifyToggle2faMutation
+} from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import TwoFactorModal from './TwoFactorModal';
 
 const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
     <button
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 focus:outline-none`}
+        className="relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 focus:outline-none"
         style={{ background: checked ? color : '#e5e7eb' }}
     >
         <motion.span
@@ -27,7 +44,6 @@ const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
     </button>
 );
 
-/* ── input field ── */
 const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, readOnly = false, hint, options }) => (
     <div className="flex flex-col gap-2">
         <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 ml-1">
@@ -35,13 +51,11 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, re
         </label>
         <div className="relative group/input">
             <div className={`absolute inset-0 rounded-2xl transition-all ${readOnly ? 'bg-gray-50/80 dark:bg-zinc-800/80 border border-gray-100 dark:border-zinc-700' : 'bg-gradient-to-b from-gray-50/50 dark:from-zinc-900/50 to-gray-100/30 dark:to-zinc-800/30 border border-gray-200 dark:border-zinc-700 group-focus-within/input:ring-4 group-focus-within/input:ring-[#2b3a8c]/10 dark:group-focus-within/input:ring-blue-500/10 group-focus-within/input:border-[#2b3a8c] dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600'}`} />
-
             {Icon && (
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center">
                     <Icon className={`w-4.5 h-4.5 transition-colors ${readOnly ? 'text-gray-300 dark:text-zinc-600' : 'text-gray-400 dark:text-zinc-400 group-focus-within/input:text-[#2b3a8c] dark:group-focus-within/input:text-blue-400'}`} />
                 </div>
             )}
-
             {options ? (
                 <select
                     className={`relative w-full bg-transparent outline-none text-[14px] font-semibold px-4 py-3.5 z-10 appearance-none cursor-pointer ${Icon ? 'pl-[44px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-800 dark:text-zinc-200'}`}
@@ -78,17 +92,11 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
     >
         <div className="flex items-center justify-between">
             <div
-                className="w-11 h-11 rounded-[14px] flex items-center justify-center relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-[color:var(--icon-color-20)]"
-                style={{
-                    background: `linear-gradient(135deg, ${color}15, ${color}08)`,
-                    boxShadow: `0 8px 16px -4px ${color}15`,
-                    '--icon-color-20': `${color}20`
-                }}
+                className="w-11 h-11 rounded-[14px] flex items-center justify-center relative transition-all duration-300 shadow-sm"
+                style={{ background: `linear-gradient(135deg, ${color}15, ${color}08)`, boxShadow: `0 8px 16px -4px ${color}15` }}
             >
-                {/* Subtle inner glow */}
                 <div className="absolute inset-0 rounded-[14px] opacity-20 bg-gradient-to-br from-white to-transparent pointer-events-none" />
-
-                <Icon className="w-5.5 h-5.5 transition-transform duration-300 group-hover:scale-110 drop-shadow-sm" style={{ color }} />
+                <Icon className="w-5.5 h-5.5 drop-shadow-sm" style={{ color }} />
             </div>
             <span className="text-[11px] font-black uppercase tracking-widest text-gray-400 dark:text-zinc-500">{label}</span>
         </div>
@@ -140,6 +148,38 @@ const SettingsTab = () => {
     const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
     const storageProgress = Math.min((storageUsed / storageLimitBytes) * 100, 100);
 
+    const { data: twoFaData, refetch: refetch2FA } = useCheckToggle2faQuery();
+    const [toggle2fa, { isLoading: isToggling }] = useToggle2faMutation();
+    const [verifyToggle2fa, { isLoading: isVerifyingOTP }] = useVerifyToggle2faMutation();
+
+    const isTwoFactorEnabled = twoFaData?.is2FAEnabled || false;
+    const [otpModalOpen, setOtpModalOpen] = useState(false);
+    const [otpError, setOtpError] = useState(null);
+
+    const handleToggle2FA = async () => {
+        console.log("[2FA] Toggle clicked, calling toggle2fa API...");
+        try {
+            const res = await toggle2fa().unwrap();
+            console.log("[2FA] Toggle 2FA success:", res);
+            setOtpModalOpen(true);
+            setOtpError(null);
+        } catch (err) {
+            console.error("[2FA] Toggle 2FA failed:", err);
+        }
+    };
+
+    const handleVerify2faOTP = async (otp) => {
+        try {
+            const res = await verifyToggle2fa({ otp }).unwrap();
+            console.log("Verify 2FA response:", res);
+            setOtpModalOpen(false);
+            setOtpError(null);
+            refetch2FA();
+        } catch (err) {
+            setOtpError(err?.data?.msg || "Invalid OTP");
+        }
+    };
+
     if (settingsLoading) {
         return (
             <div className="w-full flex flex-col items-center justify-center py-20 gap-4">
@@ -152,7 +192,7 @@ const SettingsTab = () => {
     return (
         <div className="w-full flex flex-col gap-8 pb-8">
 
-            {/* ── Page Header ── */}
+            {/* Page Header */}
             <motion.div
                 initial={{ opacity: 0, y: -16 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -163,7 +203,6 @@ const SettingsTab = () => {
                     <h1 className="text-[28px] font-black text-[#1e2a6a] dark:text-blue-400 tracking-tight leading-tight">Account Settings</h1>
                     <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium mt-1">Manage your profile, security & preferences</p>
                 </div>
-                {/* Plan badge */}
                 <motion.div
                     whileHover={{ scale: 1.05 }}
                     className="inline-flex items-center gap-2.5 bg-gradient-to-r from-[#2b3a8c] to-[#1e2a6a] dark:from-blue-900 dark:to-indigo-900 text-white px-4.5 py-2.5 rounded-2xl text-[13px] font-black shadow-xl shadow-[#2b3a8c]/20 dark:shadow-blue-900/10 self-start sm:self-auto group/plan cursor-pointer border border-white/5"
@@ -176,20 +215,20 @@ const SettingsTab = () => {
                 </motion.div>
             </motion.div>
 
-            {/* ── Stats Row ── */}
+            {/* Stats Row */}
             <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.1 }}
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6"
-            >                <StatCard icon={Zap} label="Plan" value={tier.charAt(0).toUpperCase() + tier.slice(1)} sub="Upgrade available" color="#3b82f6" />
+            >
+                <StatCard icon={Zap} label="Plan" value={tier.charAt(0).toUpperCase() + tier.slice(1)} sub="Upgrade available" color="#3b82f6" />
                 <StatCard icon={Trash2} label="Destroyed" value={totalDestroyedTransfers.toString()} sub="Auto-deleted files" color="#ef4444" />
-
                 <StatCard icon={DownloadCloud} label="Transfers" value={totalTransfers.toString()} sub="Total transfers" color="#8b5cf6" />
                 <StatCard icon={HardDrive} label="Storage" value={formatBytes(storageUsed)} sub={`of ${storageLimitGB} GB used`} color="#f59e0b" progress={storageProgress} />
             </motion.div>
 
-            {/* ── Tab Navigation ── */}
+            {/* Tab Navigation */}
             <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -214,7 +253,7 @@ const SettingsTab = () => {
                 ))}
             </motion.div>
 
-            {/* ── Tab Content ── */}
+            {/* Tab Content */}
             <AnimatePresence mode="wait">
                 <motion.div
                     key={activeTab}
@@ -223,17 +262,14 @@ const SettingsTab = () => {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.25 }}
                 >
-
-                    {/* ══ PROFILE TAB ══ */}
+                    {/* PROFILE TAB */}
                     {activeTab === 'Profile' && (
                         <div className="flex flex-col gap-6">
+
                             {/* Avatar + Name banner */}
                             <div className="relative bg-gradient-to-r from-[#2b3a8c] to-[#1565c0] dark:from-blue-900 dark:to-indigo-900 rounded-2xl p-6 lg:p-10 flex flex-col sm:flex-row items-center sm:items-start lg:items-center gap-6 overflow-hidden text-center sm:text-left">
-                                {/* background blobs */}
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none" />
                                 <div className="absolute bottom-0 left-1/2 w-48 h-48 bg-indigo-400/10 rounded-full blur-2xl pointer-events-none" />
-
-                                {/* Avatar */}
                                 <div className="relative flex-shrink-0">
                                     <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-[30%] bg-white/20 backdrop-blur-sm border-2 border-white/30 flex items-center justify-center ring-4 ring-white/10">
                                         <User className="w-10 h-10 lg:w-12 lg:h-12 text-white/80" />
@@ -242,34 +278,33 @@ const SettingsTab = () => {
                                         <Camera className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400 px-0.5" />
                                     </button>
                                 </div>
-
                                 <div className="relative z-10">
                                     <h2 className="text-[22px] lg:text-[26px] font-black text-white leading-tight">{displayName}</h2>
                                     <p className="text-[14px] text-white/60 font-medium mt-1">{displayEmail}</p>
                                 </div>
                             </div>
 
-                            {/* Form card */}
+                            {/* Form card — Personal Info + Address + Appearance + Security all inside one card */}
                             <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm p-6 md:p-8 flex flex-col gap-6">
+
+                                {/* Personal Information */}
                                 <div className="pb-4 border-b border-gray-100 dark:border-zinc-800">
                                     <h3 className="text-[16px] font-bold text-gray-900 dark:text-white tracking-tight">Personal Information</h3>
                                     <p className="text-[13px] text-gray-500 dark:text-zinc-400 mt-1">Update your personal details below.</p>
                                 </div>
-
                                 <div className="flex flex-col gap-5">
                                     <Field label="Email address" type="email" defaultValue={displayEmail} readOnly hint="Email cannot be changed directly. Contact support to update this field." />
-
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         <Field label="First name" placeholder="First name" defaultValue={displayName} />
                                         <Field label="Last name" placeholder="Last name" />
                                     </div>
-
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                         <Field label="Company (Optional)" placeholder="Your company name" />
                                         <Field label="VAT number" placeholder="VAT number" />
                                     </div>
                                 </div>
 
+                                {/* Address Information */}
                                 <div className="pt-2 mt-4">
                                     <div className="pb-4 border-b border-gray-100 dark:border-zinc-800 mb-5">
                                         <h3 className="text-[16px] font-bold text-gray-900 dark:text-white tracking-tight">Address Information</h3>
@@ -294,6 +329,7 @@ const SettingsTab = () => {
                                     </div>
                                 </div>
 
+                                {/* Appearance */}
                                 <div className="pt-2 mt-4">
                                     <div className="pb-4 border-b border-gray-100 dark:border-zinc-800 mb-5">
                                         <h3 className="text-[16px] font-bold text-gray-900 dark:text-white tracking-tight">Appearance</h3>
@@ -316,6 +352,30 @@ const SettingsTab = () => {
                                         ))}
                                     </div>
                                 </div>
+
+                                {/* Security / 2FA */}
+                                <div className="pt-2 mt-4">
+                                    <div className="pb-4 border-b border-gray-100 dark:border-zinc-800 mb-5">
+                                        <h3 className="text-[16px] font-bold text-gray-900 dark:text-white tracking-tight">Security</h3>
+                                        <p className="text-[13px] text-gray-500 dark:text-zinc-400 mt-1">Manage Two-Factor Authentication (2FA).</p>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-zinc-800/50">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/20 rounded-xl flex items-center justify-center">
+                                                <ShieldCheck className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Two-Factor Authentication</h4>
+                                                <p className="text-[12px] text-gray-500 dark:text-zinc-400">Adds an extra layer of security to your account.</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            {isToggling && <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />}
+                                            <Toggle checked={isTwoFactorEnabled} onChange={handleToggle2FA} />
+                                        </div>
+                                    </div>
+                                </div>
+
                             </div>
 
                             {/* Save + danger row */}
@@ -333,11 +393,11 @@ const SettingsTab = () => {
                                     Save changes
                                 </motion.button>
                             </div>
+
                         </div>
                     )}
 
-
-                    {/* ══ BILLING TAB ══ */}
+                    {/* BILLING TAB */}
                     {activeTab === 'Billing' && (
                         <div className="flex flex-col gap-6">
 
@@ -362,8 +422,6 @@ const SettingsTab = () => {
                                         Upgrade Plan
                                     </motion.button>
                                 </div>
-
-                                {/* Usage bar */}
                                 <div className="relative z-10 mt-6 pt-6 border-t border-white/10">
                                     <div className="flex justify-between text-[12px] font-medium text-white/60 mb-2">
                                         <span>Storage used</span>
@@ -401,13 +459,28 @@ const SettingsTab = () => {
                                     </motion.button>
                                 </div>
                             </div>
+
                         </div>
                     )}
 
-
                 </motion.div>
             </AnimatePresence>
-        </div >
+
+            {/* 2FA OTP Modal */}
+            <AnimatePresence>
+                {otpModalOpen && (
+                    <TwoFactorModal
+                        email={displayEmail}
+                        onVerify={handleVerify2faOTP}
+                        onCancel={() => setOtpModalOpen(false)}
+                        onResend={handleToggle2FA}
+                        isLoading={isVerifyingOTP}
+                        error={otpError}
+                    />
+                )}
+            </AnimatePresence>
+
+        </div>
     );
 };
 

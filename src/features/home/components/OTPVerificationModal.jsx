@@ -13,14 +13,37 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
     }, []);
 
     const handleChange = (element, index) => {
-        if (isNaN(element.value)) return false;
+        const val = element.value;
+        if (isNaN(val)) return false;
 
         const newOtp = [...otp];
-        newOtp[index] = element.value;
+        newOtp[index] = val.slice(-1);
         setOtp(newOtp);
 
-        if (element.value !== '' && index < 5) {
+        if (val !== '' && index < 5) {
             inputRefs.current[index + 1].focus();
+        }
+    };
+
+    const handlePaste = (e) => {
+        e.preventDefault();
+        const data = e.clipboardData.getData('text').trim();
+        const digits = data.replace(/\D/g, '').split('');
+        
+        if (digits.length === 0) return;
+
+        const newOtp = [...otp];
+        digits.forEach((digit, index) => {
+            if (index < 6) {
+                newOtp[index] = digit;
+            }
+        });
+        setOtp(newOtp);
+
+        // Focus the last filled input or the first empty one
+        const lastIndex = Math.min(digits.length - 1, 5);
+        if (inputRefs.current[lastIndex]) {
+            inputRefs.current[lastIndex].focus();
         }
     };
 
@@ -73,6 +96,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                             value={data}
                             onChange={(e) => handleChange(e.target, index)}
                             onKeyDown={(e) => handleKeyDown(e, index)}
+                            onPaste={handlePaste}
                             className="w-10 h-12 text-center text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
                         />
                     ))}
