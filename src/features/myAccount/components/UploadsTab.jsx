@@ -115,7 +115,24 @@ const UploadsTab = () => {
     const storageUsed = Math.max(storageData?.storage || 0, 0);
     const storageLimitGB = 30;
     const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
-    const usagePercent = Math.min((storageUsed / storageLimitBytes) * 100, 100);
+    
+    // Cap at 30GB limit
+    const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
+    const usagePercent = (cappedStorageUsed / storageLimitBytes) * 100;
+
+    let gradientFrom = "from-[#2b3a8c] dark:from-blue-600";
+    let gradientTo = "to-blue-400 dark:to-blue-400";
+    let shadowColor = "shadow-[0_0_12px_rgba(43,58,140,0.6)] dark:shadow-[0_0_12px_rgba(96,165,250,0.6)]";
+
+    if (usagePercent >= 85) {
+        gradientFrom = "from-red-700 dark:from-red-600";
+        gradientTo = "to-red-400 dark:to-red-400";
+        shadowColor = "shadow-[0_0_12px_rgba(220,38,38,0.6)] dark:shadow-[0_0_12px_rgba(248,113,113,0.6)]";
+    } else if (usagePercent >= 75) {
+        gradientFrom = "from-orange-700 dark:from-orange-600";
+        gradientTo = "to-orange-400 dark:to-orange-400";
+        shadowColor = "shadow-[0_0_12px_rgba(234,88,12,0.6)] dark:shadow-[0_0_12px_rgba(251,146,60,0.6)]";
+    }
 
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
@@ -129,14 +146,14 @@ const UploadsTab = () => {
                                 <div className="w-9 h-9 rounded-xl bg-blue-50/50 dark:bg-blue-900/20 flex items-center justify-center transition-all group-hover/storage:rotate-3 border border-transparent group-hover/storage:border-blue-500/10">
                                     <HardDrive className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
                                 </div>
-                                <span className="font-ex trabold text-[#2b3a8c] dark:text-white tracking-tight">
-                                    {formatBytes(storageUsed)}
+                                <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">
+                                    {formatBytes(cappedStorageUsed)}
                                 </span>
                                 <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageLimitGB}.0 GB</span>
                             </div>
                             <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
                                 <div
-                                    className="bg-gradient-to-r from-[#2b3a8c] to-blue-400 dark:from-blue-600 dark:to-blue-400 h-full rounded-full shadow-[0_0_12px_rgba(43,58,140,0.6)] dark:shadow-[0_0_12px_rgba(96,165,250,0.6)] transition-all duration-1000"
+                                    className={`bg-gradient-to-r ${gradientFrom} ${gradientTo} h-full rounded-full ${shadowColor} transition-all duration-1000`}
                                     style={{ width: `${usagePercent}%` }}
                                 />
                             </div>

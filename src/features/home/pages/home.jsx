@@ -12,10 +12,13 @@ import { Loader2 } from 'lucide-react';
 // Hooks
 import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
-import { useGetTransferQuery, useDownloadTransferMutation, useVerifyPasswordMutation } from '../api/homeApi';
+import {
+    useGetTransferQuery,
+    useDownloadTransferMutation,
+    useVerifyPasswordMutation
+} from '../api/homeApi';
 import { useSendOTPMutation, useVerifyOTPMutation } from '../api/OTP';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
-import { useFileTransfer } from '../hooks/useFileTransfer';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 
@@ -51,7 +54,7 @@ const Home = ({ isNavOpen }) => {
         expiresIn, setExpiresIn,
         message, setMessage,
         recipients, setRecipients,
-        senderEmail, setSenderEmail,
+        senderEmail, setSenderEmail, isEmailPersisted,
         password, setPassword,
         price, setPrice,
         isSellMode, setIsSellMode,
@@ -92,8 +95,7 @@ const Home = ({ isNavOpen }) => {
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
     const isDownloadingRef = useRef(false);
-    const [isDownloading, setIsDownloading] = useState(false);
-
+   
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
     const [downloadTransfer] = useDownloadTransferMutation();
@@ -266,11 +268,9 @@ const Home = ({ isNavOpen }) => {
                             return true;
                         }
                     } else if (response.files && response.files.length > 0) {
-                        // 🎯 Search for the exact file or quality key
                         let file = null;
                         if (key) {
                             for (const f of response.files) {
-                                // ✅ Exact match on main file key
                                 if (f.key === key) {
                                     file = f;
                                     break;
@@ -278,10 +278,9 @@ const Home = ({ isNavOpen }) => {
                                 if (f.qualities) {
                                     const qualityFile = f.qualities.find(q => q.key === key);
                                     if (qualityFile) {
-                                        // ✅ If it's an m3u8 key — user clicked HLS quality by mistake
-                                        // Fall back to original file for download
+
                                         if (key.endsWith('.m3u8')) {
-                                            file = f; // use original
+                                            file = f;
                                         } else {
                                             file = {
                                                 ...qualityFile,
@@ -561,6 +560,7 @@ const Home = ({ isNavOpen }) => {
                                         expiresIn={expiresIn}
                                         setExpiresIn={setExpiresIn}
                                         transferType={transferType}
+                                        isEmailPersisted={isEmailPersisted}
                                     />
                                 )}
 

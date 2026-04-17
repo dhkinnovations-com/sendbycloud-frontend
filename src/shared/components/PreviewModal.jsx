@@ -6,16 +6,26 @@ import VideoPlayer from './VideoPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
 
 const getVideoSrc = (file, transferId) => {
-    const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${encodeURIComponent(key)}` : null;
+    const getStreamUrl = (key) => transferId
+        ? `${BASE_URL}${home_url}/stream/${transferId}?key=${encodeURIComponent(key)}`
+        : null;
 
-    // ✅ Find master playlist and use it as src
+    // 1. HLS master — always best
     const hlsMaster = file.qualities?.find(q => q.label === 'HLS_Master');
-    if (hlsMaster?.key && transferId) {
-        return getStreamUrl(hlsMaster.key);
-    }
+    if (hlsMaster?.key && transferId) return getStreamUrl(hlsMaster.key);
 
-    // Fallback to direct stream or presigned URL
-    return file.streamUrl || ((transferId && file.key) ? getStreamUrl(file.key) : file.url);
+    // 2. mp4Key — converted browser-playable version (for .mov/.avi etc)
+    if (file.mp4Key && transferId) return getStreamUrl(file.mp4Key);
+
+    // 3. Original quality entry pointing to .mp4
+    const original = file.qualities?.find(q => q.label === 'Original');
+    if (original?.key?.endsWith('.mp4') && transferId) return getStreamUrl(original.key);
+
+    // 4. file.key only if it's already .mp4
+    if (file.key?.endsWith('.mp4') && transferId) return getStreamUrl(file.key);
+
+    // 5. streamUrl fallback
+    return file.streamUrl || null;
 };
 
 
@@ -216,8 +226,11 @@ const PreviewModal = ({
         return ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes((name || '').split('.').pop().toLowerCase());
     };
 
+    // Change isVideo to detect all video formats for the icon/thumbnail
     const isVideo = (name) => {
-        return ['mp4', 'mov', 'avi', 'webm'].includes((name || '').split('.').pop().toLowerCase());
+        return ['mp4', 'mov', 'avi', 'webm', 'mkv', 'wmv', 'flv', 'm4v'].includes(
+            (name || '').split('.').pop().toLowerCase()
+        );
     };
 
     const handleFileClick = (file) => {
@@ -225,8 +238,15 @@ const PreviewModal = ({
         if (isImage(name)) {
             setActiveImage(file.url);
         } else if (isVideo(name)) {
+            const videoSrc = getVideoSrc(file, transferId);
+
+            if (!videoSrc) {
+                if (onDownload) onDownload(file.key);
+                return;
+            }
+
             setActiveVideo({
-                url: getVideoSrc(file, transferId),
+                url: videoSrc,
                 title: name,
                 resolution: file.resolution || file.metadata?.resolution,
                 qualities: getVideoQualities(file, transferId)
