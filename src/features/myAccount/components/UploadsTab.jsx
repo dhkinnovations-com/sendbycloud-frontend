@@ -112,13 +112,21 @@ const UploadsTab = () => {
             .catch(err => console.error('Failed to copy:', err));
     };
 
+    const parseStorageString = (str) => {
+        if (!str) return 0;
+        const num = parseFloat(str);
+        if (str.toUpperCase().includes('GB')) return num * 1024 * 1024 * 1024;
+        if (str.toUpperCase().includes('MB')) return num * 1024 * 1024;
+        if (str.toUpperCase().includes('TB')) return num * 1024 * 1024 * 1024 * 1024;
+        return num;
+    };
+
     const storageUsed = Math.max(storageData?.storage || 0, 0);
-    const storageLimitGB = 30;
-    const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
+    const storageLimitBytes = parseStorageString(storageData?.userStorage || '7GB');
     
-    // Cap at 30GB limit
+    // Cap usage display
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
-    const usagePercent = (cappedStorageUsed / storageLimitBytes) * 100;
+    const usagePercent = storageLimitBytes > 0 ? (cappedStorageUsed / storageLimitBytes) * 100 : 0;
 
     let gradientFrom = "from-[#2b3a8c] dark:from-blue-600";
     let gradientTo = "to-blue-400 dark:to-blue-400";
@@ -149,7 +157,7 @@ const UploadsTab = () => {
                                 <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">
                                     {formatBytes(cappedStorageUsed)}
                                 </span>
-                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageLimitGB}.0 GB</span>
+                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {(storageLimitBytes / (1024 * 1024 * 1024)).toFixed(1)} GB</span>
                             </div>
                             <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
                                 <div
@@ -407,7 +415,7 @@ const UploadsTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedUpload?.files || []}
-                transferId={selectedUpload?._id}
+                transferId={selectedUpload?.shortId}
             />
             <ConfirmationModal
                 isOpen={isDeleteModalOpen}

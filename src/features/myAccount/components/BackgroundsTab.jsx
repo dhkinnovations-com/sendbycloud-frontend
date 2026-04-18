@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { Image as ImageIcon, Plus, UploadCloud, Link as LinkIcon, Clock, Trash2, Eye, PlayCircle, Crown, Search, Settings2 } from 'lucide-react';
-
+import React, { useState, useRef } from 'react';
+import { Image as ImageIcon, Plus, UploadCloud, Link as LinkIcon, Clock, Trash2, Eye, PlayCircle, Crown, Search, Settings2, ExternalLink, AlertCircle, Type, Video, HardDrive, Play, X } from 'lucide-react';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useAllBgQuery, useCreateBgMutation, useDeleteBgMutation, useGenerateBgUploadUrlMutation } from '../api/myBg';
 
@@ -12,6 +11,13 @@ const BackgroundsTab = () => {
     const [isUploading, setIsUploading] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
+    const [fileError, setFileError] = useState('');
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [videoDuration, setVideoDuration] = useState(null);
+    const [newBgCtaText, setNewBgCtaText] = useState('');
+    const [newBgCtaNewTab, setNewBgCtaNewTab] = useState(true);
+    const [previewUrl, setPreviewUrl] = useState(null);
+    const [previewType, setPreviewType] = useState(null);
 
     const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
@@ -20,20 +26,55 @@ const BackgroundsTab = () => {
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
     const [deleteBg, { isLoading: isDeleting }] = useDeleteBgMutation();
 
+    const handleFileChange = (e) => {
+        setFileError('');
+        setVideoDuration(null);
+        setUploadProgress(0);
+
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        // Validation rule: Reject file size > 50 MB
+        if (file.size > 50 * 1024 * 1024) {
+            setFileError('File size exceeds 50 MB limit.');
+            return;
+        }
+
+        if (file.type.startsWith('video/')) {
+            const video = document.createElement('video');
+            video.preload = 'metadata';
+            video.onloadedmetadata = function () {
+                window.URL.revokeObjectURL(video.src);
+                // Validation rule: Reject video > 120 seconds
+                if (video.duration > 120) {
+                    setFileError(`Video duration (${Math.round(video.duration)}s) exceeds 120 seconds limit. Please upload shorter videos.`);
+                } else {
+                    setVideoDuration(video.duration);
+                    setNewBgFile(file);
+                }
+            };
+            video.src = URL.createObjectURL(file);
+        } else if (file.type.startsWith('image/')) {
+            setNewBgFile(file);
+        } else {
+            setFileError('Invalid file type. Only JPG, PNG, and MP4 are supported.');
+        }
+    };
+
     const handleCreate = async () => {
         if (!newBgFile) {
             alert('Please select a media file to upload.');
             return;
         }
-        
+
         try {
             setIsUploading(true);
+            setUploadProgress(0);
             let finalUrl = '';
             let finalType = 'image';
 
             const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
 
-            // Step 1: Request Presigned URL
             const urlConfig = await generateUploadUrl({
                 fileName: newBgFile.name,
                 fileType: fileType
@@ -43,38 +84,59 @@ const BackgroundsTab = () => {
                 throw new Error("Failed to generate upload URL");
             }
 
-            // Step 2: Upload to Cloudflare R2
-            const response = await fetch(urlConfig.uploadUrl, {
-                method: 'PUT',
-                body: newBgFile,
-                headers: { 'Content-Type': fileType }
+            await new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.upload.onprogress = (event) => {
+                    if (event.lengthComputable) {
+                        setUploadProgress(Math.round((event.loaded / event.total) * 100));
+                    }
+                };
+                xhr.onload = () => {
+                    if (xhr.status >= 200 && xhr.status < 300) resolve();
+                    else reject(new Error("Cloudflare R2 File Upload Failed"));
+                };
+                xhr.onerror = () => reject(new Error("Upload failed"));
+                xhr.open('PUT', urlConfig.uploadUrl);
+                xhr.setRequestHeader('Content-Type', fileType);
+                xhr.send(newBgFile);
             });
 
-            if (!response.ok) throw new Error("Cloudflare R2 File Upload Failed");
             finalUrl = urlConfig.publicUrl;
             finalType = fileType.includes('video') ? 'video' : 'image';
+
+            if (newBgLink && !/^https?:\/\//i.test(newBgLink)) {
+                throw new Error("CTA Link must be a valid URL starting with http:// or https://");
+            }
 
             // Step 3: Save to Database
             const payload = {
                 name: newBgName || newBgFile.name.split('.')[0],
                 url: finalUrl,
                 type: finalType,
-                isActive: true,
-                link: newBgLink
+                isActive: true, // Will be made active
+                CTAText: newBgCtaText,
+                ctaLink: newBgLink,
+                ctaNewTab: newBgCtaNewTab,
+                duration: videoDuration
             };
-            
+
             await createBg(payload).unwrap();
-            
+
             setIsAdding(false);
             setNewBgFile(null);
             setNewBgLink('');
             setNewBgName('');
+            setNewBgCtaText('');
+            setNewBgCtaNewTab(true);
+            setVideoDuration(null);
+            setUploadProgress(0);
             refetch(); // Ensure list is updated
         } catch (error) {
             console.error('Failed to create background', error);
             alert("Failed to create background. " + (error.message || ""));
         } finally {
             setIsUploading(false);
+            setUploadProgress(0);
         }
     };
 
@@ -95,12 +157,10 @@ const BackgroundsTab = () => {
         }
     };
 
-    const handlePreview = (url) => {
-        window.open(url, '_blank');
+    const handlePreview = (url, type) => {
+        setPreviewUrl(url);
+        setPreviewType(type);
     };
-
-    const activeBg = backgrounds.find(bg => bg.isActive);
-    const inactiveBackgrounds = backgrounds.filter(bg => !bg.isActive);
 
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
@@ -155,14 +215,21 @@ const BackgroundsTab = () => {
                         {/* Drag Area - Takes up 3 columns */}
                         <div className="lg:col-span-3 flex flex-col gap-3">
                             <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Media File</label>
+
+                            {fileError && (
+                                <div className="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 text-[13px] font-medium rounded-xl">
+                                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                    <span>{fileError}</span>
+                                </div>
+                            )}
+
                             <div className="relative w-full h-full min-h-[280px] border-2 border-dashed border-gray-200 dark:border-zinc-700 hover:border-[#2b3a8c] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-zinc-800/30 hover:bg-[#2b3a8c]/[0.02] dark:hover:bg-blue-500/5 rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group overflow-hidden">
-                                
                                 {newBgFile ? (
                                     newBgFile.type.includes('image') ? (
                                         <div className="w-full h-full absolute inset-0 z-10">
-                                            <img 
-                                                src={URL.createObjectURL(newBgFile)} 
-                                                alt="Preview" 
+                                            <img
+                                                src={URL.createObjectURL(newBgFile)}
+                                                alt="Preview"
                                                 className="w-full h-full object-cover"
                                             />
                                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
@@ -171,14 +238,25 @@ const BackgroundsTab = () => {
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="text-center px-6 relative z-10">
+                                        <div className="text-center px-6 relative z-10 flex flex-col items-center">
                                             <div className="w-16 h-16 bg-[#2b3a8c]/10 dark:bg-blue-500/10 rounded-2xl flex items-center justify-center text-[#2b3a8c] dark:text-blue-400 shadow-sm mx-auto mb-4 group-hover:scale-110 transition-transform">
                                                 <PlayCircle className="w-8 h-8" />
                                             </div>
-                                            <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1 truncate max-w-[200px] mx-auto">
+                                            <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1 truncate max-w-[200px]">
                                                 {newBgFile.name}
                                             </h4>
-                                            <p className="text-[14px] text-[#2b3a8c] dark:text-blue-400 font-bold group-hover:underline">Click to replace video</p>
+                                            {videoDuration && (
+                                                <span className="inline-block px-2 py-1 bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 text-[11px] font-bold rounded mb-2">
+                                                    Duration: {Math.round(videoDuration)}s
+                                                </span>
+                                            )}
+                                            <p className="text-[14px] text-[#2b3a8c] dark:text-blue-400 font-bold group-hover:underline mt-1">Click to replace video</p>
+
+                                            <div className="mt-6 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-xl text-left max-w-[250px]">
+                                                <p className="text-[11px] font-medium text-blue-800 dark:text-blue-300 leading-relaxed">
+                                                    <strong>💡 Suggestion:</strong> For best performance, convert your video to 1080p or 720p resolution and keep file size under 50MB.
+                                                </p>
+                                            </div>
                                         </div>
                                     )
                                 ) : (
@@ -190,21 +268,37 @@ const BackgroundsTab = () => {
                                             <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1">
                                                 Drag & drop your breathtaking media
                                             </h4>
-                                            <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 20MB</p>
+                                            <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 50MB</p>
                                         </div>
                                     </>
                                 )}
 
-                                <input 
-                                    type="file" 
+                                <input
+                                    type="file"
                                     accept="image/*,video/*"
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
-                                    onChange={(e) => {
-                                        if (e.target.files && e.target.files[0]) {
-                                            setNewBgFile(e.target.files[0]);
-                                        }
-                                    }}
+                                    onChange={handleFileChange}
+                                    title="Choose a media file"
                                 />
+
+                                {/* Progress Bar Overlay */}
+                                {isUploading && (
+                                    <div className="absolute inset-0 bg-white/90 dark:bg-zinc-900/90 z-30 flex flex-col items-center justify-center p-8 backdrop-blur-sm">
+                                        <div className="w-full max-w-[200px] flex flex-col gap-3">
+                                            <div className="flex justify-between text-[13px] font-bold text-gray-800 dark:text-white">
+                                                <span>Uploading...</span>
+                                                <span>{uploadProgress}%</span>
+                                            </div>
+                                            <div className="w-full h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                                                <div
+                                                    className="h-full bg-[#2b3a8c] dark:bg-blue-500 transition-all duration-300"
+                                                    style={{ width: `${uploadProgress}%` }}
+                                                />
+                                            </div>
+                                            <p className="text-center text-[11px] text-gray-500 dark:text-zinc-400 font-medium">Please do not close this tab</p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -219,14 +313,27 @@ const BackgroundsTab = () => {
                                         value={newBgName}
                                         onChange={(e) => setNewBgName(e.target.value)}
                                         placeholder="E.g. Spring Campaign 2026"
-                                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
-                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 mt-1 pl-1">Name to identify this background later.</p>
                             </div>
 
                             <div className="flex flex-col gap-3">
-                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Website Link</label>
+                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">CTA Action Text</label>
+                                <div className="relative group">
+                                    <Type className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <input
+                                        type="text"
+                                        value={newBgCtaText}
+                                        onChange={(e) => setNewBgCtaText(e.target.value)}
+                                        placeholder="E.g. Learn More"
+                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-3">
+                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">CTA URL Link</label>
                                 <div className="relative group">
                                     <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
@@ -234,38 +341,33 @@ const BackgroundsTab = () => {
                                         value={newBgLink}
                                         onChange={(e) => setNewBgLink(e.target.value)}
                                         placeholder="https://yourwebsite.com"
-                                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
-                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 mt-1 pl-1">Optional link users can click on your background.</p>
-                            </div>
-
-                            <div className="flex flex-col gap-3">
-                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Display Duration</label>
-                                <div className="relative group">
-                                    <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                <label className="flex items-center gap-2 pl-1 mt-1 cursor-pointer w-fit">
                                     <input
-                                        type="number"
-                                        placeholder="e.g. 15 (seconds)"
-                                        className="w-full pl-11 pr-4 py-3.5 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                        type="checkbox"
+                                        checked={newBgCtaNewTab}
+                                        onChange={(e) => setNewBgCtaNewTab(e.target.checked)}
+                                        className="w-4 h-4 text-[#2b3a8c] border-gray-300 rounded focus:ring-[#2b3a8c]"
                                     />
-                                </div>
-                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 mt-1 pl-1">Leave empty to loop infinitely or use default.</p>
+                                    <span className="text-[13px] text-gray-600 dark:text-zinc-400 font-medium">Open in new tab</span>
+                                </label>
                             </div>
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">
                                 <button
-                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgUrl(''); setNewBgName(''); }}
+                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgCtaText(''); setNewBgLink(''); setNewBgName(''); }}
                                     className="px-6 py-3 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-[14px] font-bold rounded-xl transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleCreate}
-                                    disabled={isCreating || isUploading}
+                                    disabled={isCreating || isUploading || !!fileError}
                                     className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
                                 >
-                                    {isCreating || isUploading ? 'Saving...' : 'Upload & Save'}
+                                    {isCreating || isUploading ? 'Uploading...' : 'Upload & Save'}
                                 </button>
                             </div>
                         </div>
@@ -308,97 +410,78 @@ const BackgroundsTab = () => {
                             </button>
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-12">
-                            {/* Active Hero Background */}
-                            {activeBg && (
-                                <div className="flex flex-col gap-4 relative animate-in fade-in zoom-in-95 duration-500">
-                                    <h3 className="text-[13px] font-black text-gray-500 dark:text-zinc-400 uppercase tracking-widest flex items-center gap-2 border-b border-gray-100 dark:border-zinc-800 pb-3">
-                                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.5)]"></span>
-                                        Livestreaming on your transfer page
-                                    </h3>
-                                    <div className="group flex flex-col items-start gap-0 bg-white dark:bg-zinc-900 border-2 border-[#2b3a8c]/10 dark:border-blue-500/20 rounded-[32px] shadow-[0_20px_50px_rgba(43,58,140,0.05)] dark:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden">
-                                        <div className="relative w-full h-[280px] lg:h-[360px] bg-gray-100 dark:bg-zinc-800 overflow-hidden">
-                                            {activeBg.type === 'video' ? (
-                                                <video src={activeBg.url} className="w-full h-full object-cover" autoPlay muted loop playsInline />
+                        <div className="flex flex-col gap-4">
+                            {backgrounds.map((bg, idx) => (
+                                <div
+                                    key={idx}
+                                    className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+                                >
+                                    <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-400/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+
+                                    <div className="flex items-start gap-5 w-full md:w-auto z-10">
+                                        {/* Thumbnail Icon wrapper */}
+                                        <div className="w-14 h-14 rounded-2xl overflow-hidden bg-[#1e2333] dark:bg-zinc-800 flex items-center justify-center flex-shrink-0 shadow-inner dark:shadow-none">
+                                            {bg.type === 'video' ? (
+                                                <Video className="w-6 h-6 text-blue-400" strokeWidth={2} />
                                             ) : (
-                                                <img src={activeBg.url} className="w-full h-full object-cover" alt={activeBg.name} />
+                                                <ImageIcon className="w-6 h-6 text-blue-400" strokeWidth={2} />
                                             )}
                                         </div>
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full p-6 sm:px-8 sm:py-6 gap-6 relative bg-white dark:bg-zinc-900">
-                                            <div className="flex flex-col gap-1.5">
-                                                <h2 className="text-[20px] sm:text-[24px] font-black text-gray-900 dark:text-white capitalize tracking-tight">{activeBg.name || activeBg._id}</h2>
-                                                <div className="flex items-center gap-3 text-[13px]">
-                                                    <span className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 font-bold"><LinkIcon className="w-4 h-4"/>{activeBg.link || 'No attached link'}</span>
-                                                </div>
+
+                                        <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+                                            <div className="flex items-center gap-3">
+                                                <h3 className="text-[16px] font-bold text-gray-900 dark:text-white truncate">{bg.name || bg._id}</h3>
+                                                {bg.isActive && (
+                                                    <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-800/50 hidden md:inline-block">Active</span>
+                                                )}
                                             </div>
-                                            <div className="flex items-center gap-3 w-full sm:w-auto mt-2 sm:mt-0">
-                                                <button onClick={() => handlePreview(activeBg.url)} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-[#2b3a8c] dark:bg-blue-600 text-white hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-[14px] font-bold rounded-xl transition-all shadow-md hover:shadow-lg shadow-[#2b3a8c]/20 hover:-translate-y-0.5">
-                                                    <Eye className="w-4 h-4" /> Live Preview
-                                                </button>
+                                            <div className="flex items-center gap-2 text-[13px] font-medium text-gray-500 dark:text-zinc-400 flex-wrap">
+                                                <span className="text-gray-700 dark:text-zinc-300 bg-gray-100/50 dark:bg-zinc-800/50 block truncate max-w-[150px] px-2 py-0.5 rounded-md">{bg.type === 'video' ? 'MP4 File' : 'Image File'}</span>
+                                                {bg.size && (
+                                                    <>
+                                                        <span>•</span>
+                                                        <span className="flex items-center gap-1"><HardDrive className="w-3.5 h-3.5" /> {(bg.size / (1024 * 1024)).toFixed(2)} MB</span>
+                                                    </>
+                                                )}
+                                                {bg.duration && (
+                                                    <>
+                                                        <span>•</span>
+                                                        <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {Math.round(bg.duration)}s</span>
+                                                    </>
+                                                )}
+                                                {(bg.ctaLink || bg.link) && (
+                                                    <>
+                                                        <span>•</span>
+                                                        <span className="flex items-center gap-1"><LinkIcon className="w-3.5 h-3.5" /> {bg.ctaLink || bg.link}</span>
+                                                    </>
+                                                )}
+                                                {bg.CTAText && (
+                                                    <>
+                                                        <span>•</span>
+                                                        <span className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 text-[#2b3a8c] dark:text-blue-400 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider">
+                                                            <Type className="w-3 h-3" /> {bg.CTAText}
+                                                        </span>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
 
-                            {/* Inactive Backgrounds Library */}
-                            {inactiveBackgrounds.length > 0 && (
-                                <div className="flex flex-col gap-6">
-                                    <h3 className="text-[14px] font-bold text-gray-800 dark:text-white uppercase tracking-widest pl-1">
-                                        Media Library <span className="text-gray-400 font-medium lowercase ml-1">({inactiveBackgrounds.length} past uploads)</span>
-                                    </h3>
-                                    <div className="grid grid-cols-1 gap-5">
-                                        {inactiveBackgrounds.map((bg, idx) => (
-                                            <div key={idx} className="group flex flex-col md:flex-row items-center gap-6 p-4 pr-6 bg-white dark:bg-zinc-900/50 border border-gray-100 dark:border-zinc-800 rounded-[24px] shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden">
-                                                {/* Thumbnail */}
-                                                <div className="relative w-full md:w-[240px] h-[140px] md:h-[120px] rounded-[16px] bg-gray-100 dark:bg-zinc-800 overflow-hidden flex-shrink-0 group-hover:shadow-md transition-shadow flex items-center justify-center">
-                                                    {bg.type === 'video' ? (
-                                                        <video src={bg.url} className="w-full h-full object-cover" muted playsInline onError={(e) => { e.target.style.display = 'none'; e.target.parentElement.classList.add('bg-zinc-100'); }} />
-                                                    ) : (
-                                                        <img src={bg.url} className="w-full h-full object-cover" alt={bg.name} onError={(e) => { e.target.src = 'https://via.placeholder.com/240x120?text=Invalid+Media+URL'; e.target.classList.add('opacity-50'); }} />
-                                                    )}
-                                                    <div className="absolute inset-0 flex items-center justify-center bg-gray-800/5 dark:bg-gray-800/10 group-hover:bg-gray-800/30 transition-colors">
-                                                        {bg.type === 'video' && <PlayCircle className="w-10 h-10 text-white shadow-sm opacity-80" />}
-                                                    </div>
-                                                </div>
-
-                                                {/* Data Area */}
-                                                <div className="flex flex-col gap-3 flex-1 w-full min-w-0">
-                                                    <h3 className="text-[18px] font-bold text-gray-900 dark:text-white truncate pr-4">{bg.name || bg._id}</h3>
-                                                    <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[13px]">
-                                                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
-                                                            <LinkIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                            <span className="truncate max-w-[120px] sm:max-w-[200px]">{bg.link ? bg.link : 'No Website Link'}</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-600 dark:text-zinc-300 font-medium rounded-lg border border-transparent dark:border-zinc-700/50">
-                                                            <ImageIcon className="w-3.5 h-3.5 text-gray-400 dark:text-zinc-400" />
-                                                            <span className="capitalize">{bg.type}</span>
-                                                        </div>
-                                                        <div className="flex items-center gap-1.5 text-gray-400 dark:text-zinc-500 font-medium ml-2">
-                                                            <span>{new Date(bg.createdAt).toLocaleDateString()}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Action Buttons */}
-                                                <div className="flex items-center gap-3 w-full md:w-auto pt-4 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800 mt-2 md:mt-0">
-                                                    <button onClick={() => handlePreview(bg.url)} className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-2.5 bg-white dark:bg-zinc-800 hover:bg-[#2b3a8c]/5 text-[#2b3a8c] dark:text-blue-400 border border-gray-200 dark:border-zinc-700 text-[14px] font-bold rounded-xl transition-all shadow-sm">
-                                                        <Eye className="w-4 h-4" /> Preview
-                                                    </button>
-                                                    <button onClick={() => handleDeleteClick(bg._id)} disabled={isDeleting} className="p-2.5 bg-gray-50 dark:bg-zinc-800/50 text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 border border-transparent hover:border-red-100 dark:hover:border-red-500/20 rounded-xl transition-all disabled:opacity-50">
-                                                        <Trash2 className="w-5 h-5" />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))}
+                                    <div className="flex items-center justify-end gap-3 w-full md:w-auto mt-2 md:mt-0 z-10">
+                                        <button onClick={() => handlePreview(bg.url, bg.type)} className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-[#2b3a8c] dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 font-bold text-[13px] hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-all shadow-sm">
+                                            <Play className="w-4 h-4 fill-current" /> Preview
+                                        </button>
+                                        <button onClick={() => handleDeleteClick(bg._id)} disabled={isDeleting} className="p-2 border border-blue-100 dark:border-blue-800/30 bg-transparent text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all disabled:opacity-50">
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
                                     </div>
                                 </div>
-                            )}
+                            ))}
                         </div>
                     )}
                 </div>
             )}
-            <ConfirmationModal 
+            <ConfirmationModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={handleConfirmDelete}
@@ -406,6 +489,43 @@ const BackgroundsTab = () => {
                 title="Delete Background"
                 message="Are you sure you want to delete this custom background? This action cannot be undone."
             />
+
+            {/* Quick Preview Modal */}
+            {previewUrl && (
+                <div 
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/90 backdrop-blur-sm animate-in fade-in duration-300"
+                    onClick={() => setPreviewUrl(null)}
+                >
+                    <div className="relative w-full max-w-5xl h-full flex flex-col items-center justify-center pointer-events-none">
+                        <button 
+                            onClick={() => setPreviewUrl(null)}
+                            className="absolute top-0 right-0 sm:top-2 sm:right-2 md:top-6 md:right-6 w-10 h-10 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-full flex items-center justify-center transition-colors pointer-events-auto z-10"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                        
+                        <div 
+                            className="w-full max-w-5xl max-h-[85vh] rounded-2xl overflow-hidden bg-black/50 pointer-events-auto flex items-center justify-center ring-1 ring-white/10 shadow-2xl relative"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {previewType === 'video' ? (
+                                <video 
+                                    src={previewUrl} 
+                                    className="max-w-full max-h-[85vh] object-contain rounded-2xl" 
+                                    autoPlay 
+                                    controls 
+                                />
+                            ) : (
+                                <img 
+                                    src={previewUrl} 
+                                    className="max-w-full max-h-[85vh] object-contain rounded-2xl select-none" 
+                                    alt="Preview window" 
+                                />
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

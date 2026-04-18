@@ -1,8 +1,14 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud } from 'lucide-react';
+import { useSelector } from 'react-redux';
 
-const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes }) => {
+const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storage }) => {
+    const { token } = useSelector((state) => state.auth);
+    const remainingText = storage?.remaining 
+        ? formatBytes(storage.remaining)
+        : (token ? '30 GB' : '7 GB');
+
     return (
         <div className="px-3 pt-2.5 pb-1.5 flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 shrink-0">
             <h2 className="text-[12px] font-extrabold text-[#475569] dark:text-blue-400 flex items-center gap-1">
@@ -19,7 +25,7 @@ const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes }) => {
                         exit={{ opacity: 0, x: 10 }}
                         className="text-[11px] font-semibold text-gray-500 dark:text-zinc-500 bg-gray-50 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-gray-100 dark:border-zinc-700/50"
                     >
-                        <span className="text-blue-700 dark:text-blue-400">{formatBytes(totalSize)}</span> / 7 GB
+                        <span className="text-blue-700 dark:text-blue-400">{formatBytes(totalSize)}</span> / {remainingText}
                     </motion.div>
                 )}
             </AnimatePresence>

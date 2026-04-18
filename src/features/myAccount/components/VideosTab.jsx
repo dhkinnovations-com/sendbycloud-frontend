@@ -24,7 +24,7 @@ const InlinePlayer = ({ video }) => {
             padding: isMobile ? '0 16px' : '0 24px'
         }}>
             <div className="w-full max-w-4xl">
-                <VideoPlayer 
+                <VideoPlayer
                     src={video.src}
                     title={video.title}
                     qualities={video.qualities}
@@ -78,9 +78,7 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
     );
 };
 
-/* ─────────────────────────────────────────────────────────
-   Main Videos Tab (list view)
-───────────────────────────────────────────────────────── */
+
 const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -254,9 +252,9 @@ const VideosTab = () => {
                                     <Settings className="w-4 h-4" />
                                     Manage
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => handleDeleteClick(video.id)}
-                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors" 
+                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors"
                                     title="Delete Video"
                                 >
                                     <Trash2 className="w-4 h-4" />
@@ -277,7 +275,7 @@ const VideosTab = () => {
                         <div className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-zinc-800"></div>
                         <div className="flex items-center gap-2">
                             <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
-                            <select 
+                            <select
                                 value={limit}
                                 onChange={(e) => {
                                     setLimit(Number(e.target.value));
@@ -340,7 +338,7 @@ const VideosTab = () => {
                 document.body
             )}
 
-            <ConfirmationModal 
+            <ConfirmationModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={handleConfirmDelete}

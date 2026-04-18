@@ -70,7 +70,8 @@ const Home = ({ isNavOpen }) => {
         newTransferId,
         isEmailSuccess,
         setIsEmailSuccess,
-        handleTransfer
+        handleTransfer,
+        storage
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -502,6 +503,7 @@ const Home = ({ isNavOpen }) => {
                                 hasFiles={hasFiles}
                                 totalSize={totalSize}
                                 formatBytes={formatBytes}
+                                storage={storage}
                             />
 
                             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
@@ -512,6 +514,7 @@ const Home = ({ isNavOpen }) => {
                                     fileInputRef={fileInputRef}
                                     folderInputRef={folderInputRef}
                                     handleFiles={handleFiles}
+                                    storage={storage}
                                 />
 
                                 {hasFiles && (

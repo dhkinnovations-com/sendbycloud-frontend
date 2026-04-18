@@ -6,6 +6,7 @@ import {
     useFinalizeTransferMutation,
     useSpeedTestMutation
 } from '../api/homeApi';
+import { formatBytes } from '../../../shared/utils/formatBytes';
 
 
 export const useFileTransfer = ({
@@ -23,7 +24,9 @@ export const useFileTransfer = ({
     setMessage,
     password,
     price,
-    isSellMode
+    isSellMode,
+    remainingBytes,
+    refetchStorage
 }) => {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -280,6 +283,13 @@ export const useFileTransfer = ({
             const remoteFiles = allFiles.filter(f => f.isRemote);
 
             const totalBytes = localFiles.reduce((acc, f) => acc + f.size, 0);
+            
+            // ✅ Storage limit check
+            if (totalBytes > remainingBytes) {
+                alert(`Insufficient storage! You are trying to upload ${formatBytes(totalBytes)}, but only have ${formatBytes(remainingBytes)} remaining.`);
+                setIsUploading(false); // Reset state
+                return;
+            }
 
             // ✅ Debug log to see which file has size 0
             console.log('[UPLOAD] Files:', localFiles.map(f => ({ name: f.name, size: f.size })));
@@ -394,6 +404,13 @@ export const useFileTransfer = ({
             setRecipients([]);
             setMessage('');
             speedTestDoneRef.current = false;
+            
+            // Refresh storage details
+            try {
+                if (refetchStorage) refetchStorage();
+            } catch (e) {
+                console.warn('Could not refetch storage:', e);
+            }
 
         } catch (err) {
             console.error('Transfer error:', err);

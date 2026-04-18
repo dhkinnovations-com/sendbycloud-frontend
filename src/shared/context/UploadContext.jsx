@@ -7,6 +7,7 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../store/authSlice';
 import { useFileTransfer } from '../../features/home/hooks/useFileTransfer';
+import { useUserStorageQuery } from '../../features/auth/api/auth';
 
 const UploadContext = createContext(null);
 
@@ -26,6 +27,24 @@ export const UploadProvider = ({ children }) => {
     const [price, setPrice] = useState('0');
     const [isSellMode, setIsSellMode] = useState(false);
     const isEmailPersisted = !!user?.email || !!localStorage.getItem('senderEmail');
+
+    // Dynamic Storage Logic
+    const { data: storageData, refetch: refetchStorage } = useUserStorageQuery(undefined, {
+        skip: !user
+    });
+
+    const parseStorageString = (str) => {
+        if (!str) return 0;
+        const num = parseFloat(str);
+        if (str.toUpperCase().includes('GB')) return num * 1024 * 1024 * 1024;
+        if (str.toUpperCase().includes('MB')) return num * 1024 * 1024;
+        if (str.toUpperCase().includes('TB')) return num * 1024 * 1024 * 1024 * 1024;
+        return num;
+    };
+
+    const totalAssignedBytes = parseStorageString(storageData?.userStorage || '7GB');
+    const usedBytes = storageData?.storage || 0;
+    const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);
  
     // Transfer hook integrated into context for persistence across navigation
     const {
@@ -58,7 +77,9 @@ export const UploadProvider = ({ children }) => {
         setMessage,
         password,
         price,
-        isSellMode
+        isSellMode,
+        remainingBytes,
+        refetchStorage
     });
 
     // Always sync logged-in user's email (takes priority over localStorage)
@@ -148,7 +169,13 @@ export const UploadProvider = ({ children }) => {
                 handleFiles, removeFile, removeRecipient,
                 isUploading, uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 generatedLink, setGeneratedLink, newTransferId, handleTransfer,
-                hasFiles: uploadedFiles.length > 0
+                hasFiles: uploadedFiles.length > 0,
+                storage: {
+                    total: totalAssignedBytes,
+                    used: usedBytes,
+                    remaining: remainingBytes,
+                    raw: storageData
+                }
             }}
         >
             {children}
