@@ -19,7 +19,7 @@ const DownloadCard = ({
     const { id: transferId } = useParams();
     const [showQualities, setShowQualities] = useState(false);
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-
+    console.log("transfer data", transferData);
     const [zipStatus, setZipStatus] = useState(transferData?.zipStatus || transferData?.transferDetails?.zipStatus || null);
     const [zipUrl, setZipUrl] = useState(transferData?.zipUrl || transferData?.transferDetails?.zipUrl || null);
 
@@ -160,17 +160,18 @@ const DownloadCard = ({
                 </div>
 
                 {/* Sender Message Box */}
-                {message && (
+                {(transferData?.transferDetails.message) && (
                     <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         className="w-full max-w-[320px] bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 relative group mb-2"
                     >
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0a0b10] px-2 text-blue-500 rounded-full border border-white/5">
-                            <MessageSquare className="w-3.5 h-3.5" />
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0a0b10] px-3 py-1 flex items-center gap-1.5 rounded-full border border-white/5">
+                            <MessageSquare className="w-3 h-3 text-blue-500" />
+                            <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest">Message</span>
                         </div>
                         <p className="text-[13px] text-zinc-300 font-medium italic leading-relaxed">
-                            "{message}"
+                            "{transferData?.transferDetails.message}"
                         </p>
                     </motion.div>
                 )}

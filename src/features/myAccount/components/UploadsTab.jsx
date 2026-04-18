@@ -19,7 +19,7 @@ import {
     useAllUploadsQuery,
     useDeleteUploadMutation
 } from '../api/myUploads';
-import { useUserStorageQuery } from '../../auth/api/auth';
+import { useUserStorageQuery, useSettingsApiQuery } from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
 const UploadsTab = () => {
@@ -39,7 +39,8 @@ const UploadsTab = () => {
         limit
     });
 
-    const { data: storageData } = useUserStorageQuery();
+     const { data: storageData } = useUserStorageQuery();
+     const { data: globalSettings } = useSettingsApiQuery();
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
 
     // Debounce search
@@ -121,8 +122,11 @@ const UploadsTab = () => {
         return num;
     };
 
-    const storageUsed = Math.max(storageData?.storage || 0, 0);
-    const storageLimitBytes = parseStorageString(storageData?.userStorage || '7GB');
+     const storageUsed = Math.max(storageData?.storage || 0, 0);
+     
+     // Priority: user-specific storage > global settings > authenticated default (30GB)
+     const defaultStorageLimit = globalSettings?.userStorage || '30GB';
+     const storageLimitBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
     
     // Cap usage display
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
@@ -254,9 +258,12 @@ const UploadsTab = () => {
                                     </div>
                                 </div>
                                 {upload.message && (
-                                    <p className="text-[12px] text-gray-400 dark:text-zinc-500 italic font-medium line-clamp-1 max-w-[400px]">
-                                        "{upload.message}"
-                                    </p>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[10px] font-bold text-gray-400 dark:text-white uppercase tracking-tighter shrink-0">Message:</span>
+                                        <p className="text-[12px] text-gray-400 dark:text-zinc-500 italic font-medium line-clamp-1 max-w-[400px]">
+                                            "{upload.message}"
+                                        </p>
+                                    </div>
                                 )}
                             </div>
                         </div>

@@ -283,7 +283,7 @@ export const useFileTransfer = ({
             const remoteFiles = allFiles.filter(f => f.isRemote);
 
             const totalBytes = localFiles.reduce((acc, f) => acc + f.size, 0);
-            
+
             // ✅ Storage limit check
             if (totalBytes > remainingBytes) {
                 alert(`Insufficient storage! You are trying to upload ${formatBytes(totalBytes)}, but only have ${formatBytes(remainingBytes)} remaining.`);
@@ -379,6 +379,7 @@ export const useFileTransfer = ({
                     price: price && parseFloat(price) > 0 ? parseFloat(price) : undefined,
                     selfDestruct,
                     message: message || undefined,
+                    msg: message || undefined,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
                     type: transferType === 'video' ? 'Video' : 'File',
                     uploadType
@@ -404,7 +405,7 @@ export const useFileTransfer = ({
             setRecipients([]);
             setMessage('');
             speedTestDoneRef.current = false;
-            
+
             // Refresh storage details
             try {
                 if (refetchStorage) refetchStorage();

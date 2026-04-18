@@ -10,7 +10,7 @@ const ReceivedFilesTab = () => {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
-    const [pollingInterval, setPollingInterval] = useState(5000); // start polling
+    const [pollingInterval, setPollingInterval] = useState(5000); 
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -261,7 +261,7 @@ const ReceivedFilesTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedFile?.files || []}
-                transferId={selectedFile?.shortId}  // ← was missing, streaming won't work without this
+                transferId={selectedFile?.shortId}  
             />
 
             <ConfirmationModal

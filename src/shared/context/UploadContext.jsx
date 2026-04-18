@@ -7,7 +7,7 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../store/authSlice';
 import { useFileTransfer } from '../../features/home/hooks/useFileTransfer';
-import { useUserStorageQuery } from '../../features/auth/api/auth';
+import { useUserStorageQuery, useSettingsApiQuery } from '../../features/auth/api/auth';
 
 const UploadContext = createContext(null);
 
@@ -33,6 +33,8 @@ export const UploadProvider = ({ children }) => {
         skip: !user
     });
 
+    const { data: globalSettings } = useSettingsApiQuery();
+
     const parseStorageString = (str) => {
         if (!str) return 0;
         const num = parseFloat(str);
@@ -42,7 +44,9 @@ export const UploadProvider = ({ children }) => {
         return num;
     };
 
-    const totalAssignedBytes = parseStorageString(storageData?.userStorage || '7GB');
+    // Priority: user-specific storage > global settings > authenticated default (30GB) > guest default (7GB)
+    const defaultStorageLimit = !!user ? (globalSettings?.userStorage || '30GB') : (globalSettings?.guestStorage || '7GB');
+    const totalAssignedBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
     const usedBytes = storageData?.storage || 0;
     const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);
  
