@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X, CloudUpload, Video } from 'lucide-react';
+import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X, CloudUpload, Video, Link } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
+import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 import { BASE_URL, home_url } from '../../../app/constant';
 
@@ -11,6 +12,9 @@ const ReceivedFilesTab = () => {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [pollingInterval, setPollingInterval] = useState(5000); 
+
+    const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+    const [copiedLink, setCopiedLink] = useState('');
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -75,6 +79,17 @@ const ReceivedFilesTab = () => {
         } catch (err) {
             console.error('Failed to delete received:', err);
         }
+    };
+
+    const handleCopyLink = (shortId) => {
+        if (!shortId) return;
+        const link = `${window.location.origin}/${shortId}`;
+        navigator.clipboard.writeText(link)
+            .then(() => {
+                setCopiedLink(link);
+                setIsCopyModalOpen(true);
+            })
+            .catch(err => console.error('Failed to copy:', err));
     };
 
     return (
@@ -167,7 +182,7 @@ const ReceivedFilesTab = () => {
 
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
-                            <div className="flex items-center gap-2 w-full md:w-auto">
+                            <div className="flex items-center gap-1.5 w-full md:w-auto justify-end">
                                 <button
                                     onClick={() => {
                                         setSelectedFile(file);
@@ -175,32 +190,27 @@ const ReceivedFilesTab = () => {
                                         // Start polling when modal opens in case transcoding is active
                                         setPollingInterval(5000);
                                     }}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[13px] font-semibold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20 hover:shadow-lg hover:-translate-y-0.5"
+                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    title="Preview"
                                 >
-                                    <Eye className="w-4 h-4" />
-                                    Preview
+                                    <Eye className="w-[18px] h-[18px]" />
                                 </button>
 
-                                <div className="flex items-center gap-1.5">
-                                    <button
-                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-colors"
-                                        title="Copy Link"
-                                        onClick={() => {
-                                            if (file.shortId) {
-                                                navigator.clipboard.writeText(`${window.location.origin}/download/${file.shortId}`);
-                                            }
-                                        }}
-                                    >
-                                        <Share2 className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                        onClick={() => handleDeleteClick(file._id)}
-                                        className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors"
-                                        title="Delete"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </button>
-                                </div>
+                                <button
+                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    title="Copy Link"
+                                    onClick={() => handleCopyLink(file.shortId)}
+                                >
+                                    <Copy className="w-[18px] h-[18px]" />
+                                </button>
+
+                                <button
+                                    onClick={() => handleDeleteClick(file._id)}
+                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    title="Delete"
+                                >
+                                    <Trash2 className="w-[18px] h-[18px]" />
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -271,6 +281,12 @@ const ReceivedFilesTab = () => {
                 isLoading={isDeleting}
                 title="Delete Received Transfer"
                 message="Are you sure you want to delete this received transfer? This action cannot be undone."
+            />
+
+            <LinkCopiedModal 
+                isOpen={isCopyModalOpen}
+                onClose={() => setIsCopyModalOpen(false)}
+                link={copiedLink}
             />
         </div>
     );

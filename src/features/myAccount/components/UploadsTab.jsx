@@ -10,11 +10,13 @@ import {
     Eye,
     DollarSign,
     Edit2,
-    BarChart2
+    BarChart2,
+    Copy
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
+import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import {
     useAllUploadsQuery,
     useDeleteUploadMutation
@@ -28,6 +30,10 @@ const UploadsTab = () => {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
+
+    const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+    const [copiedLink, setCopiedLink] = useState('');
+
     const [searchQuery, setSearchQuery] = useState('');
     const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -109,7 +115,10 @@ const UploadsTab = () => {
         if (!shortId) return;
         const link = `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
-            .then(() => alert('Link copied to clipboard!'))
+            .then(() => {
+                setCopiedLink(link);
+                setIsCopyModalOpen(true);
+            })
             .catch(err => console.error('Failed to copy:', err));
     };
 
@@ -199,7 +208,7 @@ const UploadsTab = () => {
                         placeholder="Search transfers or emails..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
+                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
                     />
                 </div>
             </div>
@@ -344,7 +353,7 @@ const UploadsTab = () => {
                                     className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-xl transition-colors tooltip-trigger"
                                     title="Copy Link"
                                 >
-                                    <Share2 className="w-[18px] h-[18px]" />
+                                    <Copy className="w-[18px] h-[18px]" />
                                 </button>
 
                                 <button
@@ -431,6 +440,11 @@ const UploadsTab = () => {
                 isLoading={isDeleting}
                 title="Delete Transfer"
                 message="Are you sure you want to delete this transfer? This action cannot be undone."
+            />
+            <LinkCopiedModal 
+                isOpen={isCopyModalOpen}
+                onClose={() => setIsCopyModalOpen(false)}
+                link={copiedLink}
             />
         </div>
     );
