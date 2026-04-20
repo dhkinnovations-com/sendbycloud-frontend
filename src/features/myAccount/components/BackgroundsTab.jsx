@@ -45,13 +45,9 @@ const BackgroundsTab = () => {
             video.preload = 'metadata';
             video.onloadedmetadata = function () {
                 window.URL.revokeObjectURL(video.src);
-                // Validation rule: Reject video > 120 seconds
-                if (video.duration > 120) {
-                    setFileError(`Video duration (${Math.round(video.duration)}s) exceeds 120 seconds limit. Please upload shorter videos.`);
-                } else {
-                    setVideoDuration(video.duration);
-                    setNewBgFile(file);
-                }
+                // Cap reported duration at 15 seconds for backgrounds
+                setVideoDuration(Math.min(video.duration, 15));
+                setNewBgFile(file);
             };
             video.src = URL.createObjectURL(file);
         } else if (file.type.startsWith('image/')) {
@@ -113,11 +109,12 @@ const BackgroundsTab = () => {
                 name: newBgName || newBgFile.name.split('.')[0],
                 url: finalUrl,
                 type: finalType,
-                isActive: true, // Will be made active
+                isActive: true, 
                 CTAText: newBgCtaText,
                 ctaLink: newBgLink,
                 ctaNewTab: newBgCtaNewTab,
-                duration: videoDuration
+                duration: videoDuration,
+                size: newBgFile.size
             };
 
             await createBg(payload).unwrap();
@@ -268,7 +265,7 @@ const BackgroundsTab = () => {
                                             <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1">
                                                 Drag & drop your breathtaking media
                                             </h4>
-                                            <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 50MB</p>
+                                            <p className="text-[14px] text-gray-400 dark:text-zinc-500 font-medium">JPEG, PNG, or MP4 up to 50MB (capped at 15s)</p>
                                         </div>
                                     </>
                                 )}
@@ -304,6 +301,11 @@ const BackgroundsTab = () => {
 
                         {/* Settings - Takes up 2 columns */}
                         <div className="lg:col-span-2 flex flex-col gap-6">
+                            <div className="mt-2 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-2xl">
+                                <p className="text-[12px] font-medium text-blue-800 dark:text-blue-300 leading-relaxed">
+                                    <strong>💡 Media Guidelines:</strong> Videos of any length are supported (max 50MB) but will be **capped at 15 seconds** for professional looping. 
+                                </p>
+                            </div>
                             <div className="flex flex-col gap-3">
                                 <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Background Name <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(Optional)</span></label>
                                 <div className="relative group">

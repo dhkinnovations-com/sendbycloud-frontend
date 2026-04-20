@@ -92,6 +92,36 @@ const ReceivedFilesTab = () => {
             .catch(err => console.error('Failed to copy:', err));
     };
 
+    const [seenIds, setSeenIds] = useState(() => {
+        const saved = localStorage.getItem('seen_received_file_ids');
+        return saved ? JSON.parse(saved) : [];
+    });
+
+    useEffect(() => {
+        return () => {
+            if (receivedData?.data) {
+                const currentIds = receivedData.data.map(f => f._id);
+                const updatedSeen = [...new Set([...seenIds, ...currentIds])];
+                localStorage.setItem('seen_received_file_ids', JSON.stringify(updatedSeen));
+            }
+        };
+    }, [receivedData, seenIds]);
+
+    const isNew = (fileId) => {
+        return !seenIds.includes(fileId);
+    };
+
+    const formatDate = (date) => {
+        if (!date) return 'Unknown date';
+        return new Date(date).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
             {/* Header Section */}
@@ -148,7 +178,14 @@ const ReceivedFilesTab = () => {
                             </div>
 
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
-                                <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || file.shortId}</h3>
+                                <div className="flex items-center gap-3">
+                                    <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || file.shortId}</h3>
+                                    {isNew(file._id) && (
+                                        <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter animate-pulse shadow-lg shadow-blue-500/20">
+                                            New
+                                        </span>
+                                    )}
+                                </div>
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
                                     <div className="text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2.5 py-1 rounded-lg max-w-[220px] truncate">
                                         {file.senderEmail}
@@ -165,10 +202,10 @@ const ReceivedFilesTab = () => {
                         <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
                             <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
                                 <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Files</span>
+                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Received On</span>
                                     <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300">
-                                        <FileText className="w-4 h-4 text-blue-400" />
-                                        <span>{file.files?.length || 0} items</span>
+                                        <Calendar className="w-4 h-4 text-blue-400" />
+                                        <span>{formatDate(file.createdAt)}</span>
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1 items-start md:items-end">

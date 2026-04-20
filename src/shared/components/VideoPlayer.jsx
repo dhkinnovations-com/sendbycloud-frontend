@@ -196,7 +196,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         }
     }, [src]);
 
-    // ── Quality change ────────────────────────────────────────────────────────
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         if (!videoRef.current) return;
         const video = videoRef.current;
@@ -206,7 +205,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         setQuality(qLabel);
         setShowSettings(false);
 
-        // ── Auto mode: hand control back to ABR engine ────────────────────────
         if (qLabel === 'Auto') {
             if (hlsRef.current) {
                 hlsRef.current.currentLevel = -1;
@@ -219,9 +217,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             return;
         }
 
-        // ── Same master playlist: use currentLevel for immediate switch ───────
-        // currentLevel + loadLevel = instant switch at next segment boundary
-        // nextLevel alone = "switch when convenient" = causes the frame unsync
         if (hlsRef.current && hlsRef.current.levels.length > 0) {
             let targetLevel = levelIndex;
             if (targetLevel === undefined || targetLevel === -1) {
@@ -241,7 +236,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             }
         }
 
-        // ── Separate playlist URL fallback (individual quality files) ─────────
         if (!qUrl || qUrl === currentSrc) return;
 
         const frame = captureFrame();
@@ -458,10 +452,26 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         currentRes.toLowerCase().includes('original')
     );
 
+    const hasMultipleQualities = hlsLevels.length > 1 || availableQualities.length > 1;
+
+    // Actual video stats helper
+    const getActualResLabel = () => {
+        const height = videoRef.current?.videoHeight;
+        if (!height) return '';
+        if (height >= 2160) return '4K';
+        if (height >= 1440) return '2K';
+        if (height >= 1080) return '1080p';
+        if (height >= 720) return '720p';
+        if (height >= 480) return '480p';
+        return `${height}p`;
+    };
+
+    const actualRes = getActualResLabel();
+
     // Label helper — show "4K" badge for 2160p
     const qualityLabel = (label) => {
-        if (label === '2160p') return '4K (2160p)';
-        if (label === '1440p') return '2K (1440p)';
+        if (label === '2160p') return '4K';
+        if (label === '1440p') return '1440p';
         return label;
     };
 
@@ -471,10 +481,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden group shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 select-none"
             onMouseMove={resetControlsTimeout}
             onMouseLeave={() => isPlaying && setShowControls(false)}
+            onContextMenu={(e) => e.preventDefault()}
         >
             <video
                 ref={videoRef}
                 className="w-full h-full object-contain cursor-default"
+                onContextMenu={(e) => e.preventDefault()}
                 onTimeUpdate={() => {
                     const cur = videoRef.current;
                     if (cur) {
@@ -564,15 +576,13 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                     <div className="flex flex-col">
                         <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
                         <div className="flex items-center gap-2 mt-1">
-                            {(quality !== 'Auto' || autoResolution) && (
+                            {actualRes && (
                                 <span className="px-2 py-0.5 bg-blue-600 text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">
-                                    {quality === 'Auto' ? (autoResolution ? `Auto ${autoResolution}` : 'Auto') : quality}
+                                    {actualRes}
                                 </span>
                             )}
                             <span className="text-white/60 text-xs font-medium">
-                                {videoRef.current?.videoHeight >= 2160 ? 'Stunning 4K Reality' :
-                                    videoRef.current?.videoHeight >= 1080 ? 'Full HD Experience' :
-                                        'Optimized Streaming'}
+                                {isPlaying ? 'Currently Playing' : 'Streaming Experience'}
                             </span>
                         </div>
                     </div>
@@ -651,21 +661,24 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                                         {settingsView === 'main' && (
                                             <div className="p-2 flex flex-col divide-y divide-white/5">
                                                 <div className="px-4 py-3 text-xs font-bold text-white/40 uppercase tracking-widest">Settings</div>
-                                                <button
-                                                    className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white"
-                                                    onClick={() => setSettingsView('quality')}
-                                                >
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                                                            <Maximize className="w-4 h-4 text-blue-400" />
+                                                
+                                                {hasMultipleQualities && (
+                                                    <button
+                                                        className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white"
+                                                        onClick={() => setSettingsView('quality')}
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                                                                <Maximize className="w-4 h-4 text-blue-400" />
+                                                            </div>
+                                                            <span>Quality</span>
                                                         </div>
-                                                        <span>Quality</span>
-                                                    </div>
-                                                    <div className="flex items-center text-blue-400 font-bold gap-1">
-                                                        {quality === 'Auto' ? (autoResolution || 'Auto') : qualityLabel(quality)}
-                                                        <ChevronRight className="w-4 h-4 opacity-50" />
-                                                    </div>
-                                                </button>
+                                                        <div className="flex items-center text-blue-400 font-bold gap-1">
+                                                            {quality === 'Auto' ? (autoResolution ? `Auto ${autoResolution}` : 'Auto') : qualityLabel(quality)}
+                                                            <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        </div>
+                                                    </button>
+                                                )}
                                                 <button
                                                     className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white"
                                                     onClick={() => setSettingsView('speed')}
