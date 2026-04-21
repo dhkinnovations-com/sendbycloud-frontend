@@ -581,9 +581,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                                     {actualRes}
                                 </span>
                             )}
-                            <span className="text-white/60 text-xs font-medium">
-                                {isPlaying ? 'Currently Playing' : 'Streaming Experience'}
-                            </span>
                         </div>
                     </div>
                 </div>

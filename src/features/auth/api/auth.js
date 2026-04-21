@@ -76,6 +76,21 @@ const authApi = baseApi.injectEndpoints({
                 method: "GET",
             }),
         }),
+        getUserDefaultDuration: builder.query({
+            query: () => ({
+                url: `${auth_url}/get-default-duration`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }),
+        updateUserDefaultDuration: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/update-default-duration`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
     }),
 });
 
@@ -90,4 +105,6 @@ export const {
     useToggle2faMutation,
     useVerifyToggle2faMutation,
     useCheckToggle2faQuery,
+    useGetUserDefaultDurationQuery,
+    useUpdateUserDefaultDurationMutation,
 } = authApi;
