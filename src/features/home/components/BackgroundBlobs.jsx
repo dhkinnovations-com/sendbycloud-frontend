@@ -30,9 +30,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
         : activeBackgrounds[activeIndex % Math.max(activeBackgrounds.length, 1)];
 
-    const bgUrl = currentBg?.url;
-    const bgType = currentBg?.type;
-    const bgLink = transferDetails?.background ? currentBg?.link : (currentBg?.ctaLink || currentBg?.link);
+    const bgUrl = currentBg?.url || currentBg?.publicUrl || currentBg?.fileUrl || currentBg?.background || '';
+    const bgType = String(currentBg?.type || '').toLowerCase();
     const shouldLoopVideo = transferDetails?.background ? true : activeBackgrounds.length <= 1;
 
     useEffect(() => {
@@ -51,6 +50,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [activeBackgrounds.length, currentBg, transferDetails?.background]);
 
     const handleVideoEnded = () => {
+        if (transferDetails?.background || activeBackgrounds.length <= 1) return;
+        setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
+    };
+
+    const handleBgLoadError = () => {
         if (transferDetails?.background || activeBackgrounds.length <= 1) return;
         setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
     };
@@ -77,66 +81,35 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         return (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
-                {bgLink ? (
-                    <a 
-                        href={bgLink} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="block w-full h-full cursor-pointer relative z-[1]"
-                    >
-                        {isVideo ? (
-                            <div className="relative w-full h-full">
-                                <video 
-                                    src={bgUrl} 
-                                    className="w-full h-full object-cover" 
-                                    autoPlay 
-                                    muted 
-                                    loop={shouldLoopVideo}
-                                    playsInline 
-                                    disablePictureInPicture
-                                    onEnded={handleVideoEnded}
-                                />
-                                <div className="absolute inset-0 z-10" />
-                            </div>
-                        ) : (
-                            <img 
-                                src={bgUrl} 
-                                className="w-full h-full object-cover" 
-                                alt="Background" 
-                            />
-                        )}
-                    </a>
+                {isVideo ? (
+                    <video
+                        key={bgUrl}
+                        src={bgUrl}
+                        className="w-full h-full object-cover"
+                        autoPlay
+                        muted
+                        loop={shouldLoopVideo}
+                        playsInline
+                        preload="auto"
+                        disablePictureInPicture
+                        onEnded={handleVideoEnded}
+                        onError={handleBgLoadError}
+                    />
                 ) : (
-                    <>
-                        {isVideo ? (
-                            <div className="relative w-full h-full">
-                                <video 
-                                    src={bgUrl} 
-                                    className="w-full h-full object-cover" 
-                                    autoPlay 
-                                    muted 
-                                    loop={shouldLoopVideo}
-                                    playsInline 
-                                    disablePictureInPicture
-                                    onEnded={handleVideoEnded}
-                                />
-                                <div className="absolute inset-0 z-10" />
-                            </div>
-                        ) : (
-                            <img 
-                                src={bgUrl} 
-                                className="w-full h-full object-cover" 
-                                alt="Background" 
-                            />
-                        )}
-                    </>
+                    <img
+                        key={bgUrl}
+                        src={bgUrl}
+                        className="w-full h-full object-cover"
+                        alt="Background"
+                        onError={handleBgLoadError}
+                    />
                 )}
             </div>
         );
     };
 
     return (
-        <div className="fixed inset-0 pointer-events-auto">
+        <div className="fixed inset-0 z-0 pointer-events-none">
             {renderBackground()}
         </div>
     );
