@@ -10,24 +10,13 @@ const DropZone = ({
     hasFiles,
     fileInputRef,
     folderInputRef,
-    handleFiles,
     storage
 }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
-    const [isDragging, setIsDragging] = useState(false);
     const [plusClicked, setPlusClicked] = useState(false);
     const [showUrlInput, setShowUrlInput] = useState(false);
     const [externalUrl, setExternalUrl] = useState('');
-
-    const handleDrop = (e) => {
-        e.preventDefault();
-        setIsDragging(false);
-        handleFiles(e.dataTransfer.files);
-    };
-
-    const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
-    const handleDragLeave = () => setIsDragging(false);
 
     const UPLOAD_TYPES = [
         { id: 'files', label: 'Files', icon: File },
@@ -94,14 +83,8 @@ const DropZone = ({
                                     setPlusClicked(true);
                                     transferType === 'folders' ? folderInputRef.current?.click() : fileInputRef.current?.click();
                                 }}
-                                onDrop={handleDrop}
-                                onDragOver={handleDragOver}
-                                onDragLeave={handleDragLeave}
                                 className={`relative border-2 border-dashed rounded-[18px] py-5 flex flex-col items-center justify-center text-center transition-colors cursor-pointer overflow-hidden group
-                                    ${isDragging
-                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                                        : 'border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800 hover:border-blue-400 dark:hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/10'
-                                    }`}
+                                    border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800 hover:border-blue-400 dark:hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/10`}
                             >
                                 <motion.div
                                     className="absolute inset-0 bg-blue-400/5"
@@ -162,7 +145,7 @@ const DropZone = ({
                                 </div>
 
                                 <span className="text-[13px] font-bold mb-0.5 text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
-                                    {isDragging ? 'Drop to upload' : `Upload ${transferType}`}
+                                    Upload {transferType}
                                 </span>
                                 <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
                                     Fast transfer up to <strong className="text-gray-700 dark:text-zinc-200">{storage?.remaining ? formatBytes(storage.remaining) : (isLoggedIn ? '30 GB' : '7 GB')}</strong>

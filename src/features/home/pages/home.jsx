@@ -3,7 +3,8 @@ import {
     useState,
     useRef,
     useEffect,
-    useMemo
+    useMemo,
+    useCallback
 } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -44,6 +45,86 @@ import Toast from '../../../shared/components/Toast';
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
+const hasFileDragItems = (event) => {
+    const types = Array.from(event?.dataTransfer?.types || []);
+    return types.includes('Files');
+};
+
+const readAllDirectoryEntries = (directoryReader) => new Promise((resolve, reject) => {
+    const entries = [];
+
+    const readBatch = () => {
+        directoryReader.readEntries((batch) => {
+            if (!batch.length) {
+                resolve(entries);
+                return;
+            }
+
+            entries.push(...batch);
+            readBatch();
+        }, reject);
+    };
+
+    readBatch();
+});
+
+const traverseDroppedEntry = async (entry, parentPath = '') => {
+    if (entry.isFile) {
+        return new Promise((resolve, reject) => {
+            entry.file((file) => {
+                const wrappedFile = new File([file], file.name, {
+                    type: file.type,
+                    lastModified: file.lastModified,
+                });
+                const relativePath = `${parentPath}${file.name}`;
+
+                try {
+                    Object.defineProperty(wrappedFile, 'webkitRelativePath', {
+                        value: relativePath,
+                        configurable: true,
+                    });
+                } catch {
+                    wrappedFile.webkitRelativePath = relativePath;
+                }
+
+                resolve(wrappedFile);
+            }, reject);
+        });
+    }
+
+    if (entry.isDirectory) {
+        const children = await readAllDirectoryEntries(entry.createReader());
+        const nestedFiles = await Promise.all(
+            children.map((child) => traverseDroppedEntry(child, `${parentPath}${entry.name}/`))
+        );
+
+        return nestedFiles.flat();
+    }
+
+    return [];
+};
+
+const collectDroppedFiles = async (dataTransfer) => {
+    const items = Array.from(dataTransfer?.items || []);
+
+    if (items.length) {
+        const entries = items
+            .map((item) => item.kind === 'file' ? item.webkitGetAsEntry?.() : null)
+            .filter(Boolean);
+
+        if (entries.length) {
+            const nestedFiles = await Promise.all(entries.map((entry) => traverseDroppedEntry(entry)));
+            const flattened = nestedFiles.flat().filter(Boolean);
+
+            if (flattened.length) {
+                return flattened;
+            }
+        }
+    }
+
+    return Array.from(dataTransfer?.files || []);
+};
+
 const Home = ({ isNavOpen }) => {
     const {
         transferType, setTransferType,
@@ -83,6 +164,7 @@ const Home = ({ isNavOpen }) => {
     const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
+    const [isDragOverlayVisible, setIsDragOverlayVisible] = useState(false);
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
@@ -96,6 +178,7 @@ const Home = ({ isNavOpen }) => {
     const folderInputRef = useRef(null);
     const addMenuRef = useRef(null);
     const isDownloadingRef = useRef(false);
+    const dragDepthRef = useRef(0);
    
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
@@ -392,10 +475,75 @@ const Home = ({ isNavOpen }) => {
 
     const handlePreview = () => setIsPreviewOpen(true);
 
+    const resetDragState = useCallback(() => {
+        dragDepthRef.current = 0;
+        setIsDragOverlayVisible(false);
+    }, []);
+
+    useEffect(() => {
+        const handleDragEnter = (event) => {
+            if (!hasFileDragItems(event)) return;
+            event.preventDefault();
+            dragDepthRef.current += 1;
+            setIsDragOverlayVisible(true);
+        };
+
+        const handleDragOver = (event) => {
+            if (!hasFileDragItems(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+            setIsDragOverlayVisible(true);
+        };
+
+        const handleDragLeave = (event) => {
+            if (!hasFileDragItems(event)) return;
+            event.preventDefault();
+            dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+
+            if (dragDepthRef.current === 0) {
+                setIsDragOverlayVisible(false);
+            }
+        };
+
+        const handleDrop = async (event) => {
+            if (!hasFileDragItems(event)) return;
+            event.preventDefault();
+            resetDragState();
+
+            const droppedFiles = await collectDroppedFiles(event.dataTransfer);
+            if (droppedFiles.length) {
+                handleFiles(droppedFiles);
+            }
+        };
+
+        window.addEventListener('dragenter', handleDragEnter, true);
+        window.addEventListener('dragover', handleDragOver, true);
+        window.addEventListener('dragleave', handleDragLeave, true);
+        window.addEventListener('drop', handleDrop, true);
+
+        return () => {
+            window.removeEventListener('dragenter', handleDragEnter, true);
+            window.removeEventListener('dragover', handleDragOver, true);
+            window.removeEventListener('dragleave', handleDragLeave, true);
+            window.removeEventListener('drop', handleDrop, true);
+        };
+    }, [handleFiles, resetDragState]);
+
     return (
         <div className="fixed inset-0 w-screen h-[100svh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
 
             <BackgroundBlobs transferDetails={transferData?.transferDetails} />
+
+            {isDragOverlayVisible && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 backdrop-blur-md pointer-events-none">
+                    <div className="mx-4 rounded-3xl border border-white/20 bg-white/90 px-8 py-6 text-center shadow-2xl dark:bg-zinc-900/90">
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white">Drop files to upload</p>
+                        <p className="mt-2 text-sm text-gray-600 dark:text-zinc-300">
+                            Release to add files and folders to this transfer.
+                        </p>
+                    </div>
+                </div>
+            )}
 
             <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start lg:justify-between px-4 sm:px-6 md:px-12 lg:px-32 pointer-events-none">
 

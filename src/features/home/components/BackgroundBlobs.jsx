@@ -1,23 +1,60 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useSelector } from 'react-redux';
-import { selectIsAuthenticated } from '../../../store/authSlice';
 import { useAllBgQuery } from '../../myAccount/api/myBg';
 
 const BackgroundBlobs = ({ transferDetails }) => {
-    const isAuthenticated = useSelector(selectIsAuthenticated);
+    // Fetch backgrounds for the home page unless a specific transfer background is already provided.
+    const { data: bgsData } = useAllBgQuery(
+        { page: 1, limit: 50 },
+        { skip: !!transferDetails?.background }
+    );
     
-    // Only fetch backgrounds if the user is authenticated and we aren't already overriding with a specific transfer link
-    const { data: bgsData } = useAllBgQuery({ page: 1, limit: 50 }, { skip: !isAuthenticated || !!transferDetails?.background });
-    
-    const backgrounds = bgsData?.data || [];
-    const activeBg = backgrounds.find(bg => bg.isActive);
+    const backgrounds = Array.isArray(bgsData?.data) ? bgsData.data : [];
+    const activeBackgrounds = useMemo(() => {
+        const selected = backgrounds.filter((bg) => bg?.isActive);
+        return selected.length > 0 ? selected : backgrounds;
+    }, [backgrounds]);
+    const [activeIndex, setActiveIndex] = useState(0);
 
-    const bgUrl = transferDetails?.background || activeBg?.url;
-    const bgType = transferDetails?.background ? transferDetails.backgroundType : activeBg?.type;
-    const bgLink = transferDetails?.background ? transferDetails.backgroundLink : (activeBg?.ctaLink || activeBg?.link);
-    const bgCtaText = transferDetails?.CTAText || activeBg?.CTAText;
-    const bgCtaNewTab = activeBg?.ctaNewTab !== false;
+    useEffect(() => {
+        setActiveIndex(0);
+    }, [activeBackgrounds.length, transferDetails?.background]);
+
+    const currentBg = transferDetails?.background
+        ? {
+            url: transferDetails.background,
+            type: transferDetails.backgroundType,
+            link: transferDetails.backgroundLink,
+            CTAText: transferDetails.CTAText,
+            ctaNewTab: true,
+        }
+        : activeBackgrounds[activeIndex % Math.max(activeBackgrounds.length, 1)];
+
+    const bgUrl = currentBg?.url;
+    const bgType = currentBg?.type;
+    const bgLink = transferDetails?.background ? currentBg?.link : (currentBg?.ctaLink || currentBg?.link);
+    const bgCtaText = transferDetails?.background ? currentBg?.CTAText : currentBg?.CTAText;
+    const shouldLoopVideo = transferDetails?.background ? true : activeBackgrounds.length <= 1;
+
+    useEffect(() => {
+        if (transferDetails?.background || !currentBg) return;
+        if (activeBackgrounds.length <= 1) return;
+        if (currentBg.type === 'video') return;
+
+        const durationSeconds = Number(currentBg.duration || currentBg.displayDuration || 10);
+        const timeoutMs = Math.max(3000, (Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 10) * 1000);
+
+        const timer = window.setTimeout(() => {
+            setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
+        }, timeoutMs);
+
+        return () => window.clearTimeout(timer);
+    }, [activeBackgrounds.length, currentBg, transferDetails?.background]);
+
+    const handleVideoEnded = () => {
+        if (transferDetails?.background || activeBackgrounds.length <= 1) return;
+        setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
+    };
 
     const renderBackground = () => {
         if (!bgUrl) {
@@ -55,9 +92,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
                                     className="w-full h-full object-cover" 
                                     autoPlay 
                                     muted 
-                                    loop 
+                                    loop={shouldLoopVideo}
                                     playsInline 
                                     disablePictureInPicture
+                                    onEnded={handleVideoEnded}
                                 />
                                 <div className="absolute inset-0 z-10" />
                             </div>
@@ -97,9 +135,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
                                     className="w-full h-full object-cover" 
                                     autoPlay 
                                     muted 
-                                    loop 
+                                    loop={shouldLoopVideo}
                                     playsInline 
                                     disablePictureInPicture
+                                    onEnded={handleVideoEnded}
                                 />
                                 <div className="absolute inset-0 z-10" />
                             </div>

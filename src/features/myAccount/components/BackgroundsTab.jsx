@@ -1,11 +1,28 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Image as ImageIcon, Plus, UploadCloud, Link as LinkIcon, Clock, Trash2, Eye, PlayCircle, Crown, Search, Settings2, ExternalLink, AlertCircle, Type, Video, HardDrive, Play, X } from 'lucide-react';
+import { 
+    Image as ImageIcon, 
+    Plus, 
+    UploadCloud, 
+    Link as LinkIcon, 
+    Clock, 
+    Trash2,
+     Eye, 
+     PlayCircle,
+      Crown, 
+      Search, 
+      Settings2,
+      ExternalLink, 
+      AlertCircle, 
+      Type, 
+      Video,
+      
+HardDrive, Play, X } from 'lucide-react';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import {
-     useAllBgQuery, 
-     useCreateBgMutation, 
-     useDeleteBgMutation, 
-     useGenerateBgUploadUrlMutation,
+    useAllBgQuery,
+    useCreateBgMutation,
+    useDeleteBgMutation,
+    useGenerateBgUploadUrlMutation,
 } from '../api/myBg';
 import {
     useGetUserDefaultDurationQuery,
@@ -40,7 +57,10 @@ const BackgroundsTab = () => {
     const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
     const [deleteBg, { isLoading: isDeleting }] = useDeleteBgMutation();
-    const [updateUserDefaultDuration, { isLoading: isUpdatingDefaultDuration }] = useUpdateUserDefaultDurationMutation();
+    const [
+        updateUserDefaultDuration,
+        { isLoading: isUpdatingDefaultDuration }
+    ] = useUpdateUserDefaultDurationMutation();
 
     useEffect(() => {
         const resolvedDuration = Number(
@@ -223,7 +243,7 @@ const BackgroundsTab = () => {
                 name: newBgName || newBgFile.name.split('.')[0],
                 url: finalUrl,
                 type: finalType,
-                isActive: true, 
+                isActive: true,
                 CTAText: newBgCtaText,
                 ctaLink: newBgLink,
                 ctaNewTab: newBgCtaNewTab,
@@ -497,7 +517,7 @@ const BackgroundsTab = () => {
                         <div className="lg:col-span-2 flex flex-col gap-6">
                             <div className="mt-2 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-2xl">
                                 <p className="text-[12px] font-medium text-blue-800 dark:text-blue-300 leading-relaxed">
-                                    <strong>💡 Media Guidelines:</strong> Videos of any length are supported (max 50MB). We extract the actual video duration automatically for each upload. 
+                                    <strong>💡 Media Guidelines:</strong> Videos of any length are supported (max 50MB). We extract the actual video duration automatically for each upload.
                                 </p>
                             </div>
                             <div className="flex flex-col gap-3">
@@ -746,34 +766,34 @@ const BackgroundsTab = () => {
 
             {/* Quick Preview Modal */}
             {previewUrl && (
-                <div 
+                <div
                     className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-8 bg-black/90 backdrop-blur-sm animate-in fade-in duration-300"
                     onClick={() => setPreviewUrl(null)}
                 >
                     <div className="relative w-full max-w-5xl h-full flex flex-col items-center justify-center pointer-events-none">
-                        <button 
+                        <button
                             onClick={() => setPreviewUrl(null)}
                             className="absolute top-0 right-0 sm:top-2 sm:right-2 md:top-6 md:right-6 w-10 h-10 bg-white/10 hover:bg-white/20 border border-white/20 text-white rounded-full flex items-center justify-center transition-colors pointer-events-auto z-10"
                         >
                             <X className="w-5 h-5" />
                         </button>
-                        
-                        <div 
+
+                        <div
                             className="w-full max-w-5xl max-h-[85vh] rounded-2xl overflow-hidden bg-black/50 pointer-events-auto flex items-center justify-center ring-1 ring-white/10 shadow-2xl relative"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {previewType === 'video' ? (
-                                <video 
-                                    src={previewUrl} 
-                                    className="max-w-full max-h-[85vh] object-contain rounded-2xl" 
-                                    autoPlay 
-                                    controls 
+                                <video
+                                    src={previewUrl}
+                                    className="max-w-full max-h-[85vh] object-contain rounded-2xl"
+                                    autoPlay
+                                    controls
                                 />
                             ) : (
-                                <img 
-                                    src={previewUrl} 
-                                    className="max-w-full max-h-[85vh] object-contain rounded-2xl select-none" 
-                                    alt="Preview window" 
+                                <img
+                                    src={previewUrl}
+                                    className="max-w-full max-h-[85vh] object-contain rounded-2xl select-none"
+                                    alt="Preview window"
                                 />
                             )}
                         </div>
