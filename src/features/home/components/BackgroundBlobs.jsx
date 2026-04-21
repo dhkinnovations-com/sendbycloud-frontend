@@ -33,7 +33,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const bgUrl = currentBg?.url;
     const bgType = currentBg?.type;
     const bgLink = transferDetails?.background ? currentBg?.link : (currentBg?.ctaLink || currentBg?.link);
-    const bgCtaText = transferDetails?.background ? currentBg?.CTAText : currentBg?.CTAText;
     const shouldLoopVideo = transferDetails?.background ? true : activeBackgrounds.length <= 1;
 
     useEffect(() => {
@@ -106,25 +105,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
                                 alt="Background" 
                             />
                         )}
-                        {bgCtaText && (
-                            <div className="absolute inset-0 z-20 pointer-events-none">
-                                {/* Mobile version */}
-                                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 sm:hidden pointer-events-auto">
-                                    <div className="flex items-center gap-2 px-5 py-3 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-xl text-white text-[13px] font-bold tracking-wide border border-white/20 shadow-xl shadow-black/20 whitespace-nowrap transition-all transform origin-bottom hover:scale-105">
-                                        {bgCtaText}
-                                    </div>
-                                </div>
-                                {/* Desktop version (Next to Uploader but with clear space) */}
-                                <div className="hidden sm:flex absolute inset-0 items-center justify-start px-4 sm:px-6 md:px-12 lg:px-32">
-                                    <div className="w-full max-w-[330px] flex-shrink-0 pointer-events-none" />
-                                    <div className="ml-10 lg:ml-16 xl:ml-24 pointer-events-auto">
-                                        <div className="flex items-center gap-2 px-6 py-3.5 bg-black/40 hover:bg-black/60 backdrop-blur-md rounded-2xl text-white text-[14px] font-bold border border-white/20 shadow-xl shadow-black/20 whitespace-nowrap cursor-pointer transition-all transform hover:scale-105">
-                                            {bgCtaText}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
                     </a>
                 ) : (
                     <>
@@ -148,25 +128,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
                                 className="w-full h-full object-cover" 
                                 alt="Background" 
                             />
-                        )}
-                        {bgCtaText && (
-                            <div className="absolute inset-0 z-20 pointer-events-none">
-                                {/* Mobile version */}
-                                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 sm:hidden pointer-events-auto">
-                                    <div className="flex items-center gap-2 px-5 py-3 bg-black/40 backdrop-blur-md rounded-xl text-white text-[13px] font-bold tracking-wide border border-white/20 shadow-xl shadow-black/20 whitespace-nowrap pointer-events-none">
-                                        {bgCtaText}
-                                    </div>
-                                </div>
-                                {/* Desktop version (Next to Uploader but with clear space) */}
-                                <div className="hidden sm:flex absolute inset-0 items-center justify-start px-4 sm:px-6 md:px-12 lg:px-32">
-                                    <div className="w-full max-w-[330px] flex-shrink-0 pointer-events-none" />
-                                    <div className="ml-10 lg:ml-16 xl:ml-24 pointer-events-auto">
-                                        <div className="flex items-center gap-2 px-6 py-3.5 bg-black/40 backdrop-blur-md rounded-2xl text-white text-[14px] font-bold border border-white/20 shadow-xl shadow-black/20 whitespace-nowrap pointer-events-none">
-                                            {bgCtaText}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
                         )}
                     </>
                 )}
