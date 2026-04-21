@@ -43,6 +43,7 @@ const BackgroundsTab = () => {
     const [videoDuration, setVideoDuration] = useState(null);
     const [newBgCtaText, setNewBgCtaText] = useState('');
     const [newBgCtaNewTab, setNewBgCtaNewTab] = useState(true);
+    const [newBgLinkError, setNewBgLinkError] = useState('');
     const [previewUrl, setPreviewUrl] = useState(null);
     const [previewType, setPreviewType] = useState(null);
     const [defaultBgDuration, setDefaultBgDuration] = useState(30);
@@ -74,6 +75,32 @@ const BackgroundsTab = () => {
             setDefaultBgDuration(resolvedDuration);
         }
     }, [userDefaultDurationData]);
+
+    const normalizeBackgroundUrl = (value) => {
+        const trimmed = String(value || '').trim();
+        if (!trimmed) return '';
+
+        if (/^[a-z][a-z\d+\-.]*:\/\//i.test(trimmed)) {
+            return trimmed;
+        }
+
+        const looksLikeDomain = /^[\w-]+(\.[\w-]+)+(\/[^\s]*)?$/i.test(trimmed);
+        if (looksLikeDomain) {
+            return `https://${trimmed}`;
+        }
+
+        return trimmed;
+    };
+
+    const isValidBackgroundUrl = (value) => {
+        if (!value) return true;
+        try {
+            const parsed = new URL(value);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+            return false;
+        }
+    };
 
     const getDisplayDuration = (bg) => {
         if (bg.type !== 'video') return null;
@@ -197,9 +224,16 @@ const BackgroundsTab = () => {
             return;
         }
 
+        const normalizedBgLink = normalizeBackgroundUrl(newBgLink);
+        if (normalizedBgLink && !isValidBackgroundUrl(normalizedBgLink)) {
+            setNewBgLinkError('Please enter a valid URL.');
+            return;
+        }
+
         try {
             setIsUploading(true);
             setUploadProgress(0);
+            setNewBgLink(normalizedBgLink);
             let finalUrl = '';
             let finalType = 'image';
 
@@ -234,10 +268,6 @@ const BackgroundsTab = () => {
             finalUrl = urlConfig.publicUrl;
             finalType = fileType.includes('video') ? 'video' : 'image';
 
-            if (newBgLink && !/^https?:\/\//i.test(newBgLink)) {
-                throw new Error("CTA Link must be a valid URL starting with http:// or https://");
-            }
-
             // Step 3: Save to Database
             const payload = {
                 name: newBgName || newBgFile.name.split('.')[0],
@@ -245,7 +275,7 @@ const BackgroundsTab = () => {
                 type: finalType,
                 isActive: true,
                 CTAText: newBgCtaText,
-                ctaLink: newBgLink,
+                ctaLink: normalizedBgLink,
                 ctaNewTab: newBgCtaNewTab,
                 duration: finalType === 'video' ? (videoDuration || defaultBgDuration) : undefined,
                 size: newBgFile.size
@@ -256,6 +286,7 @@ const BackgroundsTab = () => {
             setIsAdding(false);
             setNewBgFile(null);
             setNewBgLink('');
+            setNewBgLinkError('');
             setNewBgName('');
             setNewBgCtaText('');
             setNewBgCtaNewTab(true);
@@ -268,6 +299,21 @@ const BackgroundsTab = () => {
         } finally {
             setIsUploading(false);
             setUploadProgress(0);
+        }
+    };
+
+    const handleBgLinkChange = (value) => {
+        setNewBgLink(value);
+        if (newBgLinkError) setNewBgLinkError('');
+    };
+
+    const handleBgLinkBlur = () => {
+        const normalized = normalizeBackgroundUrl(newBgLink);
+        setNewBgLink(normalized);
+        if (normalized && !isValidBackgroundUrl(normalized)) {
+            setNewBgLinkError('Please enter a valid URL.');
+        } else {
+            setNewBgLinkError('');
         }
     };
 
@@ -355,7 +401,10 @@ const BackgroundsTab = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:gap-4 gap-3">
                         {!isAdding && (
                             <button
-                                onClick={() => setIsAdding(true)}
+                                onClick={() => {
+                                    setIsAdding(true);
+                                    setNewBgLinkError('');
+                                }}
                                 className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white dark:bg-zinc-800 text-[#2b3a8c] dark:text-white hover:bg-gray-50 dark:hover:bg-zinc-700 text-[14px] font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 whitespace-nowrap group self-start"
                             >
                                 <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
@@ -553,13 +602,22 @@ const BackgroundsTab = () => {
                                 <div className="relative group">
                                     <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
-                                        type="url"
+                                        type="text"
+                                        inputMode="url"
                                         value={newBgLink}
-                                        onChange={(e) => setNewBgLink(e.target.value)}
+                                        onChange={(e) => handleBgLinkChange(e.target.value)}
+                                        onBlur={handleBgLinkBlur}
                                         placeholder="https://yourwebsite.com"
-                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                        className={`w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:ring-4 transition-all font-medium ${
+                                            newBgLinkError
+                                                ? 'border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500/10'
+                                                : 'border-gray-200 dark:border-zinc-700 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10'
+                                        }`}
                                     />
                                 </div>
+                                {newBgLinkError && (
+                                    <p className="text-[12px] text-red-500 dark:text-red-400 pl-1 font-medium">{newBgLinkError}</p>
+                                )}
                                 <label className="flex items-center gap-2 pl-1 mt-1 cursor-pointer w-fit">
                                     <input
                                         type="checkbox"
@@ -573,14 +631,14 @@ const BackgroundsTab = () => {
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">
                                 <button
-                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgCtaText(''); setNewBgLink(''); setNewBgName(''); }}
+                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgCtaText(''); setNewBgLink(''); setNewBgLinkError(''); setNewBgName(''); }}
                                     className="px-6 py-3 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-[14px] font-bold rounded-xl transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleCreate}
-                                    disabled={isCreating || isUploading || isTrimmingVideo || !!fileError}
+                                    disabled={isCreating || isUploading || isTrimmingVideo || !!fileError || !!newBgLinkError}
                                     className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
                                 >
                                     {isCreating || isUploading || isTrimmingVideo ? 'Uploading...' : 'Upload & Save'}
@@ -619,7 +677,10 @@ const BackgroundsTab = () => {
                                 Upload beautiful images or videos to make your file transfers an extension of your brand identity.
                             </p>
                             <button
-                                onClick={() => setIsAdding(true)}
+                                onClick={() => {
+                                    setIsAdding(true);
+                                    setNewBgLinkError('');
+                                }}
                                 className="mt-8 px-6 py-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 hover:border-[#2b3a8c]/30 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 text-[#2b3a8c] dark:text-white text-[14px] font-bold rounded-xl transition-all shadow-sm flex items-center gap-2"
                             >
                                 <UploadCloud className="w-4 h-4" /> Start Uploading
