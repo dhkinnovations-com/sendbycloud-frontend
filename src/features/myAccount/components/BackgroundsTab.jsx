@@ -46,7 +46,7 @@ const BackgroundsTab = () => {
     const [newBgLinkError, setNewBgLinkError] = useState('');
     const [previewUrl, setPreviewUrl] = useState(null);
     const [previewType, setPreviewType] = useState(null);
-    const [defaultBgDuration, setDefaultBgDuration] = useState(30);
+    const [defaultBgDuration, setDefaultBgDuration] = useState('30');
     const [defaultDurationMessage, setDefaultDurationMessage] = useState('');
     const [editingDurationId, setEditingDurationId] = useState(null);
     const [durationDrafts, setDurationDrafts] = useState({});
@@ -72,7 +72,7 @@ const BackgroundsTab = () => {
         );
 
         if (Number.isFinite(resolvedDuration) && resolvedDuration > 0) {
-            setDefaultBgDuration(resolvedDuration);
+            setDefaultBgDuration(String(resolvedDuration));
         }
     }, [userDefaultDurationData]);
 
@@ -325,10 +325,10 @@ const BackgroundsTab = () => {
     const handleConfirmDelete = async () => {
         if (!itemToDelete) return;
         try {
-            await deleteBg(itemToDelete).unwrap();
             setIsDeleteModalOpen(false);
+            const deletingId = itemToDelete;
             setItemToDelete(null);
-            refetch();
+            await deleteBg(deletingId).unwrap();
         } catch (error) {
             console.error('Failed to delete background', error);
         }
@@ -343,7 +343,7 @@ const BackgroundsTab = () => {
         try {
             setDefaultDurationMessage('');
 
-            const durationValue = Number(defaultBgDuration);
+            const durationValue = Number(defaultBgDuration || 30);
             if (!Number.isFinite(durationValue) || durationValue <= 0) {
                 setDefaultDurationMessage('Please enter a valid duration.');
                 return;
@@ -362,7 +362,7 @@ const BackgroundsTab = () => {
             );
 
             if (Number.isFinite(responseDuration) && responseDuration > 0) {
-                setDefaultBgDuration(responseDuration);
+                setDefaultBgDuration(String(responseDuration));
             }
 
             setDefaultDurationMessage('Default duration saved.');
@@ -431,13 +431,14 @@ const BackgroundsTab = () => {
                         </label>
                         <div className="flex items-center gap-2">
                             <input
-                                type="number"
+                                type="text"
+                                inputMode="numeric"
                                 min="1"
                                 step="1"
                                 value={defaultBgDuration}
                                 onChange={(e) => {
-                                    const nextValue = Number(e.target.value);
-                                    setDefaultBgDuration(Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 30);
+                                    const nextValue = e.target.value.replace(/[^\d]/g, '');
+                                    setDefaultBgDuration(nextValue);
                                 }}
                                 className="w-full px-4 py-3 rounded-xl bg-white/10 text-white placeholder:text-white/40 border border-white/10 outline-none focus:ring-2 focus:ring-white/20 text-[14px] font-bold"
                             />
