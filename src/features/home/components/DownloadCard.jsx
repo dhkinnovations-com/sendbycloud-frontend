@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, RefreshCw, FileText, Info, MessageSquare } from 'lucide-react';
+import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, RefreshCw, FileText, Info, MessageSquare, Folder } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import { BASE_URL, download_url } from '../../../app/constant';
@@ -43,6 +43,14 @@ const DownloadCard = ({
     const totalSize = transferData?.totalSize || transferDetails?.totalSize || 0;
     const expireIn = transferDetails?.expireIn || transferData?.expireIn || '7d';
     const message = transferDetails?.message || transferData?.message || '';
+    const uploadType = (
+        transferDetails?.uploadType ||
+        transferData?.uploadType ||
+        ''
+    ).toString();
+    const normalizedUploadType = uploadType ? uploadType.charAt(0).toUpperCase() + uploadType.slice(1).toLowerCase() : 'File';
+    const hasFolder = normalizedUploadType === 'Folder';
+    const isSingleVideo = normalizedUploadType === 'Video' || (finalFiles.length === 1 && finalFiles[0]?.qualities?.length > 0);
 
     const isDestroyed =
         transferDetails?.status === 'destroyed' ||
@@ -97,7 +105,7 @@ const DownloadCard = ({
         );
     }
 
-    const singleVideo = finalFiles.length === 1 && finalFiles[0].qualities?.length > 0 ? finalFiles[0] : null;
+    const singleVideo = isSingleVideo ? finalFiles[0] : null;
 
     return (
         <div className="flex flex-col items-center justify-between h-full bg-[#0a0b10] rounded-[inherit] p-6 sm:p-8 text-center relative overflow-hidden border border-white/5">
@@ -157,6 +165,10 @@ const DownloadCard = ({
                 <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 mb-4">
                     <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
                     <p className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider">Expires in {expireIn}</p>
+                </div>
+
+                <div className="mb-4 text-[13px] font-bold text-zinc-400 uppercase tracking-[0.18em]">
+                    upload type = <span className="text-blue-400">{normalizedUploadType}</span>
                 </div>
 
                 {/* Sender Message Box */}

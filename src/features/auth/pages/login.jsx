@@ -26,6 +26,30 @@ const Login = () => {
     const [login, { isLoading: isLoginLoading }] = useLoginMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
 
+    const resolveProfileImageUrl = (result, firebaseUser = null) => (
+        firebaseUser?.photoURL ||
+        firebaseUser?.providerData?.[0]?.photoURL ||
+        result?.user?.profileImage ||
+        result?.user?.avatar ||
+        result?.user?.photoURL ||
+        result?.user?.picture ||
+        result?.user?.image ||
+        result?.user?.imageUrl ||
+        result?.user?.user?.profileImage ||
+        result?.user?.user?.avatar ||
+        result?.user?.user?.photoURL ||
+        result?.user?.user?.picture ||
+        result?.user?.user?.image ||
+        result?.user?.user?.imageUrl ||
+        result?.profileImage ||
+        result?.avatar ||
+        result?.photoURL ||
+        result?.picture ||
+        result?.image ||
+        result?.imageUrl ||
+        ''
+    );
+
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
@@ -37,16 +61,24 @@ const Login = () => {
                 
                 // Send idToken to backend
                 const userData = await signInWithGoogle({ idToken }).unwrap();
+                const profileImage = resolveProfileImageUrl(userData, result.user);
 
                 // Store token + display name for navbar rendering.
                 try {
                     if (userData?.token) window.localStorage.setItem('token', userData.token);
                     if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
+                    if (profileImage) window.localStorage.setItem('profileImage', profileImage);
                 } catch {
                     // Ignore storage errors
                 }
 
-                dispatch(setCredentials({ ...userData }));
+                dispatch(setCredentials({
+                    ...userData,
+                    user: {
+                        ...(userData?.user || {}),
+                        profileImage: profileImage || userData?.user?.profileImage || '',
+                    },
+                }));
                 navigate('/');
             }
         } catch (err) {
@@ -70,11 +102,20 @@ const Login = () => {
             try {
                 if (userData?.token) window.localStorage.setItem('token', userData.token);
                 if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
+                const profileImage = resolveProfileImageUrl(userData);
+                if (profileImage) window.localStorage.setItem('profileImage', profileImage);
             } catch {
                 // Ignore storage errors
             }
 
-            dispatch(setCredentials({ ...userData }));
+            const profileImage = resolveProfileImageUrl(userData);
+            dispatch(setCredentials({
+                ...userData,
+                user: {
+                    ...(userData?.user || {}),
+                    profileImage: profileImage || userData?.user?.profileImage || '',
+                },
+            }));
             navigate('/');
         } catch (err) {
             setErrorMsg(err?.data?.message || err?.error || 'Login failed. Please check your credentials.');

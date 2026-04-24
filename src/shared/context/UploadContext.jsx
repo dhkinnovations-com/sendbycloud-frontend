@@ -125,8 +125,16 @@ export const UploadProvider = ({ children }) => {
             }));
 
             setUploadedFiles((prev) => [...prev, ...folderEntries]);
+            setTransferType('folders');
         } else {
             setUploadedFiles((prev) => [...prev, ...newFiles]);
+
+            const isVideoOnly = newFiles.length > 0 && newFiles.every((file) => file.type?.startsWith('video/'));
+            if (isVideoOnly) {
+                setTransferType('video');
+            } else {
+                setTransferType('files');
+            }
         }
 
         if (!selectedMethod) setSelectedMethod('email');

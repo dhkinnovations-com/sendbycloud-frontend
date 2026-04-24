@@ -25,6 +25,32 @@ const Navbar = ({ onMenuToggle }) => {
 
     const currentUser = useSelector(selectCurrentUser);
 
+    const getProfileImageUrl = () => {
+        const candidates = [
+            currentUser?.profileImage,
+            currentUser?.avatar,
+            currentUser?.photoURL,
+            currentUser?.picture,
+            currentUser?.image,
+            currentUser?.imageUrl,
+            currentUser?.user?.profileImage,
+            currentUser?.user?.avatar,
+            currentUser?.user?.photoURL,
+            currentUser?.user?.picture,
+            currentUser?.user?.image,
+            currentUser?.user?.imageUrl,
+            persistedAuth?.profileImage,
+            persistedAuth?.avatar,
+            persistedAuth?.photoURL,
+            persistedAuth?.picture,
+            persistedAuth?.image,
+            persistedAuth?.imageUrl,
+            typeof window !== 'undefined' ? window.localStorage.getItem('profileImage') : null,
+        ];
+
+        return candidates.find((value) => typeof value === 'string' && value.trim()) || '';
+    };
+
     const tokenFromLocalStorageKey =
         typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
     const nameFromLocalStorageKey =
@@ -49,6 +75,8 @@ const Navbar = ({ onMenuToggle }) => {
 
     const persistedAuth = getPersistedAuthState();
     const hasTokenInLocalStorage = Boolean(tokenFromLocalStorageKey) || Boolean(persistedAuth?.token);
+    const profileImageUrl = getProfileImageUrl();
+    const displayName = nameFromLocalStorageKey || currentUser?.name || currentUser?.user?.name || 'User';
 
     // Hide "My Account" from the navbar when the persisted auth token is missing.
     const navItems = hasTokenInLocalStorage ? [navItemMyAccount, ...navItemsPublic] : navItemsPublic;
@@ -148,11 +176,19 @@ const Navbar = ({ onMenuToggle }) => {
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
                         >
                             <div className="flex items-center bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-3 lg:px-4 py-1.5 lg:py-2 border border-white/20 dark:border-zinc-800/50 gap-2 lg:gap-3 cursor-pointer group">
-                                <div className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-[#2e3e8e] flex items-center justify-center text-white">
-                                    <UserIcon className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
+                                <div className="w-6 h-6 lg:w-7 lg:h-7 rounded-full bg-[#2e3e8e] flex items-center justify-center text-white overflow-hidden shrink-0">
+                                    {profileImageUrl ? (
+                                        <img
+                                            src={profileImageUrl}
+                                            alt={displayName}
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <UserIcon className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
+                                    )}
                                 </div>
                                 <span className="text-[12px] lg:text-[14px] font-black text-[#1e2a6a] dark:text-white">
-                                    {nameFromLocalStorageKey || currentUser?.name || 'User'}
+                                    {displayName}
                                 </span>
                                 <ChevronDown className={`w-3.5 h-3.5 lg:w-4 lg:h-4 text-gray-400 transition-transform duration-300 ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
                             </div>
@@ -169,7 +205,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         <div className="p-4 border-b border-gray-50 dark:border-zinc-800">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
                                             <p className="text-[14px] font-bold text-gray-900 dark:text-white truncate">
-                                                {currentUser?.email || nameFromLocalStorageKey || 'User'}
+                                                {currentUser?.email || displayName}
                                             </p>
                                         </div>
                                         <div className="p-1.5">
@@ -230,7 +266,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         <div className="px-6 py-4 bg-gray-50/50 dark:bg-white/5">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
                                             <p className="text-[15px] font-bold text-zinc-900 dark:text-white truncate">
-                                                {currentUser?.email || nameFromLocalStorageKey || 'User'}
+                                                {currentUser?.email || displayName}
                                             </p>
                                         </div>
                                         <button

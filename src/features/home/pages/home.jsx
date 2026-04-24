@@ -68,7 +68,7 @@ const readAllDirectoryEntries = (directoryReader) => new Promise((resolve, rejec
     readBatch();
 });
 
-const traverseDroppedEntry = async (entry, parentPath = '') => {
+const traverseDroppedEntry = async (entry, parentPath = '', shouldMarkRelativePath = false) => {
     if (entry.isFile) {
         return new Promise((resolve, reject) => {
             entry.file((file) => {
@@ -76,15 +76,17 @@ const traverseDroppedEntry = async (entry, parentPath = '') => {
                     type: file.type,
                     lastModified: file.lastModified,
                 });
-                const relativePath = `${parentPath}${file.name}`;
 
-                try {
-                    Object.defineProperty(wrappedFile, 'webkitRelativePath', {
-                        value: relativePath,
-                        configurable: true,
-                    });
-                } catch {
-                    wrappedFile.webkitRelativePath = relativePath;
+                if (shouldMarkRelativePath) {
+                    const relativePath = `${parentPath}${file.name}`;
+                    try {
+                        Object.defineProperty(wrappedFile, 'webkitRelativePath', {
+                            value: relativePath,
+                            configurable: true,
+                        });
+                    } catch {
+                        wrappedFile.webkitRelativePath = relativePath;
+                    }
                 }
 
                 resolve(wrappedFile);
@@ -95,7 +97,7 @@ const traverseDroppedEntry = async (entry, parentPath = '') => {
     if (entry.isDirectory) {
         const children = await readAllDirectoryEntries(entry.createReader());
         const nestedFiles = await Promise.all(
-            children.map((child) => traverseDroppedEntry(child, `${parentPath}${entry.name}/`))
+            children.map((child) => traverseDroppedEntry(child, `${parentPath}${entry.name}/`, true))
         );
 
         return nestedFiles.flat();
