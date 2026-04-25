@@ -3,6 +3,17 @@ import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLef
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
 
+const isHlsSource = (url) => {
+    if (!url) return false;
+
+    try {
+        const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+        return parsed.pathname.includes('/api/transfer/stream/') || parsed.pathname.endsWith('.m3u8');
+    } catch {
+        return url.includes('/api/transfer/stream/') || url.includes('.m3u8');
+    }
+};
+
 const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -133,7 +144,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             hlsRef.current = null;
         }
 
-        const isHLS = src.includes('.m3u8');
+        const isHLS = isHlsSource(src);
 
         if (isHLS && Hls.isSupported()) {
             const hls = new Hls({
@@ -201,6 +212,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         const video = videoRef.current;
         const wasPlaying = !video.paused;
         const time = video.currentTime;
+        const restorePlayback = () => {
+            video.currentTime = time;
+            if (wasPlaying) {
+                video.play().catch(() => { });
+            }
+        };
 
         setQuality(qLabel);
         setShowSettings(false);
@@ -214,6 +231,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             isChangingQualityRef.current = false;
             setIsChangingQuality(false);
             setSnapshotUrl(null);
+            restorePlayback();
             return;
         }
 
@@ -232,6 +250,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 isChangingQualityRef.current = false;
                 setIsChangingQuality(false);
                 setSnapshotUrl(null);
+                restorePlayback();
                 return;
             }
         }
@@ -244,11 +263,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         setIsChangingQuality(true);
         setCurrentSrc(qUrl);
 
-        if (qUrl.includes('.m3u8') && hlsRef.current) {
+        if (isHlsSource(qUrl) && hlsRef.current) {
             hlsRef.current.loadSource(qUrl);
             hlsRef.current.once(Hls.Events.MANIFEST_PARSED, () => {
-                video.currentTime = time;
-                if (wasPlaying) video.play().catch(() => { });
+                restorePlayback();
             });
         } else {
             if (hlsRef.current) {
@@ -258,8 +276,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             video.src = qUrl;
             video.load();
             const onLoaded = () => {
-                video.currentTime = time;
-                if (wasPlaying) video.play().catch(() => { });
+                restorePlayback();
                 video.removeEventListener('loadedmetadata', onLoaded);
             };
             video.addEventListener('loadedmetadata', onLoaded);

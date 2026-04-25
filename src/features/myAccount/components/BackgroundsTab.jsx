@@ -15,7 +15,7 @@ import {
       AlertCircle, 
       Type, 
       Video,
-      
+      Pencil,
 HardDrive, Play, X } from 'lucide-react';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import {
@@ -23,6 +23,8 @@ import {
     useCreateBgMutation,
     useDeleteBgMutation,
     useGenerateBgUploadUrlMutation,
+    useUpdateBgDurationMutation,
+    useUpdateStatusBgMutation,
 } from '../api/myBg';
 import {
     useGetUserDefaultDurationQuery,
@@ -41,7 +43,7 @@ const BackgroundsTab = () => {
     const [fileError, setFileError] = useState('');
     const [uploadProgress, setUploadProgress] = useState(0);
     const [videoDuration, setVideoDuration] = useState(null);
-    const [newBgCtaText, setNewBgCtaText] = useState('');
+    const [newBgDuration, setNewBgDuration] = useState('');
     const [newBgCtaNewTab, setNewBgCtaNewTab] = useState(true);
     const [newBgLinkError, setNewBgLinkError] = useState('');
     const [previewUrl, setPreviewUrl] = useState(null);
@@ -50,6 +52,7 @@ const BackgroundsTab = () => {
     const [defaultDurationMessage, setDefaultDurationMessage] = useState('');
     const [editingDurationId, setEditingDurationId] = useState(null);
     const [durationDrafts, setDurationDrafts] = useState({});
+    const [updatingBgId, setUpdatingBgId] = useState(null);
 
     const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
@@ -58,6 +61,8 @@ const BackgroundsTab = () => {
     const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
     const [deleteBg, { isLoading: isDeleting }] = useDeleteBgMutation();
+    const [updateStatusBg] = useUpdateStatusBgMutation();
+    const [updateBgDuration] = useUpdateBgDurationMutation();
     const [
         updateUserDefaultDuration,
         { isLoading: isUpdatingDefaultDuration }
@@ -109,6 +114,11 @@ const BackgroundsTab = () => {
         const rawDuration = draftValue ?? bg.duration;
         const parsed = Number(rawDuration);
         return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    };
+
+    const getSelectedDuration = () => {
+        const parsed = Number(newBgDuration || defaultBgDuration || 30);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : Number(defaultBgDuration || 30) || 30;
     };
 
     const createTrimmedVideoFile = async (file, trimSeconds) => {
@@ -200,17 +210,8 @@ const BackgroundsTab = () => {
         }
 
         if (file.type.startsWith('video/')) {
-            try {
-                setIsTrimmingVideo(true);
-                const { file: trimmedFile, duration } = await createTrimmedVideoFile(file, defaultBgDuration);
-                setVideoDuration(duration || defaultBgDuration);
-                setNewBgFile(trimmedFile);
-            } catch (error) {
-                console.error('Failed to trim video', error);
-                setFileError(error?.message || 'Failed to prepare video');
-            } finally {
-                setIsTrimmingVideo(false);
-            }
+            setVideoDuration(getSelectedDuration());
+            setNewBgFile(file);
         } else if (file.type.startsWith('image/')) {
             setNewBgFile(file);
         } else {
@@ -232,15 +233,28 @@ const BackgroundsTab = () => {
 
         try {
             setIsUploading(true);
+            setIsTrimmingVideo(newBgFile.type?.startsWith('video/'));
             setUploadProgress(0);
             setNewBgLink(normalizedBgLink);
             let finalUrl = '';
             let finalType = 'image';
+            let uploadFile = newBgFile;
+            let finalDuration = null;
 
-            const fileType = newBgFile.type || (newBgFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
+            if (newBgFile.type?.startsWith('video/')) {
+                const targetDuration = getSelectedDuration();
+                const trimmedResult = await createTrimmedVideoFile(newBgFile, targetDuration);
+                uploadFile = trimmedResult.file;
+                finalDuration = trimmedResult.duration || targetDuration;
+                setVideoDuration(finalDuration);
+            } else if (newBgFile.type?.startsWith('image/')) {
+                uploadFile = newBgFile;
+            }
+
+            const fileType = uploadFile.type || (uploadFile.name.match(/\.(mp4|mov|webm)$/i) ? 'video/mp4' : 'image/jpeg');
 
             const urlConfig = await generateUploadUrl({
-                fileName: newBgFile.name,
+                fileName: uploadFile.name,
                 fileType: fileType
             }).unwrap();
 
@@ -262,11 +276,14 @@ const BackgroundsTab = () => {
                 xhr.onerror = () => reject(new Error("Upload failed"));
                 xhr.open('PUT', urlConfig.uploadUrl);
                 xhr.setRequestHeader('Content-Type', fileType);
-                xhr.send(newBgFile);
+                xhr.send(uploadFile);
             });
 
             finalUrl = urlConfig.publicUrl;
             finalType = fileType.includes('video') ? 'video' : 'image';
+            if (finalType === 'video' && !finalDuration) {
+                finalDuration = videoDuration || getSelectedDuration();
+            }
 
             // Step 3: Save to Database
             const payload = {
@@ -274,10 +291,9 @@ const BackgroundsTab = () => {
                 url: finalUrl,
                 type: finalType,
                 isActive: true,
-                CTAText: newBgCtaText,
                 ctaLink: normalizedBgLink,
                 ctaNewTab: newBgCtaNewTab,
-                duration: finalType === 'video' ? (videoDuration || defaultBgDuration) : undefined,
+                duration: finalType === 'video' ? finalDuration : undefined,
                 size: newBgFile.size
             };
 
@@ -288,7 +304,7 @@ const BackgroundsTab = () => {
             setNewBgLink('');
             setNewBgLinkError('');
             setNewBgName('');
-            setNewBgCtaText('');
+            setNewBgDuration('');
             setNewBgCtaNewTab(true);
             setVideoDuration(null);
             setUploadProgress(0);
@@ -298,6 +314,7 @@ const BackgroundsTab = () => {
             alert("Failed to create background. " + (error.message || ""));
         } finally {
             setIsUploading(false);
+            setIsTrimmingVideo(false);
             setUploadProgress(0);
         }
     };
@@ -337,6 +354,52 @@ const BackgroundsTab = () => {
     const handlePreview = (url, type) => {
         setPreviewUrl(url);
         setPreviewType(type);
+    };
+
+    const handleToggleBackground = async (bg) => {
+        const bgId = bg._id || bg.id;
+        if (!bgId) return;
+
+        try {
+            setUpdatingBgId(bgId);
+            await updateStatusBg({
+                id: bgId,
+                isActive: !bg.isActive,
+            }).unwrap();
+            refetch();
+        } catch (error) {
+            console.error('Failed to update background status', error);
+        } finally {
+            setUpdatingBgId(null);
+        }
+    };
+
+    const handleSaveDuration = async (bg) => {
+        const bgId = bg._id || bg.id;
+        if (!bgId || bg.type !== 'video') return;
+
+        const rawDuration = durationDrafts[bgId] ?? getDisplayDuration(bg) ?? defaultBgDuration;
+        const durationValue = Number(rawDuration);
+        if (!Number.isFinite(durationValue) || durationValue <= 0) return;
+
+        try {
+            setUpdatingBgId(bgId);
+            await updateBgDuration({
+                id: bgId,
+                duration: durationValue,
+            }).unwrap();
+            setEditingDurationId(null);
+            setDurationDrafts((prev) => {
+                const next = { ...prev };
+                delete next[bgId];
+                return next;
+            });
+            refetch();
+        } catch (error) {
+            console.error('Failed to update background duration', error);
+        } finally {
+            setUpdatingBgId(null);
+        }
     };
 
     const handleSaveDefaultDuration = async () => {
@@ -585,17 +648,30 @@ const BackgroundsTab = () => {
                             </div>
 
                             <div className="flex flex-col gap-3">
-                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">CTA Action Text</label>
+                                <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">
+                                    Duration <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(sec)</span>
+                                </label>
                                 <div className="relative group">
-                                    <Type className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
-                                        type="text"
-                                        value={newBgCtaText}
-                                        onChange={(e) => setNewBgCtaText(e.target.value)}
-                                        placeholder="E.g. Learn More"
+                                        type="number"
+                                        min="1"
+                                        step="1"
+                                        value={newBgDuration}
+                                        onChange={(e) => {
+                                            const nextValue = e.target.value.replace(/[^\d]/g, '');
+                                            setNewBgDuration(nextValue);
+                                            if (newBgFile?.type?.startsWith('video/')) {
+                                                setVideoDuration(Number(nextValue || defaultBgDuration || 30));
+                                            }
+                                        }}
+                                        placeholder={`E.g. ${defaultBgDuration || 10}`}
                                         className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
+                                <p className="text-[12px] text-gray-400 dark:text-zinc-500 pl-1">
+                                    Leave blank to use the default duration.
+                                </p>
                             </div>
 
                             <div className="flex flex-col gap-3">
@@ -632,7 +708,7 @@ const BackgroundsTab = () => {
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">
                                 <button
-                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgCtaText(''); setNewBgLink(''); setNewBgLinkError(''); setNewBgName(''); }}
+                                onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgDuration(''); setNewBgLink(''); setNewBgLinkError(''); setNewBgName(''); }}
                                     className="px-6 py-3 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-[14px] font-bold rounded-xl transition-colors"
                                 >
                                     Cancel
@@ -745,64 +821,101 @@ const BackgroundsTab = () => {
                                         </div>
                                     </div>
 
-                                    <div className="flex  items-start md:items-end gap-2 w-full md:w-auto md:min-w-[220px] mt-2 md:mt-0 z-10">
+                                    <div className="flex flex-col items-start md:items-end gap-3 w-full md:w-auto md:min-w-[260px] mt-2 md:mt-0 z-10">
                                         {bg.type === 'video' && (
                                             <div className="w-full flex items-center justify-between md:justify-end gap-2">
                                                 <span className="text-[11px] font-bold uppercase tracking-widest text-gray-400 dark:text-zinc-500">
                                                     Duration
                                                 </span>
-                                                {editingDurationId === (bg._id || bg.id) ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <input
-                                                            type="number"
-                                                            min="1"
-                                                            step="1"
-                                                            value={durationDrafts[bg._id || bg.id] ?? getDisplayDuration(bg) ?? defaultBgDuration}
-                                                            onChange={(e) => {
-                                                                const nextValue = Number(e.target.value);
-                                                                setDurationDrafts((prev) => ({
-                                                                    ...prev,
-                                                                    [bg._id || bg.id]: Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1
-                                                                }));
-                                                            }}
-                                                            className="w-24 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-900 dark:text-white text-[13px] font-bold outline-none focus:ring-2 focus:ring-[#2b3a8c]/20 dark:focus:ring-blue-500/20"
-                                                        />
-                                                        <span className="text-[13px] font-semibold text-gray-500 dark:text-zinc-400">sec</span>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setEditingDurationId(null)}
-                                                            className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 text-[12px] font-bold hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
-                                                        >
-                                                            Save
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                const bgId = bg._id || bg.id;
-                                                                setEditingDurationId(null);
-                                                                setDurationDrafts((prev) => {
-                                                                    const next = { ...prev };
-                                                                    delete next[bgId];
-                                                                    return next;
-                                                                });
-                                                            }}
-                                                            className="px-3 py-2 rounded-xl bg-transparent border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 text-[12px] font-bold hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
-                                                        >
-                                                            Cancel
-                                                        </button>
-                                                    </div>
-                                                ) : (
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-200 text-[13px] font-bold">
-                                                            <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
-                                                            {(getDisplayDuration(bg) ?? defaultBgDuration)}s
-                                                        </span>
-                                                    </div>
-                                                )}
+                                                <div className="flex items-center gap-2">
+                                                    {editingDurationId === (bg._id || bg.id) ? (
+                                                        <>
+                                                            <input
+                                                                type="number"
+                                                                min="1"
+                                                                step="1"
+                                                                value={durationDrafts[bg._id || bg.id] ?? getDisplayDuration(bg) ?? defaultBgDuration}
+                                                                onChange={(e) => {
+                                                                    const nextValue = Number(e.target.value);
+                                                                    setDurationDrafts((prev) => ({
+                                                                        ...prev,
+                                                                        [bg._id || bg.id]: Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1
+                                                                    }));
+                                                                }}
+                                                                className="w-24 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-900 dark:text-white text-[13px] font-bold outline-none focus:ring-2 focus:ring-[#2b3a8c]/20 dark:focus:ring-blue-500/20"
+                                                            />
+                                                            <span className="text-[13px] font-semibold text-gray-500 dark:text-zinc-400">sec</span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleSaveDuration(bg)}
+                                                                disabled={updatingBgId === (bg._id || bg.id)}
+                                                                className="px-3 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 text-[12px] font-bold hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50"
+                                                            >
+                                                                {updatingBgId === (bg._id || bg.id) ? 'Saving' : 'Save'}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    const bgId = bg._id || bg.id;
+                                                                    setEditingDurationId(null);
+                                                                    setDurationDrafts((prev) => {
+                                                                        const next = { ...prev };
+                                                                        delete next[bgId];
+                                                                        return next;
+                                                                    });
+                                                                }}
+                                                                className="px-3 py-2 rounded-xl bg-transparent border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 text-[12px] font-bold hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-200 text-[13px] font-bold">
+                                                                <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                                                {(getDisplayDuration(bg) ?? defaultBgDuration)}s
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setEditingDurationId(bg._id || bg.id)}
+                                                                disabled={updatingBgId === (bg._id || bg.id)}
+                                                                className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50"
+                                                                title="Edit duration"
+                                                            >
+                                                                <Pencil className="w-4 h-4" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
 
-                                        <div className="flex items-center justify-end gap-3 w-full md:w-auto mt-2 md:mt-0">
+                                        <div className="flex items-center justify-end gap-3 w-full md:w-auto mt-1 md:mt-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleBackground(bg)}
+                                                disabled={updatingBgId === (bg._id || bg.id)}
+                                                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all disabled:opacity-50 ${
+                                                    bg.isActive
+                                                        ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300'
+                                                        : 'bg-gray-50 dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-300'
+                                                }`}
+                                                title={bg.isActive ? 'Deactivate background' : 'Activate background'}
+                                            >
+                                                <span className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${
+                                                    bg.isActive
+                                                        ? 'border-emerald-500 bg-emerald-500'
+                                                        : 'border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-900'
+                                                }`}>
+                                                    <span
+                                                        className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                                                            bg.isActive ? 'translate-x-4' : 'translate-x-0.5'
+                                                        }`}
+                                                    />
+                                                </span>
+                                                {bg.isActive ? 'Active' : 'Inactive'}
+                                            </button>
+
                                             <button onClick={() => handlePreview(bg.url, bg.type)} className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-[#2b3a8c] dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 font-bold text-[13px] hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-all shadow-sm">
                                                 <Play className="w-4 h-4 fill-current" /> Preview
                                             </button>

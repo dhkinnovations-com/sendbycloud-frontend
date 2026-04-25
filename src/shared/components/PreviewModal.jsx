@@ -166,7 +166,9 @@ const PreviewModal = ({
             setActiveImage(file.url);
         } else if (isVideo(name)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
-            const activeUrl = file.streamUrl || ((transferId && file.key) ? getStreamUrl(file.key) : file.url);
+            const hlsMaster = file?.qualities?.find(q => q.label === 'HLS_Master');
+            const activeKey = hlsMaster?.key || file.key;
+            const activeUrl = file.hlsStreamUrl || file.streamUrl || ((transferId && activeKey) ? getStreamUrl(activeKey) : file.url);
 
             setActiveVideo({
                 url: activeUrl,
@@ -174,7 +176,7 @@ const PreviewModal = ({
                 resolution: file.resolution || file.metadata?.resolution,
                 qualities: (file.qualities || []).map(q => ({
                     ...q,
-                    url: q.url || ((transferId && q.key) ? getStreamUrl(q.key) : q.url)
+                    url: (transferId && q.key) ? getStreamUrl(q.key) : q.url
                 }))
             });
         }

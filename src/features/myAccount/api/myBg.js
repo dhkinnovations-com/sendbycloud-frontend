@@ -31,10 +31,34 @@ const myBgApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Bg"],
         }),
+        updateBg: builder.mutation({
+            query: ({ id, ...body }) => ({
+                url: `${bg_url}/update/${id}`,
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: ["Bg"],
+        }),
         deleteBg: builder.mutation({
             query: (id) => ({
                 url: `${bg_url}/delete/${id}`,
                 method: "DELETE",
+            }),
+            invalidatesTags: ["Bg"],
+        }),
+        updateStatusBg: builder.mutation({
+            query: ({ id, ...body }) => ({
+                url: `${bg_url}/update-status/${id}`,
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: ["Bg"],
+        }),
+        updateBgDuration: builder.mutation({
+            query: ({ id, ...body }) => ({
+                url: `${bg_url}/update-bg-duration/${id}`,
+                method: "PATCH",
+                body,
             }),
             invalidatesTags: ["Bg"],
         }),
@@ -46,5 +70,8 @@ export const {
     useSpecificBgQuery,
     useGenerateBgUploadUrlMutation,
     useCreateBgMutation,
+    useUpdateBgMutation,
     useDeleteBgMutation,
+    useUpdateStatusBgMutation,
+    useUpdateBgDurationMutation,
 } = myBgApi;
