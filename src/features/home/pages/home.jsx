@@ -13,6 +13,8 @@ import { Loader2 } from 'lucide-react';
 // Hooks
 import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
+import { BASE_URL } from '../../../app/constant';
+import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import {
     useGetTransferQuery,
     useDownloadTransferMutation,
@@ -207,6 +209,14 @@ const Home = ({ isNavOpen }) => {
         transferData?.downloadable ||
         transferData?.transferDetails?.downloadable;
 
+    const buildZipDownloadUrl = useCallback((shortId, zipPassword = '') => {
+        if (!shortId) return null;
+
+        return zipPassword
+            ? `${BASE_URL}/api/download/download-zip/${shortId}?password=${encodeURIComponent(zipPassword)}`
+            : `${BASE_URL}/api/download/download-zip/${shortId}`;
+    }, []);
+
     const totalSize = uploadedFiles.reduce((acc, file) => {
         if (file.isRemote) return acc;
         return acc + file.size;
@@ -305,6 +315,20 @@ const Home = ({ isNavOpen }) => {
 
         if (isRestrictedToDownload) {
             showToast("Download is restricted for this video.");
+            return;
+        }
+
+        if (!key) {
+            const downloadUrl = buildZipDownloadUrl(transferId, verifiedPassword);
+            if (!downloadUrl) {
+                showToast("Unable to start ZIP download.");
+                return;
+            }
+
+            await downloadToDisk({
+                url: downloadUrl,
+                fileName: `${transferId || 'transfer'}.zip`
+            });
             return;
         }
 

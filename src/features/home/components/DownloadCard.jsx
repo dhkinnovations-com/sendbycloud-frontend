@@ -48,6 +48,11 @@ const DownloadCard = ({
         ''
     ).toString();
     const normalizedUploadType = uploadType ? uploadType.charAt(0).toUpperCase() + uploadType.slice(1).toLowerCase() : 'File';
+    const downloadLabel = normalizedUploadType === 'Video'
+        ? 'videos'
+        : normalizedUploadType === 'Folder'
+            ? 'folder'
+            : 'file';
     const hasFolder = normalizedUploadType === 'Folder';
     const isSingleVideo = normalizedUploadType === 'Video' || (finalFiles.length === 1 && finalFiles[0]?.qualities?.length > 0);
 
@@ -159,15 +164,11 @@ const DownloadCard = ({
                 </div>
 
                 <h2 className="text-[26px] sm:text-[28px] font-black text-white mb-2 leading-tight tracking-tight">
-                    Ready to Download
+                    Download your {downloadLabel}
                 </h2>
                 <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 mb-4">
                     <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
                     <p className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider">Expires in {expireIn}</p>
-                </div>
-
-                <div className="mb-4 text-[13px] font-bold text-zinc-400 uppercase tracking-[0.18em]">
-                    upload type = <span className="text-blue-400">{normalizedUploadType}</span>
                 </div>
 
                 {/* Sender Message Box */}
