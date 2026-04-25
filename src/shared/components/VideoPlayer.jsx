@@ -157,12 +157,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 abrBandWidthUpFactor: 0.5,        // switch UP slowly — prevents thrashing
                 abrEwmaFastLive: 3,               // fast EWMA window — reacts to drops quickly
                 abrEwmaSlowLive: 9,               // slow EWMA window — avoids overreacting
-                // ── Buffering ────────────────────────────────────────────────
-                maxBufferLength: 30,              // 30s buffer — less switching due to micro-stalls
+                maxBufferLength: 30,            
                 maxMaxBufferLength: 60,
-                backBufferLength: 30,             // keep 30s back buffer for seeks
+                backBufferLength: 30,          
                 maxBufferHole: 0.3,
-                // ── General ──────────────────────────────────────────────────
                 enableWorker: true,
                 lowLatencyMode: false,
                 progressive: true,
