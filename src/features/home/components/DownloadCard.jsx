@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, RefreshCw, FileText, Info, MessageSquare, Folder } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
-import { BASE_URL, download_url } from '../../../app/constant';
 import ReportModal from './ReportModal';
 
 const DownloadCard = ({
@@ -287,11 +286,7 @@ const DownloadCard = ({
                     ) : (
                         <button
                             onClick={() => {
-                                if (finalFiles.length > 1) {
-                                    window.location.href = `${BASE_URL}/api/download/stream-zip/${transferId}`;
-                                } else {
-                                    onDownload();
-                                }
+                                onDownload();
                             }}
                             disabled={isPreparing || isDownloadAble}
                             className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
