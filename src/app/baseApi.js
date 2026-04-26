@@ -25,6 +25,7 @@ export const baseApi = createApi({
     "User",
     "Transfer",
     "Uploads",
-    "Received"
+    "Received",
+    "Bg"
   ]
 }); 

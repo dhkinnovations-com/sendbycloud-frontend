@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { X } from 'lucide-react';
 
-const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes }) => {
+const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel }) => {
+    const [isCancelling, setIsCancelling] = useState(false);
     const calculateRemainingTime = () => {
         if (uploadSpeed <= 0) return null;
         const remainingBytes = totalBytes - uploadedBytes;
@@ -97,6 +99,26 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                     )}
                 </div>
             </div>
+
+            {onCancel && (
+                <button
+                    type="button"
+                    disabled={isCancelling}
+                    onClick={async () => {
+                        if (isCancelling) return;
+                        setIsCancelling(true);
+                        try {
+                            await onCancel();
+                        } finally {
+                            setIsCancelling(false);
+                        }
+                    }}
+                    className="mb-4 flex items-center justify-center gap-2 w-full max-w-[220px] py-3.5 rounded-2xl border border-red-200/80 dark:border-red-900/50 bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-400 text-[14px] font-bold transition-all hover:bg-red-100 dark:hover:bg-red-950/50 disabled:opacity-50 active:scale-[0.99]"
+                >
+                    <X className="w-4 h-4 shrink-0" />
+                    {isCancelling ? 'Stopping…' : 'Cancel upload'}
+                </button>
+            )}
 
             {/* Footer Warning */}
             <p className="text-[13px] font-medium text-gray-400 dark:text-zinc-600 max-w-[200px] leading-relaxed mt-auto">

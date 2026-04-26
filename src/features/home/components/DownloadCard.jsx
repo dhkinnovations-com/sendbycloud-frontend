@@ -47,14 +47,14 @@ const DownloadCard = ({
         transferData?.uploadType ||
         ''
     ).toString();
-    const normalizedUploadType = uploadType ? uploadType.charAt(0).toUpperCase() + uploadType.slice(1).toLowerCase() : 'File';
-    const downloadLabel = normalizedUploadType === 'Video'
+    const normalizedUploadType = uploadType.toLowerCase();
+    const downloadLabel = normalizedUploadType === 'videos'
         ? 'videos'
-        : normalizedUploadType === 'Folder'
+        : normalizedUploadType === 'folder'
             ? 'folder'
             : 'file';
-    const hasFolder = normalizedUploadType === 'Folder';
-    const isSingleVideo = normalizedUploadType === 'Video' || (finalFiles.length === 1 && finalFiles[0]?.qualities?.length > 0);
+    const hasFolder = normalizedUploadType === 'folder';
+    const isSingleVideo = normalizedUploadType === 'videos' || (finalFiles.length === 1 && finalFiles[0]?.qualities?.length > 0);
 
     const isDestroyed =
         transferDetails?.status === 'destroyed' ||

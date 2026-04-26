@@ -31,6 +31,13 @@ const homeApi = baseApi.injectEndpoints({
                 body,
             }),
         }),
+        abortMultipart: builder.mutation({
+            query: (body) => ({
+                url: `${home_url}/abort-multipart`,
+                method: "POST",
+                body,
+            }),
+        }),
         completeMultipart: builder.mutation({
             query: (body) => ({
                 url: `${home_url}/complete-multipart`,
@@ -153,5 +160,6 @@ export const {
     useGetTransferQuery,
     useDownloadTransferMutation,
     useSpeedTestMutation,
-    useVerifyPasswordMutation
+    useVerifyPasswordMutation,
+    useAbortMultipartMutation,
 } = homeApi;

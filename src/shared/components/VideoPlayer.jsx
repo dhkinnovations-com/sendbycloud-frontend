@@ -3,14 +3,18 @@ import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLef
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
 
+// Only use hls.js for real HLS manifests. The same /api/transfer/stream/:id?key=... path
+// is also used for progressive MP4 (e.g. uploadType "File"), which must use native <video>.
 const isHlsSource = (url) => {
     if (!url) return false;
-
+    const s = String(url);
+    if (s.includes('.m3u8')) return true;
     try {
-        const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
-        return parsed.pathname.includes('/api/transfer/stream/') || parsed.pathname.endsWith('.m3u8');
+        const parsed = new URL(s, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+        const key = parsed.searchParams.get('key') || '';
+        return key.includes('.m3u8');
     } catch {
-        return url.includes('/api/transfer/stream/') || url.includes('.m3u8');
+        return false;
     }
 };
 

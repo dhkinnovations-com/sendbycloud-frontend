@@ -1,12 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { useAllBgQuery } from '../../myAccount/api/myBg';
+import { selectIsAuthenticated } from '../../../store/authSlice';
+
+const getSlotDurationSec = (bg) => {
+    const n = Number(bg?.duration ?? bg?.displayDuration);
+    if (Number.isFinite(n) && n > 0) return n;
+    return 10;
+};
 
 const BackgroundBlobs = ({ transferDetails }) => {
-    // Fetch backgrounds for the home page unless a specific transfer background is already provided.
+    const isAuthenticated = useSelector(selectIsAuthenticated);
+
+    // Only fetch a logged-in user’s backgrounds. After login, this runs and shows their bgs.
+    // Skip when the transfer has its own background or the viewer is not signed in.
     const { data: bgsData } = useAllBgQuery(
         { page: 1, limit: 50 },
-        { skip: !!transferDetails?.background }
+        { skip: Boolean(transferDetails?.background) || !isAuthenticated }
     );
     
     const backgrounds = Array.isArray(bgsData?.data) ? bgsData.data : [];
@@ -15,9 +26,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
         return selected.length > 0 ? selected : backgrounds;
     }, [backgrounds]);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [videoCycle, setVideoCycle] = useState(0);
 
     useEffect(() => {
         setActiveIndex(0);
+        setVideoCycle(0);
     }, [activeBackgrounds.length, transferDetails?.background]);
 
     const currentBg = transferDetails?.background
@@ -32,30 +45,88 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const bgUrl = currentBg?.url || currentBg?.publicUrl || currentBg?.fileUrl || currentBg?.background || '';
     const bgType = String(currentBg?.type || '').toLowerCase();
-    const shouldLoopVideo = transferDetails?.background ? true : activeBackgrounds.length <= 1;
+    const isTransferBg = Boolean(transferDetails?.background);
+    // Transfer page: simple loop. Account backgrounds: we drive timing (play + last-frame hold + rotation).
+    const useNativeVideoLoop = isTransferBg;
 
+    const nActive = activeBackgrounds.length;
+    const slotSecForCurrent = getSlotDurationSec(currentBg);
+    const isCurrentVideo = bgType === 'video';
+
+    // Advance after the configured slot: images (multi) rotate; one video on loop re-seeds cycle; many videos advance index.
     useEffect(() => {
-        if (transferDetails?.background || !currentBg) return;
-        if (activeBackgrounds.length <= 1) return;
-        if (currentBg.type === 'video') return;
+        if (isTransferBg || !currentBg) return;
+        if (nActive <= 1 && !isCurrentVideo) {
+            return;
+        }
 
-        const durationSeconds = Number(currentBg.duration || currentBg.displayDuration || 10);
-        const timeoutMs = Math.max(3000, (Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds : 10) * 1000);
+        const timeoutMs = isCurrentVideo
+            ? Math.max(1000, slotSecForCurrent * 1000)
+            : Math.max(3000, slotSecForCurrent * 1000);
 
         const timer = window.setTimeout(() => {
-            setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
+            if (nActive > 1) {
+                setVideoCycle(0);
+                setActiveIndex((prev) => (prev + 1) % nActive);
+            } else {
+                setVideoCycle((c) => c + 1);
+            }
         }, timeoutMs);
 
         return () => window.clearTimeout(timer);
-    }, [activeBackgrounds.length, currentBg, transferDetails?.background]);
+    }, [
+        isTransferBg,
+        nActive,
+        isCurrentVideo,
+        slotSecForCurrent,
+        videoCycle,
+        bgUrl,
+        activeIndex,
+    ]);
 
-    const handleVideoEnded = () => {
-        if (transferDetails?.background || activeBackgrounds.length <= 1) return;
-        setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
-    };
+    const handleVideoTimeUpdate = useCallback(
+        (e) => {
+            if (isTransferBg) return;
+            const v = e.target;
+            if (!v || v.readyState < 1) return;
+            const slot = getSlotDurationSec(currentBg);
+            const len = v.duration;
+            if (!Number.isFinite(len) || len <= 0) return;
+            // Play until we hit the shorter of: media end, or the user's slot (then hold last frame).
+            const end = Math.min(len, slot);
+            if (v.currentTime < end) return;
+            v.pause();
+            try {
+                v.currentTime = end;
+            } catch {
+                // ignore
+            }
+        },
+        [currentBg, isTransferBg]
+    );
+
+    const handleVideoEnded = useCallback(
+        (e) => {
+            if (isTransferBg) return;
+            const v = e.target;
+            if (!v) return;
+            const slot = getSlotDurationSec(currentBg);
+            const len = v.duration;
+            if (Number.isFinite(len) && len > 0 && len <= slot) {
+                v.pause();
+                try {
+                    v.currentTime = len;
+                } catch {
+                    // ignore
+                }
+            }
+        },
+        [currentBg, isTransferBg]
+    );
 
     const handleBgLoadError = () => {
-        if (transferDetails?.background || activeBackgrounds.length <= 1) return;
+        if (isTransferBg || activeBackgrounds.length <= 1) return;
+        setVideoCycle(0);
         setActiveIndex((prev) => (prev + 1) % activeBackgrounds.length);
     };
 
@@ -78,21 +149,23 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
 
         const isVideo = bgType === 'video';
+        const videoKey = isTransferBg ? bgUrl : `${activeIndex}-${videoCycle}`;
 
         return (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
                 {isVideo ? (
                     <video
-                        key={bgUrl}
+                        key={videoKey}
                         src={bgUrl}
                         className="w-full h-full object-cover"
                         autoPlay
                         muted
-                        loop={shouldLoopVideo}
+                        loop={useNativeVideoLoop}
                         playsInline
                         preload="auto"
                         disablePictureInPicture
-                        onEnded={handleVideoEnded}
+                        onTimeUpdate={!useNativeVideoLoop ? handleVideoTimeUpdate : undefined}
+                        onEnded={!useNativeVideoLoop ? handleVideoEnded : undefined}
                         onError={handleBgLoadError}
                     />
                 ) : (

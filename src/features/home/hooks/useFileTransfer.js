@@ -1,10 +1,11 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import {
     useInitiateMultipartMutation,
     useGetAllPartUrlsMutation,
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
-    useSpeedTestMutation
+    useSpeedTestMutation,
+    useAbortMultipartMutation
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
@@ -41,6 +42,33 @@ export const useFileTransfer = ({
     const [completeMultipart] = useCompleteMultipartMutation();
     const [finalizeTransfer] = useFinalizeTransferMutation();
     const [speedTest] = useSpeedTestMutation();
+    const [abortMultipart] = useAbortMultipartMutation();
+
+    const uploadAbortRef = useRef(false);
+    const activeXhrsRef = useRef(new Set());
+    const activeMultipartSessionsRef = useRef([]);
+
+    const isUploadCancelled = () => uploadAbortRef.current;
+
+    const markSessionComplete = (uploadId, key) => {
+        const s = activeMultipartSessionsRef.current.find(
+            (x) => x.uploadId === uploadId && x.key === key
+        );
+        if (s) s.done = true;
+    };
+
+    const serverAbortInFlightSessions = useCallback(async () => {
+        const errors = [];
+        for (const s of activeMultipartSessionsRef.current) {
+            if (s.done) continue;
+            try {
+                await abortMultipart({ uploadId: s.uploadId, key: s.key }).unwrap();
+            } catch (e) {
+                errors.push(e);
+            }
+        }
+        return errors;
+    }, [abortMultipart]);
 
     const uploadedBytesRef = useRef(0);
     const startTimeRef = useRef(0);
@@ -122,6 +150,10 @@ export const useFileTransfer = ({
         partUrl,
         retryCount = 0
     ) => {
+        if (isUploadCancelled()) {
+            return Promise.reject(new Error('UPLOAD_CANCELLED'));
+        }
+
         const start = (partNumber - 1) * activeChunkSize;
         const end = Math.min(start + activeChunkSize, file.size);
         const chunk = file.slice(start, end);
@@ -131,8 +163,15 @@ export const useFileTransfer = ({
             let lastLoaded = 0;
             let committedBytes = 0;
 
+            activeXhrsRef.current.add(xhr);
+            const cleanupXhr = () => {
+                activeXhrsRef.current.delete(xhr);
+            };
+
+            xhr.addEventListener('loadend', cleanupXhr, { once: true });
+
             xhr.upload.addEventListener('progress', (event) => {
-                if (!event.lengthComputable) return;
+                if (isUploadCancelled() || !event.lengthComputable) return;
                 const delta = event.loaded - lastLoaded;
                 lastLoaded = event.loaded;
                 committedBytes += delta;
@@ -141,6 +180,16 @@ export const useFileTransfer = ({
 
             xhr.onreadystatechange = () => {
                 if (xhr.readyState !== 4) return;
+
+                if (xhr.status === 0) {
+                    reject(new Error('UPLOAD_CANCELLED'));
+                    return;
+                }
+
+                if (isUploadCancelled()) {
+                    reject(new Error('UPLOAD_CANCELLED'));
+                    return;
+                }
 
                 if (xhr.status >= 200 && xhr.status < 300) {
                     const etag = xhr.getResponseHeader('ETag');
@@ -151,8 +200,14 @@ export const useFileTransfer = ({
                     resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
                 } else {
                     if (committedBytes > 0) onProgressDelta(-committedBytes);
-                    if (retryCount < 3) {
-                        resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1));
+                    if (isUploadCancelled()) {
+                        reject(new Error('UPLOAD_CANCELLED'));
+                    } else if (retryCount < 3) {
+                        resolve(
+                            uploadFilePart(
+                                file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1
+                            )
+                        );
                     } else {
                         reject(new Error(`Status ${xhr.status}`));
                     }
@@ -160,9 +215,17 @@ export const useFileTransfer = ({
             };
 
             xhr.onerror = () => {
+                if (isUploadCancelled()) {
+                    reject(new Error('UPLOAD_CANCELLED'));
+                    return;
+                }
                 if (committedBytes > 0) onProgressDelta(-committedBytes);
                 if (retryCount < 3) {
-                    resolve(uploadFilePart(file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1));
+                    resolve(
+                        uploadFilePart(
+                            file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1
+                        )
+                    );
                 } else {
                     reject(new Error('Network error'));
                 }
@@ -174,15 +237,22 @@ export const useFileTransfer = ({
     };
 
     const processFile = async (file, onProgressDelta, prefetched = null) => {
+        if (isUploadCancelled()) {
+            throw new Error('UPLOAD_CANCELLED');
+        }
+
         const activeChunkSize = chunkSizeRef.current;
 
         const { uploadId, key } = prefetched
             ? prefetched
             : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
 
+        if (isUploadCancelled()) {
+            throw new Error('UPLOAD_CANCELLED');
+        }
+
         const totalParts = Math.ceil(file.size / activeChunkSize);
 
-        // ✅ Guard against empty or invalid files
         if (!totalParts || totalParts === 0) {
             console.error(`[UPLOAD] Skipping ${file.name} — invalid size: ${file.size}`);
             throw new Error(`File "${file.name}" appears to be empty or invalid (size: ${file.size} bytes)`);
@@ -192,6 +262,10 @@ export const useFileTransfer = ({
         let isRejected = false;
 
         const { urls } = await getAllPartUrls({ uploadId, key, totalParts }).unwrap();
+
+        if (isUploadCancelled()) {
+            throw new Error('UPLOAD_CANCELLED');
+        }
 
         return new Promise((resolve, reject) => {
             const failOnce = (err) => {
@@ -204,25 +278,35 @@ export const useFileTransfer = ({
             let activeParts = 0;
 
             const runNext = () => {
+                if (isUploadCancelled()) {
+                    failOnce(new Error('UPLOAD_CANCELLED'));
+                    return;
+                }
                 if (isRejected) return;
 
                 if (queue.length === 0 && activeParts === 0) {
+                    if (isUploadCancelled()) {
+                        failOnce(new Error('UPLOAD_CANCELLED'));
+                        return;
+                    }
                     const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
                     console.log(`[UPLOAD] Completing ${file.name} with ${sortedParts.length} parts`);
                     completeMultipart({ uploadId, key, parts: sortedParts })
                         .unwrap()
-                        .then(() => resolve({ fileName: file.name, key, size: file.size }))
+                        .then(() => {
+                            markSessionComplete(uploadId, key);
+                            resolve({ fileName: file.name, key, size: file.size });
+                        })
                         .catch(failOnce);
                     return;
                 }
 
                 const currentLimit = concurrencyLimitRef.current;
 
-                while (queue.length > 0 && activeParts < currentLimit && !isRejected) {
+                while (queue.length > 0 && activeParts < currentLimit && !isRejected && !isUploadCancelled()) {
                     const partNumber = queue.shift();
                     activeParts++;
 
-                    // ✅ Use pre-fetched URL directly — no extra API call per part
                     const partUrl = urls[partNumber - 1];
 
                     uploadFilePart(
@@ -231,6 +315,11 @@ export const useFileTransfer = ({
                     )
                         .then((result) => {
                             if (isRejected) return;
+                            if (isUploadCancelled()) {
+                                activeParts--;
+                                failOnce(new Error('UPLOAD_CANCELLED'));
+                                return;
+                            }
                             parts.push(result);
                             activeParts--;
                             runNext();
@@ -253,6 +342,9 @@ export const useFileTransfer = ({
             while (true) {
                 const i = nextIndex++;
                 if (i >= items.length) return;
+                if (isUploadCancelled()) {
+                    throw new Error('UPLOAD_CANCELLED');
+                }
                 results[i] = await worker(items[i], i);
             }
         });
@@ -260,8 +352,38 @@ export const useFileTransfer = ({
         return results;
     };
 
+    const resetUploadingUi = () => {
+        setIsUploading(false);
+        setUploadProgress(0);
+        setUploadSpeed(0);
+        setUploadedBytes(0);
+        uploadedBytesRef.current = 0;
+        emaSpeedRef.current = 0;
+        speedSamplesRef.current = [];
+        lastUpdateRef.current = 0;
+    };
+
+    const cancelUpload = useCallback(async () => {
+        uploadAbortRef.current = true;
+        for (const xhr of Array.from(activeXhrsRef.current)) {
+            try {
+                xhr.abort();
+            } catch (e) {
+                /* ignore */
+            }
+        }
+        activeXhrsRef.current = new Set();
+        const serverErrors = await serverAbortInFlightSessions();
+        resetUploadingUi();
+        return { serverCleanupOk: serverErrors.length === 0, serverErrors };
+    }, [serverAbortInFlightSessions]);
+
     const handleTransfer = async () => {
         if (!uploadedFiles.length) return alert('Please add files first');
+
+        uploadAbortRef.current = false;
+        activeXhrsRef.current = new Set();
+        activeMultipartSessionsRef.current = [];
 
         setIsUploading(true);
         setUploadProgress(0);
@@ -297,16 +419,33 @@ export const useFileTransfer = ({
 
             await measureUploadSpeed();
 
+            if (isUploadCancelled()) {
+                await serverAbortInFlightSessions();
+                return;
+            }
+
             let completedFiles = [];
 
             if (localFiles.length > 0) {
                 const multipartResults = await Promise.all(
-                    localFiles.map(file =>
+                    localFiles.map((file) =>
                         initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
                     )
                 );
 
+                activeMultipartSessionsRef.current = multipartResults.map((r) => ({
+                    uploadId: r.uploadId,
+                    key: r.key,
+                    done: false
+                }));
+
+                if (isUploadCancelled()) {
+                    await serverAbortInFlightSessions();
+                    return;
+                }
+
                 const throttleProgressUpdate = (delta) => {
+                    if (isUploadCancelled()) return;
                     uploadedBytesRef.current += delta;
                     const now = performance.now();
 
@@ -348,12 +487,20 @@ export const useFileTransfer = ({
                     setUploadSpeed(emaSpeedRef.current);
                 };
 
+                if (isUploadCancelled()) {
+                    return;
+                }
+
                 const fileConcurrency = isMobile ? 2 : 4;
                 completedFiles = await runLimitedParallel(
                     localFiles,
                     fileConcurrency,
                     (file, index) => processFile(file, throttleProgressUpdate, multipartResults[index])
                 );
+            }
+
+            if (isUploadCancelled()) {
+                return;
             }
 
             // Combine local and remote for finalization
@@ -414,6 +561,9 @@ export const useFileTransfer = ({
             }
 
         } catch (err) {
+            if (isUploadCancelled() || err?.message === 'UPLOAD_CANCELLED') {
+                return;
+            }
             console.error('Transfer error:', err);
             const details = err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
             alert('Transfer failed: ' + details);
@@ -437,6 +587,7 @@ export const useFileTransfer = ({
         setIsEmailSuccess,
         setGeneratedLink,
         handleTransfer,
+        cancelUpload,
         measureUploadSpeed,
         chunkSize,
         concurrencyLimit

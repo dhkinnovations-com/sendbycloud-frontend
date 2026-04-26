@@ -156,6 +156,7 @@ const Home = ({ isNavOpen }) => {
         isEmailSuccess,
         setIsEmailSuccess,
         handleTransfer,
+        cancelUpload,
         storage
     } = useUpload();
 
@@ -668,6 +669,14 @@ const Home = ({ isNavOpen }) => {
                             uploadedBytes={uploadedBytes}
                             totalBytes={currentTransferTotalBytes}
                             formatBytes={formatBytes}
+                            onCancel={async () => {
+                                const { serverCleanupOk } = await cancelUpload();
+                                if (serverCleanupOk) {
+                                    showToast('Upload cancelled', 'success');
+                                } else {
+                                    showToast('Upload stopped; could not confirm cleanup on the server', 'error');
+                                }
+                            }}
                         />
                     ) : (
                         <div className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-3 py-2.5">

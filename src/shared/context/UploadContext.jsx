@@ -63,6 +63,7 @@ export const UploadProvider = ({ children }) => {
         setIsEmailSuccess,
         setGeneratedLink,
         handleTransfer,
+        cancelUpload,
         measureUploadSpeed,
         chunkSize,
         concurrencyLimit
@@ -129,11 +130,14 @@ export const UploadProvider = ({ children }) => {
         } else {
             setUploadedFiles((prev) => [...prev, ...newFiles]);
 
-            const isVideoOnly = newFiles.length > 0 && newFiles.every((file) => file.type?.startsWith('video/'));
-            if (isVideoOnly) {
-                setTransferType('video');
-            } else {
-                setTransferType('files');
+            // If user picked "Files", do not auto-switch to "Video" when they add a video file.
+            if (transferType !== 'files') {
+                const isVideoOnly = newFiles.length > 0 && newFiles.every((file) => file.type?.startsWith('video/'));
+                if (isVideoOnly) {
+                    setTransferType('video');
+                } else {
+                    setTransferType('files');
+                }
             }
         }
 
@@ -180,7 +184,7 @@ export const UploadProvider = ({ children }) => {
                 isEmailSuccess, setIsEmailSuccess,
                 handleFiles, removeFile, removeRecipient,
                 isUploading, uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
-                generatedLink, setGeneratedLink, newTransferId, handleTransfer,
+                generatedLink, setGeneratedLink, newTransferId, handleTransfer, cancelUpload,
                 hasFiles: uploadedFiles.length > 0,
                 storage: {
                     total: totalAssignedBytes,

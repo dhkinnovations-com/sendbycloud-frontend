@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, ImageIcon, Music, Video, File, DownloadCloud } from 'lucide-react';
+import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud } from 'lucide-react';
 
 import VideoPlayer from './VideoPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
@@ -21,7 +21,7 @@ const FileIcon = ({ type, name, className = '' }) => {
         return <FileText className={`w-6 h-6 sm:w-7 sm:h-7 text-blue-500 ${className}`} />;
     }
 
-    return <File className={`w-6 h-6 sm:w-7 sm:h-7 text-gray-500 ${className}`} />;
+    return <LucideFile className={`w-6 h-6 sm:w-7 sm:h-7 text-gray-500 ${className}`} />;
 };
 
 const VideoThumbnail = ({ src, alt }) => {
@@ -143,6 +143,28 @@ const PreviewModal = ({
     const displayFiles = (files || []).flatMap((f) => (f._isFolder ? f.files : [f]));
     const totalDisplayFiles = displayFiles.length;
 
+    const localPreviewUrls = React.useMemo(() => {
+        const urls = new Map();
+
+        displayFiles.forEach((file) => {
+            if (typeof window === 'undefined') return;
+            if (typeof globalThis.File === 'undefined' || !(file instanceof globalThis.File)) return;
+
+            const mimeType = (file.type || '').toLowerCase();
+            if (!mimeType.startsWith('image/') && !mimeType.startsWith('video/')) return;
+
+            urls.set(file, URL.createObjectURL(file));
+        });
+
+        return urls;
+    }, [displayFiles]);
+
+    React.useEffect(() => {
+        return () => {
+            localPreviewUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
+        };
+    }, [localPreviewUrls]);
+
     const totalCalculatedSize = displayFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
     const finalSize = totalSizeOverride || totalCalculatedSize;
 
@@ -152,23 +174,42 @@ const PreviewModal = ({
         onClose();
     };
 
-    const isImage = (name) => {
-        return ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes((name || '').split('.').pop().toLowerCase());
+    const isImage = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        const mimeType = (file?.type || '').toLowerCase();
+        return mimeType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension);
     };
 
-    const isVideo = (name) => {
-        return ['mp4', 'mov', 'avi', 'webm'].includes((name || '').split('.').pop().toLowerCase());
+    const isVideo = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        const mimeType = (file?.type || '').toLowerCase();
+        return mimeType.startsWith('video/') || ['mp4', 'mov', 'avi', 'webm', 'mkv', 'm4v', '3gp'].includes(extension);
     };
 
     const handleFileClick = (file) => {
         const name = file.name || file.fileName;
-        if (isImage(name)) {
-            setActiveImage(file.url);
-        } else if (isVideo(name)) {
+        const localPreviewUrl = localPreviewUrls.get(file);
+        const previewUrl =
+            file.url ||
+            file.hlsStreamUrl ||
+            file.streamUrl ||
+            ((transferId && file.key) ? `${BASE_URL}${home_url}/stream/${transferId}?key=${file.key}` : null) ||
+            localPreviewUrl;
+
+        if (isImage(file)) {
+            setActiveImage(previewUrl);
+        } else if (isVideo(file)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
             const hlsMaster = file?.qualities?.find(q => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || file.key;
-            const activeUrl = file.hlsStreamUrl || file.streamUrl || ((transferId && activeKey) ? getStreamUrl(activeKey) : file.url);
+            const activeUrl =
+                file.hlsStreamUrl ||
+                file.streamUrl ||
+                ((transferId && activeKey) ? getStreamUrl(activeKey) : null) ||
+                localPreviewUrl ||
+                file.url;
 
             setActiveVideo({
                 url: activeUrl,
@@ -237,11 +278,16 @@ const PreviewModal = ({
                                     const getStreamUrl = (key) =>
                                         transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
 
+                                    const localPreviewUrl = localPreviewUrls.get(file);
                                     const previewUrl =
-                                        (transferId && file.key) ? getStreamUrl(file.key) : file.url;
+                                        file.url ||
+                                        file.hlsStreamUrl ||
+                                        file.streamUrl ||
+                                        ((transferId && file.key) ? getStreamUrl(file.key) : null) ||
+                                        localPreviewUrl;
 
-                                    const fileIsImage = previewUrl && isImage(fileName);
-                                    const fileIsVideo = previewUrl && isVideo(fileName);
+                                    const fileIsImage = previewUrl && isImage(file);
+                                    const fileIsVideo = previewUrl && isVideo(file);
                                     const isPreviewable = fileIsImage || fileIsVideo;
                                     const isDocLike = !isPreviewable;
 

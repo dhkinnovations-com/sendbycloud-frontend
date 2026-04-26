@@ -4,6 +4,7 @@ import { Menu, X, ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import logo from '../../assets/logo5.jpeg';
 
@@ -94,10 +95,14 @@ const Navbar = ({ onMenuToggle }) => {
     };
 
     const handleLogout = () => {
-
-        window.localStorage.clear();
-
+        try {
+            window.localStorage.clear();
+            window.sessionStorage.clear();
+        } catch {
+            // ignore
+        }
         dispatch(logOut());
+        dispatch(baseApi.util.resetApiState());
         navigate('/login');
     };
 
