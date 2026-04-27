@@ -1,22 +1,20 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { 
-    Image as ImageIcon, 
-    Plus, 
-    UploadCloud, 
-    Link as LinkIcon, 
-    Clock, 
+import {
+    Image as ImageIcon,
+    Plus,
+    UploadCloud,
+    Link as LinkIcon,
+    Clock,
     Trash2,
-     Eye, 
-     PlayCircle,
-      Crown, 
-      Search, 
-      Settings2,
-      ExternalLink, 
-      AlertCircle, 
-      Type, 
-      Video,
-      Pencil,
-HardDrive, Play, X } from 'lucide-react';
+    PlayCircle,
+    Crown,
+    Settings2,
+    AlertCircle,
+    Type,
+    Video,
+    Pencil,
+    HardDrive, Play, X
+} from 'lucide-react';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import {
     useAllBgQuery,
@@ -685,11 +683,10 @@ const BackgroundsTab = () => {
                                         onChange={(e) => handleBgLinkChange(e.target.value)}
                                         onBlur={handleBgLinkBlur}
                                         placeholder="https://yourwebsite.com"
-                                        className={`w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:ring-4 transition-all font-medium ${
-                                            newBgLinkError
+                                        className={`w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:ring-4 transition-all font-medium ${newBgLinkError
                                                 ? 'border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500/10'
                                                 : 'border-gray-200 dark:border-zinc-700 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10'
-                                        }`}
+                                            }`}
                                     />
                                 </div>
                                 {newBgLinkError && (
@@ -708,7 +705,7 @@ const BackgroundsTab = () => {
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">
                                 <button
-                                onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgDuration(''); setNewBgLink(''); setNewBgLinkError(''); setNewBgName(''); }}
+                                    onClick={() => { setIsAdding(false); setNewBgFile(null); setNewBgDuration(''); setNewBgLink(''); setNewBgLinkError(''); setNewBgName(''); }}
                                     className="px-6 py-3 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-gray-600 dark:text-zinc-300 text-[14px] font-bold rounded-xl transition-colors"
                                 >
                                     Cancel
@@ -895,22 +892,19 @@ const BackgroundsTab = () => {
                                                 type="button"
                                                 onClick={() => handleToggleBackground(bg)}
                                                 disabled={updatingBgId === (bg._id || bg.id)}
-                                                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all disabled:opacity-50 ${
-                                                    bg.isActive
+                                                className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all disabled:opacity-50 ${bg.isActive
                                                         ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300'
                                                         : 'bg-gray-50 dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-300'
-                                                }`}
+                                                    }`}
                                                 title={bg.isActive ? 'Deactivate background' : 'Activate background'}
                                             >
-                                                <span className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${
-                                                    bg.isActive
+                                                <span className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${bg.isActive
                                                         ? 'border-emerald-500 bg-emerald-500'
                                                         : 'border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-900'
-                                                }`}>
+                                                    }`}>
                                                     <span
-                                                        className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                                                            bg.isActive ? 'translate-x-4' : 'translate-x-0.5'
-                                                        }`}
+                                                        className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${bg.isActive ? 'translate-x-4' : 'translate-x-0.5'
+                                                            }`}
                                                     />
                                                 </span>
                                                 {bg.isActive ? 'Active' : 'Inactive'}

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { useAllBgQuery } from '../../myAccount/api/myBg';
-import { selectIsAuthenticated } from '../../../store/authSlice';
+import { selectCurrentToken } from '../../../store/authSlice';
 
 const getSlotDurationSec = (bg) => {
     const n = Number(bg?.duration ?? bg?.displayDuration);
@@ -11,20 +11,26 @@ const getSlotDurationSec = (bg) => {
 };
 
 const BackgroundBlobs = ({ transferDetails }) => {
-    const isAuthenticated = useSelector(selectIsAuthenticated);
+    const reduxToken = useSelector(selectCurrentToken);
+    const hasToken =
+        Boolean(reduxToken) ||
+        (typeof window !== 'undefined' ? Boolean(window.localStorage.getItem('token')) : false);
 
     // Only fetch a logged-in user’s backgrounds. After login, this runs and shows their bgs.
     // Skip when the transfer has its own background or the viewer is not signed in.
     const { data: bgsData } = useAllBgQuery(
         { page: 1, limit: 50 },
-        { skip: Boolean(transferDetails?.background) || !isAuthenticated }
+        { skip: Boolean(transferDetails?.background) || !hasToken }
     );
+
+    console.log("bgsData", bgsData);
     
     const backgrounds = Array.isArray(bgsData?.data) ? bgsData.data : [];
     const activeBackgrounds = useMemo(() => {
         const selected = backgrounds.filter((bg) => bg?.isActive);
         return selected.length > 0 ? selected : backgrounds;
     }, [backgrounds]);
+    console.log("activeBackgrounds", activeBackgrounds);
     const [activeIndex, setActiveIndex] = useState(0);
     const [videoCycle, setVideoCycle] = useState(0);
 

@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useSelector } from 'react-redux';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check, SkipForward, SkipBack, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
+import { selectCurrentToken } from '../../store/authSlice';
 
 // Only use hls.js for real HLS manifests. The same /api/transfer/stream/:id?key=... path
 // is also used for progressive MP4 (e.g. uploadType "File"), which must use native <video>.
@@ -19,6 +21,10 @@ const isHlsSource = (url) => {
 };
 
 const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
+    const reduxToken = useSelector(selectCurrentToken);
+    const authToken =
+        reduxToken ||
+        (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
     const [currentTime, setCurrentTime] = useState('0:00');
@@ -169,6 +175,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 lowLatencyMode: false,
                 progressive: true,
                 appendErrorMaxRetry: 3,
+                xhrSetup: (xhr) => {
+                    if (authToken) {
+                        xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
+                    }
+                },
             });
 
             hlsRef.current = hls;
@@ -207,7 +218,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             video.src = src;
             video.play().catch(() => { });
         }
-    }, [src]);
+    }, [src, authToken]);
 
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         if (!videoRef.current) return;

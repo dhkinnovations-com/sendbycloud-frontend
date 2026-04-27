@@ -1,11 +1,107 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Trash2, HardDrive, Calendar, Video, Play, Pause, X, Clock, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check, ArrowLeft } from 'lucide-react';
+import { Search, Trash2, HardDrive, Calendar, Video, Film, Eye, Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import logo from '../../../assets/logo2.png';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
+import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import { useAllVideosQuery, useDeleteVideoMutation } from '../api/myVideos';
 import VideoPlayer from '../../../shared/components/VideoPlayer';
+import { BASE_URL, home_url } from '../../../app/constant';
+
+const isHlsSource = (url) => {
+    if (!url) return false;
+    const s = String(url);
+    if (s.includes('.m3u8')) return true;
+    try {
+        const parsed = new URL(s, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+        const key = parsed.searchParams.get('key') || '';
+        return key.includes('.m3u8');
+    } catch {
+        return false;
+    }
+};
+
+const VideoMidThumbnail = ({ src, alt }) => {
+    const videoRef = useRef(null);
+    const canvasRef = useRef(null);
+    const [thumbnail, setThumbnail] = useState(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        if (!src) return;
+        if (isHlsSource(src)) {
+            setFailed(true);
+            return;
+        }
+
+        setThumbnail(null);
+        setFailed(false);
+
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        if (!video || !canvas) return;
+
+        const capture = () => {
+            try {
+                const ctx = canvas.getContext('2d');
+                canvas.width = video.videoWidth || 320;
+                canvas.height = video.videoHeight || 180;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                setThumbnail(canvas.toDataURL('image/jpeg', 0.8));
+            } catch {
+                setFailed(true);
+            }
+        };
+
+        const handleLoadedMetadata = () => {
+            try {
+                const d = Number(video.duration);
+                const t = Number.isFinite(d) && d > 0 ? Math.min(d * 0.5, Math.max(d - 0.2, 0.2)) : 0.2;
+                video.currentTime = t;
+            } catch {
+                capture();
+            }
+        };
+
+        const handleSeeked = () => capture();
+        const handleError = () => setFailed(true);
+
+        video.addEventListener('loadedmetadata', handleLoadedMetadata);
+        video.addEventListener('seeked', handleSeeked);
+        video.addEventListener('error', handleError);
+
+        return () => {
+            video.removeEventListener('loadedmetadata', handleLoadedMetadata);
+            video.removeEventListener('seeked', handleSeeked);
+            video.removeEventListener('error', handleError);
+        };
+    }, [src]);
+
+    if (thumbnail) {
+        return <img src={thumbnail} alt={alt} className="w-full h-full object-cover" />;
+    }
+
+    if (failed) {
+        return <Film className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />;
+    }
+
+    return (
+        <>
+            <video
+                ref={videoRef}
+                src={src}
+                muted
+                playsInline
+                preload="metadata"
+                crossOrigin="anonymous"
+                style={{ display: 'none' }}
+            />
+            <canvas ref={canvasRef} style={{ display: 'none' }} />
+            <div className="w-4 h-4 border-2 border-[#2b3a8c]/30 border-t-[#2b3a8c] rounded-full animate-spin" />
+        </>
+    );
+};
 
 
 const InlinePlayer = ({ video }) => {
@@ -83,6 +179,8 @@ const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
+    const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+    const [copiedLink, setCopiedLink] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -118,6 +216,27 @@ const VideosTab = () => {
         setIsDeleteModalOpen(true);
     };
 
+    const handleCopyLink = (shortId) => {
+        if (!shortId || typeof window === 'undefined') return;
+        const link = `${window.location.origin}/${shortId}`;
+        navigator.clipboard.writeText(link)
+            .then(() => {
+                setCopiedLink(link);
+                setIsCopyModalOpen(true);
+            })
+            .catch((err) => console.error('Failed to copy video link:', err));
+    };
+
+    const getExpireInLabel = (video) => {
+        const value = video?.expireIn || video?.expiresIn || video?.expire || '7d';
+        return String(value);
+    };
+
+    const buildStreamUrl = (shortId, key) => {
+        if (!shortId || !key) return '';
+        return `${BASE_URL}${home_url}/stream/${shortId}?key=${key}`;
+    };
+
     const handleConfirmDelete = async () => {
         if (!itemToDelete) return;
         try {
@@ -136,12 +255,19 @@ const VideosTab = () => {
     // Transform raw server videos to the UI shape
     const displayVideos = rawVideos.map((v) => {
         const file = v.files && v.files[0];
+        const shortId = v.shortId || v._id;
+        const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
+        const activeKey = hlsMaster?.key || file?.key;
+        const sourceUrl = buildStreamUrl(shortId, activeKey);
         return {
             ...v,
             id: v._id,
-            title: file ? file.name : v.shortId,
-            src: file?.streamUrl || '',
-            qualities: file?.qualities || [],
+            title: shortId || file?.name || v._id,
+            src: sourceUrl,
+            qualities: (file?.qualities || []).map((q) => ({
+                ...q,
+                url: buildStreamUrl(shortId, q.key)
+            })),
             resolution: file?.resolution || null,
             duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
             size: formatBytes(v.totalSize),
@@ -203,7 +329,7 @@ const VideosTab = () => {
                                 {video.thumbnail ? (
                                     <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
                                 ) : (
-                                    <Video className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />
+                                    <VideoMidThumbnail src={video.src} alt={video.title} />
                                 )}
                             </div>
 
@@ -230,6 +356,13 @@ const VideosTab = () => {
                                     </div>
                                 </div>
                                 <div className="flex flex-col gap-1 items-start md:items-end">
+                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Expire In</span>
+                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-bold bg-gray-50 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
+                                        <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                        <span>{getExpireInLabel(video)}</span>
+                                    </div>
+                                </div>
+                                <div className="flex flex-col gap-1 items-start md:items-end">
                                     <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Generated</span>
                                     <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
                                         <Calendar className="w-3.5 h-3.5" />
@@ -240,24 +373,27 @@ const VideosTab = () => {
 
                             <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
 
-                            <div className="flex items-center justify-end gap-2 w-full md:w-auto">
+                            <div className="flex items-center justify-end gap-4 w-full md:w-auto text-gray-500 dark:text-zinc-500">
                                 <button
                                     onClick={() => setSelectedVideoIndex(idx)}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-[13px] font-semibold rounded-xl transition-all shadow-sm"
+                                    className="transition-colors hover:text-gray-900 dark:hover:text-white"
+                                    title="Preview"
                                 >
-                                    <Play className="w-4 h-4 fill-current" />
-                                    Preview
+                                    <Eye className="w-[18px] h-[18px]" strokeWidth={1.9} />
                                 </button>
-                                <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600 hover:bg-gray-50 dark:hover:bg-zinc-700 text-[13px] font-semibold rounded-xl transition-all shadow-sm">
-                                    <Settings className="w-4 h-4" />
-                                    Manage
+                                <button
+                                    onClick={() => handleCopyLink(video.title)}
+                                    className="transition-colors hover:text-gray-900 dark:hover:text-white"
+                                    title="Copy"
+                                >
+                                    <Copy className="w-[18px] h-[18px]" strokeWidth={1.9} />
                                 </button>
                                 <button
                                     onClick={() => handleDeleteClick(video.id)}
-                                    className="p-2.5 text-gray-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors"
+                                    className="transition-colors hover:text-red-500 dark:hover:text-red-400"
                                     title="Delete Video"
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="w-[18px] h-[18px]" strokeWidth={1.9} />
                                 </button>
                             </div>
                         </div>
@@ -345,6 +481,12 @@ const VideosTab = () => {
                 isLoading={isDeleting}
                 title="Delete Video"
                 message="Are you sure you want to delete this video recorded session? This action cannot be undone."
+            />
+
+            <LinkCopiedModal
+                isOpen={isCopyModalOpen}
+                onClose={() => setIsCopyModalOpen(false)}
+                link={copiedLink}
             />
         </div>
     );

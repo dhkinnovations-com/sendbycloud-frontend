@@ -171,20 +171,18 @@ const DownloadCard = ({
                     <p className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider">Expires in {expireIn}</p>
                 </div>
 
-                {/* Sender Message Box */}
-                {(transferData?.transferDetails.message) && (
+                {/* Sender message - compact display */}
+                {transferData?.transferDetails.message && (
                     <motion.div
-                        initial={{ opacity: 0, y: 10 }}
+                        initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="w-full max-w-[320px] bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 relative group mb-2"
+                        className="inline-flex w-fit max-w-[220px] self-center mx-auto items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-zinc-300 mb-2"
+                        title={transferData?.transferDetails.message}
                     >
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#0a0b10] px-3 py-1 flex items-center gap-1.5 rounded-full border border-white/5">
-                            <MessageSquare className="w-3 h-3 text-blue-500" />
-                            <span className="text-[9px] font-black text-blue-500 uppercase tracking-widest">Message</span>
-                        </div>
-                        <p className="text-[13px] text-zinc-300 font-medium italic leading-relaxed">
-                            "{transferData?.transferDetails.message}"
-                        </p>
+                        <MessageSquare className="w-3 h-3 text-blue-500 shrink-0" />
+                        <span className="text-[11px] font-medium italic truncate text-center">
+                            {transferData?.transferDetails.message}
+                        </span>
                     </motion.div>
                 )}
             </div>

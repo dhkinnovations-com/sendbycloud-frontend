@@ -4,14 +4,17 @@ import {
     Trash2,
     HardDrive,
     Calendar,
-    CloudUpload,
+    Clock,
     Share2,
     DownloadCloud,
     Eye,
     DollarSign,
     Edit2,
     BarChart2,
-    Copy
+    Copy,
+    FileText,
+    Folder,
+    Film
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
@@ -89,6 +92,42 @@ const UploadsTab = () => {
         if (activeSubTab === 'paid') return upload.price > 0 || upload.isLocked;
         return true;
     });
+
+    const getExpireInLabel = (upload) => {
+        const value = upload?.expireIn || upload?.expiresIn || upload?.expire || '7d';
+        return String(value);
+    };
+
+    const getUploadKind = (upload) => {
+        const rawKind = String(upload?.uploadType || upload?.transferType || upload?.type || upload?.upload_type || '').toLowerCase();
+        if (rawKind.includes('folder')) return 'folder';
+        if (rawKind.includes('video') || rawKind.includes('videos')) return 'video';
+        if (rawKind.includes('file')) return 'file';
+        return 'file';
+    };
+
+    const getUploadIconMeta = (upload) => {
+        const kind = getUploadKind(upload);
+        if (kind === 'folder') {
+            return {
+                icon: Folder,
+                ring: 'border-emerald-200 dark:border-emerald-500/20 bg-emerald-50 dark:bg-emerald-500/10',
+                tone: 'text-emerald-600 dark:text-emerald-300',
+            };
+        }
+        if (kind === 'video') {
+            return {
+                icon: Film,
+                ring: 'border-violet-200 dark:border-violet-500/20 bg-violet-50 dark:bg-violet-500/10',
+                tone: 'text-violet-600 dark:text-violet-300',
+            };
+        }
+        return {
+            icon: FileText,
+            ring: 'border-sky-200 dark:border-sky-500/20 bg-sky-50 dark:bg-sky-500/10',
+            tone: 'text-sky-600 dark:text-sky-300',
+        };
+    };
 
     const totalFiles = activeSubTab === 'all'
         ? (uploadsData?.pagination?.total || uploadsData?.totalFiles || 0) + dummyPaidLinks.length
@@ -238,17 +277,23 @@ const UploadsTab = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10 overflow-hidden"
-                                style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
-                            >
-                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none z-20" />
-                                <CloudUpload className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.5} />
+                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 shadow-sm border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
+                                {(() => {
+                                    const iconMeta = getUploadIconMeta(upload);
+                                    const UploadIcon = iconMeta.icon;
+                                    return (
+                                        <UploadIcon
+                                            className={`w-6 h-6 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
+                                            strokeWidth={2.15}
+                                        />
+                                    );
+                                })()}
                             </div>
 
                             <div className="flex flex-col gap-2 flex-1 min-w-0">
                                 <div className="flex items-center gap-3">
                                     <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">
-                                        {upload.message || upload.shortId}
+                                        {upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}
                                     </h3>
                                     {upload.status === 'destroyed' ? (
                                         <span className="text-[10px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
@@ -266,16 +311,21 @@ const UploadsTab = () => {
                                         <span>{formatBytes(upload.totalSize)}</span>
                                     </div>
                                 </div>
-                                {upload.message && (
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-[10px] font-bold text-gray-400 dark:text-white uppercase tracking-tighter shrink-0">Message:</span>
-                                        <p className="text-[12px] text-gray-400 dark:text-zinc-500 italic font-medium line-clamp-1 max-w-[400px]">
-                                            "{upload.message}"
-                                        </p>
-                                    </div>
-                                )}
                             </div>
                         </div>
+
+                        {upload.message && (
+                            <div className="w-full md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-auto flex justify-center z-10 pointer-events-none">
+                                <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 dark:border-zinc-800 bg-gray-50/90 dark:bg-zinc-900/75 px-3 py-1.5 max-w-[300px] shadow-sm">
+                                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-zinc-500 shrink-0">
+                                        Message
+                                    </span>
+                                    <p className="text-[12px] text-gray-700 dark:text-zinc-200 italic font-medium truncate">
+                                        {upload.message}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
                             <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
@@ -284,6 +334,14 @@ const UploadsTab = () => {
                                     <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
                                         <DownloadCloud className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400" />
                                         <span>{upload.downloadCount || 0}</span>
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-col gap-1 items-start md:items-end">
+                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Expire In</span>
+                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
+                                        <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                        <span>{getExpireInLabel(upload)}</span>
                                     </div>
                                 </div>
 
