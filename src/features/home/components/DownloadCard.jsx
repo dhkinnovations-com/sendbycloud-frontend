@@ -112,115 +112,61 @@ const DownloadCard = ({
     const singleVideo = isSingleVideo ? finalFiles[0] : null;
 
     return (
-        <div className="flex flex-col items-center justify-between h-full bg-[#0a0b10] rounded-[inherit] p-6 sm:p-8 text-center relative overflow-hidden border border-white/5">
-            {/* Mesh Gradients for Premium Look */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 blur-[100px] pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-600/5 blur-[100px] pointer-events-none" />
-
-            {/* Header Section */}
-            <div className="flex flex-col items-center w-full relative z-10">
-                <div className="relative mb-8 mt-4 group">
-                    <motion.div
-                        animate={{
-                            y: [0, -8, 0],
-                        }}
-                        transition={{
-                            duration: 4,
-                            repeat: Infinity,
-                            ease: "easeInOut"
-                        }}
-                        className="relative"
-                    >
-                        {/* Custom Premium Cloud Illustration */}
-                        <div className="relative w-32 h-24 flex items-center justify-center">
-                            <div className="absolute inset-0 bg-blue-500/20 blur-3xl rounded-full scale-150 group-hover:bg-blue-500/30 transition-colors" />
-                            <svg width="120" height="90" viewBox="0 0 120 90" fill="none" className="relative drop-shadow-[0_10px_30px_rgba(59,130,246,0.5)]">
-                                <path
-                                    d="M84.5 75C98.4787 75 110 63.4787 110 49.5C110 36.1951 99.548 25.103 86.48 23.756C83.42 8.65 69.91 0 54 0C40.89 0 29.42 6.75 22.8 16.54C11.1 18.51 2 28.84 2 41.12C2 54.76 13.24 66 26.88 66"
-                                    fill="url(#cloudGradient)"
-                                    className="transition-all duration-700"
-                                />
-                                <defs>
-                                    <linearGradient id="cloudGradient" x1="54" y1="0" x2="54" y2="75" gradientUnits="userSpaceOnUse">
-                                        <stop stopColor="#3b82f6" />
-                                        <stop offset="1" stopColor="#1d4ed8" />
-                                    </linearGradient>
-                                </defs>
-                                <motion.path
-                                    animate={{
-                                        y: [0, 4, 0],
-                                        opacity: [0.8, 1, 0.8]
-                                    }}
-                                    transition={{ duration: 2, repeat: Infinity }}
-                                    d="M54 35V75M54 75L40 61M54 75L68 61"
-                                    stroke="white"
-                                    strokeWidth="6"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                        </div>
-                    </motion.div>
+        <div className="flex flex-col h-full bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] relative overflow-hidden flex-1 px-4 py-5 text-center">
+            
+            <div className="flex flex-col items-center flex-1 justify-center space-y-6 relative z-10">
+                <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 rounded-full flex items-center justify-center mb-2">
+                    <DownloadCloud className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+                </div>
+                
+                <div className="space-y-1">
+                    <h2 className="text-[22px] font-bold text-gray-900 dark:text-white tracking-tight">
+                        Ready to Download
+                    </h2>
+                    <p className="text-[13px] text-gray-500 dark:text-zinc-400 font-medium">
+                        Expires in {expireIn}
+                    </p>
                 </div>
 
-                <h2 className="text-[26px] sm:text-[28px] font-black text-white mb-2 leading-tight tracking-tight">
-                    Download your {downloadLabel}
-                </h2>
-                <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 mb-4">
-                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-                    <p className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider">Expires in {expireIn}</p>
-                </div>
-
-                {/* Sender message - compact display */}
                 {transferData?.transferDetails.message && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="inline-flex w-fit max-w-[220px] self-center mx-auto items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-zinc-300 mb-2"
-                        title={transferData?.transferDetails.message}
-                    >
-                        <MessageSquare className="w-3 h-3 text-blue-500 shrink-0" />
-                        <span className="text-[11px] font-medium italic truncate text-center">
+                    <div className="inline-flex w-fit max-w-[240px] items-center justify-center gap-1.5 rounded-lg border border-gray-200 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 px-3 py-2 text-gray-600 dark:text-zinc-300">
+                        <MessageSquare className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+                        <span className="text-[12px] font-medium truncate">
                             {transferData?.transferDetails.message}
                         </span>
-                    </motion.div>
+                    </div>
                 )}
-            </div>
 
-            {/* File Info Box - Refined Glassmorphism */}
-            <div className="w-full mb-6 relative z-10 group">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent rounded-[24px] blur-sm -m-px group-hover:from-white/10 transition-colors" />
-                <div className="bg-[#141520]/80 backdrop-blur-2xl rounded-[24px] p-5 flex items-center justify-between border border-white/10 shadow-2xl relative">
-                    <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center border border-blue-500/20">
-                            <FileText className="w-6 h-6 text-blue-500" />
+                <div className="w-full bg-white/60 dark:bg-zinc-800/60 rounded-2xl p-4 flex items-center justify-between border border-gray-100 dark:border-zinc-700/50 shadow-sm">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-blue-50 dark:bg-blue-500/10 rounded-xl flex items-center justify-center">
+                            <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                         </div>
                         <div className="flex flex-col text-left">
-                            <h3 className="text-[16px] font-black text-white leading-tight">
-                                {finalFiles.length} {finalFiles.length === 1 ? 'File' : 'Files'}
+                            <h3 className="text-[14px] font-bold text-gray-900 dark:text-white">
+                                {finalFiles.length} {finalFiles.length === 1 ? 'File' : 'Items'}
                             </h3>
-                            <span className="text-[13px] text-zinc-500 font-bold">
+                            <span className="text-[12px] text-gray-500 dark:text-zinc-400 font-medium">
                                 {formatBytes(totalSize)}
                             </span>
                         </div>
                     </div>
                     <button
                         onClick={onPreview}
-                        className="h-10 px-4 bg-white/5 hover:bg-white/10 text-[13px] font-black text-white rounded-xl transition-all border border-white/5 flex items-center gap-2 active:scale-95"
+                        className="px-3 py-1.5 bg-gray-100 dark:bg-zinc-700 hover:bg-gray-200 dark:hover:bg-zinc-600 text-gray-700 dark:text-zinc-200 text-[12px] font-bold rounded-lg transition-colors"
                     >
                         Preview
                     </button>
                 </div>
             </div>
 
-            {/* Action Bar */}
-            <div className="w-full flex items-center gap-4 mt-auto relative z-10">
+            <div className="w-full flex items-center gap-3 mt-auto relative z-10 pt-4">
                 <button
                     onClick={() => setIsReportModalOpen(true)}
-                    className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center bg-zinc-900/50 hover:bg-red-500/10 rounded-[20px] text-zinc-600 hover:text-red-500 transition-all border border-white/5 active:scale-95 group"
+                    className="w-12 h-12 flex items-center justify-center bg-white/60 dark:bg-zinc-800/60 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl text-gray-400 hover:text-red-500 transition-colors border border-gray-100 dark:border-zinc-700/50 shrink-0"
                     title="Report transfer"
                 >
-                    <Flag className="w-6 h-6 group-hover:rotate-12 transition-transform" />
+                    <Flag className="w-5 h-5" />
                 </button>
 
                 <div className="flex-1 relative">
@@ -229,11 +175,11 @@ const DownloadCard = ({
                             <button
                                 onClick={() => setShowQualities(!showQualities)}
                                 disabled={isPreparing}
-                                className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 px-6 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
+                                className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                             >
-                                {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-5 h-5" />}
+                                {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
                                 Download
-                                <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${showQualities ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showQualities ? 'rotate-180' : ''}`} />
                             </button>
 
                             <AnimatePresence>
@@ -243,20 +189,16 @@ const DownloadCard = ({
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
                                             exit={{ opacity: 0 }}
-                                            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
+                                            className="fixed inset-0 z-40"
                                             onClick={() => setShowQualities(false)}
                                         />
                                         <motion.div
-                                            initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                                            exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                                            className="absolute bottom-full left-0 right-0 mb-4 bg-[#141520] rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/10 p-3 z-50 overflow-hidden"
+                                            initial={{ opacity: 0, y: 5 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: 5 }}
+                                            className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-zinc-800 rounded-xl shadow-lg border border-gray-100 dark:border-zinc-700 p-2 z-50"
                                         >
-                                            <div className="px-5 py-3 border-b border-white/5 mb-2 flex items-center gap-2">
-                                                <Info className="w-4 h-4 text-zinc-500" />
-                                                <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest text-left">Select Download Quality</p>
-                                            </div>
-                                            <div className="max-h-64 overflow-y-auto no-scrollbar space-y-1">
+                                            <div className="max-h-48 overflow-y-auto space-y-1">
                                                 {[...singleVideo.qualities]
                                                     .filter(q => q.label !== 'HLS_Master')
                                                     .sort((a, b) => b.isOriginal ? 1 : -1)
@@ -267,13 +209,12 @@ const DownloadCard = ({
                                                                 setShowQualities(false);
                                                                 onDownload(q.key);
                                                             }}
-                                                            className="w-full text-left px-5 py-4 hover:bg-blue-600 text-white rounded-[16px] text-[15px] font-bold flex items-center justify-between group transition-all"
+                                                            className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-zinc-700 text-gray-900 dark:text-white rounded-lg text-[13px] font-medium flex items-center justify-between"
                                                         >
-                                                            <div className="flex flex-col">
-                                                                <span>{q.label}</span>
-                                                                <span className="text-[11px] opacity-60 group-hover:opacity-100 uppercase tracking-tight">Best for {q.label === 'Original' ? 'Archive' : 'Mobile'}</span>
-                                                            </div>
-                                                            <DownloadCloud className="w-5 h-5 opacity-40 group-hover:opacity-100 group-hover:translate-y-px transition-all" />
+                                                            <span>{q.label}</span>
+                                                            <span className="text-[10px] text-gray-400">
+                                                                {q.label === 'Original' ? 'Archive' : 'Mobile'}
+                                                            </span>
                                                         </button>
                                                     ))}
                                             </div>
@@ -288,26 +229,23 @@ const DownloadCard = ({
                                 onDownload();
                             }}
                             disabled={isPreparing || isDownloadAble}
-                            className="w-full h-14 sm:h-16 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white rounded-[20px] font-black text-[16px] transition-all flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-50 shadow-[0_10px_30px_rgba(59,130,246,0.3)] border-t border-white/20"
+                            className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                         >
-                            {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <DownloadCloud className="w-6 h-6" />}
-                            {isDownloadAble ? 'Restricted Content' : (
-                                finalFiles.length > 1 ? 'Download Bundle' : 'Download Now'
-                            )}
+                            {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
+                            {isDownloadAble ? 'Restricted Content' : 'Download'}
                         </button>
                     )}
                 </div>
             </div>
 
-            {/* Extra Premium Detail: Bottom Bar */}
-            <div className="mt-8 flex items-center justify-center gap-6 opacity-40 group hover:opacity-100 transition-opacity">
-                <div className="flex items-center gap-2">
-                    <Check className="w-4 h-4 text-green-500" />
-                    <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-tighter">Virus Scanned</span>
+            <div className="mt-4 flex items-center justify-center gap-4">
+                <div className="flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5 text-green-500" />
+                    <span className="text-[10px] font-bold text-gray-500 dark:text-zinc-500 uppercase">Scanned</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                     <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
-                    <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-tighter">Encrypted</span>
+                    <span className="text-[10px] font-bold text-gray-500 dark:text-zinc-500 uppercase">Encrypted</span>
                 </div>
             </div>
 

@@ -290,7 +290,7 @@ const BackgroundsTab = () => {
                 type: finalType,
                 isActive: true,
                 ctaLink: normalizedBgLink,
-                ctaNewTab: newBgCtaNewTab,
+                link: normalizedBgLink,
                 duration: finalType === 'video' ? finalDuration : undefined,
                 size: newBgFile.size
             };
@@ -692,15 +692,7 @@ const BackgroundsTab = () => {
                                 {newBgLinkError && (
                                     <p className="text-[12px] text-red-500 dark:text-red-400 pl-1 font-medium">{newBgLinkError}</p>
                                 )}
-                                <label className="flex items-center gap-2 pl-1 mt-1 cursor-pointer w-fit">
-                                    <input
-                                        type="checkbox"
-                                        checked={newBgCtaNewTab}
-                                        onChange={(e) => setNewBgCtaNewTab(e.target.checked)}
-                                        className="w-4 h-4 text-[#2b3a8c] border-gray-300 rounded focus:ring-[#2b3a8c]"
-                                    />
-                                    <span className="text-[13px] text-gray-600 dark:text-zinc-400 font-medium">Open in new tab</span>
-                                </label>
+        
                             </div>
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">

@@ -144,9 +144,21 @@ const SettingsTab = () => {
     const totalTransfers = settings.totalTransfers || 0;
     const totalDestroyedTransfers = settings.totalDestroyedTransfers || 0;
 
-    const storageLimitGB = tier === 'premium' ? 30 : 7;
-    const storageLimitBytes = storageLimitGB * 1024 * 1024 * 1024;
-    const storageProgress = Math.min((storageUsed / storageLimitBytes) * 100, 100);
+    const storageString = settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+    let storageLimitBytes = 7 * 1024 ** 3;
+    if (storageString) {
+        const num = parseFloat(storageString) || (tier === 'premium' ? 30 : 7);
+        if (storageString.toLowerCase().includes('gb')) {
+            storageLimitBytes = num * 1024 ** 3;
+        } else if (storageString.toLowerCase().includes('mb')) {
+            storageLimitBytes = num * 1024 ** 2;
+        } else if (storageString.toLowerCase().includes('tb')) {
+            storageLimitBytes = num * 1024 ** 4;
+        } else {
+            storageLimitBytes = num * 1024 ** 3;
+        }
+    }
+    const storageProgress = Math.min((storageUsed / Math.max(storageLimitBytes, 1)) * 100, 100);
 
     const { data: twoFaData, refetch: refetch2FA } = useCheckToggle2faQuery();
     const [toggle2fa, { isLoading: isToggling }] = useToggle2faMutation();
@@ -225,7 +237,7 @@ const SettingsTab = () => {
                 <StatCard icon={Zap} label="Plan" value={tier.charAt(0).toUpperCase() + tier.slice(1)} sub="Upgrade available" color="#3b82f6" />
                 <StatCard icon={Trash2} label="Destroyed" value={totalDestroyedTransfers.toString()} sub="Auto-deleted files" color="#ef4444" />
                 <StatCard icon={DownloadCloud} label="Transfers" value={totalTransfers.toString()} sub="Total transfers" color="#8b5cf6" />
-                <StatCard icon={HardDrive} label="Storage" value={formatBytes(storageUsed)} sub={`of ${storageLimitGB} GB used`} color="#f59e0b" progress={storageProgress} />
+                <StatCard icon={HardDrive} label="Storage" value={formatBytes(storageUsed)} sub={`of ${storageString} used`} color="#f59e0b" progress={storageProgress} />
             </motion.div>
 
             {/* Tab Navigation */}
@@ -425,7 +437,7 @@ const SettingsTab = () => {
                                 <div className="relative z-10 mt-6 pt-6 border-t border-white/10">
                                     <div className="flex justify-between text-[12px] font-medium text-white/60 mb-2">
                                         <span>Storage used</span>
-                                        <span>{formatBytes(storageUsed)} / {storageLimitGB} GB</span>
+                                        <span>{formatBytes(storageUsed)} / {storageString}</span>
                                     </div>
                                     <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
                                         <div className="h-full bg-white/60 rounded-full" style={{ width: `${storageProgress}%` }} />

@@ -42,6 +42,7 @@ import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
+import FeedbackModal from '../components/FeedbackModal';
 import Toast from '../../../shared/components/Toast';
 
 // Utilities
@@ -173,6 +174,8 @@ const Home = ({ isNavOpen }) => {
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
+    const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
+    const hasShownFeedback = useRef(false);
 
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
@@ -298,6 +301,16 @@ const Home = ({ isNavOpen }) => {
             getDownloadDetails({ id: activeTransferId });
         }
     }, [activeTransferId]);
+
+    useEffect(() => {
+        if (isUploading && uploadProgress >= 10 && !hasShownFeedback.current) {
+            console.log("Opening feedback modal. Progress:", uploadProgress);
+            setIsFeedbackModalOpen(true);
+            hasShownFeedback.current = true;
+        } else if (!isUploading) {
+            hasShownFeedback.current = false;
+        }
+    }, [isUploading, uploadProgress]);
 
     const {
         downloads,
@@ -578,8 +591,9 @@ const Home = ({ isNavOpen }) => {
                     initial={isMobile ? false : { opacity: 0, y: 100 }}
                     animate={{ opacity: 1, y: isNavOpen ? 280 : 0 }}
                     transition={{ duration: 0.6, type: "spring", bounce: 0.2 }}
-                    className={`w-full max-w-[320px] sm:max-w-[330px] bg-white dark:bg-[#12141a] shadow-2xl flex flex-col pointer-events-auto relative z-20 transition-all duration-500 max-h-[85vh] sm:max-h-[560px] overflow-y-auto overflow-x-hidden rounded-[24px] border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'sm:rounded-l-[24px] sm:rounded-r-none' : 'sm:rounded-[24px]'}`}
+                    className="w-full max-w-[320px] sm:max-w-[330px] relative z-20 pointer-events-auto"
                 >
+                    <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[85vh] sm:max-h-[560px] overflow-y-auto rounded-[24px] border border-gray-100 dark:border-white/5 ${(isSettingsOpen || isFeedbackModalOpen) ? 'sm:rounded-l-[24px] sm:rounded-r-none' : 'sm:rounded-[24px]'}`}>
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -599,7 +613,9 @@ const Home = ({ isNavOpen }) => {
                         onClick={(e) => { e.target.value = ''; }}
                         onChange={(e) => handleFiles(e.target.files)}
                     />
+                    
                     <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+                    <FeedbackModal isOpen={isFeedbackModalOpen} onClose={() => setIsFeedbackModalOpen(false)} />
 
                     {generatedLink ? (
                         <SuccessCard
@@ -782,6 +798,7 @@ const Home = ({ isNavOpen }) => {
                             )}
                         </div>
                     )}
+                    </div>
                 </motion.div>
             </main>
 
@@ -795,7 +812,6 @@ const Home = ({ isNavOpen }) => {
                 onDownload={transferId ? handleDownload : null}
                 isDownloadAble={transferId && isRestrictedToDownload}
             />
-
 
             <AnimatePresence>
                 {toast && (

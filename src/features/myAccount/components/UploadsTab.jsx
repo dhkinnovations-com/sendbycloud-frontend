@@ -172,10 +172,10 @@ const UploadsTab = () => {
 
      const storageUsed = Math.max(storageData?.storage || 0, 0);
      
-     // Priority: user-specific storage > global settings > authenticated default (30GB)
-     const defaultStorageLimit = globalSettings?.userStorage || '30GB';
-     const storageLimitBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
-    
+     const settings = globalSettings?.settings || {};
+     const tier = settings.tier || 'free';
+     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+     const storageLimitBytes = parseStorageString(storageString);
     // Cap usage display
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
     const usagePercent = storageLimitBytes > 0 ? (cappedStorageUsed / storageLimitBytes) * 100 : 0;
@@ -209,7 +209,7 @@ const UploadsTab = () => {
                                 <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">
                                     {formatBytes(cappedStorageUsed)}
                                 </span>
-                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {(storageLimitBytes / (1024 * 1024 * 1024)).toFixed(1)} GB</span>
+                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageString}</span>
                             </div>
                             <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
                                 <div

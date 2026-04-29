@@ -10,9 +10,17 @@ export const reportApi = baseApi.injectEndpoints({
                 body
             })
         }),
+        createFeedback:builder.mutation({
+            query:(body)=>({
+                url : `${report_url}/feedback/create`,
+                method : "POST",
+                body
+            })
+        })
     }),
 });
 
 export const {
-    useCreateReportMutation
+    useCreateReportMutation,
+    useCreateFeedbackMutation
 } = reportApi;

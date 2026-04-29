@@ -376,9 +376,17 @@ const BackgroundBlobs = ({ transferDetails }) => {
         );
     };
 
+    const href = displayBg?.link || displayBg?.ctaLink;
+
     return (
-        <div className="fixed inset-0 z-0 pointer-events-none">
-            {renderBackground()}
+        <div className={`fixed inset-0 z-0 ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}>
+            {href ? (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
+                    {renderBackground()}
+                </a>
+            ) : (
+                renderBackground()
+            )}
         </div>
     );
 };
