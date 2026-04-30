@@ -91,6 +91,14 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        UpdateUserProfileImage: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/upload-profile-image`,
+                method: "PUT",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
     }),
 });
 
@@ -107,4 +115,5 @@ export const {
     useCheckToggle2faQuery,
     useGetUserDefaultDurationQuery,
     useUpdateUserDefaultDurationMutation,
+    useUpdateUserProfileImageMutation,
 } = authApi;

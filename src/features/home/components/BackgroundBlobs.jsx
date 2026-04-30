@@ -1,8 +1,17 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState
+}
+    from 'react';
 import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { useAllBgQuery } from '../../myAccount/api/myBg';
 import { selectCurrentToken } from '../../../store/authSlice';
+import { useUpload } from '../../../shared/context/UploadContext';
 
 const LAST_BG_STORAGE_KEY = 'sendbycloud:last-home-background';
 const LAST_BG_URL_STORAGE_KEY = 'sendbycloud:last-home-background-url';
@@ -63,15 +72,14 @@ const safeGetLocalStorageItem = (key) => {
 };
 
 const safeSetLocalStorageItem = (key, value) => {
-    try {
         if (typeof window === 'undefined') return;
-        window.localStorage.setItem(key, value);
-    } catch {
-        // ignore
-    }
+        try {
+            window.localStorage.setItem(key, value);
+        } catch {
+            // ignore
+        }
 };
 
-/** Last session’s media URL — shown on first paint so refresh never punches a hole through to the pastel page gradient. */
 const readStoredDisplayDraft = () => {
     const url = String(safeGetLocalStorageItem(LAST_BG_URL_STORAGE_KEY) || '').trim();
     if (!url) return null;
@@ -87,8 +95,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         Boolean(reduxToken) ||
         (typeof window !== 'undefined' ? Boolean(window.localStorage.getItem('token')) : false);
 
-    // FIX 1: On transfer pages that have their own background, skip fetching account bgs.
-    // On home page (no transferDetails.background), always fetch if we have a token.
+    const { syncTransferBackgroundForSend } = useUpload();
     const isTransferBg = Boolean(transferDetails?.background);
 
     const { data: bgsData, isLoading: isLoadingBgs } = useAllBgQuery(
@@ -102,14 +109,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
         [backgrounds]
     );
 
-    // Empty on every full page load so we always choose a new random bg (avoid last shown via LS below).
     const [playbackIdentity, setPlaybackIdentity] = useState('');
     const [videoCycle, setVideoCycle] = useState(0);
     const poolRef = useRef(activeBackgrounds);
     poolRef.current = activeBackgrounds;
 
-    // Account home: show last session’s media on the very first paint (bridges API + preload gap).
-    // Transfer page: no stale account frame — transfer layout effect sets the branded asset before paint.
     const [displayBg, setDisplayBg] = useState(() => {
         if (typeof window === 'undefined') return null;
         if (transferDetails?.background) return null;
@@ -123,15 +127,12 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const wasTransferBg = prevTransferBgRef.current;
         prevTransferBgRef.current = isTransferBg;
 
-        // Only reset when we just switched INTO transfer bg mode
         if (isTransferBg && !wasTransferBg) {
             setVideoCycle(0);
             setPlaybackIdentity('');
         }
     }, [isTransferBg]);
 
-    // On each full reload: playbackIdentity starts empty → pick uniformly at random from active bgs,
-    // excluding LAST_BG_STORAGE_KEY when ≥2 exist so the background always changes vs last session.
     useEffect(() => {
         if (isTransferBg) return;
         if (!activeBackgrounds.length) return;
@@ -140,7 +141,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const valid = pid && activeBackgrounds.some((b) => resolveBackgroundIdentity(b) === pid);
         if (valid) return;
 
-        // Avoid showing the same bg twice in a row across refreshes
         const lastIdentity = String(safeGetLocalStorageItem(LAST_BG_STORAGE_KEY) || '').trim();
         let avoid = '';
         if (
@@ -187,12 +187,24 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const displayUrl = displayBg?.url || '';
     const displayType = String(displayBg?.type || '').toLowerCase();
 
-    /** True while showing last-session preview but `currentBg` already targets the next random asset. */
     const bridgePlaybackGap = !isTransferBg && Boolean(displayUrl && bgUrl && displayUrl !== bgUrl);
     const bridgeGapRef = useRef(false);
     bridgeGapRef.current = bridgePlaybackGap;
 
-    // Branded transfer backgrounds: apply synchronously before paint (no account placeholder).
+    useEffect(() => {
+        if (!syncTransferBackgroundForSend) return;
+        if (!displayBg?.url) {
+            syncTransferBackgroundForSend(null);
+            return;
+        }
+        syncTransferBackgroundForSend({
+            url: displayBg.url,
+            type: displayBg.type,
+            link: displayBg.link,
+            ctaLink: displayBg.ctaLink,
+        });
+    }, [displayBg, syncTransferBackgroundForSend]);
+
     useLayoutEffect(() => {
         if (!transferDetails?.background) return;
         const t = String(transferDetails.backgroundType || '').toLowerCase();
@@ -211,10 +223,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
         transferDetails?.CTAText,
     ]);
 
-    // Cycle to next background after the slot duration expires
     useEffect(() => {
         if (isTransferBg || !currentBg) return;
-        // While last-session preview is on screen, don’t start the slot for the *next* asset yet.
         if (displayUrl && bgUrl && displayUrl !== bgUrl) return;
 
         const timeoutMs = isCurrentVideo
@@ -226,7 +236,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
             if (!pool?.length) return;
 
             if (pool.length <= 1) {
-                // Only one bg — just restart the video cycle
                 setVideoCycle((c) => c + 1);
                 return;
             }
@@ -250,7 +259,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         displayUrl,
     ]);
 
-    // FIX 5: Stable ref for handleBgLoadError so it doesn't cause stale closure issues
     const handleBgLoadError = useCallback(() => {
         if (isTransferBg || poolRef.current.length <= 1) return;
         setVideoCycle(0);
@@ -293,7 +301,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         [currentBg, isTransferBg]
     );
 
-    // Preload next background before swapping — prevents flash between transitions
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
 
@@ -303,7 +310,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
             return;
         }
 
-        // Already displaying this bg — nothing to do
         if (displayBg?.url === bgUrl) return;
 
         const token = preloadTokenRef.current + 1;
@@ -327,7 +333,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
             return;
         }
 
-        // Video preload
         const video = document.createElement('video');
         video.preload = 'auto';
         video.muted = true;
@@ -370,10 +375,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [currentBg, isTransferBg, bgUrl, bgType]);
 
     const renderBackground = () => {
-        // Logged in, no transfer bg, API returned but zero active bgs — show nothing
         if (hasToken && !isTransferBg && !isLoadingBgs && activeBackgrounds.length === 0) return null;
 
-        // No media yet (first visit, no cache): show soft blobs — never return null (avoids pale page gradient flash).
         if (!displayUrl) {
             return (
                 <>

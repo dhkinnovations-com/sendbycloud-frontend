@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     User,
     DownloadCloud,
@@ -137,6 +137,23 @@ const SettingsTab = () => {
 
     const displayName = nameFromStorage || currentUser?.name || 'User';
     const displayEmail = currentUser?.email || emailFromStorage || 'Not Available';
+
+    const profileImageFromUser =
+        currentUser?.profileImage ||
+        currentUser?.photoURL ||
+        currentUser?.picture ||
+        currentUser?.avatar ||
+        currentUser?.imageUrl ||
+        currentUser?.image ||
+        '';
+    const profileImageFromStorage =
+        typeof window !== 'undefined' ? String(localStorage.getItem('profileImage') || '').trim() : '';
+    const displayProfileImage = String(profileImageFromUser || profileImageFromStorage || '').trim();
+
+    const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+    useEffect(() => {
+        setAvatarLoadFailed(false);
+    }, [displayProfileImage]);
 
     const settings = settingsData?.settings || {};
     const tier = settings.tier || 'free';
@@ -283,8 +300,17 @@ const SettingsTab = () => {
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none" />
                                 <div className="absolute bottom-0 left-1/2 w-48 h-48 bg-indigo-400/10 rounded-full blur-2xl pointer-events-none" />
                                 <div className="relative flex-shrink-0">
-                                    <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-[30%] bg-white/20 backdrop-blur-sm border-2 border-white/30 flex items-center justify-center ring-4 ring-white/10">
-                                        <User className="w-10 h-10 lg:w-12 lg:h-12 text-white/80" />
+                                    <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-[30%] bg-white/20 backdrop-blur-sm border-2 border-white/30 overflow-hidden flex items-center justify-center ring-4 ring-white/10">
+                                        {displayProfileImage && !avatarLoadFailed ? (
+                                            <img
+                                                src={displayProfileImage}
+                                                alt=""
+                                                className="w-full h-full object-cover"
+                                                onError={() => setAvatarLoadFailed(true)}
+                                            />
+                                        ) : (
+                                            <User className="w-10 h-10 lg:w-12 lg:h-12 text-white/80" />
+                                        )}
                                     </div>
                                     <button className="absolute -bottom-1 -right-1 w-8 h-8 bg-white dark:bg-zinc-800 rounded-xl flex items-center justify-center shadow-lg hover:scale-110 transition-transform border border-slate-100 dark:border-white/10">
                                         <Camera className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400 px-0.5" />

@@ -9,7 +9,8 @@ import {
     Users,
     Lock,
     Settings,
-    Wallet
+    Wallet,
+    Bell
 } from "lucide-react";
 
 const navItems = [
@@ -19,6 +20,7 @@ const navItems = [
     { icon: ImageIcon, label: "Backgrounds", path: "/my-account/backgrounds" },
     { icon: Users, label: "Sub-users", path: "/my-account/sub-users" },
     { icon: Lock, label: "Security", path: "/my-account/password" },
+    { icon: Bell, label: "Notifications", path: "/my-account/notifications" },
     { icon: Wallet, label: "Earnings", path: "/my-account/earnings" },
     { icon: Settings, label: "Settings", path: "/my-account/settings" },
 ];

@@ -2,7 +2,9 @@ import {
     createContext,
     useContext,
     useState,
-    useEffect
+    useEffect,
+    useCallback,
+    useRef
 } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../store/authSlice';
@@ -49,6 +51,34 @@ export const UploadProvider = ({ children }) => {
     const totalAssignedBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
     const usedBytes = storageData?.storage || 0;
     const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);
+
+    /** Synced by BackgroundBlobs from the hero layer actually shown — read at finalize so /send matches that URL. */
+    const transferBackgroundForSendRef = useRef({
+        background: '',
+        backgroundType: '',
+        backgroundLink: '',
+    });
+
+    const syncTransferBackgroundForSend = useCallback((displayLayer) => {
+        if (!displayLayer?.url || typeof displayLayer.url !== 'string') {
+            transferBackgroundForSendRef.current = {
+                background: '',
+                backgroundType: '',
+                backgroundLink: '',
+            };
+            return;
+        }
+        const typeRaw = String(displayLayer.type || '').toLowerCase();
+        const isVideo =
+            typeRaw.includes('video') ||
+            /\.(mp4|webm|mov|mkv)(\?|$)/i.test(displayLayer.url);
+        const linkRaw = displayLayer.link || displayLayer.ctaLink || '';
+        transferBackgroundForSendRef.current = {
+            background: displayLayer.url.trim(),
+            backgroundType: isVideo ? 'video' : 'image',
+            backgroundLink: String(linkRaw || '').trim(),
+        };
+    }, []);
  
     // Transfer hook integrated into context for persistence across navigation
     const {
@@ -84,7 +114,8 @@ export const UploadProvider = ({ children }) => {
         price,
         isSellMode,
         remainingBytes,
-        refetchStorage
+        refetchStorage,
+        transferBackgroundForSendRef,
     });
 
     // Always sync logged-in user's email (takes priority over localStorage)
@@ -185,6 +216,8 @@ export const UploadProvider = ({ children }) => {
                 handleFiles, removeFile, removeRecipient,
                 isUploading, uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 generatedLink, setGeneratedLink, newTransferId, handleTransfer, cancelUpload,
+                measureUploadSpeed, chunkSize, concurrencyLimit,
+                syncTransferBackgroundForSend,
                 hasFiles: uploadedFiles.length > 0,
                 storage: {
                     total: totalAssignedBytes,

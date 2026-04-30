@@ -18,6 +18,7 @@ import PasswordTab from './features/myAccount/components/PasswordTab';
 import SettingsTab from './features/myAccount/components/SettingsTab';
 import EarningsTab from './features/myAccount/components/EarningsTab';
 import StatsPage from './features/myAccount/components/StatsPage';
+import NotificationSettings from './features/myAccount/components/NotificationSettings';
 
 // Info Pages
 import Terms from './features/info/pages/Terms';
@@ -44,6 +45,7 @@ const AppContent = () => {
           <Route path="backgrounds" element={<BackgroundsTab />} />
           <Route path="sub-users" element={<SubUsersTab />} />
           <Route path="password" element={<PasswordTab />} />
+          <Route path="notifications" element={<NotificationSettings />} />
           <Route path="settings" element={<SettingsTab />} />
           <Route path="earnings" element={<EarningsTab />} />
           <Route path="stats/:id" element={<StatsPage />} />

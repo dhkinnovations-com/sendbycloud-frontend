@@ -27,7 +27,8 @@ export const useFileTransfer = ({
     price,
     isSellMode,
     remainingBytes,
-    refetchStorage
+    refetchStorage,
+    transferBackgroundForSendRef,
 }) => {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -515,6 +516,8 @@ export const useFileTransfer = ({
             const hasFolder = uploadedFiles.some(item => item._isFolder);
             const uploadType = transferType === 'video' ? 'Videos' : (hasFolder ? 'Folder' : 'File');
 
+            const bgSnap = transferBackgroundForSendRef?.current || {};
+
             const finalizeResponse = await finalizeTransfer({
                 body: {
                     senderEmail,
@@ -529,7 +532,10 @@ export const useFileTransfer = ({
                     msg: message || undefined,
                     downloadable: transferType === 'video' ? isDownloadAble : false,
                     type: transferType === 'video' ? 'Video' : 'File',
-                    uploadType
+                    uploadType,
+                    background: bgSnap.background || '',
+                    backgroundType: bgSnap.backgroundType || '',
+                    backgroundLink: bgSnap.backgroundLink || '',
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',
