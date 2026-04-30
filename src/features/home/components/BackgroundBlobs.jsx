@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { motion } from 'framer-motion';
 import { useAllBgQuery } from '../../myAccount/api/myBg';
@@ -14,33 +14,17 @@ const getSlotDurationSec = (bg) => {
     return 10;
 };
 
-const getRandomDifferentIndex = (length, currentIndex = -1) => {
-    if (length <= 1) return 0;
-
-    let nextIndex = currentIndex;
-    let guard = 0;
-
-    while (nextIndex === currentIndex && guard < 10) {
-        nextIndex = Math.floor(Math.random() * length);
-        guard += 1;
+const isBackgroundMarkedActive = (bg) => {
+    const v = bg?.isActive;
+    if (v === true) return true;
+    if (v === false || v == null || v === '') return false;
+    if (v === 1) return true;
+    if (v === 0) return false;
+    if (typeof v === 'string') {
+        const s = v.trim().toLowerCase();
+        return ['true', '1', 'yes', 'active', 'enabled'].includes(s);
     }
-
-    if (nextIndex === currentIndex) {
-        nextIndex = (currentIndex + 1) % length;
-    }
-
-    return nextIndex;
-};
-
-const shuffleArray = (items = []) => {
-    const next = [...items];
-
-    for (let i = next.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [next[i], next[j]] = [next[j], next[i]];
-    }
-
-    return next;
+    return false;
 };
 
 const getBackgroundIdentity = (bg) => (
@@ -53,6 +37,21 @@ const getBackgroundIdentity = (bg) => (
     bg?.src ||
     ''
 );
+
+const resolveBackgroundIdentity = (bg) => {
+    const raw = getBackgroundIdentity(bg);
+    return raw === undefined || raw === null ? '' : String(raw);
+};
+
+const pickRandomBackground = (pool, excludeIdentity = '') => {
+    if (!Array.isArray(pool) || pool.length === 0) return undefined;
+    const ex = excludeIdentity !== undefined && excludeIdentity !== null ? String(excludeIdentity) : '';
+    let candidates = pool.length > 1 && ex
+        ? pool.filter((b) => resolveBackgroundIdentity(b) !== ex)
+        : pool;
+    if (!candidates.length) candidates = pool;
+    return candidates[Math.floor(Math.random() * candidates.length)];
+};
 
 const safeGetLocalStorageItem = (key) => {
     try {
@@ -72,21 +71,14 @@ const safeSetLocalStorageItem = (key, value) => {
     }
 };
 
-const getInitialBackgroundIndex = (items = []) => {
-    if (!items.length) return 0;
-    if (items.length === 1) return 0;
-
-    const lastIdentity = safeGetLocalStorageItem(LAST_BG_STORAGE_KEY);
-
-    const candidates = items
-        .map((bg, index) => ({ bg, index, identity: getBackgroundIdentity(bg) }))
-        .filter(({ identity }) => !identity || identity !== lastIdentity);
-
-    if (candidates.length > 0) {
-        return candidates[Math.floor(Math.random() * candidates.length)].index;
-    }
-
-    return Math.floor(Math.random() * items.length);
+/** Last session’s media URL — shown on first paint so refresh never punches a hole through to the pastel page gradient. */
+const readStoredDisplayDraft = () => {
+    const url = String(safeGetLocalStorageItem(LAST_BG_URL_STORAGE_KEY) || '').trim();
+    if (!url) return null;
+    const rawType = safeGetLocalStorageItem(LAST_BG_TYPE_STORAGE_KEY) || 'image';
+    const typeLower = String(rawType).toLowerCase();
+    const type = typeLower.includes('video') ? 'video' : 'image';
+    return { url, type };
 };
 
 const BackgroundBlobs = ({ transferDetails }) => {
@@ -95,87 +87,155 @@ const BackgroundBlobs = ({ transferDetails }) => {
         Boolean(reduxToken) ||
         (typeof window !== 'undefined' ? Boolean(window.localStorage.getItem('token')) : false);
 
+    // FIX 1: On transfer pages that have their own background, skip fetching account bgs.
+    // On home page (no transferDetails.background), always fetch if we have a token.
+    const isTransferBg = Boolean(transferDetails?.background);
+
     const { data: bgsData, isLoading: isLoadingBgs } = useAllBgQuery(
         { page: 1, limit: 50 },
-        { skip: Boolean(transferDetails?.background) || !hasToken }
+        { skip: isTransferBg || !hasToken }
     );
 
     const backgrounds = Array.isArray(bgsData?.data) ? bgsData.data : [];
-    const activeBackgrounds = useMemo(() => {
-        return backgrounds.filter((bg) => bg?.isActive);
-    }, [backgrounds]);
-    const shuffledBackgrounds = useMemo(
-        () => shuffleArray(activeBackgrounds),
-        [activeBackgrounds]
+    const activeBackgrounds = useMemo(
+        () => backgrounds.filter(isBackgroundMarkedActive),
+        [backgrounds]
     );
 
-    const [activeIndex, setActiveIndex] = useState(0);
+    // Empty on every full page load so we always choose a new random bg (avoid last shown via LS below).
+    const [playbackIdentity, setPlaybackIdentity] = useState('');
     const [videoCycle, setVideoCycle] = useState(0);
-    const hasSetInitialIndexRef = useRef(false);
-    const isTransferBg = Boolean(transferDetails?.background);
-    const shouldHideUntilLoaded = hasToken && !isTransferBg && isLoadingBgs && !bgsData;
+    const poolRef = useRef(activeBackgrounds);
+    poolRef.current = activeBackgrounds;
 
-    useEffect(() => {
-        setVideoCycle(0);
-        hasSetInitialIndexRef.current = false;
-    }, [transferDetails?.background]);
-
-    useEffect(() => {
-        if (isTransferBg || hasSetInitialIndexRef.current) return;
-        if (shuffledBackgrounds.length === 0) return;
-
-        setActiveIndex(getInitialBackgroundIndex(shuffledBackgrounds));
-        hasSetInitialIndexRef.current = true;
-    }, [isTransferBg, shuffledBackgrounds]);
-
-    const currentBg = transferDetails?.background
-        ? {
-            url: transferDetails.background,
-            type: transferDetails.backgroundType,
-            link: transferDetails.backgroundLink,
-            CTAText: transferDetails.CTAText,
-            ctaNewTab: true,
-        }
-        : shuffledBackgrounds[activeIndex % Math.max(shuffledBackgrounds.length, 1)];
-
-    const bgUrl = currentBg?.url || currentBg?.publicUrl || currentBg?.fileUrl || currentBg?.background || '';
-    const bgType = String(currentBg?.type || '').toLowerCase();
-    // Transfer page: simple loop. Account backgrounds: we drive timing (play + last-frame hold + rotation).
-    const useNativeVideoLoop = isTransferBg;
-
-    const nActive = shuffledBackgrounds.length;
-    const slotSecForCurrent = getSlotDurationSec(currentBg);
-    const isCurrentVideo = bgType === 'video';
-
-    // Keep the currently displayed background until the next one is ready.
+    // Account home: show last session’s media on the very first paint (bridges API + preload gap).
+    // Transfer page: no stale account frame — transfer layout effect sets the branded asset before paint.
     const [displayBg, setDisplayBg] = useState(() => {
-        // On refresh, immediately show the last bg we had (prevents any flash).
-        const lastUrl = safeGetLocalStorageItem(LAST_BG_URL_STORAGE_KEY);
-        if (!lastUrl) return null;
-        const lastType = safeGetLocalStorageItem(LAST_BG_TYPE_STORAGE_KEY) || '';
-        return { url: lastUrl, type: lastType || 'image' };
+        if (typeof window === 'undefined') return null;
+        if (transferDetails?.background) return null;
+        return readStoredDisplayDraft();
     });
     const [displayCycle, setDisplayCycle] = useState(0);
     const preloadTokenRef = useRef(0);
 
+    const prevTransferBgRef = useRef(isTransferBg);
+    useEffect(() => {
+        const wasTransferBg = prevTransferBgRef.current;
+        prevTransferBgRef.current = isTransferBg;
+
+        // Only reset when we just switched INTO transfer bg mode
+        if (isTransferBg && !wasTransferBg) {
+            setVideoCycle(0);
+            setPlaybackIdentity('');
+        }
+    }, [isTransferBg]);
+
+    // On each full reload: playbackIdentity starts empty → pick uniformly at random from active bgs,
+    // excluding LAST_BG_STORAGE_KEY when ≥2 exist so the background always changes vs last session.
+    useEffect(() => {
+        if (isTransferBg) return;
+        if (!activeBackgrounds.length) return;
+
+        const pid = playbackIdentity;
+        const valid = pid && activeBackgrounds.some((b) => resolveBackgroundIdentity(b) === pid);
+        if (valid) return;
+
+        // Avoid showing the same bg twice in a row across refreshes
+        const lastIdentity = String(safeGetLocalStorageItem(LAST_BG_STORAGE_KEY) || '').trim();
+        let avoid = '';
+        if (
+            activeBackgrounds.length > 1 &&
+            lastIdentity &&
+            activeBackgrounds.some((b) => resolveBackgroundIdentity(b) === lastIdentity)
+        ) {
+            avoid = lastIdentity;
+        }
+        const next = pickRandomBackground(activeBackgrounds, avoid);
+        const nextId = next ? resolveBackgroundIdentity(next) : '';
+        setPlaybackIdentity(nextId);
+    }, [isTransferBg, activeBackgrounds, playbackIdentity]);
+
+    const currentBg = useMemo(() => {
+        if (transferDetails?.background) {
+            return {
+                url: transferDetails.background,
+                type: transferDetails.backgroundType,
+                link: transferDetails.backgroundLink,
+                CTAText: transferDetails.CTAText,
+                ctaNewTab: true,
+            };
+        }
+        const pid = playbackIdentity;
+        if (!pid || !activeBackgrounds.length) return undefined;
+        return activeBackgrounds.find((b) => resolveBackgroundIdentity(b) === pid);
+    }, [
+        transferDetails?.background,
+        transferDetails?.backgroundType,
+        transferDetails?.backgroundLink,
+        transferDetails?.CTAText,
+        activeBackgrounds,
+        playbackIdentity,
+    ]);
+
+    const bgUrl = currentBg?.url || currentBg?.publicUrl || currentBg?.fileUrl || currentBg?.background || '';
+    const bgType = String(currentBg?.type || '').toLowerCase();
+    const useNativeVideoLoop = isTransferBg;
+    const nActive = activeBackgrounds.length;
+    const slotSecForCurrent = getSlotDurationSec(currentBg);
+    const isCurrentVideo = bgType === 'video';
+
     const displayUrl = displayBg?.url || '';
     const displayType = String(displayBg?.type || '').toLowerCase();
 
-    // Advance after the configured slot: images and videos keep cycling forever.
+    /** True while showing last-session preview but `currentBg` already targets the next random asset. */
+    const bridgePlaybackGap = !isTransferBg && Boolean(displayUrl && bgUrl && displayUrl !== bgUrl);
+    const bridgeGapRef = useRef(false);
+    bridgeGapRef.current = bridgePlaybackGap;
+
+    // Branded transfer backgrounds: apply synchronously before paint (no account placeholder).
+    useLayoutEffect(() => {
+        if (!transferDetails?.background) return;
+        const t = String(transferDetails.backgroundType || '').toLowerCase();
+        setDisplayBg({
+            url: transferDetails.background,
+            type: t.includes('video') ? 'video' : 'image',
+            link: transferDetails.backgroundLink,
+            CTAText: transferDetails.CTAText,
+            ctaNewTab: true,
+        });
+        setDisplayCycle((c) => c + 1);
+    }, [
+        transferDetails?.background,
+        transferDetails?.backgroundType,
+        transferDetails?.backgroundLink,
+        transferDetails?.CTAText,
+    ]);
+
+    // Cycle to next background after the slot duration expires
     useEffect(() => {
         if (isTransferBg || !currentBg) return;
+        // While last-session preview is on screen, don’t start the slot for the *next* asset yet.
+        if (displayUrl && bgUrl && displayUrl !== bgUrl) return;
 
         const timeoutMs = isCurrentVideo
             ? Math.max(1000, slotSecForCurrent * 1000)
             : Math.max(3000, slotSecForCurrent * 1000);
 
         const timer = window.setTimeout(() => {
-            if (nActive > 1) {
-                setVideoCycle(0);
-                setActiveIndex((prev) => getRandomDifferentIndex(nActive, prev));
-            } else {
+            const pool = poolRef.current;
+            if (!pool?.length) return;
+
+            if (pool.length <= 1) {
+                // Only one bg — just restart the video cycle
                 setVideoCycle((c) => c + 1);
+                return;
             }
+
+            setVideoCycle(0);
+            setPlaybackIdentity((prev) => {
+                const next = pickRandomBackground(pool, prev);
+                return next ? resolveBackgroundIdentity(next) : prev;
+            });
         }, timeoutMs);
 
         return () => window.clearTimeout(timer);
@@ -186,12 +246,24 @@ const BackgroundBlobs = ({ transferDetails }) => {
         slotSecForCurrent,
         videoCycle,
         bgUrl,
-        activeIndex,
+        playbackIdentity,
+        displayUrl,
     ]);
+
+    // FIX 5: Stable ref for handleBgLoadError so it doesn't cause stale closure issues
+    const handleBgLoadError = useCallback(() => {
+        if (isTransferBg || poolRef.current.length <= 1) return;
+        setVideoCycle(0);
+        setPlaybackIdentity((prev) => {
+            const next = pickRandomBackground(poolRef.current, prev);
+            return next ? resolveBackgroundIdentity(next) : prev;
+        });
+    }, [isTransferBg]);
 
     const handleVideoTimeUpdate = useCallback(
         (e) => {
             if (isTransferBg) return;
+            if (bridgeGapRef.current) return;
             const v = e.target;
             if (!v || v.readyState < 1) return;
             const slot = getSlotDurationSec(currentBg);
@@ -200,11 +272,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
             const end = Math.min(len, slot);
             if (v.currentTime < end) return;
             v.pause();
-            try {
-                v.currentTime = end;
-            } catch {
-
-            }
+            try { v.currentTime = end; } catch { /* ignore */ }
         },
         [currentBg, isTransferBg]
     );
@@ -212,29 +280,20 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const handleVideoEnded = useCallback(
         (e) => {
             if (isTransferBg) return;
+            if (bridgeGapRef.current) return;
             const v = e.target;
             if (!v) return;
             const slot = getSlotDurationSec(currentBg);
             const len = v.duration;
             if (Number.isFinite(len) && len > 0 && len <= slot) {
                 v.pause();
-                try {
-                    v.currentTime = len;
-                } catch {
-                    // ignore
-                }
+                try { v.currentTime = len; } catch { /* ignore */ }
             }
         },
         [currentBg, isTransferBg]
     );
 
-    const handleBgLoadError = () => {
-        if (isTransferBg || shuffledBackgrounds.length <= 1) return;
-        setVideoCycle(0);
-        setActiveIndex((prev) => getRandomDifferentIndex(shuffledBackgrounds.length, prev));
-    };
-
-    // Preload the next background and only swap when ready (prevents default background flash).
+    // Preload next background before swapping — prevents flash between transitions
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
 
@@ -244,6 +303,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
             return;
         }
 
+        // Already displaying this bg — nothing to do
         if (displayBg?.url === bgUrl) return;
 
         const token = preloadTokenRef.current + 1;
@@ -267,10 +327,18 @@ const BackgroundBlobs = ({ transferDetails }) => {
             return;
         }
 
+        // Video preload
         const video = document.createElement('video');
         video.preload = 'auto';
         video.muted = true;
         video.playsInline = true;
+
+        const cleanup = () => {
+            video.removeEventListener('loadeddata', onReady);
+            video.removeEventListener('canplay', onReady);
+            video.removeEventListener('error', onError);
+            try { video.src = ''; } catch { /* ignore */ }
+        };
         const onReady = () => {
             if (preloadTokenRef.current !== token) return;
             cleanup();
@@ -282,61 +350,41 @@ const BackgroundBlobs = ({ transferDetails }) => {
             cleanup();
             handleBgLoadError();
         };
-        const cleanup = () => {
-            video.removeEventListener('loadeddata', onReady);
-            video.removeEventListener('canplay', onReady);
-            video.removeEventListener('error', onError);
-            try {
-                video.src = '';
-            } catch {
-                // ignore
-            }
-        };
+
         video.addEventListener('loadeddata', onReady, { once: true });
         video.addEventListener('canplay', onReady, { once: true });
         video.addEventListener('error', onError, { once: true });
         video.src = bgUrl;
 
         return () => cleanup();
-    }, [bgUrl, bgType, currentBg, displayBg?.url, isTransferBg]);
+    }, [bgUrl, bgType, currentBg, displayBg?.url, isTransferBg, handleBgLoadError]);
 
+    // Persist current background to localStorage for next refresh
     useEffect(() => {
         if (isTransferBg || !currentBg) return;
-
         const identity = getBackgroundIdentity(currentBg);
         if (!identity) return;
-
         safeSetLocalStorageItem(LAST_BG_STORAGE_KEY, identity);
         if (bgUrl) safeSetLocalStorageItem(LAST_BG_URL_STORAGE_KEY, bgUrl);
         if (bgType) safeSetLocalStorageItem(LAST_BG_TYPE_STORAGE_KEY, bgType);
-    }, [currentBg, isTransferBg]);
+    }, [currentBg, isTransferBg, bgUrl, bgType]);
 
     const renderBackground = () => {
-        // If we have a cached/previous bg to show, do NOT hide it while loading.
-        if (shouldHideUntilLoaded && !displayUrl) {
-            return null;
-        }
+        // Logged in, no transfer bg, API returned but zero active bgs — show nothing
+        if (hasToken && !isTransferBg && !isLoadingBgs && activeBackgrounds.length === 0) return null;
 
-        if (hasToken && !isTransferBg && activeBackgrounds.length === 0) {
-            return null;
-        }
-
-        // If we have backgrounds but haven't displayed one yet, wait (prevents flashing fallback).
-        if (!isTransferBg && hasToken && activeBackgrounds.length > 0 && !displayUrl) {
-            return null;
-        }
-
+        // No media yet (first visit, no cache): show soft blobs — never return null (avoids pale page gradient flash).
         if (!displayUrl) {
             return (
                 <>
                     <motion.div
                         animate={{ rotate: [0, 90, 180, 270, 360], scale: [1, 1.1, 1] }}
-                        transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+                        transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
                         className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-blue-400 opacity-20 rounded-full blur-[100px] pointer-events-none"
                     />
                     <motion.div
                         animate={{ rotate: [360, 270, 180, 90, 0], scale: [1, 1.2, 1] }}
-                        transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
+                        transition={{ duration: 25, repeat: Infinity, ease: 'linear' }}
                         className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-500 opacity-15 rounded-full blur-[80px] pointer-events-none"
                     />
                 </>
@@ -344,7 +392,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
 
         const isVideo = displayType === 'video';
-        const videoKey = isTransferBg ? displayUrl : `${activeIndex}-${displayCycle}`;
+        const videoKey = isTransferBg ? displayUrl : `${playbackIdentity}-${displayCycle}`;
 
         return (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
@@ -367,8 +415,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
                     <img
                         key={displayUrl}
                         src={displayUrl}
+                        alt=""
                         className="w-full h-full object-cover"
-                        alt="Background"
+                        draggable={false}
+                        fetchPriority="high"
+                        decoding="async"
                         onError={handleBgLoadError}
                     />
                 )}
