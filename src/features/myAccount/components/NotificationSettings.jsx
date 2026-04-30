@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
     Bell, 
-    Info, 
     Clock, 
     CheckCircle2, 
     AlertTriangle,
@@ -10,13 +9,24 @@ import {
     Video,
     XCircle,
     UserPlus,
-    Mail
+    Link as LinkIcon,
+    ArrowDownCircle,
+    Activity,
+    Save,
+    Loader2
 } from 'lucide-react';
+import { 
+    useUpdateNotificationPrefrenceMutation, 
+    useGetNotificationPrefrenceQuery 
+} from '../api/Notification';
 
-const Toggle = ({ checked, onChange }) => (
+const Toggle = ({ checked, onChange, disabled }) => (
     <button
-        onClick={() => onChange(!checked)}
+        onClick={() => !disabled && onChange(!checked)}
+        disabled={disabled}
         className={`relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 focus:outline-none ${
+            disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+        } ${
             checked ? 'bg-[#2b3a8c] dark:bg-blue-600' : 'bg-gray-200 dark:bg-zinc-700'
         }`}
     >
@@ -29,7 +39,7 @@ const Toggle = ({ checked, onChange }) => (
     </button>
 );
 
-const NotificationItem = ({ title, description, icon: Icon, checked, onChange }) => (
+const NotificationItem = ({ title, description, icon: Icon, checked, onChange, disabled }) => (
     <div className="group relative flex items-center justify-between gap-4 p-5 rounded-2xl border border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-indigo-100 dark:hover:border-zinc-700 transition-all duration-300 shadow-sm hover:shadow-md">
         <div className="flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
@@ -45,7 +55,7 @@ const NotificationItem = ({ title, description, icon: Icon, checked, onChange })
             </div>
         </div>
         <div className="shrink-0">
-            <Toggle checked={checked} onChange={onChange} />
+            <Toggle checked={checked} onChange={onChange} disabled={disabled} />
         </div>
     </div>
 );
@@ -60,24 +70,54 @@ const SectionHeader = ({ title }) => (
 );
 
 const NotificationSettings = () => {
+    const { data: prefData, isLoading: isFetching } = useGetNotificationPrefrenceQuery();
+    const [updatePref, { isLoading: isUpdating }] = useUpdateNotificationPrefrenceMutation();
+
     const [settings, setSettings] = useState({
-        transferSent: true,
-        transferExpiring: true,
-        receivedExpired: true,
-        transferDownloaded: true,
+        videoStreamReady: true,
+        downloadActivity: true,
         fileReceived: true,
-        videoReady: true,
-        uploadCanceled: true
+        recipientTransfer: true,
+        recipientDownload: true,
+        transferDestroyed: true,
+        transferDownloaded: true,
+        shareableLink: true,
+        uploadCanceled: true,
+        uploadConfirmed: true
     });
+
+    useEffect(() => {
+        if (prefData) {
+            setSettings(prefData);
+        }
+    }, [prefData]);
 
     const handleToggle = (key) => {
         setSettings(prev => ({ ...prev, [key]: !prev[key] }));
     };
 
+    const handleSave = async () => {
+        try {
+            await updatePref(settings).unwrap();
+            // Success feedback could be added here
+        } catch (err) {
+            console.error("Failed to update preferences:", err);
+        }
+    };
+
+    if (isFetching) {
+        return (
+            <div className="w-full flex flex-col items-center justify-center py-20 gap-4">
+                <Loader2 className="w-10 h-10 text-[#2b3a8c] dark:text-blue-500 animate-spin" />
+                <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading your preferences...</p>
+            </div>
+        );
+    }
+
     return (
         <div className="w-full max-w-5xl mx-auto flex flex-col gap-10 pb-10">
             
-            {/* Minimal Header */}
+            {/* Header */}
             <div className="flex flex-col gap-1">
                 <h1 className="text-[28px] font-black text-[#1e2a6a] dark:text-white tracking-tight flex items-center gap-3">
                     <Bell className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400" />
@@ -88,55 +128,48 @@ const NotificationSettings = () => {
                 </p>
             </div>
 
-            {/* Transfers Section */}
+            {/* Sender Section */}
             <div className="flex flex-col">
-                <SectionHeader title="About Your Transfers" />
+                <SectionHeader title="Sender Notifications" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <NotificationItem 
-                        title="Your transfer has been sent"
-                        description="Notification when your files are successfully uploaded and sent."
+                        title="Upload Confirmation"
+                        description="Notification when your files are successfully uploaded."
                         icon={CheckCircle2}
-                        checked={settings.transferSent}
-                        onChange={() => handleToggle('transferSent')}
+                        checked={settings.uploadConfirmed}
+                        onChange={() => handleToggle('uploadConfirmed')}
                     />
                     <NotificationItem 
-                        title="Someone shared files with you"
-                        description="Get notified when a new file or video is shared with your account."
-                        icon={UserPlus}
-                        checked={settings.fileReceived}
-                        onChange={() => handleToggle('fileReceived')}
+                        title="Transfer Downloaded"
+                        description="Get notified when someone downloads your shared files."
+                        icon={Download}
+                        checked={settings.transferDownloaded}
+                        onChange={() => handleToggle('transferDownloaded')}
                     />
                     <NotificationItem 
-                        title="A transfer you sent is about to expire"
-                        description="Reminder email when one of your active transfers is near expiry."
-                        icon={Clock}
-                        checked={settings.transferExpiring}
-                        onChange={() => handleToggle('transferExpiring')}
+                        title="Shareable Link Ready"
+                        description="Notification when your shareable link is generated."
+                        icon={LinkIcon}
+                        checked={settings.shareableLink}
+                        onChange={() => handleToggle('shareableLink')}
                     />
                     <NotificationItem 
-                        title="A transfer you received has expired"
-                        description="Notification when a received transfer is no longer available."
+                        title="Transfer Expired"
+                        description="Notification when your transfer is no longer available."
                         icon={AlertTriangle}
-                        checked={settings.receivedExpired}
-                        onChange={() => handleToggle('receivedExpired')}
+                        checked={settings.transferDestroyed}
+                        onChange={() => handleToggle('transferDestroyed')}
                     />
-                </div>
-            </div>
-
-            {/* Processing Section */}
-            <div className="flex flex-col">
-                <SectionHeader title="Processing & System" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <NotificationItem 
-                        title="Video processing ready"
-                        description="Alert when your video is transcoded and ready for high-quality streaming."
+                        title="Video Stream Ready"
+                        description="Alert when your video is transcoded and ready for streaming."
                         icon={Video}
-                        checked={settings.videoReady}
-                        onChange={() => handleToggle('videoReady')}
+                        checked={settings.videoStreamReady}
+                        onChange={() => handleToggle('videoStreamReady')}
                     />
                     <NotificationItem 
-                        title="Upload failed or canceled"
-                        description="Alert if your upload process fails or is manually canceled."
+                        title="Upload Failed"
+                        description="Alert if your upload process fails or is canceled."
                         icon={XCircle}
                         checked={settings.uploadCanceled}
                         onChange={() => handleToggle('uploadCanceled')}
@@ -144,17 +177,37 @@ const NotificationSettings = () => {
                 </div>
             </div>
 
-            {/* Downloads Section */}
+            {/* Recipient Section */}
             <div className="flex flex-col">
-                <SectionHeader title="Download Activity" />
-                
+                <SectionHeader title="Recipient Notifications" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <NotificationItem 
-                        title="A transfer you sent has been downloaded"
-                        description="Notification when someone views or downloads your shared files."
+                        title="New File Received"
+                        description="Notification when a new file or video is shared with you."
+                        icon={UserPlus}
+                        checked={settings.fileReceived}
+                        onChange={() => handleToggle('fileReceived')}
+                    />
+                    <NotificationItem 
+                        title="Transfer Received"
+                        description="General alert for incoming transfers."
+                        icon={ArrowDownCircle}
+                        checked={settings.recipientTransfer}
+                        onChange={() => handleToggle('recipientTransfer')}
+                    />
+                    <NotificationItem 
+                        title="Download Alert"
+                        description="Notification when you complete a download."
                         icon={Download}
-                        checked={settings.transferDownloaded}
-                        onChange={() => handleToggle('transferDownloaded')}
+                        checked={settings.recipientDownload}
+                        onChange={() => handleToggle('recipientDownload')}
+                    />
+                    <NotificationItem 
+                        title="Download Activity"
+                        description="Summary of your download and interaction history."
+                        icon={Activity}
+                        checked={settings.downloadActivity}
+                        onChange={() => handleToggle('downloadActivity')}
                     />
                 </div>
             </div>
@@ -164,9 +217,16 @@ const NotificationSettings = () => {
                 <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex items-center gap-2 px-10 py-3.5 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-white text-[14px] font-black rounded-2xl shadow-xl shadow-[#2b3a8c]/10 transition-all uppercase tracking-wider"
+                    onClick={handleSave}
+                    disabled={isUpdating}
+                    className="flex items-center gap-2 px-10 py-3.5 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-white text-[14px] font-black rounded-2xl shadow-xl shadow-[#2b3a8c]/10 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    Save Preferences
+                    {isUpdating ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <Save className="w-4 h-4" />
+                    )}
+                    {isUpdating ? 'Saving...' : 'Save Preferences'}
                 </motion.button>
             </div>
         </div>
