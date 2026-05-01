@@ -11,7 +11,7 @@ import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
-import { useLoginMutation, useSignInWithGoogleMutation } from '../api/auth';
+import { useLoginMutation, useSignInWithGoogleMutation, useVerify2faLoginMutation } from '../api/auth';
 
 const Login = () => {
     const dispatch = useDispatch();
@@ -25,6 +25,10 @@ const Login = () => {
 
     const [login, { isLoading: isLoginLoading }] = useLoginMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
+    const [verify2fa, { isLoading: isVerifyLoading }] = useVerify2faLoginMutation();
+
+    const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
+    const [otp, setOtp] = useState('');
 
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
@@ -50,36 +54,42 @@ const Login = () => {
         ''
     );
 
+    const completeLogin = (userData, firebaseUser = null) => {
+        try {
+            if (userData?.token) window.localStorage.setItem('token', userData.token);
+            if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
+            const profileImage = resolveProfileImageUrl(userData, firebaseUser);
+            if (profileImage) window.localStorage.setItem('profileImage', profileImage);
+
+            dispatch(setCredentials({
+                ...userData,
+                user: {
+                    ...(userData?.user || {}),
+                    profileImage: profileImage || userData?.user?.profileImage || '',
+                },
+            }));
+            navigate('/');
+        } catch (err) {
+            console.error("Login completion error:", err);
+        }
+    };
+
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
         try {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
-                // Get the Firebase ID Token
                 const idToken = await result.user.getIdToken();
-                
-                // Send idToken to backend
                 const userData = await signInWithGoogle({ idToken }).unwrap();
-                const profileImage = resolveProfileImageUrl(userData, result.user);
-
-                // Store token + display name for navbar rendering.
-                try {
-                    if (userData?.token) window.localStorage.setItem('token', userData.token);
-                    if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
-                    if (profileImage) window.localStorage.setItem('profileImage', profileImage);
-                } catch {
-                    // Ignore storage errors
+                
+                if (userData.isTwoFactorRequired) {
+                    setEmail(result.user.email);
+                    setIsTwoFactorRequired(true);
+                    return;
                 }
 
-                dispatch(setCredentials({
-                    ...userData,
-                    user: {
-                        ...(userData?.user || {}),
-                        profileImage: profileImage || userData?.user?.profileImage || '',
-                    },
-                }));
-                navigate('/');
+                completeLogin(userData, result.user);
             }
         } catch (err) {
             console.error("Google Sign-In Error:", err);
@@ -97,28 +107,32 @@ const Login = () => {
 
         try {
             const userData = await login({ email, password }).unwrap();
-
-            // Store token + display name for navbar rendering.
-            try {
-                if (userData?.token) window.localStorage.setItem('token', userData.token);
-                if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
-                const profileImage = resolveProfileImageUrl(userData);
-                if (profileImage) window.localStorage.setItem('profileImage', profileImage);
-            } catch {
-                // Ignore storage errors
+            
+            if (userData.isTwoFactorRequired) {
+                setIsTwoFactorRequired(true);
+                return;
             }
 
-            const profileImage = resolveProfileImageUrl(userData);
-            dispatch(setCredentials({
-                ...userData,
-                user: {
-                    ...(userData?.user || {}),
-                    profileImage: profileImage || userData?.user?.profileImage || '',
-                },
-            }));
-            navigate('/');
+            completeLogin(userData);
         } catch (err) {
             setErrorMsg(err?.data?.message || err?.error || 'Login failed. Please check your credentials.');
+        }
+    };
+
+    const handleVerify2fa = async (e) => {
+        e.preventDefault();
+        setErrorMsg('');
+        try {
+            const userData = await verify2fa({ email, otp }).unwrap();
+            completeLogin(userData);
+        } catch (err) {
+            if (err?.data?.msg?.includes('not enabled')) {
+                setIsTwoFactorRequired(false);
+                setOtp('');
+                setErrorMsg(err.data.msg);
+            } else {
+                setErrorMsg(err?.data?.message || err?.data?.msg || 'Invalid OTP. Please try again.');
+            }
         }
     };
 
@@ -137,96 +151,176 @@ const Login = () => {
                     transition={{ duration: 0.6 }}
                     className="relative z-10 w-full max-w-[400px] mx-auto md:mx-0"
                 >
-                    {/* Header */}
-                    <div className="mb-6 text-left">
-                        <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
-                            Sign in
-                        </h1>
-                        <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium">
-                            Welcome back to SendByCloud
-                        </p>
-                    </div>
-
-                    {/* OAuth Buttons */}
-                    <div className="grid grid-cols-2 gap-3 mb-6">
-                        <button className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all">
-                            <svg className="w-4 h-4" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="9.5" height="9.5" fill="#F25022" /><rect x="1.5" y="12" width="9.5" height="9.5" fill="#00A4EF" /><rect x="12" y="1.5" width="9.5" height="9.5" fill="#7FBA00" /><rect x="12" y="12" width="9.5" height="9.5" fill="#FFB900" /></svg>
-                            <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Microsoft</span>
-                        </button>
-                        <button 
-                            type="button"
-                            onClick={handleGoogleSignIn}
-                            disabled={isSocialLoading || isGoogleLoading}
-                            className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-                        >
-                            <svg className="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" /><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" /><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" /><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" /></svg>
-                            <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Google</span>
-                        </button>
-                    </div>
-
-                    {/* Divider */}
-                    <div className="flex items-center gap-3 mb-6 text-gray-100 dark:text-zinc-900">
-                        <div className="flex-1 h-px bg-current" />
-                        <span className="text-[10px] text-gray-400 dark:text-zinc-500 uppercase font-black tracking-widest">or email</span>
-                        <div className="flex-1 h-px bg-current" />
-                    </div>
-
-                    {/* Form */}
-                    <form className="space-y-4" onSubmit={handleLogin}>
-                        {errorMsg && (
+                    <AnimatePresence mode="wait">
+                        {!isTwoFactorRequired ? (
                             <motion.div
-                                initial={{ opacity: 0, y: -10 }}
+                                key="login-form"
+                                initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
+                                exit={{ opacity: 0, y: -10 }}
+                                transition={{ duration: 0.4 }}
                             >
-                                <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
-                                    <Shield className="w-4 h-4" />
-                                    {errorMsg}
-                                </p>
+                                {/* Header */}
+                                <div className="mb-6 text-left">
+                                    <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
+                                        Sign in
+                                    </h1>
+                                    <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium">
+                                        Welcome back to SendByCloud
+                                    </p>
+                                </div>
+
+                                {/* OAuth Buttons */}
+                                <div className="grid grid-cols-2 gap-3 mb-6">
+                                    <button className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all">
+                                        <svg className="w-4 h-4" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="9.5" height="9.5" fill="#F25022" /><rect x="1.5" y="12" width="9.5" height="9.5" fill="#00A4EF" /><rect x="12" y="1.5" width="9.5" height="9.5" fill="#7FBA00" /><rect x="12" y="12" width="9.5" height="9.5" fill="#FFB900" /></svg>
+                                        <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Microsoft</span>
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        onClick={handleGoogleSignIn}
+                                        disabled={isSocialLoading || isGoogleLoading}
+                                        className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                                    >
+                                        <svg className="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" /><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" /><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" /><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" /></svg>
+                                        <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Google</span>
+                                    </button>
+                                </div>
+
+                                {/* Divider */}
+                                <div className="flex items-center gap-3 mb-6 text-gray-100 dark:text-zinc-900">
+                                    <div className="flex-1 h-px bg-current" />
+                                    <span className="text-[10px] text-gray-400 dark:text-zinc-500 uppercase font-black tracking-widest">or email</span>
+                                    <div className="flex-1 h-px bg-current" />
+                                </div>
+
+                                {/* Form */}
+                                <form className="space-y-4" onSubmit={handleLogin}>
+                                    {errorMsg && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
+                                        >
+                                            <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
+                                                <Shield className="w-4 h-4" />
+                                                {errorMsg}
+                                            </p>
+                                        </motion.div>
+                                    )}
+                                    <div className="space-y-1.5">
+                                        <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Email</label>
+                                        <input
+                                            type="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="your-email@gmail.com"
+                                            required
+                                            className="w-full h-13 px-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <div className="flex justify-between items-center ml-1">
+                                            <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
+                                            <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
+                                        </div>
+                                        <div className="relative">
+                                            <input
+                                                type={showPass ? 'text' : 'password'}
+                                                value={password}
+                                                onChange={(e) => setPassword(e.target.value)}
+                                                placeholder="******************"
+                                                required
+                                                className="w-full h-13 px-5 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
+                                            />
+                                            <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
+                                                {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={isLoginLoading}
+                                        className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isLoginLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    >
+                                        {isLoginLoading ? (
+                                            <FloatingLoader />
+                                        ) : 'Submit'}
+                                    </button>
+                                </form>
+                            </motion.div>
+                        ) : (
+                            <motion.div
+                                key="otp-form"
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -10 }}
+                                transition={{ duration: 0.4 }}
+                            >
+                                <button 
+                                    onClick={() => setIsTwoFactorRequired(false)}
+                                    className="inline-flex items-center gap-2 text-gray-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors mb-8 group"
+                                >
+                                    <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                                    <span className="text-[13px] font-bold">Back to Sign in</span>
+                                </button>
+
+                                <div className="mb-6 text-left">
+                                    <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
+                                        Two-factor Auth
+                                    </h1>
+                                    <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed">
+                                        Enter the 6-digit code we just emailed to <span className="text-[#0a0e2e] dark:text-white font-bold">{email}</span>.
+                                    </p>
+                                </div>
+
+                                <form className="space-y-6" onSubmit={handleVerify2fa}>
+                                    {errorMsg && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: -10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
+                                        >
+                                            <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
+                                                <Shield className="w-4 h-4" />
+                                                {errorMsg}
+                                            </p>
+                                        </motion.div>
+                                    )}
+
+                                    <div className="space-y-2">
+                                        <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">OTP Code</label>
+                                        <div className="relative">
+                                            <Zap className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-300 dark:text-zinc-700" />
+                                            <input
+                                                type="text"
+                                                maxLength={6}
+                                                value={otp}
+                                                onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                                                placeholder="000000"
+                                                required
+                                                className="w-full h-15 pl-12 pr-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[24px] dark:text-white font-black tracking-[0.5em] text-center"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={isVerifyLoading}
+                                        className={`w-full h-15 rounded-2xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-xl shadow-[#2b3a8c]/10 flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isVerifyLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    >
+                                        {isVerifyLoading ? <FloatingLoader /> : 'Verify Code'}
+                                    </button>
+
+                                    <p className="text-center text-[13px] text-gray-400 dark:text-zinc-500 font-medium">
+                                        Didn't receive the email? <span className="text-[#2b3a8c] dark:text-blue-400 font-bold cursor-pointer hover:underline" onClick={handleLogin}>Resend Code</span>
+                                    </p>
+                                </form>
                             </motion.div>
                         )}
-                        <div className="space-y-1.5">
-                            <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Email</label>
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="your-email@gmail.com"
-                                required
-                                className="w-full h-13 px-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <div className="flex justify-between items-center ml-1">
-                                <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
-                                <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
-                            </div>
-                            <div className="relative">
-                                <input
-                                    type={showPass ? 'text' : 'password'}
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="******************"
-                                    required
-                                    className="w-full h-13 px-5 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
-                                />
-                                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
-                                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                </button>
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={isLoginLoading}
-                            className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isLoginLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
-                        >
-                            {isLoginLoading ? (
-                                <FloatingLoader />
-                            ) : 'Submit'}
-                        </button>
-                    </form>
+                    </AnimatePresence>
 
 
                     <div className="mt-12 flex items-center justify-between text-[13px] font-medium">

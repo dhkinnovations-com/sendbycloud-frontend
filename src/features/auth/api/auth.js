@@ -115,6 +115,14 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        verify2faLogin: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/verify-2fa-login`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
     }),
 });
 
@@ -134,4 +142,5 @@ export const {
     useUpdateUserProfileImageMutation,
     useGetForgotPassLinkMutation,
     useResetPasswordMutation,
+    useVerify2faLoginMutation,
 } = authApi;
