@@ -6,6 +6,8 @@ import Navbar from './shared/components/Navbar';
 import Home from './features/home/pages/home';
 import Login from './features/auth/pages/login';
 import Register from './features/auth/pages/register';
+import ForgotPassword from './features/auth/pages/ForgotPassword';
+import ResetPassword from './features/auth/pages/ResetPassword';
 
 // Account Pages
 import Account from './features/myAccount/pages/account';
@@ -36,6 +38,8 @@ const AppContent = () => {
         <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route path="/my-account" element={<Account />}>
           <Route index element={<Navigate to="uploads" replace />} />

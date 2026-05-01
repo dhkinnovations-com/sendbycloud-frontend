@@ -99,6 +99,22 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        getForgotPassLink: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/send-forgot-password-link`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
+        resetPassword: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/reset-password`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
     }),
 });
 
@@ -116,4 +132,6 @@ export const {
     useGetUserDefaultDurationQuery,
     useUpdateUserDefaultDurationMutation,
     useUpdateUserProfileImageMutation,
+    useGetForgotPassLinkMutation,
+    useResetPasswordMutation,
 } = authApi;

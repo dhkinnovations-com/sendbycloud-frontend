@@ -212,7 +212,10 @@ const Register = () => {
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Password</label>
+                            <div className="flex justify-between items-center ml-1">
+                                <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
+                                <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
+                            </div>
                             <div className="relative">
                                 <input
                                     type={showPass ? 'text' : 'password'}
