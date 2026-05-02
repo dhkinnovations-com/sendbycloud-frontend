@@ -6,6 +6,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
+import { persistor } from '../../store/store';
 import logo from '../../assets/logo5.jpeg';
 
 const navItemsPublic = [
@@ -94,15 +95,32 @@ const Navbar = ({ onMenuToggle }) => {
         if (onMenuToggle) onMenuToggle(newState);
     };
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
         try {
+            // 1. Clear Redux state first
+            dispatch(logOut());
+            dispatch(baseApi.util.resetApiState());
+
+            // 2. Purge the persisted state from redux-persist
+            if (persistor) {
+                await persistor.purge();
+            }
+
+            // 3. Strictly clear all browser storage
             window.localStorage.clear();
             window.sessionStorage.clear();
-        } catch {
-            // ignore
+
+            // 4. Force-remove any remaining items (as a fallback)
+            const keys = Object.keys(localStorage);
+            for (const key of keys) {
+                localStorage.removeItem(key);
+            }
+            
+        } catch (error) {
+            console.error("Logout storage clearing error:", error);
         }
-        dispatch(logOut());
-        dispatch(baseApi.util.resetApiState());
+        
+        // 5. Navigate to login page
         navigate('/login');
     };
 

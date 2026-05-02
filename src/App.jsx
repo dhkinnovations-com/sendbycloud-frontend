@@ -8,6 +8,7 @@ import Login from './features/auth/pages/login';
 import Register from './features/auth/pages/register';
 import ForgotPassword from './features/auth/pages/ForgotPassword';
 import ResetPassword from './features/auth/pages/ResetPassword';
+import ProtectedRoute from './shared/components/ProtectedRoute';
 
 // Account Pages
 import Account from './features/myAccount/pages/account';
@@ -41,7 +42,14 @@ const AppContent = () => {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        <Route path="/my-account" element={<Account />}>
+        <Route 
+          path="/my-account" 
+          element={
+            <ProtectedRoute>
+              <Account />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="uploads" replace />} />
           <Route path="uploads" element={<UploadsTab />} />
           <Route path="received" element={<ReceivedFilesTab />} />
