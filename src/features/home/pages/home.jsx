@@ -577,7 +577,9 @@ const Home = ({ isNavOpen }) => {
             {isDragOverlayVisible && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 backdrop-blur-md pointer-events-none">
                     <div className="mx-4 rounded-3xl border border-white/20 bg-white/90 px-8 py-6 text-center shadow-2xl dark:bg-zinc-900/90">
-                        <p className="text-2xl font-bold text-gray-900 dark:text-white">Drop files to upload</p>
+                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                            {transferType === 'video' ? 'Upload Video' : 'upload files'}
+                        </p>
                         <p className="mt-2 text-sm text-gray-600 dark:text-zinc-300">
                             Release to add files and folders to this transfer.
                         </p>

@@ -317,9 +317,6 @@ const UploadsTab = () => {
                         {upload.message && (
                             <div className="w-full md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-auto flex justify-center z-10 pointer-events-none">
                                 <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 dark:border-zinc-800 bg-gray-50/90 dark:bg-zinc-900/75 px-3 py-1.5 max-w-[300px] shadow-sm">
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-zinc-500 shrink-0">
-                                        Message
-                                    </span>
                                     <p className="text-[12px] text-gray-700 dark:text-zinc-200 italic font-medium truncate">
                                         {upload.message}
                                     </p>

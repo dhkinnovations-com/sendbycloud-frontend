@@ -13,7 +13,7 @@ import {
     Type,
     Video,
     Pencil,
-    HardDrive, Play, X
+    HardDrive, Play, X, RotateCcw
 } from 'lucide-react';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import {
@@ -23,6 +23,7 @@ import {
     useGenerateBgUploadUrlMutation,
     useUpdateBgDurationMutation,
     useUpdateStatusBgMutation,
+    useResetToOriginalBgMutation,
 } from '../api/myBg';
 import {
     useGetUserDefaultDurationQuery,
@@ -51,6 +52,8 @@ const BackgroundsTab = () => {
     const [editingDurationId, setEditingDurationId] = useState(null);
     const [durationDrafts, setDurationDrafts] = useState({});
     const [updatingBgId, setUpdatingBgId] = useState(null);
+    const [orignalDuration, setOrignalDuration] = useState(null);
+    const [orignalSize, setOrignalSize] = useState(null);
 
     const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
@@ -61,6 +64,7 @@ const BackgroundsTab = () => {
     const [deleteBg, { isLoading: isDeleting }] = useDeleteBgMutation();
     const [updateStatusBg] = useUpdateStatusBgMutation();
     const [updateBgDuration] = useUpdateBgDurationMutation();
+    const [resetToOriginalBg] = useResetToOriginalBgMutation();
     const [
         updateUserDefaultDuration,
         { isLoading: isUpdatingDefaultDuration }
@@ -208,9 +212,21 @@ const BackgroundsTab = () => {
         }
 
         if (file.type.startsWith('video/')) {
+            setOrignalSize(file.size);
+            const video = document.createElement('video');
+            video.src = URL.createObjectURL(file);
+            video.onloadedmetadata = () => {
+                const dur = video.duration;
+                if (Number.isFinite(dur)) {
+                    setOrignalDuration(dur);
+                }
+                URL.revokeObjectURL(video.src);
+            };
             setVideoDuration(getSelectedDuration());
             setNewBgFile(file);
         } else if (file.type.startsWith('image/')) {
+            setOrignalSize(file.size);
+            setOrignalDuration(null);
             setNewBgFile(file);
         } else {
             setFileError('Invalid file type. Only JPG, PNG, and MP4 are supported.');
@@ -292,7 +308,9 @@ const BackgroundsTab = () => {
                 ctaLink: normalizedBgLink,
                 link: normalizedBgLink,
                 duration: finalType === 'video' ? finalDuration : undefined,
-                size: newBgFile.size
+                size: uploadFile.size,
+                orignalDuration: orignalDuration || undefined,
+                orignalSize: orignalSize || undefined
             };
 
             await createBg(payload).unwrap();
@@ -305,6 +323,8 @@ const BackgroundsTab = () => {
             setNewBgDuration('');
             setNewBgCtaNewTab(true);
             setVideoDuration(null);
+            setOrignalDuration(null);
+            setOrignalSize(null);
             setUploadProgress(0);
             refetch(); // Ensure list is updated
         } catch (error) {
@@ -395,6 +415,21 @@ const BackgroundsTab = () => {
             refetch();
         } catch (error) {
             console.error('Failed to update background duration', error);
+        } finally {
+            setUpdatingBgId(null);
+        }
+    };
+
+    const handleReset = async (bg) => {
+        const bgId = bg._id || bg.id;
+        if (!bgId) return;
+
+        try {
+            setUpdatingBgId(bgId);
+            await resetToOriginalBg(bgId).unwrap();
+            refetch();
+        } catch (error) {
+            console.error('Failed to reset background', error);
         } finally {
             setUpdatingBgId(null);
         }
@@ -904,6 +939,14 @@ const BackgroundsTab = () => {
 
                                             <button onClick={() => handlePreview(bg.url, bg.type)} className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-[#2b3a8c] dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 font-bold text-[13px] hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-all shadow-sm">
                                                 <Play className="w-4 h-4 fill-current" /> Preview
+                                            </button>
+                                            <button 
+                                                onClick={() => handleReset(bg)} 
+                                                disabled={updatingBgId === (bg._id || bg.id)} 
+                                                className="flex items-center justify-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 font-bold text-[13px] hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-xl transition-all shadow-sm disabled:opacity-50"
+                                                title="Reset to original duration & size"
+                                            >
+                                                <RotateCcw className={`w-4 h-4 ${updatingBgId === (bg._id || bg.id) ? 'animate-spin' : ''}`} /> Reset
                                             </button>
                                             <button onClick={() => handleDeleteClick(bg._id)} disabled={isDeleting} className="p-2 border border-blue-100 dark:border-blue-800/30 bg-transparent text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all disabled:opacity-50">
                                                 <Trash2 className="w-4 h-4" />

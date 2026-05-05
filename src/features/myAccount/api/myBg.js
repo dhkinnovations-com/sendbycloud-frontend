@@ -62,6 +62,19 @@ const myBgApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["Bg"],
         }),
+        resetToOriginalBg: builder.mutation({
+            query: (id) => ({
+                url: `${bg_url}/reset-to-original/${id}`,
+                method: "PATCH",
+            }),
+            invalidatesTags: ["Bg"],
+        }),
+        globalBg: builder.query({
+            query: () => ({
+                url: `${bg_url}/global-bgs`,
+            }),
+            providesTags: ["Bg"],
+        }),
     }),
 });
 
@@ -74,4 +87,6 @@ export const {
     useDeleteBgMutation,
     useUpdateStatusBgMutation,
     useUpdateBgDurationMutation,
+    useResetToOriginalBgMutation,
+    useGlobalBgQuery,
 } = myBgApi;

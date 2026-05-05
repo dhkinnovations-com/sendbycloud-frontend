@@ -47,32 +47,83 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     const [isChangingQuality, setIsChangingQuality] = useState(false);
     const [snapshotUrl, setSnapshotUrl] = useState(null);
     const [shouldShowSpinner, setShouldShowSpinner] = useState(false);
+    const [activeSlot, setActiveSlot] = useState(0);
 
-    const videoRef = useRef(null);
+    const videoSlot0Ref = useRef(null);
+    const videoSlot1Ref = useRef(null);
+    const activeSlotRef = useRef(0);
+    const hlsSlot0Ref = useRef(null);
+    const hlsSlot1Ref = useRef(null);
+    const qualityPreloadTokenRef = useRef(0);
     const containerRef = useRef(null);
-    const hlsRef = useRef(null);
     const controlsTimeoutRef = useRef(null);
     const loadingTimeoutRef = useRef(null);
     const isChangingQualityRef = useRef(false);
     const bufferingTimeoutRef = useRef(null);
 
+    const destroyHlsSlot = useCallback((slot) => {
+        const r = slot === 0 ? hlsSlot0Ref : hlsSlot1Ref;
+        if (r.current) {
+            try {
+                r.current.destroy();
+            } catch {
+                /* ignore */
+            }
+            r.current = null;
+        }
+    }, []);
+
+    const getActiveVideo = useCallback(() => (
+        activeSlotRef.current === 0 ? videoSlot0Ref.current : videoSlot1Ref.current
+    ), []);
+
+    const getActiveHls = useCallback(() => (
+        activeSlotRef.current === 0 ? hlsSlot0Ref.current : hlsSlot1Ref.current
+    ), []);
+
+    const slotIndexFromEl = useCallback((el) => {
+        if (el === videoSlot0Ref.current) return 0;
+        if (el === videoSlot1Ref.current) return 1;
+        return -1;
+    }, []);
+
+    const makeHls = useCallback(() => new Hls({
+        capLevelToPlayerSize: true,
+        startLevel: -1,
+        abrEwmaDefaultEstimate: 500000,
+        abrBandWidthFactor: 0.8,
+        abrBandWidthUpFactor: 0.5,
+        abrEwmaFastLive: 3,
+        abrEwmaSlowLive: 9,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 60,
+        backBufferLength: 30,
+        maxBufferHole: 0.3,
+        enableWorker: true,
+        lowLatencyMode: false,
+        progressive: true,
+        appendErrorMaxRetry: 3,
+        xhrSetup: (xhr) => {
+            if (authToken) {
+                xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
+            }
+        },
+    }), [authToken]);
+
     useEffect(() => {
         return () => {
-            if (hlsRef.current) {
-                hlsRef.current.destroy();
-                hlsRef.current = null;
-            }
+            destroyHlsSlot(0);
+            destroyHlsSlot(1);
             if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
             if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
             if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
         };
-    }, []);
+    }, [destroyHlsSlot]);
 
     useEffect(() => {
-        const video = videoRef.current;
-        if (!video) return;
-
-        const handleWaiting = () => {
+        const handleWaiting = (e) => {
+            const slot = slotIndexFromEl(e.target);
+            if (slot === -1 || slot !== activeSlotRef.current) return;
             if (isChangingQualityRef.current) return;
             if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
             bufferingTimeoutRef.current = setTimeout(() => {
@@ -80,7 +131,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             }, 300);
         };
 
-        const handlePlaying = () => {
+        const handlePlaying = (e) => {
+            const slot = slotIndexFromEl(e.target);
+            if (slot === -1 || slot !== activeSlotRef.current) return;
             if (bufferingTimeoutRef.current) {
                 clearTimeout(bufferingTimeoutRef.current);
                 bufferingTimeoutRef.current = null;
@@ -92,7 +145,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             setTimeout(() => setSnapshotUrl(null), 200);
         };
 
-        const handlePause = () => {
+        const handlePause = (e) => {
+            const slot = slotIndexFromEl(e.target);
+            if (slot === -1 || slot !== activeSlotRef.current) return;
             if (bufferingTimeoutRef.current) {
                 clearTimeout(bufferingTimeoutRef.current);
                 bufferingTimeoutRef.current = null;
@@ -100,26 +155,34 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             setShouldShowSpinner(false);
         };
 
-        video.addEventListener('waiting', handleWaiting);
-        video.addEventListener('playing', handlePlaying);
-        video.addEventListener('pause', handlePause);
+        const v0 = videoSlot0Ref.current;
+        const v1 = videoSlot1Ref.current;
+        const slots = [v0, v1].filter(Boolean);
+        slots.forEach((video) => {
+            video.addEventListener('waiting', handleWaiting);
+            video.addEventListener('playing', handlePlaying);
+            video.addEventListener('pause', handlePause);
+        });
 
         return () => {
-            video.removeEventListener('waiting', handleWaiting);
-            video.removeEventListener('playing', handlePlaying);
-            video.removeEventListener('pause', handlePause);
+            slots.forEach((video) => {
+                video.removeEventListener('waiting', handleWaiting);
+                video.removeEventListener('playing', handlePlaying);
+                video.removeEventListener('pause', handlePause);
+            });
             if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
         };
-    }, []);
+    }, [slotIndexFromEl]);
 
     const captureFrame = () => {
-        if (!videoRef.current) return null;
+        const video = getActiveVideo();
+        if (!video) return null;
         try {
             const canvas = document.createElement('canvas');
-            canvas.width = videoRef.current.videoWidth || 640;
-            canvas.height = videoRef.current.videoHeight || 360;
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 360;
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             return canvas.toDataURL('image/jpeg', 0.8);
         } catch (e) {
             return null;
@@ -143,46 +206,38 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
 
     // ── HLS initialization ────────────────────────────────────────────────────
     useEffect(() => {
-        const video = videoRef.current;
-        if (!video || !src) return;
+        const video0 = videoSlot0Ref.current;
+        const video1 = videoSlot1Ref.current;
+        if (!video0 || !src) return;
+
+        qualityPreloadTokenRef.current += 1;
+
+        destroyHlsSlot(0);
+        destroyHlsSlot(1);
+
+        if (video1) {
+            video1.pause();
+            try {
+                video1.removeAttribute('src');
+                video1.load?.();
+            } catch {
+                /* ignore */
+            }
+        }
+
+        activeSlotRef.current = 0;
+        setActiveSlot(0);
 
         setIsLoading(true);
         setQuality('Auto');
+        setCurrentSrc(src);
 
-        if (hlsRef.current) {
-            hlsRef.current.destroy();
-            hlsRef.current = null;
-        }
-
+        const video = video0;
         const isHLS = isHlsSource(src);
 
         if (isHLS && Hls.isSupported()) {
-            const hls = new Hls({
-                // ── ABR / quality switching ───────────────────────────────────
-                capLevelToPlayerSize: true,       // never pick quality above rendered size
-                                                  // stops 4K↔1080p thrashing on laptop screens
-                startLevel: -1,                   // let ABR pick start, don't assume highest
-                abrEwmaDefaultEstimate: 500000,   // start conservative (500kbps)
-                abrBandWidthFactor: 0.8,          // switch up only at 80% bandwidth confidence
-                abrBandWidthUpFactor: 0.5,        // switch UP slowly — prevents thrashing
-                abrEwmaFastLive: 3,               // fast EWMA window — reacts to drops quickly
-                abrEwmaSlowLive: 9,               // slow EWMA window — avoids overreacting
-                maxBufferLength: 30,            
-                maxMaxBufferLength: 60,
-                backBufferLength: 30,          
-                maxBufferHole: 0.3,
-                enableWorker: true,
-                lowLatencyMode: false,
-                progressive: true,
-                appendErrorMaxRetry: 3,
-                xhrSetup: (xhr) => {
-                    if (authToken) {
-                        xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
-                    }
-                },
-            });
-
-            hlsRef.current = hls;
+            const hls = makeHls();
+            hlsSlot0Ref.current = hls;
             hls.loadSource(src);
             hls.attachMedia(video);
 
@@ -218,11 +273,157 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             video.src = src;
             video.play().catch(() => { });
         }
-    }, [src, authToken]);
+    }, [src, authToken, destroyHlsSlot, makeHls]);
+
+    const beginBackgroundQualitySwitch = useCallback((qUrl) => {
+        qualityPreloadTokenRef.current += 1;
+        const token = qualityPreloadTokenRef.current;
+
+        const activeIdx = activeSlotRef.current;
+        const inactiveIdx = 1 - activeIdx;
+        const activeEl = activeIdx === 0 ? videoSlot0Ref.current : videoSlot1Ref.current;
+        const inactiveEl = inactiveIdx === 0 ? videoSlot0Ref.current : videoSlot1Ref.current;
+
+        if (!activeEl || !inactiveEl || !qUrl) return;
+
+        destroyHlsSlot(inactiveIdx);
+        inactiveEl.pause();
+        try {
+            inactiveEl.removeAttribute('src');
+            inactiveEl.load?.();
+        } catch {
+            /* ignore */
+        }
+
+        const t = activeEl.currentTime;
+        const wasPlaying = !activeEl.paused;
+        const vol = activeEl.volume;
+        const muted = activeEl.muted;
+        const pbRate = activeEl.playbackRate;
+
+        inactiveEl.muted = true;
+        inactiveEl.volume = 0;
+
+        let finalized = false;
+        const finalizeSwap = () => {
+            if (finalized || qualityPreloadTokenRef.current !== token) return;
+            finalized = true;
+
+            inactiveEl.volume = vol;
+            inactiveEl.muted = muted;
+            inactiveEl.playbackRate = pbRate;
+
+            activeSlotRef.current = inactiveIdx;
+            setActiveSlot(inactiveIdx);
+            setCurrentSrc(qUrl);
+
+            const nhls = inactiveIdx === 0 ? hlsSlot0Ref.current : hlsSlot1Ref.current;
+            if (nhls?.levels?.length) {
+                setHlsLevels(nhls.levels);
+                const ci = nhls.currentLevel;
+                const lv = ci >= 0 ? nhls.levels[ci] : nhls.levels[0];
+                if (lv) setAutoResolution(`${lv.height}p`);
+                nhls.off(Hls.Events.LEVEL_SWITCHED);
+                nhls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+                    const level = nhls.levels[data.level];
+                    if (level) setAutoResolution(`${level.height}p`);
+                });
+            }
+
+            activeEl.pause();
+            destroyHlsSlot(activeIdx);
+            try {
+                activeEl.removeAttribute('src');
+                activeEl.load?.();
+            } catch {
+                /* ignore */
+            }
+
+            if (!wasPlaying) {
+                inactiveEl.pause();
+            }
+        };
+
+        let seekHandled = false;
+        let seekFallbackTimer;
+
+        const afterSeek = () => {
+            if (seekHandled || qualityPreloadTokenRef.current !== token) return;
+            seekHandled = true;
+            if (seekFallbackTimer != null) window.clearTimeout(seekFallbackTimer);
+
+            inactiveEl.volume = vol;
+            inactiveEl.muted = muted;
+            inactiveEl.playbackRate = pbRate;
+
+            if (wasPlaying) {
+                inactiveEl.play().catch(() => finalizeSwap());
+                inactiveEl.addEventListener('playing', finalizeSwap, { once: true });
+                window.setTimeout(() => finalizeSwap(), 2500);
+            } else {
+                finalizeSwap();
+            }
+        };
+
+        const runSeekChain = () => {
+            if (qualityPreloadTokenRef.current !== token) return;
+            const dur = inactiveEl.duration;
+            const safeT = Number.isFinite(dur) && dur > 0
+                ? Math.min(Math.max(0, t), Math.max(0, dur - 0.05))
+                : t;
+            inactiveEl.currentTime = safeT;
+            inactiveEl.addEventListener('seeked', afterSeek, { once: true });
+            seekFallbackTimer = window.setTimeout(() => {
+                if (seekHandled || qualityPreloadTokenRef.current !== token) return;
+                if (!inactiveEl.seeking) {
+                    afterSeek();
+                }
+            }, 750);
+        };
+
+        if (isHlsSource(qUrl) && Hls.isSupported()) {
+            const hls = makeHls();
+            if (inactiveIdx === 0) {
+                hlsSlot0Ref.current = hls;
+            } else {
+                hlsSlot1Ref.current = hls;
+            }
+
+            hls.loadSource(qUrl);
+            hls.attachMedia(inactiveEl);
+
+            hls.once(Hls.Events.MANIFEST_PARSED, () => {
+                if (qualityPreloadTokenRef.current !== token) return;
+                runSeekChain();
+            });
+
+            hls.on(Hls.Events.ERROR, (event, data) => {
+                if (qualityPreloadTokenRef.current !== token) return;
+                if (!data.fatal) return;
+                destroyHlsSlot(inactiveIdx);
+                qualityPreloadTokenRef.current += 1;
+            });
+        } else {
+            inactiveEl.src = qUrl;
+            const onMeta = () => {
+                inactiveEl.removeEventListener('loadedmetadata', onMeta);
+                if (qualityPreloadTokenRef.current !== token) return;
+                runSeekChain();
+            };
+            inactiveEl.addEventListener('loadedmetadata', onMeta);
+            inactiveEl.addEventListener('error', () => {
+                inactiveEl.removeEventListener('loadedmetadata', onMeta);
+                destroyHlsSlot(inactiveIdx);
+                qualityPreloadTokenRef.current += 1;
+            }, { once: true });
+        }
+    }, [destroyHlsSlot, makeHls]);
 
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
-        if (!videoRef.current) return;
-        const video = videoRef.current;
+        const activeVideo = getActiveVideo();
+        if (!activeVideo) return;
+
+        const video = activeVideo;
         const wasPlaying = !video.paused;
         const time = video.currentTime;
         const restorePlayback = () => {
@@ -236,10 +437,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         setShowSettings(false);
 
         if (qLabel === 'Auto') {
-            if (hlsRef.current) {
-                hlsRef.current.currentLevel = -1;
-                hlsRef.current.loadLevel = -1;
-                hlsRef.current.nextLevel = -1;
+            const hls = getActiveHls();
+            if (hls) {
+                hls.currentLevel = -1;
+                hls.loadLevel = -1;
+                hls.nextLevel = -1;
             }
             isChangingQualityRef.current = false;
             setIsChangingQuality(false);
@@ -248,18 +450,19 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             return;
         }
 
-        if (hlsRef.current && hlsRef.current.levels.length > 0) {
+        const activeHls = getActiveHls();
+        if (activeHls && activeHls.levels.length > 0) {
             let targetLevel = levelIndex;
             if (targetLevel === undefined || targetLevel === -1) {
-                const h = parseInt(qLabel);
-                targetLevel = hlsRef.current.levels.findIndex(l =>
-                    (!isNaN(h) && Math.abs(l.height - h) < 10) ||
-                    (qLabel.toLowerCase().includes('4k') && l.height >= 2160)
+                const h = parseInt(qLabel, 10);
+                targetLevel = activeHls.levels.findIndex(l =>
+                    (!Number.isNaN(h) && Math.abs(l.height - h) < 10) ||
+                    (String(qLabel).toLowerCase().includes('4k') && l.height >= 2160)
                 );
             }
-            if (targetLevel !== -1 && hlsRef.current.levels[targetLevel]) {
-                hlsRef.current.currentLevel = targetLevel;
-                hlsRef.current.loadLevel = targetLevel;
+            if (targetLevel !== -1 && activeHls.levels[targetLevel]) {
+                activeHls.currentLevel = targetLevel;
+                activeHls.loadLevel = targetLevel;
                 isChangingQualityRef.current = false;
                 setIsChangingQuality(false);
                 setSnapshotUrl(null);
@@ -270,30 +473,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
 
         if (!qUrl || qUrl === currentSrc) return;
 
-        const frame = captureFrame();
-        if (frame) setSnapshotUrl(frame);
-        isChangingQualityRef.current = true;
-        setIsChangingQuality(true);
-        setCurrentSrc(qUrl);
-
-        if (isHlsSource(qUrl) && hlsRef.current) {
-            hlsRef.current.loadSource(qUrl);
-            hlsRef.current.once(Hls.Events.MANIFEST_PARSED, () => {
-                restorePlayback();
-            });
-        } else {
-            if (hlsRef.current) {
-                hlsRef.current.destroy();
-                hlsRef.current = null;
-            }
-            video.src = qUrl;
-            video.load();
-            const onLoaded = () => {
-                restorePlayback();
-                video.removeEventListener('loadedmetadata', onLoaded);
-            };
-            video.addEventListener('loadedmetadata', onLoaded);
-        }
+        beginBackgroundQualitySwitch(qUrl);
     };
 
     const fmt = (t) => {
@@ -307,11 +487,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
 
     const togglePlay = (e) => {
         e?.stopPropagation();
-        if (!videoRef.current) return;
-        if (videoRef.current.paused) {
-            videoRef.current.play().catch(() => { });
+        const v = getActiveVideo();
+        if (!v) return;
+        if (v.paused) {
+            v.play().catch(() => { });
         } else {
-            videoRef.current.pause();
+            v.pause();
         }
         resetControlsTimeout();
     };
@@ -321,8 +502,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         const bar = e.currentTarget;
         const rect = bar.getBoundingClientRect();
         const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        if (videoRef.current && videoRef.current.duration) {
-            videoRef.current.currentTime = pct * videoRef.current.duration;
+        const v = getActiveVideo();
+        if (v && v.duration) {
+            v.currentTime = pct * v.duration;
             setProgress(pct * 100);
         }
     };
@@ -335,9 +517,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         const rect = bar.getBoundingClientRect();
         const val = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         setVolume(val);
-        if (videoRef.current) {
-            videoRef.current.volume = val;
-            videoRef.current.muted = val === 0;
+        const v = getActiveVideo();
+        if (v) {
+            v.volume = val;
+            v.muted = val === 0;
             setIsMuted(val === 0);
         }
     };
@@ -355,9 +538,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 const rect = bar.getBoundingClientRect();
                 const val = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                 setVolume(val);
-                if (videoRef.current) {
-                    videoRef.current.volume = val;
-                    videoRef.current.muted = val === 0;
+                const v = getActiveVideo();
+                if (v) {
+                    v.volume = val;
+                    v.muted = val === 0;
                     setIsMuted(val === 0);
                 }
             }
@@ -369,17 +553,18 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             window.removeEventListener('mousemove', onMouseMove);
             window.removeEventListener('mouseup', onMouseUp);
         };
-    }, [isDraggingVolume]);
+    }, [isDraggingVolume, getActiveVideo]);
 
     const toggleMute = (e) => {
         e?.stopPropagation();
-        if (videoRef.current) {
+        const v = getActiveVideo();
+        if (v) {
             const newMuted = !isMuted;
-            videoRef.current.muted = newMuted;
+            v.muted = newMuted;
             setIsMuted(newMuted);
             if (!newMuted && volume === 0) {
                 setVolume(0.5);
-                videoRef.current.volume = 0.5;
+                v.volume = 0.5;
             }
         }
     };
@@ -394,8 +579,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     };
 
     const skip = (seconds) => {
-        if (videoRef.current) {
-            videoRef.current.currentTime += seconds;
+        const v = getActiveVideo();
+        if (v) {
+            v.currentTime += seconds;
         }
     };
 
@@ -431,7 +617,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                     e.preventDefault();
                     setVolume(prev => {
                         const next = Math.min(1, prev + 0.1);
-                        if (videoRef.current) videoRef.current.volume = next;
+                        const v = getActiveVideo();
+                        if (v) v.volume = next;
                         return next;
                     });
                     break;
@@ -439,7 +626,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                     e.preventDefault();
                     setVolume(prev => {
                         const next = Math.max(0, prev - 0.1);
-                        if (videoRef.current) videoRef.current.volume = next;
+                        const v = getActiveVideo();
+                        if (v) v.volume = next;
                         return next;
                     });
                     break;
@@ -453,7 +641,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             document.removeEventListener('fullscreenchange', handler);
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [togglePlay, toggleMute, toggleFullscreen]);
+    }, [togglePlay, toggleMute, toggleFullscreen, getActiveVideo]);
 
     const lastClickTime = useRef(0);
     const handleVideoClick = (e) => {
@@ -486,7 +674,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
 
     // Actual video stats helper
     const getActualResLabel = () => {
-        const height = videoRef.current?.videoHeight;
+        const height = getActiveVideo()?.videoHeight;
         if (!height) return '';
         if (height >= 2160) return '4K';
         if (height >= 1440) return '2K';
@@ -513,37 +701,43 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             onMouseLeave={() => isPlaying && setShowControls(false)}
             onContextMenu={(e) => e.preventDefault()}
         >
-            <video
-                ref={videoRef}
-                className="w-full h-full object-contain cursor-default"
-                onContextMenu={(e) => e.preventDefault()}
-                onTimeUpdate={() => {
-                    const cur = videoRef.current;
-                    if (cur) {
-                        setCurrentTime(fmt(cur.currentTime));
-                        if (cur.duration > 0) setProgress((cur.currentTime / cur.duration) * 100);
-                    }
-                    if (cur && cur.buffered.length > 0 && cur.duration > 0) {
-                        const end = cur.buffered.end(cur.buffered.length - 1);
-                        setBufferedProgress((end / cur.duration) * 100);
-                    }
-                }}
-                onLoadedMetadata={() => {
-                    if (videoRef.current) {
-                        setDuration(fmt(videoRef.current.duration));
-                        setDurationSec(videoRef.current.duration);
-                        setIsLoading(false);
-                    }
-                }}
-                onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
-                onPause={() => setIsPlaying(false)}
-                onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
-                onClick={handleVideoClick}
-                playsInline
-                preload="auto"
-                crossOrigin="anonymous"
-                autoPlay={true}
-            />
+            {[0, 1].map((slot) => (
+                <video
+                    key={slot}
+                    ref={slot === 0 ? videoSlot0Ref : videoSlot1Ref}
+                    className={`absolute inset-0 w-full h-full object-contain cursor-default transition-opacity duration-150 ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onTimeUpdate={(e) => {
+                        if (slot !== activeSlotRef.current) return;
+                        const cur = e.target;
+                        if (cur) {
+                            setCurrentTime(fmt(cur.currentTime));
+                            if (cur.duration > 0) setProgress((cur.currentTime / cur.duration) * 100);
+                        }
+                        if (cur && cur.buffered.length > 0 && cur.duration > 0) {
+                            const end = cur.buffered.end(cur.buffered.length - 1);
+                            setBufferedProgress((end / cur.duration) * 100);
+                        }
+                    }}
+                    onLoadedMetadata={(e) => {
+                        if (slot !== activeSlotRef.current) return;
+                        const cur = e.target;
+                        if (cur) {
+                            setDuration(fmt(cur.duration));
+                            setDurationSec(cur.duration);
+                            setIsLoading(false);
+                        }
+                    }}
+                    onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
+                    onPause={() => setIsPlaying(false)}
+                    onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
+                    onClick={handleVideoClick}
+                    playsInline
+                    preload="auto"
+                    crossOrigin="anonymous"
+                    autoPlay={false}
+                />
+            ))}
 
             <AnimatePresence>
                 {snapshotUrl && (
@@ -809,7 +1003,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                                                             className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${playbackRate === rate ? 'bg-emerald-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
                                                             onClick={() => {
                                                                 setPlaybackRate(rate);
-                                                                if (videoRef.current) videoRef.current.playbackRate = rate;
+                                                                const v = getActiveVideo();
+                                                                if (v) v.playbackRate = rate;
                                                                 setShowSettings(false);
                                                             }}
                                                         >
