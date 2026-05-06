@@ -49,14 +49,14 @@ const authApi = baseApi.injectEndpoints({
                 body,
             }),
         }),
-        settingsApi : builder.query({
+        settingsApi: builder.query({
             query: () => ({
                 url: `${auth_url}/settings`,
                 method: "GET",
             }),
             providesTags: ["User"],
         }),
-        toggle2fa : builder.mutation({
+        toggle2fa: builder.mutation({
             query: () => ({
                 url: `${auth_url}/toggle-2fa`,
                 method: "POST"
@@ -115,10 +115,47 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        directUploadProfileImage: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/upload-profile-image`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
+        generateProfileUploadUrl: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/generate-upload-image-url`,
+                method: "POST",
+                body,
+            }),
+        }),
+        whoami: builder.query({
+            query: () => ({
+                url: `${auth_url}/whoami`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }),
+        updateProfilePicture: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/profile-picture`,
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
         verify2faLogin: builder.mutation({
             query: (body) => ({
                 url: `${auth_url}/verify-2fa-login`,
                 method: "POST",
+                body,
+            }),
+        }),
+        updateUserInfo: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/update-user-info`,
+                method: "PUT",
                 body,
             }),
             invalidatesTags: ["User"],
@@ -143,4 +180,9 @@ export const {
     useGetForgotPassLinkMutation,
     useResetPasswordMutation,
     useVerify2faLoginMutation,
+    useDirectUploadProfileImageMutation,
+    useGenerateProfileUploadUrlMutation,
+    useUpdateProfilePictureMutation,
+    useUpdateUserInfoMutation,
+    useWhoamiQuery,
 } = authApi;

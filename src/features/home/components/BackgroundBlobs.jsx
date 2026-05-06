@@ -104,21 +104,41 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const { data: globalBgsData, isLoading: isLoadingGlobalBgs } = useGlobalBgQuery(
         undefined,
-        { skip: isTransferBg || hasToken }
+        { skip: isTransferBg }
     );
 
-    const isLoadingBgs = hasToken ? isLoadingUserBgs : isLoadingGlobalBgs;
-    const bgsData = hasToken ? userBgsData : globalBgsData;
+    const userBgs = useMemo(() => {
+        const d = userBgsData?.data || userBgsData;
+        return Array.isArray(d) ? d : [];
+    }, [userBgsData]);
 
-    const backgrounds = Array.isArray(bgsData?.data) ? bgsData.data : (Array.isArray(bgsData) ? bgsData : []);
+    const globalBgs = useMemo(() => {
+        const d = globalBgsData?.data || globalBgsData;
+        return Array.isArray(d) ? d : [];
+    }, [globalBgsData]);
+
+    const backgrounds = useMemo(() => {
+        const all = [...userBgs, ...globalBgs];
+        const seen = new Set();
+        return all.filter(bg => {
+            const id = resolveBackgroundIdentity(bg);
+            if (!id || seen.has(id)) return false;
+            seen.add(id);
+            return true;
+        });
+    }, [userBgs, globalBgs]);
+
+    const isLoadingBgs = (hasToken && isLoadingUserBgs) || isLoadingGlobalBgs;
+
     const activeBackgrounds = useMemo(
         () => backgrounds.filter(isBackgroundMarkedActive),
         [backgrounds]
     );
 
     const playbackPool = useMemo(() => {
-        if (activeBackgrounds.length > 0) return activeBackgrounds;
-        return backgrounds;
+        const pool = activeBackgrounds.length > 0 ? activeBackgrounds : backgrounds;
+        console.log('[BackgroundBlobs] Pool updated:', pool.length, 'items');
+        return pool;
     }, [activeBackgrounds, backgrounds]);
 
     const [playbackIdentity, setPlaybackIdentity] = useState('');
@@ -143,7 +163,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     useEffect(() => {
         if (isTransferBg) return;
-        if (!playbackPool.length) return;
+        if (!playbackPool.length) {
+            console.log('[BackgroundBlobs] Pool is empty, skipping identity selection');
+            return;
+        }
 
         const pid = playbackIdentity;
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
@@ -152,6 +175,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const avoid = '';
         const next = pickRandomBackground(playbackPool, avoid);
         const nextId = next ? resolveBackgroundIdentity(next) : '';
+        console.log('[BackgroundBlobs] Setting initial playback identity:', nextId);
         setPlaybackIdentity(nextId);
     }, [isTransferBg, playbackPool, playbackIdentity]);
 
@@ -180,12 +204,23 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const bgUrl = useMemo(() => {
         if (!currentBg) return '';
 
-        // Try to find an object key (either directly or by extracting from a proxy URL)
         let key = currentBg.objectKey;
-        if (!key && currentBg.publicUrl?.includes('/view/')) {
-            key = currentBg.publicUrl.split('/view/').pop();
-        } else if (!key && currentBg.url?.includes('/view/')) {
-            key = currentBg.url.split('/view/').pop();
+        const rawUrl = currentBg.publicUrl || currentBg.url || currentBg.fileUrl || currentBg.background || '';
+
+        // DEBUG:
+        console.log('[BackgroundBlobs] Resolving URL for:', currentBg._id || currentBg.id, 'Raw URL:', rawUrl);
+
+        // If we have an absolute URL and no explicit objectKey, prefer it if it looks like a view URL
+        if (!key && typeof rawUrl === 'string' && rawUrl.startsWith('http')) {
+            // If it already looks like a proxied URL or is a full remote URL, just use it
+            if (rawUrl.includes('/view/') || !rawUrl.includes(window.location.hostname)) {
+                return rawUrl;
+            }
+        }
+
+        // Try to find an object key (either directly or by extracting from a proxy URL)
+        if (!key && typeof rawUrl === 'string' && rawUrl.includes('/view/')) {
+            key = rawUrl.split('/view/').pop();
         }
 
         // If we have a key, construct the URL using the local BASE_URL and proxy API
@@ -194,7 +229,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
 
         // Fallback to any available full URL
-        return currentBg.publicUrl || currentBg.url || currentBg.fileUrl || currentBg.background || '';
+        return rawUrl;
     }, [currentBg]);
 
     const bgType = String(currentBg?.type || '').toLowerCase();
@@ -329,6 +364,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
 
+        console.log('[BackgroundBlobs] Preloading background:', bgUrl);
+
         if (isTransferBg) {
             setDisplayBg(currentBg);
             setDisplayCycle((c) => c + 1);
@@ -336,9 +373,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
 
         if (displayBg?.url === bgUrl) return;
-
-        // Removed setDisplayBg(null) to avoid white flash. 
-        // The old background will stay until the new one is preloaded.
 
         const token = preloadTokenRef.current + 1;
         preloadTokenRef.current = token;
@@ -351,6 +385,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const commitDisplay = () => {
             if (preloadTokenRef.current !== token) return;
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
+            console.log('[BackgroundBlobs] Committing display:', bgUrl);
             setDisplayBg(nextBg);
             setDisplayCycle((c) => c + 1);
         };
@@ -358,16 +393,17 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!isVideo) {
             const img = new Image();
             img.onload = () => {
-                if (preloadTokenRef.current !== token) return;
+                console.log('[BackgroundBlobs] Image loaded:', bgUrl);
                 commitDisplay();
             };
             img.onerror = () => {
+                console.error('[BackgroundBlobs] Image failed to load:', bgUrl);
                 if (preloadTokenRef.current !== token) return;
                 if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
                 handleBgLoadError();
             };
             fallbackTimerId = window.setTimeout(() => {
-                if (preloadTokenRef.current !== token) return;
+                console.warn('[BackgroundBlobs] Image preload timeout, falling back:', bgUrl);
                 commitDisplay();
             }, PRELOAD_FALLBACK_MS);
             img.src = bgUrl;
@@ -382,12 +418,13 @@ const BackgroundBlobs = ({ transferDetails }) => {
         video.playsInline = true;
 
         const onReady = () => {
+            console.log('[BackgroundBlobs] Video ready:', bgUrl);
             if (preloadTokenRef.current !== token) return;
             cleanup();
-            setDisplayBg(nextBg);
-            setDisplayCycle((c) => c + 1);
+            commitDisplay();
         };
         const onError = () => {
+            console.error('[BackgroundBlobs] Video failed to load:', bgUrl);
             if (preloadTokenRef.current !== token) return;
             cleanup();
             handleBgLoadError();
@@ -408,10 +445,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
         video.addEventListener('canplaythrough', onReady, { once: true });
         video.addEventListener('error', onError, { once: true });
         fallbackTimerId = window.setTimeout(() => {
-            if (preloadTokenRef.current !== token) return;
+            console.warn('[BackgroundBlobs] Video preload timeout, falling back:', bgUrl);
             cleanup();
-            setDisplayBg(nextBg);
-            setDisplayCycle((c) => c + 1);
+            commitDisplay();
         }, PRELOAD_FALLBACK_MS);
         video.src = bgUrl;
 
@@ -474,7 +510,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const href = displayBg?.link || displayBg?.ctaLink;
 
     return (
-        <div className={`fixed inset-0 z-0 bg-white ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}>
+        <div className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}>
             {href ? (
                 <a href={href} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                     {renderBackground()}

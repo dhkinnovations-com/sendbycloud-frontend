@@ -14,7 +14,16 @@ import {
     TrendingUp,
     Sun,
     Moon,
-    Monitor
+    Monitor,
+    Mail,
+    Building2,
+    Bell,
+    CheckCircle2,
+    AlertCircle,
+    Info,
+    Share2,
+    XCircle,
+    Play
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSelector } from 'react-redux';
@@ -24,10 +33,14 @@ import {
     useSettingsApiQuery,
     useCheckToggle2faQuery,
     useToggle2faMutation,
-    useVerifyToggle2faMutation
+    useVerifyToggle2faMutation,
+    useWhoamiQuery,
+    useUpdateUserInfoMutation
 } from '../../auth/api/auth';
+import { useProfileImage } from '../../auth/hooks/useProfileImage';
 import { formatBytes } from '../../../shared/utils/formatBytes';
-import OTPVerificationModal from '../../home/components/OTPVerificationModal';
+import { useUpdateNotificationPrefrenceMutation, useGetNotificationPrefrenceQuery } from '../api/Notification';
+import Toast from '../../../shared/components/Toast';
 
 const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
     <button
@@ -44,7 +57,7 @@ const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
     </button>
 );
 
-const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, readOnly = false, hint, options }) => (
+const Field = ({ label, icon: Icon, type = 'text', placeholder, value, onChange, name, readOnly = false, hint, options }) => (
     <div className="flex flex-col gap-2">
         <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 ml-1">
             {label}
@@ -58,8 +71,10 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, re
             )}
             {options ? (
                 <select
+                    value={value}
+                    onChange={onChange}
+                    name={name}
                     className={`relative w-full bg-transparent outline-none text-[14px] font-semibold px-4 py-3.5 z-10 appearance-none cursor-pointer ${Icon ? 'pl-[44px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-800 dark:text-zinc-200'}`}
-                    defaultValue={defaultValue}
                 >
                     <option value="" disabled>{placeholder}</option>
                     {options.map((opt, i) => <option key={i} value={opt.value}>{opt.label}</option>)}
@@ -67,7 +82,9 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, defaultValue, re
             ) : (
                 <input
                     type={type}
-                    defaultValue={defaultValue}
+                    value={value}
+                    onChange={onChange}
+                    name={name}
                     placeholder={placeholder}
                     readOnly={readOnly}
                     className={`relative w-full bg-transparent outline-none text-[14px] font-semibold px-4 py-3.5 z-10 ${Icon ? 'pl-[44px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500'}`}
@@ -124,12 +141,76 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
     </motion.div>
 );
 
-const TABS = ['Profile', 'Billing'];
+const TABS = ['Profile', 'Notifications', 'Billing'];
 
 const SettingsTab = () => {
     const [activeTab, setActiveTab] = useState('Profile');
     const { theme, setTheme } = useTheme();
     const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery();
+    const { data: whoamiData } = useWhoamiQuery();
+    const [updateUserInfo, { isLoading: isUpdatingInfo }] = useUpdateUserInfoMutation();
+    const { uploadProfileImage, isUploading: isImageUploading, error: imageError, setError: setImageError } = useProfileImage();
+
+    const { data: notificationData } = useGetNotificationPrefrenceQuery();
+    const [updateNotificationPrefrence] = useUpdateNotificationPrefrenceMutation();
+
+    const [toast, setToast] = useState(null);
+    const showToast = (message, type = 'error') => {
+        setToast({ message, type });
+    };
+
+    const user = whoamiData?.user || {};
+    const [formData, setFormData] = useState({
+        firstName: '',
+        lastName: '',
+        company: '',
+        VATNo: '',
+        streetAddress: '',
+        PostalCode: '',
+        City: '',
+        Country: ''
+    });
+
+    useEffect(() => {
+        if (user) {
+            const nameParts = (user.name || '').split(' ');
+            setFormData({
+                firstName: nameParts[0] || '',
+                lastName: nameParts.slice(1).join(' ') || '',
+                company: user.company || '',
+                VATNo: user.VATNo || '',
+                streetAddress: user.AdressInformation?.streetAddress || '',
+                PostalCode: user.AdressInformation?.PostalCode || '',
+                City: user.AdressInformation?.City || '',
+                Country: user.AdressInformation?.Country || ''
+            });
+        }
+    }, [user]);
+
+    const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleSaveChanges = async () => {
+        try {
+            const payload = {
+                name: `${formData.firstName} ${formData.lastName}`.trim(),
+                company: formData.company,
+                VATNo: formData.VATNo,
+                AdressInformation: {
+                    streetAddress: formData.streetAddress,
+                    PostalCode: formData.PostalCode,
+                    City: formData.City,
+                    Country: formData.Country
+                }
+            };
+            await updateUserInfo(payload).unwrap();
+            showToast("Profile updated successfully", "success");
+        } catch (err) {
+            showToast(err?.data?.msg || "Failed to update profile", "error");
+        }
+    };
 
     const currentUser = useSelector(selectCurrentUser);
     const nameFromStorage = localStorage.getItem('name');
@@ -206,6 +287,31 @@ const SettingsTab = () => {
             refetch2FA();
         } catch (err) {
             setOtpError(err?.data?.msg || "Invalid OTP");
+        }
+    };
+
+    const handleFileChange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        try {
+            await uploadProfileImage(file);
+            showToast('Profile picture updated successfully!', 'success');
+        } catch (err) {
+            showToast(err.message || 'Failed to update profile picture', 'error');
+        } finally {
+            e.target.value = ''; // Reset input
+        }
+    };
+
+    const handleNotificationToggle = async (key, value) => {
+        try {
+            const currentPrefs = notificationData?.notifications || {};
+            const newPrefs = { ...currentPrefs, [key]: value };
+            await updateNotificationPrefrence(newPrefs).unwrap();
+            showToast("Notification settings updated", "success");
+        } catch (err) {
+            showToast("Failed to update notification settings", "error");
         }
     };
 
@@ -300,7 +406,7 @@ const SettingsTab = () => {
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none" />
                                 <div className="absolute bottom-0 left-1/2 w-48 h-48 bg-indigo-400/10 rounded-full blur-2xl pointer-events-none" />
                                 <div className="relative flex-shrink-0">
-                                    <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-[30%] bg-white/20 backdrop-blur-sm border-2 border-white/30 overflow-hidden flex items-center justify-center ring-4 ring-white/10">
+                                    <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-[30%] bg-white/20 backdrop-blur-sm border-2 border-white/30 overflow-hidden flex items-center justify-center ring-4 ring-white/10 relative">
                                         {displayProfileImage && !avatarLoadFailed ? (
                                             <img
                                                 src={displayProfileImage}
@@ -311,14 +417,31 @@ const SettingsTab = () => {
                                         ) : (
                                             <User className="w-10 h-10 lg:w-12 lg:h-12 text-white/80" />
                                         )}
+
+                                        {isImageUploading && (
+                                            <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-30">
+                                                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                            </div>
+                                        )}
                                     </div>
-                                    <button className="absolute -bottom-1 -right-1 w-8 h-8 bg-white dark:bg-zinc-800 rounded-xl flex items-center justify-center shadow-lg hover:scale-110 transition-transform border border-slate-100 dark:border-white/10">
+                                    <input
+                                        type="file"
+                                        id="profile-upload"
+                                        className="hidden"
+                                        accept="image/jpeg,image/png,image/gif,image/webp"
+                                        onChange={handleFileChange}
+                                        disabled={isImageUploading}
+                                    />
+                                    <label
+                                        htmlFor="profile-upload"
+                                        className={`absolute -bottom-1 -right-1 w-8 h-8 bg-white dark:bg-zinc-800 rounded-xl flex items-center justify-center shadow-lg hover:scale-110 transition-transform border border-slate-100 dark:border-white/10 cursor-pointer ${isImageUploading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    >
                                         <Camera className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400 px-0.5" />
-                                    </button>
+                                    </label>
                                 </div>
                                 <div className="relative z-10">
-                                    <h2 className="text-[22px] lg:text-[26px] font-black text-white leading-tight">{displayName}</h2>
-                                    <p className="text-[14px] text-white/60 font-medium mt-1">{displayEmail}</p>
+                                    <h2 className="text-[22px] lg:text-[26px] font-black text-white leading-tight">{formData.firstName} {formData.lastName}</h2>
+                                    <p className="text-[14px] text-white/60 font-medium mt-1">{user.email || 'Not Available'}</p>
                                 </div>
                             </div>
 
@@ -331,14 +454,44 @@ const SettingsTab = () => {
                                     <p className="text-[13px] text-gray-500 dark:text-zinc-400 mt-1">Update your personal details below.</p>
                                 </div>
                                 <div className="flex flex-col gap-5">
-                                    <Field label="Email address" type="email" defaultValue={displayEmail} readOnly hint="Email cannot be changed directly. Contact support to update this field." />
+                                    <Field
+                                        label="Email address"
+                                        value={user.email || ''}
+                                        Icon={Mail}
+                                        readOnly
+                                        hint="Email cannot be changed directly. Contact support to update this field."
+                                    />
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                        <Field label="First name" placeholder="First name" defaultValue={displayName} />
-                                        <Field label="Last name" placeholder="Last name" />
+                                        <Field
+                                            label="First name"
+                                            name="firstName"
+                                            value={formData.firstName}
+                                            onChange={handleInputChange}
+                                            placeholder="First name"
+                                        />
+                                        <Field
+                                            label="Last name"
+                                            name="lastName"
+                                            value={formData.lastName}
+                                            onChange={handleInputChange}
+                                            placeholder="Last name"
+                                        />
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                        <Field label="Company (Optional)" placeholder="Your company name" />
-                                        <Field label="VAT number" placeholder="VAT number" />
+                                        <Field
+                                            label="Company (Optional)"
+                                            name="company"
+                                            value={formData.company}
+                                            onChange={handleInputChange}
+                                            placeholder="Your company name"
+                                        />
+                                        <Field
+                                            label="VAT number"
+                                            name="VATNo"
+                                            value={formData.VATNo}
+                                            onChange={handleInputChange}
+                                            placeholder="VAT number"
+                                        />
                                     </div>
                                 </div>
 
@@ -349,18 +502,42 @@ const SettingsTab = () => {
                                         <p className="text-[13px] text-gray-500 dark:text-zinc-400 mt-1">Used for billing and invoicing</p>
                                     </div>
                                     <div className="flex flex-col gap-5">
-                                        <Field label="Street address" placeholder="123 Main Street" />
+                                        <Field
+                                            label="Street address"
+                                            name="streetAddress"
+                                            value={formData.streetAddress}
+                                            onChange={handleInputChange}
+                                            placeholder="123 Main Street"
+                                        />
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                            <Field label="Postal / Zip code" placeholder="00000" />
-                                            <Field label="City" placeholder="City" />
+                                            <Field
+                                                label="Postal / Zip code"
+                                                name="PostalCode"
+                                                value={formData.PostalCode}
+                                                onChange={handleInputChange}
+                                                placeholder="00000"
+                                            />
+                                            <Field
+                                                label="City"
+                                                name="City"
+                                                value={formData.City}
+                                                onChange={handleInputChange}
+                                                placeholder="City"
+                                            />
                                         </div>
                                         <Field
                                             label="Country"
+                                            name="Country"
+                                            value={formData.Country}
+                                            onChange={handleInputChange}
                                             options={[
                                                 { value: 'US', label: 'United States' },
                                                 { value: 'UK', label: 'United Kingdom' },
                                                 { value: 'CA', label: 'Canada' },
                                                 { value: 'PK', label: 'Pakistan' },
+                                                { value: 'AE', label: 'UAE' },
+                                                { value: 'DE', label: 'Germany' },
+                                                { value: 'FR', label: 'France' },
                                             ]}
                                             placeholder="Select a country"
                                         />
@@ -425,13 +602,127 @@ const SettingsTab = () => {
                                 <motion.button
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-8 py-3 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[14px] font-bold rounded-xl shadow-sm transition-all"
+                                    disabled={isUpdatingInfo}
+                                    onClick={handleSaveChanges}
+                                    className="flex items-center gap-2 px-8 py-3 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[14px] font-bold rounded-xl shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    <Save className="w-4 h-4" />
-                                    Save changes
+                                    {isUpdatingInfo ? (
+                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    ) : (
+                                        <Save className="w-4 h-4" />
+                                    )}
+                                    {isUpdatingInfo ? "Saving..." : "Save changes"}
                                 </motion.button>
                             </div>
 
+                        </div>
+                    )}
+                    
+                    {/* NOTIFICATIONS TAB */}
+                    {activeTab === 'Notifications' && (
+                        <div className="flex flex-col gap-6">
+                            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm overflow-hidden">
+                                <div className="p-6 md:p-8 border-b border-gray-100 dark:border-zinc-800">
+                                    <h3 className="text-[18px] font-black text-gray-900 dark:text-white tracking-tight">Notification Preferences</h3>
+                                    <p className="text-[14px] text-gray-500 dark:text-zinc-400 mt-1">Choose which emails and alerts you want to receive.</p>
+                                </div>
+                                
+                                <div className="p-6 md:p-8 flex flex-col gap-8">
+                                    {/* Upload & Transfers Section */}
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="w-8 h-8 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
+                                                <Share2 className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400" />
+                                            </div>
+                                            <h4 className="text-[15px] font-bold text-gray-900 dark:text-white">Upload & Transfers</h4>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {[
+                                                { key: 'uploadConfirmed', label: 'Upload Confirmed', desc: 'When your file upload is finished', icon: CheckCircle2 },
+                                                { key: 'uploadCanceled', label: 'Upload Canceled', desc: 'If an upload is aborted', icon: XCircle },
+                                                { key: 'shareableLink', label: 'Shareable Link Created', desc: 'When a link is ready to share', icon: Info },
+                                                { key: 'transferDestroyed', label: 'Transfer Destroyed', desc: 'When a transfer expires or is deleted', icon: Trash2 },
+                                            ].map((item) => (
+                                                <div key={item.key} className="flex items-center justify-between p-4 rounded-xl border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                                    <div className="flex items-start gap-3">
+                                                        <item.icon className="w-4 h-4 text-gray-400 mt-0.5" />
+                                                        <div>
+                                                            <p className="text-[13px] font-bold text-gray-900 dark:text-white leading-none">{item.label}</p>
+                                                            <p className="text-[12px] text-gray-500 dark:text-zinc-400 mt-1">{item.desc}</p>
+                                                        </div>
+                                                    </div>
+                                                    <Toggle 
+                                                        checked={notificationData?.notifications?.[item.key] || false} 
+                                                        onChange={(val) => handleNotificationToggle(item.key, val)} 
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Recipient Activity Section */}
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="w-8 h-8 bg-purple-50 dark:bg-purple-900/20 rounded-lg flex items-center justify-center">
+                                                <Bell className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                                            </div>
+                                            <h4 className="text-[15px] font-bold text-gray-900 dark:text-white">Recipient Activity</h4>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {[
+                                                { key: 'recipientTransfer', label: 'Recipient Received Transfer', desc: 'When someone receives your file', icon: Mail },
+                                                { key: 'recipientDownload', label: 'Recipient Downloaded', desc: 'When a recipient starts downloading', icon: DownloadCloud },
+                                                { key: 'transferDownloaded', label: 'Transfer Download Completed', desc: 'Summary of file downloads', icon: CheckCircle2 },
+                                                { key: 'fileReceived', label: 'File Received Alert', desc: 'General alert for incoming files', icon: AlertCircle },
+                                            ].map((item) => (
+                                                <div key={item.key} className="flex items-center justify-between p-4 rounded-xl border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                                    <div className="flex items-start gap-3">
+                                                        <item.icon className="w-4 h-4 text-gray-400 mt-0.5" />
+                                                        <div>
+                                                            <p className="text-[13px] font-bold text-gray-900 dark:text-white leading-none">{item.label}</p>
+                                                            <p className="text-[12px] text-gray-500 dark:text-zinc-400 mt-1">{item.desc}</p>
+                                                        </div>
+                                                    </div>
+                                                    <Toggle 
+                                                        checked={notificationData?.notifications?.[item.key] || false} 
+                                                        onChange={(val) => handleNotificationToggle(item.key, val)} 
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Media & Global Section */}
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <div className="w-8 h-8 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg flex items-center justify-center">
+                                                <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                                            </div>
+                                            <h4 className="text-[15px] font-bold text-gray-900 dark:text-white">Media & Performance</h4>
+                                        </div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {[
+                                                { key: 'videoStreamReady', label: 'Video Stream Ready', desc: 'When your video is processed for streaming', icon: Play },
+                                                { key: 'downloadActivity', label: 'Global Download Activity', desc: 'Periodic summary of all activity', icon: TrendingUp },
+                                            ].map((item) => (
+                                                <div key={item.key} className="flex items-center justify-between p-4 rounded-xl border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                                    <div className="flex items-start gap-3">
+                                                        <item.icon className="w-4 h-4 text-gray-400 mt-0.5" />
+                                                        <div>
+                                                            <p className="text-[13px] font-bold text-gray-900 dark:text-white leading-none">{item.label}</p>
+                                                            <p className="text-[12px] text-gray-500 dark:text-zinc-400 mt-1">{item.desc}</p>
+                                                        </div>
+                                                    </div>
+                                                    <Toggle 
+                                                        checked={notificationData?.notifications?.[item.key] || false} 
+                                                        onChange={(val) => handleNotificationToggle(item.key, val)} 
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     )}
 
@@ -526,6 +817,14 @@ const SettingsTab = () => {
                     </div>
                 )}
             </AnimatePresence>
+
+            {toast && (
+                <Toast
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={() => setToast(null)}
+                />
+            )}
 
         </div>
     );

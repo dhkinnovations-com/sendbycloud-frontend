@@ -115,11 +115,11 @@ const Navbar = ({ onMenuToggle }) => {
             for (const key of keys) {
                 localStorage.removeItem(key);
             }
-            
+
         } catch (error) {
             console.error("Logout storage clearing error:", error);
         }
-        
+
         // 5. Navigate to login page
         navigate('/login');
     };

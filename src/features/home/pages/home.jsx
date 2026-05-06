@@ -21,6 +21,7 @@ import {
     useVerifyPasswordMutation
 } from '../api/homeApi';
 import { useSendOTPMutation, useVerifyOTPMutation } from '../api/OTP';
+import { useWhoamiQuery } from '../../auth/api/auth';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
@@ -242,6 +243,16 @@ const Home = ({ isNavOpen }) => {
     const [otpSending, setOtpSending] = useState(false);
     const [otpVerifying, setOtpVerifying] = useState(false);
     const [otpError, setOtpError] = useState(null);
+
+    const { data: whoamiData } = useWhoamiQuery(undefined, {
+        skip: !isAuthenticated
+    });
+
+    useEffect(() => {
+        if (whoamiData?.user?.profilePicture) {
+            localStorage.setItem('profileImage', whoamiData.user.profilePicture);
+        }
+    }, [whoamiData]);
 
     const [sendOTP] = useSendOTPMutation();
     const [verifyOTP] = useVerifyOTPMutation();

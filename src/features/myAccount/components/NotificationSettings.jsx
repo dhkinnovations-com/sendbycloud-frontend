@@ -87,8 +87,8 @@ const NotificationSettings = () => {
     });
 
     useEffect(() => {
-        if (prefData) {
-            setSettings(prefData);
+        if (prefData?.notifications) {
+            setSettings(prefData.notifications);
         }
     }, [prefData]);
 
