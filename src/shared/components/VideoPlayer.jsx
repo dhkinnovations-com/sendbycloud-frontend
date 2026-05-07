@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useSelector } from 'react-redux';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check, SkipForward, SkipBack, Loader2 } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, ChevronLeft, ChevronRight, Check, SkipForward, SkipBack, Loader2, X, Gauge, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Hls from 'hls.js';
 import { selectCurrentToken } from '../../store/authSlice';
@@ -40,6 +40,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     const [currentSrc, setCurrentSrc] = useState(src);
     const [bufferedProgress, setBufferedProgress] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState(null);
     const [showControls, setShowControls] = useState(true);
     const [hlsLevels, setHlsLevels] = useState([]);
     const [autoResolution, setAutoResolution] = useState('');
@@ -48,6 +49,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     const [snapshotUrl, setSnapshotUrl] = useState(null);
     const [shouldShowSpinner, setShouldShowSpinner] = useState(false);
     const [activeSlot, setActiveSlot] = useState(0);
+    const [showVolumeSlider, setShowVolumeSlider] = useState(false);
 
     const videoSlot0Ref = useRef(null);
     const videoSlot1Ref = useRef(null);
@@ -90,19 +92,25 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
     const makeHls = useCallback(() => new Hls({
         capLevelToPlayerSize: true,
         startLevel: -1,
-        abrEwmaDefaultEstimate: 500000,
+        // Assume slow link until measured — start low, ramp up via ABR after first segment
+        abrEwmaDefaultEstimate: 120000,
         abrBandWidthFactor: 0.8,
-        abrBandWidthUpFactor: 0.5,
+        abrBandWidthUpFactor: 0.35,
         abrEwmaFastLive: 3,
         abrEwmaSlowLive: 9,
         maxBufferLength: 30,
-        maxMaxBufferLength: 60,
-        backBufferLength: 30,
-        maxBufferHole: 0.3,
+        maxMaxBufferLength: 600,
+        maxBufferSize: 60 * 1024 * 1024,
+        backBufferLength: 60,
+        maxBufferHole: 0.1,
         enableWorker: true,
         lowLatencyMode: false,
         progressive: true,
         appendErrorMaxRetry: 3,
+        startFragPrefetch: true,
+        highBufferWatchdogPeriod: 2,
+        nudgeOffset: 0.1,
+        nudgeMaxRetry: 5,
         xhrSetup: (xhr) => {
             if (authToken) {
                 xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
@@ -174,7 +182,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         };
     }, [slotIndexFromEl]);
 
-    const captureFrame = () => {
+    const captureFrame = useCallback(() => {
         const video = getActiveVideo();
         if (!video) return null;
         try {
@@ -187,7 +195,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         } catch (e) {
             return null;
         }
-    };
+    }, [getActiveVideo]);
 
     const resetControlsTimeout = useCallback(() => {
         setShowControls(true);
@@ -210,27 +218,22 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         const video1 = videoSlot1Ref.current;
         if (!video0 || !src) return;
 
-        qualityPreloadTokenRef.current += 1;
+        // Reset state
+        setError(null);
+        setIsLoading(true);
+        setHlsLevels([]);
+        setAutoResolution('');
+        setQuality('Auto');
+        setCurrentSrc(src);
 
+        // Completely stop and reset both slots
         destroyHlsSlot(0);
         destroyHlsSlot(1);
-
-        if (video1) {
-            video1.pause();
-            try {
-                video1.removeAttribute('src');
-                video1.load?.();
-            } catch {
-                /* ignore */
-            }
-        }
+        if (video0) { video0.removeAttribute('src'); video0.load(); }
+        if (video1) { video1.removeAttribute('src'); video1.load(); }
 
         activeSlotRef.current = 0;
         setActiveSlot(0);
-
-        setIsLoading(true);
-        setQuality('Auto');
-        setCurrentSrc(src);
 
         const video = video0;
         const isHLS = isHlsSource(src);
@@ -242,10 +245,30 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             hls.attachMedia(video);
 
             hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
-                setHlsLevels(data.levels);
-                if (data.levels && data.levels.length > 0) {
-                    setAutoResolution(`${data.levels[0].height}p`);
+                const levels = data.levels || [];
+                setHlsLevels(levels);
+                if (levels.length > 0) {
+                    let lowIdx = 0;
+                    let minBr = levels[0]?.bitrate ?? Infinity;
+                    levels.forEach((lvl, i) => {
+                        const br = lvl.bitrate ?? Infinity;
+                        if (br < minBr) {
+                            minBr = br;
+                            lowIdx = i;
+                        }
+                    });
+                    hls.loadLevel = lowIdx;
+                    hls.currentLevel = lowIdx;
+                    const lv0 = levels[lowIdx];
+                    if (lv0) setAutoResolution(`${lv0.height}p`);
+                    const onFirstFragLoaded = () => {
+                        hls.off(Hls.Events.FRAG_LOADED, onFirstFragLoaded);
+                        hls.currentLevel = -1;
+                        hls.loadLevel = -1;
+                    };
+                    hls.on(Hls.Events.FRAG_LOADED, onFirstFragLoaded);
                 }
+                setIsLoading(false);
                 video.play().catch(() => { });
             });
 
@@ -255,7 +278,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             });
 
             hls.on(Hls.Events.ERROR, (event, data) => {
+                console.error('HLS error:', data);
                 if (data.fatal) {
+                    setIsLoading(false);
+                    setError(`Playback error: ${data.details}`);
                     switch (data.type) {
                         case Hls.ErrorTypes.NETWORK_ERROR:
                             hls.startLoad();
@@ -264,18 +290,26 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                             hls.recoverMediaError();
                             break;
                         default:
-                            hls.destroy();
+                            destroyHlsSlot(0);
                             break;
                     }
                 }
             });
         } else {
             video.src = src;
-            video.play().catch(() => { });
+            video.onloadedmetadata = () => {
+                setIsLoading(false);
+                video.play().catch(() => { });
+            };
+            video.onerror = () => {
+                setIsLoading(false);
+                setError('Failed to load video source.');
+            };
         }
     }, [src, authToken, destroyHlsSlot, makeHls]);
 
-    const beginBackgroundQualitySwitch = useCallback((qUrl) => {
+    const beginBackgroundQualitySwitch = useCallback((qUrl, opts) => {
+        const lockedLevel = typeof opts?.hlsLevel === 'number' ? opts.hlsLevel : null;
         qualityPreloadTokenRef.current += 1;
         const token = qualityPreloadTokenRef.current;
 
@@ -309,6 +343,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             if (finalized || qualityPreloadTokenRef.current !== token) return;
             finalized = true;
 
+            const bridge = captureFrame();
+            if (bridge) setSnapshotUrl(bridge);
+
             inactiveEl.volume = vol;
             inactiveEl.muted = muted;
             inactiveEl.playbackRate = pbRate;
@@ -316,6 +353,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             activeSlotRef.current = inactiveIdx;
             setActiveSlot(inactiveIdx);
             setCurrentSrc(qUrl);
+
+            setIsChangingQuality(false);
+            isChangingQualityRef.current = false;
 
             const nhls = inactiveIdx === 0 ? hlsSlot0Ref.current : hlsSlot1Ref.current;
             if (nhls?.levels?.length) {
@@ -342,6 +382,28 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             if (!wasPlaying) {
                 inactiveEl.pause();
             }
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    setSnapshotUrl(null);
+                });
+            });
+        };
+
+        const runFinalizeAfterPaint = () => {
+            const go = () => {
+                if (qualityPreloadTokenRef.current !== token) return;
+                finalizeSwap();
+            };
+            if (wasPlaying && typeof inactiveEl.requestVideoFrameCallback === 'function') {
+                inactiveEl.requestVideoFrameCallback(() => {
+                    requestAnimationFrame(go);
+                });
+            } else {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(go);
+                });
+            }
         };
 
         let seekHandled = false;
@@ -358,10 +420,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
 
             if (wasPlaying) {
                 inactiveEl.play().catch(() => finalizeSwap());
-                inactiveEl.addEventListener('playing', finalizeSwap, { once: true });
+                inactiveEl.addEventListener('playing', () => runFinalizeAfterPaint(), { once: true });
                 window.setTimeout(() => finalizeSwap(), 2500);
             } else {
-                finalizeSwap();
+                runFinalizeAfterPaint();
             }
         };
 
@@ -394,6 +456,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
 
             hls.once(Hls.Events.MANIFEST_PARSED, () => {
                 if (qualityPreloadTokenRef.current !== token) return;
+                if (lockedLevel != null && lockedLevel >= 0 && hls.levels?.[lockedLevel]) {
+                    hls.loadLevel = lockedLevel;
+                    hls.currentLevel = lockedLevel;
+                }
                 runSeekChain();
             });
 
@@ -402,6 +468,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 if (!data.fatal) return;
                 destroyHlsSlot(inactiveIdx);
                 qualityPreloadTokenRef.current += 1;
+                setIsChangingQuality(false);
+                isChangingQualityRef.current = false;
             });
         } else {
             inactiveEl.src = qUrl;
@@ -415,9 +483,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 inactiveEl.removeEventListener('loadedmetadata', onMeta);
                 destroyHlsSlot(inactiveIdx);
                 qualityPreloadTokenRef.current += 1;
+                setIsChangingQuality(false);
+                isChangingQualityRef.current = false;
             }, { once: true });
         }
-    }, [destroyHlsSlot, makeHls]);
+    }, [captureFrame, destroyHlsSlot, makeHls]);
 
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         const activeVideo = getActiveVideo();
@@ -436,43 +506,58 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         setQuality(qLabel);
         setShowSettings(false);
 
-        if (qLabel === 'Auto') {
-            const hls = getActiveHls();
-            if (hls) {
-                hls.currentLevel = -1;
-                hls.loadLevel = -1;
-                hls.nextLevel = -1;
-            }
-            isChangingQualityRef.current = false;
-            setIsChangingQuality(false);
-            setSnapshotUrl(null);
-            restorePlayback();
-            return;
-        }
-
+        // Case 1: HLS internal switching (within the same master playlist)
         const activeHls = getActiveHls();
         if (activeHls && activeHls.levels.length > 0) {
+            if (qLabel === 'Auto') {
+                activeHls.currentLevel = -1; // -1 enables adaptive switching
+                activeHls.loadLevel = -1;
+                setIsChangingQuality(false);
+                isChangingQualityRef.current = false;
+                setSnapshotUrl(null);
+                return;
+            }
+
             let targetLevel = levelIndex;
-            if (targetLevel === undefined || targetLevel === -1) {
+            if (targetLevel === undefined) {
                 const h = parseInt(qLabel, 10);
                 targetLevel = activeHls.levels.findIndex(l =>
                     (!Number.isNaN(h) && Math.abs(l.height - h) < 10) ||
                     (String(qLabel).toLowerCase().includes('4k') && l.height >= 2160)
                 );
             }
+
             if (targetLevel !== -1 && activeHls.levels[targetLevel]) {
-                activeHls.currentLevel = targetLevel;
-                activeHls.loadLevel = targetLevel;
-                isChangingQualityRef.current = false;
-                setIsChangingQuality(false);
+                if (activeHls.loadLevel === targetLevel && targetLevel >= 0) {
+                    setIsChangingQuality(false);
+                    isChangingQualityRef.current = false;
+                    setSnapshotUrl(null);
+                    return;
+                }
+
+                const manifestUrl = currentSrc || src;
+                if (!manifestUrl || !isHlsSource(manifestUrl)) {
+                    activeHls.loadLevel = targetLevel;
+                    activeHls.currentLevel = targetLevel;
+                    setIsChangingQuality(false);
+                    isChangingQualityRef.current = false;
+                    setSnapshotUrl(null);
+                    return;
+                }
+
+                setIsChangingQuality(true);
+                isChangingQualityRef.current = true;
                 setSnapshotUrl(null);
-                restorePlayback();
+                beginBackgroundQualitySwitch(manifestUrl, { hlsLevel: targetLevel });
                 return;
             }
         }
 
+        // Case 2: Switching to a DIFFERENT file source (e.g. MP4 to HLS)
         if (!qUrl || qUrl === currentSrc) return;
-
+        
+        setIsChangingQuality(true);
+        isChangingQualityRef.current = true;
         beginBackgroundQualitySwitch(qUrl);
     };
 
@@ -515,7 +600,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         e?.stopPropagation();
         const bar = e.currentTarget;
         const rect = bar.getBoundingClientRect();
-        const val = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const val = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
         setVolume(val);
         const v = getActiveVideo();
         if (v) {
@@ -536,7 +621,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
             const bar = containerRef.current?.querySelector('.volume-slider-bar');
             if (bar) {
                 const rect = bar.getBoundingClientRect();
-                const val = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const val = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
                 setVolume(val);
                 const v = getActiveVideo();
                 if (v) {
@@ -643,15 +728,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
         };
     }, [togglePlay, toggleMute, toggleFullscreen, getActiveVideo]);
 
-    const lastClickTime = useRef(0);
     const handleVideoClick = (e) => {
-        const now = Date.now();
-        if (now - lastClickTime.current < 300) {
-            toggleFullscreen(e);
-        } else {
-            togglePlay(e);
-        }
-        lastClickTime.current = now;
+        togglePlay(e);
     };
 
     // Sort qualities highest → lowest so 2160p appears at top
@@ -705,7 +783,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 <video
                     key={slot}
                     ref={slot === 0 ? videoSlot0Ref : videoSlot1Ref}
-                    className={`absolute inset-0 w-full h-full object-contain cursor-default transition-opacity duration-150 ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
+                    className={`absolute inset-0 w-full h-full object-contain cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
                     onContextMenu={(e) => e.preventDefault()}
                     onTimeUpdate={(e) => {
                         if (slot !== activeSlotRef.current) return;
@@ -725,7 +803,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                         if (cur) {
                             setDuration(fmt(cur.duration));
                             setDurationSec(cur.duration);
-                            setIsLoading(false);
                         }
                     }}
                     onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
@@ -739,6 +816,37 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                 />
             ))}
 
+            {/* Loading Indicator */}
+            {isLoading && !error && (
+                <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
+                    <div className="flex flex-col items-center gap-3">
+                        <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
+                        <span className="text-white text-xs font-medium tracking-wider uppercase">Loading Stream...</span>
+                    </div>
+                </div>
+            )}
+
+            {/* Error Message */}
+            {error && (
+                <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-900/90 p-6 text-center">
+                    <div className="flex flex-col items-center gap-4 max-w-sm">
+                        <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center">
+                            <X className="w-6 h-6 text-red-500" />
+                        </div>
+                        <div>
+                            <h3 className="text-white font-bold">Playback Failed</h3>
+                            <p className="text-zinc-400 text-sm mt-1">{error}</p>
+                        </div>
+                        <button 
+                            onClick={() => window.location.reload()}
+                            className="px-4 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors"
+                        >
+                            Retry Player
+                        </button>
+                    </div>
+                </div>
+            )}
+
             <AnimatePresence>
                 {snapshotUrl && (
                     <motion.div
@@ -746,29 +854,16 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="absolute inset-0 z-10"
+                        className="absolute inset-0 z-[25]"
                     >
                         <img src={snapshotUrl} className="w-full h-full object-contain" alt="" />
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            <AnimatePresence>
-                {shouldShowSpinner && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none bg-black/5"
-                    >
-                        <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
             {/* Big play overlay */}
             <AnimatePresence>
-                {!isPlaying && !isLoading && (
+                {!isPlaying && !isLoading && !error && (
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -838,33 +933,55 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                     </div>
 
                     <div className="flex items-center gap-4 flex-shrink-0">
-                        {/* Volume controls with expandable slider */}
-                        <div className="flex items-center group/volume gap-2">
-                            <button onClick={toggleMute} className="text-white/90 hover:text-white transition-opacity flex-shrink-0">
+                        {/* Volume controls with vertical slider on hover */}
+                        <div 
+                            className="relative group/volume"
+                            onMouseEnter={() => setShowVolumeSlider(true)}
+                            onMouseLeave={() => setShowVolumeSlider(false)}
+                        >
+                            <AnimatePresence>
+                                {(showVolumeSlider || isDraggingVolume) && (
+                                    <motion.div 
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: 10 }}
+                                        className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 p-2 bg-zinc-900/95 backdrop-blur-md rounded-xl border border-white/10 flex flex-col items-center z-50 shadow-2xl select-none"
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                    >
+                                        <div 
+                                            className="w-8 h-32 flex items-center justify-center cursor-pointer volume-slider-bar"
+                                            onMouseDown={onVolumeMouseDown}
+                                        >
+                                            <div className="w-1.5 h-24 bg-white/10 rounded-full relative overflow-hidden pointer-events-none">
+                                                <div 
+                                                    className="absolute bottom-0 left-0 w-full bg-blue-500 transition-all duration-75"
+                                                    style={{ height: `${isMuted ? 0 : volume * 100}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                        <span className="text-[10px] font-bold text-white tabular-nums mb-2">
+                                            {isMuted ? 0 : Math.round(volume * 100)}%
+                                        </span>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            <button 
+                                onClick={toggleMute} 
+                                className="text-white/90 hover:text-white transition-opacity flex-shrink-0 p-1"
+                            >
                                 {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                             </button>
-                            
-                            <div 
-                                className={`${isDraggingVolume ? 'w-20' : 'w-0 group-hover/volume:w-20'} overflow-hidden transition-all duration-300 h-1 flex items-center cursor-pointer volume-slider-bar`}
-                                onMouseDown={onVolumeMouseDown}
-                            >
-                                <div className="w-20 h-1 bg-white/20 rounded-full relative">
-                                    <div 
-                                        className="absolute top-0 left-0 h-full bg-white rounded-full"
-                                        style={{ width: `${isMuted ? 0 : volume * 100}%` }}
-                                    />
-                                </div>
-                            </div>
                         </div>
 
                         <div className="relative">
                             <button
                                 onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`relative transition-all ${showSettings ? 'text-blue-400' : 'text-white/90 hover:text-white'}`}
+                                className={`p-1.5 rounded-lg transition-all ${showSettings ? 'text-blue-400 bg-white/5' : 'text-white/80 hover:text-white hover:bg-white/5'}`}
                             >
                                 <Settings className="w-5 h-5" />
                                 {isHD && (
-                                    <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-[8px] font-black text-white px-0.5 rounded-[2px] shadow-sm leading-none flex items-center justify-center min-w-[12px] h-[10px] border-[0.5px] border-black/20">
+                                    <span className="absolute -top-1 -right-1 bg-red-600 text-[7px] font-black text-white px-1 rounded-[2px] shadow-sm leading-none flex items-center justify-center h-[9px] border border-black/20">
                                         HD
                                     </span>
                                 )}
@@ -889,14 +1006,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                                                         onClick={() => setSettingsView('quality')}
                                                     >
                                                         <div className="flex items-center gap-3">
-                                                            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                                                                <Maximize className="w-4 h-4 text-blue-400" />
-                                                            </div>
+                                                            <Layers className="w-4 h-4 text-white/60" />
                                                             <span>Quality</span>
                                                         </div>
-                                                        <div className="flex items-center text-blue-400 font-bold gap-1">
-                                                            {quality === 'Auto' ? (autoResolution ? `Auto ${autoResolution}` : 'Auto') : qualityLabel(quality)}
-                                                            <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        <div className="flex items-center text-white/50 font-medium text-xs gap-1">
+                                                            {quality === 'Auto' ? (autoResolution ? `Auto (${autoResolution})` : 'Auto') : qualityLabel(quality)}
+                                                            <ChevronRight className="w-3.5 h-3.5 opacity-50" />
                                                         </div>
                                                     </button>
                                                 )}
@@ -905,14 +1020,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose }) => {
                                                     onClick={() => setSettingsView('speed')}
                                                 >
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                                                            <Settings className="w-4 h-4 text-emerald-400" />
-                                                        </div>
+                                                        <Gauge className="w-4 h-4 text-white/60" />
                                                         <span>Speed</span>
                                                     </div>
-                                                    <div className="flex items-center text-emerald-400 font-bold gap-1">
+                                                    <div className="flex items-center text-white/50 font-medium text-xs gap-1">
                                                         {playbackRate === 1 ? 'Normal' : `${playbackRate}x`}
-                                                        <ChevronRight className="w-4 h-4 opacity-50" />
+                                                        <ChevronRight className="w-3.5 h-3.5 opacity-50" />
                                                     </div>
                                                 </button>
                                             </div>

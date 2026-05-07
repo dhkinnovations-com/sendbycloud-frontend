@@ -17,12 +17,10 @@ import { selectCurrentToken } from '../../../store/authSlice';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL, bg_url as bg_url_api } from '../../../app/constant';
 
-// Removed storage keys for persistence as per request
-
 const getSlotDurationSec = (bg) => {
     const n = Number(bg?.duration ?? bg?.displayDuration);
     if (Number.isFinite(n) && n > 0) return n;
-    return 10;
+    return 0; 
 };
 
 const isVideoLikeType = (raw) => {
@@ -58,6 +56,26 @@ const isBackgroundMarkedActive = (bg) => {
     return true;
 };
 
+const isHlsSource = (url) => {
+    if (!url) return false;
+    const s = String(url);
+    if (s.includes('.m3u8')) return true;
+    try {
+        const parsed = new URL(s, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+        const key = parsed.searchParams.get('key') || '';
+        return key.includes('.m3u8');
+    } catch {
+        return false;
+    }
+};
+
+const ensureAbsoluteUrl = (url) => {
+    if (!url) return '';
+    const s = String(url).trim();
+    if (/^(https?:\/\/)/i.test(s)) return s;
+    return `https://${s}`;
+};
+
 const getBackgroundIdentity = (bg) => (
     bg?._id ||
     bg?.id ||
@@ -83,10 +101,6 @@ const pickRandomBackground = (pool, excludeIdentity = '') => {
     if (!candidates.length) candidates = pool;
     return candidates[Math.floor(Math.random() * candidates.length)];
 };
-
-// Unused storage helpers removed
-
-// readStoredDisplayDraft removed
 
 const BackgroundBlobs = ({ transferDetails }) => {
     const reduxToken = useSelector(selectCurrentToken);
@@ -186,6 +200,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 type: transferDetails.backgroundType,
                 link: transferDetails.backgroundLink,
                 CTAText: transferDetails.CTAText,
+                duration: transferDetails.backgroundDuration,
                 ctaNewTab: true,
             };
         }
@@ -278,14 +293,25 @@ const BackgroundBlobs = ({ transferDetails }) => {
     ]);
 
     useEffect(() => {
-        if (isTransferBg || !currentBg) return;
+        if (!currentBg) return;
         if (displayUrl && bgUrl && displayUrl !== bgUrl) return;
 
-        const timeoutMs = isCurrentVideo
-            ? Math.max(1000, slotSecForCurrent * 1000)
-            : Math.max(3000, slotSecForCurrent * 1000);
+        const slot = getSlotDurationSec(currentBg);
+        
+        // If we're in transfer mode and no custom slot duration is set, we don't need a cycle timer
+        if (isTransferBg && slot <= 0) return;
+
+        // Use slot duration or a sensible default for rotation
+        const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
+        const timeoutMs = effectiveSlot * 1000;
 
         const timer = window.setTimeout(() => {
+            if (isTransferBg) {
+                // For transfer backgrounds, just restart the same video
+                setVideoCycle((c) => c + 1);
+                return;
+            }
+
             const pool = poolRef.current;
             if (!pool?.length) return;
 
@@ -306,11 +332,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
         isTransferBg,
         nPool,
         isCurrentVideo,
-        slotSecForCurrent,
         videoCycle,
         bgUrl,
         playbackIdentity,
         displayUrl,
+        currentBg
     ]);
 
     const handleBgLoadError = useCallback(() => {
@@ -324,35 +350,53 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const handleVideoTimeUpdate = useCallback(
         (e) => {
-            if (isTransferBg) return;
             if (bridgeGapRef.current) return;
             const v = e.target;
             if (!v || v.readyState < 1) return;
             const slot = getSlotDurationSec(currentBg);
+            if (slot <= 0) return;
+
             const len = v.duration;
             if (!Number.isFinite(len) || len <= 0) return;
-            const end = Math.min(len, slot);
-            if (v.currentTime < end) return;
-            v.pause();
-            try { v.currentTime = end; } catch { /* ignore */ }
+            
+            // If the video length is shorter than our display slot
+            if (len <= slot) {
+                // If we've reached the very end (or within a tiny margin)
+                if (v.currentTime >= len - 0.1) {
+                    if (!v.paused) {
+                        v.pause();
+                        // Use a tiny offset from absolute duration to ensure we stay on a valid frame 
+                        // and avoid browser-specific "end of stream" artifacts like black frames.
+                        v.currentTime = Math.max(0, len - 0.01);
+                    }
+                }
+            } else if (v.currentTime >= slot) {
+                // Video is longer than slot, pause at the slot limit
+                if (!v.paused) {
+                    v.pause();
+                    v.currentTime = slot;
+                }
+            }
         },
-        [currentBg, isTransferBg]
+        [currentBg]
     );
 
     const handleVideoEnded = useCallback(
         (e) => {
-            if (isTransferBg) return;
             if (bridgeGapRef.current) return;
             const v = e.target;
             if (!v) return;
             const slot = getSlotDurationSec(currentBg);
             const len = v.duration;
-            if (Number.isFinite(len) && len > 0 && len <= slot) {
-                v.pause();
-                try { v.currentTime = len; } catch { /* ignore */ }
+            
+            // If we have a slot duration and it's longer than the video, 
+            // ensure we stay paused at the last frame.
+            if (slot > 0 && Number.isFinite(len) && len <= slot) {
+                if (!v.paused) v.pause();
+                v.currentTime = len;
             }
         },
-        [currentBg, isTransferBg]
+        [currentBg]
     );
 
     const tryPlayBackgroundVideo = useCallback((e) => {
@@ -462,8 +506,12 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!displayUrl) return null;
 
         const isVideo = isVideoLikeType(displayType);
-        // Use a unique key for the animation container to trigger cross-fade
-        const animKey = isTransferBg ? 'transfer' : `${playbackIdentity}-${displayCycle}`;
+        const slot = getSlotDurationSec(currentBg);
+        
+        // Use a unique key for the animation container to trigger cross-fade/restart
+        const animKey = isTransferBg 
+            ? `transfer-${videoCycle}` 
+            : `${playbackIdentity}-${displayCycle}-${videoCycle}`;
 
         return (
             <AnimatePresence mode="wait">
@@ -472,7 +520,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 1.5, ease: "easeInOut" }}
+                    transition={{ 
+                        duration: poolRef.current.length <= 1 ? 0.8 : 1.5, 
+                        ease: "easeInOut" 
+                    }}
                     className="absolute inset-0 w-full h-full overflow-hidden"
                 >
                     {isVideo ? (
@@ -481,14 +532,14 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             className="w-full h-full object-cover"
                             autoPlay
                             muted
-                            loop={useNativeVideoLoop}
+                            loop={slot <= 0} // Only loop natively if no custom duration is set
                             playsInline
                             preload="auto"
                             disablePictureInPicture
                             onLoadedData={tryPlayBackgroundVideo}
                             onCanPlay={tryPlayBackgroundVideo}
-                            onTimeUpdate={!useNativeVideoLoop ? handleVideoTimeUpdate : undefined}
-                            onEnded={!useNativeVideoLoop ? handleVideoEnded : undefined}
+                            onTimeUpdate={slot > 0 ? handleVideoTimeUpdate : undefined}
+                            onEnded={slot > 0 ? handleVideoEnded : undefined}
                             onError={handleBgLoadError}
                         />
                     ) : (
@@ -507,7 +558,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
         );
     };
 
-    const href = displayBg?.link || displayBg?.ctaLink;
+    const rawHref = displayBg?.link || displayBg?.ctaLink;
+    const href = rawHref ? ensureAbsoluteUrl(rawHref) : null;
 
     return (
         <div className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}>
