@@ -24,11 +24,18 @@ const FileIcon = ({ type, name, className = '' }) => {
     return <LucideFile className={`w-6 h-6 sm:w-7 sm:h-7 text-gray-500 ${className}`} />;
 };
 
-const VideoThumbnail = ({ src, alt }) => {
+const VideoThumbnail = ({ src, alt, onCapture }) => {
     const videoRef = React.useRef(null);
     const canvasRef = React.useRef(null);
     const [thumbnail, setThumbnail] = React.useState(null);
     const [failed, setFailed] = React.useState(false);
+
+    const onCaptureRef = React.useRef(onCapture);
+    React.useEffect(() => { onCaptureRef.current = onCapture; }, [onCapture]);
+
+    React.useEffect(() => {
+        if (thumbnail && onCaptureRef.current) onCaptureRef.current(thumbnail);
+    }, [thumbnail]);
 
     React.useEffect(() => {
         const video = videoRef.current;
@@ -120,6 +127,11 @@ const PreviewModal = ({
     const [activeImage, setActiveImage] = React.useState(null);
     const [activeVideo, setActiveVideo] = React.useState(null);
     const [isPreparing, setIsPreparing] = React.useState(false);
+    const posterMapRef = React.useRef(new Map());
+
+    const recordPoster = React.useCallback((file, dataUrl) => {
+        posterMapRef.current.set(file, dataUrl);
+    }, []);
 
     const formatBytes = (bytes) => {
         const val = Number(bytes);
@@ -215,6 +227,7 @@ const PreviewModal = ({
                 url: activeUrl,
                 title: name,
                 resolution: file.resolution || file.metadata?.resolution,
+                poster: posterMapRef.current.get(file) || null,
                 qualities: (file.qualities || []).map(q => ({
                     ...q,
                     url: (transferId && q.key) ? getStreamUrl(q.key) : q.url
@@ -331,6 +344,7 @@ const PreviewModal = ({
                                                         <VideoThumbnail
                                                             src={previewUrl}
                                                             alt={fileName}
+                                                            onCapture={(dataUrl) => recordPoster(file, dataUrl)}
                                                         />
                                                     ) : (
                                                         <div className="w-full h-full flex flex-col items-center justify-center px-4">
@@ -445,6 +459,7 @@ const PreviewModal = ({
                                                 title={activeVideo.title}
                                                 resolution={activeVideo.resolution}
                                                 qualities={activeVideo.qualities}
+                                                poster={activeVideo.poster}
                                                 onClose={() => setActiveVideo(null)}
                                             />
                                         </div>
