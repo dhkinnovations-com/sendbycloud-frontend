@@ -17,10 +17,20 @@ import { selectCurrentToken } from '../../../store/authSlice';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL, bg_url as bg_url_api } from '../../../app/constant';
 
+const parseDurationStr = (raw) => {
+    if (!raw) return 0;
+    if (typeof raw === 'number') return raw;
+    const s = String(raw).trim();
+    if (!s) return 0;
+    const parts = s.split(':').map(Number);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return Number(s) || 0;
+};
+
 const getSlotDurationSec = (bg) => {
-    const n = Number(bg?.duration ?? bg?.displayDuration);
-    if (Number.isFinite(n) && n > 0) return n;
-    return 0; 
+    const raw = bg?.duration ?? bg?.displayDuration;
+    return parseDurationStr(raw);
 };
 
 const isVideoLikeType = (raw) => {
@@ -163,6 +173,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [displayBg, setDisplayBg] = useState(null);
     const [displayCycle, setDisplayCycle] = useState(0);
     const preloadTokenRef = useRef(0);
+    const isFrozenRef = useRef(false);
+
+    useEffect(() => {
+        isFrozenRef.current = false;
+    }, [displayCycle, videoCycle, playbackIdentity]);
 
     const prevTransferBgRef = useRef(isTransferBg);
     useEffect(() => {
@@ -201,6 +216,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 link: transferDetails.backgroundLink,
                 CTAText: transferDetails.CTAText,
                 duration: transferDetails.backgroundDuration,
+                orignalDuration: transferDetails.backgroundOrignalDuration,
                 ctaNewTab: true,
             };
         }
@@ -350,32 +366,29 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const handleVideoTimeUpdate = useCallback(
         (e) => {
-            if (bridgeGapRef.current) return;
+            if (bridgeGapRef.current || isFrozenRef.current) return;
             const v = e.target;
             if (!v || v.readyState < 1) return;
+
             const slot = getSlotDurationSec(currentBg);
             if (slot <= 0) return;
 
-            const len = v.duration;
-            if (!Number.isFinite(len) || len <= 0) return;
+            const vLen = v.duration;
+            const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
             
-            // If the video length is shorter than our display slot
-            if (len <= slot) {
-                // If we've reached the very end (or within a tiny margin)
-                if (v.currentTime >= len - 0.1) {
-                    if (!v.paused) {
-                        v.pause();
-                        // Use a tiny offset from absolute duration to ensure we stay on a valid frame 
-                        // and avoid browser-specific "end of stream" artifacts like black frames.
-                        v.currentTime = Math.max(0, len - 0.01);
-                    }
-                }
-            } else if (v.currentTime >= slot) {
-                // Video is longer than slot, pause at the slot limit
-                if (!v.paused) {
-                    v.pause();
-                    v.currentTime = slot;
-                }
+            // Use meta duration if it exists and is close to the actual video duration
+            const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
+
+            if (!Number.isFinite(actualLen) || actualLen <= 0) return;
+            
+            // Freeze at the earlier of: video end or slot duration end
+            const cutoff = Math.min(actualLen, slot);
+
+            // If we are within a tiny margin of the cutoff, freeze it perfectly
+            if (v.currentTime >= cutoff - 0.05) {
+                isFrozenRef.current = true;
+                v.pause();
+                v.currentTime = cutoff;
             }
         },
         [currentBg]
@@ -383,18 +396,22 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const handleVideoEnded = useCallback(
         (e) => {
-            if (bridgeGapRef.current) return;
+            if (bridgeGapRef.current || isFrozenRef.current) return;
             const v = e.target;
             if (!v) return;
+
             const slot = getSlotDurationSec(currentBg);
-            const len = v.duration;
+            if (slot <= 0) return;
+
+            const vLen = v.duration;
+            const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
+            const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
             
-            // If we have a slot duration and it's longer than the video, 
-            // ensure we stay paused at the last frame.
-            if (slot > 0 && Number.isFinite(len) && len <= slot) {
-                if (!v.paused) v.pause();
-                v.currentTime = len;
-            }
+            const cutoff = Math.min(actualLen, slot);
+            
+            isFrozenRef.current = true;
+            v.pause();
+            v.currentTime = cutoff;
         },
         [currentBg]
     );

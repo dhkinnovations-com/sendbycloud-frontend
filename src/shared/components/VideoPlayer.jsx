@@ -18,16 +18,6 @@ const isHlsSource = (url) => {
     } catch { return false; }
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Two HLS config factories — the key to YouTube-like instant start
-//
-// STARTUP config: tiny buffer (4s), locked to lowest level, pre-fetch on.
-//   → hls.js starts playing after the very first 4-second segment lands.
-//   → Exactly how YouTube plays within 1-2s regardless of connection speed.
-//
-// NORMAL config: full 30s buffer, ABR unlocked.
-//   → Swapped in after the first fragment fires so quality ramps up silently.
-// ─────────────────────────────────────────────────────────────────────────────
 const makeStartupHlsConfig = (xhrSetup) => ({
     capLevelToPlayerSize: true,
     capLevelOnFPSDrop: true,
