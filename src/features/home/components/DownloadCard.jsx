@@ -1,9 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { DownloadCloud, Flag, Loader2, ChevronDown, Check, Wind, Trash2, RefreshCw, FileText, Info, MessageSquare, Folder } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { DownloadCloud, Flag, Loader2, Check, Wind, Trash2, RefreshCw, FileText, MessageSquare } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import ReportModal from './ReportModal';
+
+const pickSingleItemDownloadKey = (file) => {
+    if (!file) return null;
+    if (Array.isArray(file.qualities) && file.qualities.length > 0) {
+        const original =
+            file.qualities.find(q => q?.isOriginal) ||
+            file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
+        if (original?.key) return original.key;
+    }
+    return file.key || file.objectKey || null;
+};
 
 const DownloadCard = ({
     transferData,
@@ -16,7 +27,6 @@ const DownloadCard = ({
 }) => {
     const navigate = useNavigate();
     const { id: transferId } = useParams();
-    const [showQualities, setShowQualities] = useState(false);
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
     console.log("transfer data", transferData);
     const [zipStatus, setZipStatus] = useState(transferData?.zipStatus || transferData?.transferDetails?.zipStatus || null);
@@ -110,6 +120,8 @@ const DownloadCard = ({
     }
 
     const singleVideo = isSingleVideo ? finalFiles[0] : null;
+    const isSingleItem = finalFiles.length === 1;
+    const singleItemKey = isSingleItem ? pickSingleItemDownloadKey(finalFiles[0]) : null;
 
     return (
         <div className="flex flex-col h-full bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] relative overflow-hidden flex-1 px-4 py-5 text-center">
@@ -170,71 +182,17 @@ const DownloadCard = ({
                 </button>
 
                 <div className="flex-1 relative">
-                    {singleVideo && !isDownloadAble ? (
-                        <div className="relative w-full">
-                            <button
-                                onClick={() => setShowQualities(!showQualities)}
-                                disabled={isPreparing}
-                                className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                            >
-                                {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
-                                Download
-                                <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showQualities ? 'rotate-180' : ''}`} />
-                            </button>
-
-                            <AnimatePresence>
-                                {showQualities && (
-                                    <>
-                                        <motion.div
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            className="fixed inset-0 z-40"
-                                            onClick={() => setShowQualities(false)}
-                                        />
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 5 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            exit={{ opacity: 0, y: 5 }}
-                                            className="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-zinc-800 rounded-xl shadow-lg border border-gray-100 dark:border-zinc-700 p-2 z-50"
-                                        >
-                                            <div className="max-h-48 overflow-y-auto space-y-1">
-                                                {[...singleVideo.qualities]
-                                                    .filter(q => q.label !== 'HLS_Master')
-                                                    .sort((a, b) => b.isOriginal ? 1 : -1)
-                                                    .map((q, idx) => (
-                                                        <button
-                                                            key={idx}
-                                                            onClick={() => {
-                                                                setShowQualities(false);
-                                                                onDownload(q.key);
-                                                            }}
-                                                            className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-zinc-700 text-gray-900 dark:text-white rounded-lg text-[13px] font-medium flex items-center justify-between"
-                                                        >
-                                                            <span>{q.label}</span>
-                                                            <span className="text-[10px] text-gray-400">
-                                                                {q.label === 'Original' ? 'Archive' : 'Mobile'}
-                                                            </span>
-                                                        </button>
-                                                    ))}
-                                            </div>
-                                        </motion.div>
-                                    </>
-                                )}
-                            </AnimatePresence>
-                        </div>
-                    ) : (
-                        <button
-                            onClick={() => {
-                                onDownload();
-                            }}
-                            disabled={isPreparing || isDownloadAble}
-                            className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                        >
-                            {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
-                            {isDownloadAble ? 'Restricted Content' : 'Download'}
-                        </button>
-                    )}
+                    <button
+                        onClick={() => {
+                            if (isSingleItem && singleItemKey) onDownload(singleItemKey);
+                            else onDownload();
+                        }}
+                        disabled={isPreparing || isDownloadAble}
+                        className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                        {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
+                        {isDownloadAble ? 'Restricted Content' : 'Download'}
+                    </button>
                 </div>
             </div>
 

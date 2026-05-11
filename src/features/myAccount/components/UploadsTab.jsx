@@ -62,28 +62,28 @@ const UploadsTab = () => {
     }, [searchQuery]);
 
     const dummyPaidLinks = [
-        {
-            _id: 'dummy-paid-1',
-            shortId: 'react-course',
-            message: 'React Mastery Course Bundle',
-            status: 'active',
-            price: 25.00,
-            isLocked: true,
-            totalSize: 1024 * 1024 * 150, 
-            downloadCount: 24,
-            createdAt: '2024-03-20T10:00:00.000Z'
-        },
-        {
-            _id: 'dummy-paid-2',
-            shortId: 'ui-kit-v2',
-            message: 'SendByCloud Full UI Kit',
-            status: 'active',
-            price: 15.00,
-            isLocked: true,
-            totalSize: 1024 * 1024 * 45,
-            downloadCount: 12,
-            createdAt: '2024-03-18T14:30:00.000Z'
-        }
+        // {
+        //     _id: 'dummy-paid-1',
+        //     shortId: 'react-course',
+        //     message: 'React Mastery Course Bundle',
+        //     status: 'active',
+        //     price: 25.00,
+        //     isLocked: true,
+        //     totalSize: 1024 * 1024 * 150, 
+        //     downloadCount: 24,
+        //     createdAt: '2024-03-20T10:00:00.000Z'
+        // },
+        // {
+        //     _id: 'dummy-paid-2',
+        //     shortId: 'ui-kit-v2',
+        //     message: 'SendByCloud Full UI Kit',
+        //     status: 'active',
+        //     price: 15.00,
+        //     isLocked: true,
+        //     totalSize: 1024 * 1024 * 45,
+        //     downloadCount: 12,
+        //     createdAt: '2024-03-18T14:30:00.000Z'
+        // }
     ];
 
     const baseData = [...(uploadsData?.data || []), ...dummyPaidLinks];

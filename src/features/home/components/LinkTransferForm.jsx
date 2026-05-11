@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -158,7 +158,7 @@ const LinkTransferForm = ({
                 </div>
 
                 {/* Sell Mode Toggle */}
-                <motion.div
+                {/* <motion.div
                     animate={{
                         boxShadow: isSellMode ? '0 0 0 3px rgba(34,197,94,0.08)' : '0 0 0 0px rgba(34,197,94,0)',
                     }}
@@ -191,7 +191,7 @@ const LinkTransferForm = ({
                             className="absolute top-[2px] w-4 h-4 bg-white dark:bg-zinc-100 rounded-full shadow-md"
                         />
                     </div>
-                </motion.div>
+                </motion.div> */}
 
                 {/* Price Input Section */}
                 <AnimatePresence>

@@ -18,10 +18,10 @@ const navItems = [
     { icon: DownloadCloud, label: "Received", path: "/my-account/received" },
     { icon: VideoIcon, label: "Videos", path: "/my-account/videos" },
     { icon: ImageIcon, label: "Backgrounds", path: "/my-account/backgrounds" },
-    { icon: Users, label: "Sub-users", path: "/my-account/sub-users" },
+    // { icon: Users, label: "Sub-users", path: "/my-account/sub-users" },
     { icon: Lock, label: "Security", path: "/my-account/password" },
     { icon: Bell, label: "Notifications", path: "/my-account/notifications" },
-    { icon: Wallet, label: "Earnings", path: "/my-account/earnings" },
+    // { icon: Wallet, label: "Earnings", path: "/my-account/earnings" },
     { icon: Settings, label: "Settings", path: "/my-account/settings" },
 ];
 

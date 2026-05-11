@@ -26,8 +26,8 @@ import {
     Play
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useSelector } from 'react-redux';
-import { selectCurrentUser } from '../../../store/authSlice';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectCurrentUser, updateCurrentUser } from '../../../store/authSlice';
 import { useTheme } from '../../../shared/context/ThemeContext';
 import {
     useSettingsApiQuery,
@@ -41,6 +41,23 @@ import { useProfileImage } from '../../auth/hooks/useProfileImage';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { useUpdateNotificationPrefrenceMutation, useGetNotificationPrefrenceQuery } from '../api/Notification';
 import Toast from '../../../shared/components/Toast';
+import OTPVerificationModal from '../../home/components/OTPVerificationModal';
+
+const pickProfileUrlFromUploadResponse = (res) => {
+    if (!res || typeof res !== 'object') return '';
+    const nested = res.user || res.data?.user || res.data;
+    const raw =
+        res.profilePicture ||
+        res.profileImage ||
+        res.publicUrl ||
+        res.url ||
+        nested?.profilePicture ||
+        nested?.profileImage ||
+        nested?.publicUrl ||
+        nested?.url ||
+        '';
+    return typeof raw === 'string' ? raw.trim() : '';
+};
 
 const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
     <button
@@ -144,10 +161,11 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
 const TABS = ['Profile', 'Notifications', 'Billing'];
 
 const SettingsTab = () => {
+    const dispatch = useDispatch();
     const [activeTab, setActiveTab] = useState('Profile');
     const { theme, setTheme } = useTheme();
     const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery();
-    const { data: whoamiData } = useWhoamiQuery();
+    const { data: whoamiData, refetch: refetchWhoami } = useWhoamiQuery();
     const [updateUserInfo, { isLoading: isUpdatingInfo }] = useUpdateUserInfoMutation();
     const { uploadProfileImage, isUploading: isImageUploading, error: imageError, setError: setImageError } = useProfileImage();
 
@@ -206,6 +224,11 @@ const SettingsTab = () => {
                 }
             };
             await updateUserInfo(payload).unwrap();
+            const newName = `${formData.firstName} ${formData.lastName}`.trim();
+            if (newName && typeof window !== 'undefined') {
+                window.localStorage.setItem('name', newName);
+            }
+            dispatch(updateCurrentUser({ name: newName }));
             showToast("Profile updated successfully", "success");
         } catch (err) {
             showToast(err?.data?.msg || "Failed to update profile", "error");
@@ -295,7 +318,29 @@ const SettingsTab = () => {
         if (!file) return;
 
         try {
-            await uploadProfileImage(file);
+            const response = await uploadProfileImage(file);
+            let profileUrl = pickProfileUrlFromUploadResponse(response);
+            if (!profileUrl) {
+                try {
+                    const refreshed = await refetchWhoami();
+                    const u = refreshed.data?.user;
+                    profileUrl = pickProfileUrlFromUploadResponse({
+                        profilePicture: u?.profilePicture,
+                        profileImage: u?.profileImage,
+                    });
+                } catch {
+                    /* noop */
+                }
+            }
+            if (profileUrl && typeof window !== 'undefined') {
+                window.localStorage.setItem('profileImage', profileUrl);
+            }
+            if (profileUrl) {
+                dispatch(updateCurrentUser({
+                    profileImage: profileUrl,
+                    profilePicture: profileUrl,
+                }));
+            }
             showToast('Profile picture updated successfully!', 'success');
         } catch (err) {
             showToast(err.message || 'Failed to update profile picture', 'error');
