@@ -18,10 +18,13 @@ const downloadApi = baseApi.injectEndpoints({
             })
         }),
         completeDownloadSession: builder.mutation({
-            query: ({ id, downloadSessionId }) => ({
+            query: ({ id, downloadSessionId, senderNotify }) => ({
                 url: `${download_url}/download-complete/${id}`,
                 method: 'POST',
-                body: { downloadSessionId }
+                body: {
+                    downloadSessionId,
+                    ...(senderNotify === true ? { senderNotify: true } : {}),
+                },
             })
         }),
         cancelDownloadSession: builder.mutation({

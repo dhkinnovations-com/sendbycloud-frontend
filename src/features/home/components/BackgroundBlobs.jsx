@@ -192,21 +192,26 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     useEffect(() => {
         if (isTransferBg) return;
-        if (!playbackPool.length) {
-            console.log('[BackgroundBlobs] Pool is empty, skipping identity selection');
-            return;
-        }
+        if (!playbackPool.length) return;
 
         const pid = playbackIdentity;
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (valid) return;
 
-        const avoid = '';
-        const next = pickRandomBackground(playbackPool, avoid);
+        // Try to avoid the background that was shown before the refresh
+        const lastPid = typeof window !== 'undefined' ? window.localStorage.getItem('last_bg_id') : '';
+        const next = pickRandomBackground(playbackPool, lastPid || '');
         const nextId = next ? resolveBackgroundIdentity(next) : '';
-        console.log('[BackgroundBlobs] Setting initial playback identity:', nextId);
+        
         setPlaybackIdentity(nextId);
     }, [isTransferBg, playbackPool, playbackIdentity]);
+
+    // Persist current background to localStorage so we can avoid it on refresh
+    useEffect(() => {
+        if (playbackIdentity && !isTransferBg) {
+            window.localStorage.setItem('last_bg_id', playbackIdentity);
+        }
+    }, [playbackIdentity, isTransferBg]);
 
     const currentBg = useMemo(() => {
         if (transferDetails?.background) {

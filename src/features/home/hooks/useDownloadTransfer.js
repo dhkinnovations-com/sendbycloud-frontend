@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
+import { streamDownloadToDisk } from '../../../shared/utils/streamDownloadToDisk';
 import {
   useStartDownloadSessionMutation,
   useCompleteDownloadSessionMutation,
@@ -9,6 +10,10 @@ import {
 /**
  * useDownloadTransfer Hook
  * Download speed calculation aligned with upload hook.
+ *
+ * Only calls download-complete after the file bytes are fully fetched (stream path).
+ * Iframe fallback cannot be verified end-to-end, so we skip completeSession there to avoid
+ * false "file downloaded" emails to the sender.
  */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
@@ -31,20 +36,36 @@ export function useDownloadTransfer() {
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
-            // Trigger native browser download (Simplified helper)
-            await downloadToDisk({
-                url: file.url,
-                fileName: file.fileName || file.name
-            });
-
-            // For native downloads, we can't track real-time progress, 
-            // so we mark it as "started" or "completed" from the app's perspective immediately.
-            setDownloads(prev => ({
-                ...prev,
-                [fileId]: { ...prev[fileId], status: 'completed' }
-            }));
-
-            await completeSession({ id: transferId, downloadSessionId }).unwrap();
+            try {
+                await streamDownloadToDisk({
+                    url: file.url,
+                    fileName: file.fileName || file.name,
+                });
+                setDownloads(prev => ({
+                    ...prev,
+                    [fileId]: { ...prev[fileId], status: 'completed' }
+                }));
+                await completeSession({
+                    id: transferId,
+                    downloadSessionId,
+                    senderNotify: true,
+                }).unwrap();
+            } catch (streamErr) {
+                console.warn(
+                    `[download] Streaming fetch failed (${streamErr?.message || streamErr}); using iframe fallback (no download-complete).`
+                );
+                await downloadToDisk({
+                    url: file.url,
+                    fileName: file.fileName || file.name
+                });
+                setDownloads(prev => ({
+                    ...prev,
+                    [fileId]: { ...prev[fileId], status: 'started' }
+                }));
+                try {
+                    await cancelSession({ id: transferId, downloadSessionId }).unwrap();
+                } catch (_) { /* noop */ }
+            }
 
         } catch (error) {
             console.error(`Download error for ${fileId}:`, error);

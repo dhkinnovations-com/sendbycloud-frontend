@@ -56,7 +56,11 @@ export function useStreamDownload() {
       });
 
       // Notify backend that download is complete
-      await completeSession({ id: transferId, downloadSessionId }).unwrap();
+      await completeSession({
+        id: transferId,
+        downloadSessionId,
+        senderNotify: true,
+      }).unwrap();
 
       return result;
     } catch (error) {

@@ -598,15 +598,15 @@ const Home = ({ isNavOpen }) => {
                 </div>
             )}
 
-            <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start lg:justify-between px-4 sm:px-6 md:px-12 lg:px-32 pointer-events-none">
+            <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start lg:justify-between px-4 sm:px-6 md:px-12 lg:px-12 2xl:px-16 pointer-events-none">
 
                 <motion.div
                     initial={isMobile ? false : { opacity: 0, y: 100 }}
-                    animate={{ opacity: 1, y: isNavOpen ? 280 : 0 }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, type: "spring", bounce: 0.2 }}
                     className="w-full max-w-[320px] sm:max-w-[330px] relative z-20 pointer-events-auto"
                 >
-                    <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[85vh] sm:max-h-[560px] overflow-y-auto rounded-[24px] border border-gray-100 dark:border-white/5 ${(isSettingsOpen || isFeedbackModalOpen) ? 'sm:rounded-l-[24px] sm:rounded-r-none' : 'sm:rounded-[24px]'}`}>
+                    <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto rounded-[24px] border border-gray-100 dark:border-white/5 ${(isSettingsOpen || isFeedbackModalOpen) ? 'sm:rounded-l-[24px] sm:rounded-r-none' : 'sm:rounded-[24px]'}`}>
                     <input
                         ref={fileInputRef}
                         type="file"

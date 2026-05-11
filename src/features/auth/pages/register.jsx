@@ -12,6 +12,8 @@ import { useRegisterMutation, useSignInWithGoogleMutation } from '../api/auth';
 import logo from '../../../assets/logo5.jpeg';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
+import { useSendOTPMutation, useVerifyOTPMutation } from '../../home/api/OTP';
+import OTPVerificationModal from '../../home/components/OTPVerificationModal';
 
 const Register = () => {
     const dispatch = useDispatch();
@@ -22,10 +24,16 @@ const Register = () => {
     const [password, setPassword] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [isSocialLoading, setIsSocialLoading] = useState(false);
+    const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpVerifying, setOtpVerifying] = useState(false);
+    const [otpError, setOtpError] = useState(null);
 
 
     const [register, { isLoading: isRegisterLoading }] = useRegisterMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
+    const [sendOTP] = useSendOTPMutation();
+    const [verifyOTP] = useVerifyOTPMutation();
 
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
@@ -92,8 +100,48 @@ const Register = () => {
         }
     };
 
-    const handleRegister = async (e) => {
+    const handleInitialSubmit = async (e) => {
         e.preventDefault();
+        setErrorMsg('');
+        
+        try {
+            setOtpSending(true);
+            await sendOTP({ email }).unwrap();
+            setIsOTPModalOpen(true);
+        } catch (err) {
+            setErrorMsg(err?.data?.msg || err?.error || 'Failed to send OTP. Please try again.');
+        } finally {
+            setOtpSending(false);
+        }
+    };
+
+    const handleVerifyOTP = async (otp) => {
+        try {
+            setOtpVerifying(true);
+            setOtpError(null);
+            await verifyOTP({ email, otp }).unwrap();
+            
+            // OTP is verified, now register
+            await handleRegister();
+        } catch (err) {
+            setOtpError(err?.data?.msg || "Invalid verification code");
+        } finally {
+            setOtpVerifying(false);
+        }
+    };
+
+    const handleResendOTP = async () => {
+        try {
+            setOtpSending(true);
+            await sendOTP({ email }).unwrap();
+        } catch (err) {
+            setOtpError(err?.data?.msg || "Failed to resend code");
+        } finally {
+            setOtpSending(false);
+        }
+    };
+
+    const handleRegister = async () => {
         setErrorMsg('');
         
         try {
@@ -119,6 +167,7 @@ const Register = () => {
             }));
             navigate('/');
         } catch (err) {
+            setIsOTPModalOpen(false);
             setErrorMsg(err?.data?.msg || err?.error || 'Registration failed. Please try again.');
         }
     };
@@ -148,107 +197,120 @@ const Register = () => {
                         </p>
                     </div>
 
-                    {/* OAuth Buttons */}
-                    <div className="grid grid-cols-2 gap-3 mb-6">
-                        <button className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all">
-                            <svg className="w-4 h-4" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="9.5" height="9.5" fill="#F25022" /><rect x="1.5" y="12" width="9.5" height="9.5" fill="#00A4EF" /><rect x="12" y="1.5" width="9.5" height="9.5" fill="#7FBA00" /><rect x="12" y="12" width="9.5" height="9.5" fill="#FFB900" /></svg>
-                            <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Microsoft</span>
-                        </button>
-                        <button 
-                            type="button"
-                            onClick={handleGoogleSignIn}
-                            disabled={isSocialLoading || isGoogleLoading}
-                            className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-                        >
-                            <svg className="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" /><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" /><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" /><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" /></svg>
-                            <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Google</span>
-                        </button>
-                    </div>
-
-                    {/* Divider */}
-                    <div className="flex items-center gap-3 mb-6 text-gray-100 dark:text-zinc-900">
-                        <div className="flex-1 h-px bg-current" />
-                        <span className="text-[10px] text-gray-400 dark:text-zinc-500 uppercase font-black tracking-widest">or register</span>
-                        <div className="flex-1 h-px bg-current" />
-                    </div>
-
-                    {/* Form */}
-                    <form className="space-y-4" onSubmit={handleRegister}>
-                        {errorMsg && (
-                            <motion.div 
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
-                            >
-                                <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
-                                    <Shield className="w-4 h-4" />
-                                    {errorMsg}
-                                </p>
-                            </motion.div>
-                        )}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div className="space-y-1.5">
-                                <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Full Name</label>
-                                <input
-                                    type="text"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    placeholder="John Doe"
-                                    required
-                                    className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Email</label>
-                                <input
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="john@company.com"
-                                    required
-                                    className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
-                                />
-                            </div>
+                    {/* Form or OTP Modal */}
+                    {isOTPModalOpen ? (
+                        <div className="relative mt-8 bg-white dark:bg-zinc-900 rounded-[24px] shadow-sm border border-gray-100 dark:border-zinc-800">
+                            <OTPVerificationModal
+                                email={email}
+                                onVerify={handleVerifyOTP}
+                                onCancel={() => setIsOTPModalOpen(false)}
+                                onResend={handleResendOTP}
+                                isLoading={otpVerifying || otpSending || isRegisterLoading}
+                                error={otpError}
+                            />
                         </div>
-
-                        <div className="space-y-1.5">
-                            <div className="flex justify-between items-center ml-1">
-                                <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
-                                <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
-                            </div>
-                            <div className="relative">
-                                <input
-                                    type={showPass ? 'text' : 'password'}
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="Create a strong password"
-                                    required
-                                    className="w-full h-12 px-4 pr-11 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
-                                />
-                                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
-                                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    ) : (
+                        <>
+                            {/* OAuth Buttons */}
+                            <div className="grid grid-cols-2 gap-3 mb-6">
+                                <button className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all">
+                                    <svg className="w-4 h-4" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="9.5" height="9.5" fill="#F25022" /><rect x="1.5" y="12" width="9.5" height="9.5" fill="#00A4EF" /><rect x="12" y="1.5" width="9.5" height="9.5" fill="#7FBA00" /><rect x="12" y="12" width="9.5" height="9.5" fill="#FFB900" /></svg>
+                                    <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Microsoft</span>
+                                </button>
+                                <button 
+                                    type="button"
+                                    onClick={handleGoogleSignIn}
+                                    disabled={isSocialLoading || isGoogleLoading}
+                                    className="h-12 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                                >
+                                    <svg className="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" /><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" /><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" /><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" /></svg>
+                                    <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Google</span>
                                 </button>
                             </div>
-                        </div>
 
-                        <button
-                            type="submit"
-                            disabled={isRegisterLoading}
-                            className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${isRegisterLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
-                        >
-                            {isRegisterLoading ? (
-                             <FloatingLoader />
-                            ) : 'Create Account'}
-                        </button>
-                    </form>
+                            {/* Divider */}
+                            <div className="flex items-center gap-3 mb-6 text-gray-100 dark:text-zinc-900">
+                                <div className="flex-1 h-px bg-current" />
+                                <span className="text-[10px] text-gray-400 dark:text-zinc-500 uppercase font-black tracking-widest">or register</span>
+                                <div className="flex-1 h-px bg-current" />
+                            </div>
+                            <form className="space-y-4" onSubmit={handleInitialSubmit}>
+                                {errorMsg && (
+                                    <motion.div 
+                                        initial={{ opacity: 0, y: -10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
+                                    >
+                                        <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
+                                            <Shield className="w-4 h-4" />
+                                            {errorMsg}
+                                        </p>
+                                    </motion.div>
+                                )}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="space-y-1.5">
+                                        <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Full Name</label>
+                                        <input
+                                            type="text"
+                                            value={name}
+                                            onChange={(e) => setName(e.target.value)}
+                                            placeholder="John Doe"
+                                            required
+                                            className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Email</label>
+                                        <input
+                                            type="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="john@company.com"
+                                            required
+                                            className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
+                                        />
+                                    </div>
+                                </div>
 
+                                <div className="space-y-1.5">
+                                    <div className="flex justify-between items-center ml-1">
+                                        <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
+                                        <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
+                                    </div>
+                                    <div className="relative">
+                                        <input
+                                            type={showPass ? 'text' : 'password'}
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            placeholder="Create a strong password"
+                                            required
+                                            className="w-full h-12 px-4 pr-11 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
+                                        />
+                                        <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
+                                            {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                        </button>
+                                    </div>
+                                </div>
 
-                    <div className="mt-10 flex items-center justify-between text-[13px] font-medium">
-                        <p className="text-gray-400">
-                            Already have an account? <Link to="/login" className="text-[#0a0e2e] dark:text-white font-bold hover:underline">Sign in</Link>
-                        </p>
-                        <a href="#" className="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300">Privacy Policy</a>
-                    </div>
+                                <button
+                                    type="submit"
+                                    disabled={otpSending}
+                                    className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${otpSending ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                >
+                                    {otpSending ? (
+                                    <FloatingLoader />
+                                    ) : 'Create Account'}
+                                </button>
+                            </form>
+
+                            <div className="mt-10 flex items-center justify-between text-[13px] font-medium">
+                                <p className="text-gray-400">
+                                    Already have an account? <Link to="/login" className="text-[#0a0e2e] dark:text-white font-bold hover:underline">Sign in</Link>
+                                </p>
+                                <a href="#" className="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300">Privacy Policy</a>
+                            </div>
+                        </>
+                    )}
                 </motion.div>
             </div>
 
