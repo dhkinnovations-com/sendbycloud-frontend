@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Trash2, HardDrive, Calendar, Video, Film, Eye, Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import logo from '../../../assets/logo2.png';
+import logoDark from '../../../assets/sbc-text-dark.svg';
+import logoBright from '../../../assets/sbc-logo-bright.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
@@ -155,7 +156,7 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
 
             {/* Floating logo top-left */}
             <div className="absolute top-5 left-6 z-[300] pointer-events-none">
-                <img src={logo} alt="Logo" className="h-8 w-auto object-contain" />
+                <img src={logoBright} alt="Logo" className="h-8 w-auto object-contain" />
             </div>
 
             {/* Close Button top-right */}

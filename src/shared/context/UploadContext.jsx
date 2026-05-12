@@ -28,7 +28,7 @@ export const UploadProvider = ({ children }) => {
     const [password, setPassword] = useState('');
     const [price, setPrice] = useState('0');
     const [isSellMode, setIsSellMode] = useState(false);
-    const isEmailPersisted = !!user?.email || !!localStorage.getItem('senderEmail');
+    const isEmailPersisted = !!user?.email;
 
     // Dynamic Storage Logic
     const { data: storageData, refetch: refetchStorage } = useUserStorageQuery(undefined, {
@@ -118,13 +118,27 @@ export const UploadProvider = ({ children }) => {
         transferBackgroundForSendRef,
     });
 
-    // Always sync logged-in user's email (takes priority over localStorage)
+    const prevUserRef = useRef(user);
+
     useEffect(() => {
         if (user?.email) {
             setSenderEmail(user.email);
             localStorage.setItem('senderEmail', user.email);
+        } else if (!user && prevUserRef.current) {
+            // Only clear when transitioning from logged-in to logged-out
+            setSenderEmail('');
+            localStorage.removeItem('senderEmail');
+            
+            setUploadedFiles([]);
+            setRecipients([]);
+            setMessage('');
+            setPassword('');
+            setSelectedMethod(null);
+            setSelfDestruct(false);
+            setIsDownloadAble(false);
         }
-    }, [user?.email]);
+        prevUserRef.current = user;
+    }, [user]);
 
     useEffect(() => {
         if (senderEmail && !user?.email) {

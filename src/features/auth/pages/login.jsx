@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
-import logo from '../../../assets/logo5.jpeg';
+import logoDark from '../../../assets/sbc-text-dark.svg';
+import logoBright from '../../../assets/sbc-logo-bright.svg';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
 import FloatingLoader from '../../../shared/components/floatingLoader';
@@ -161,7 +162,11 @@ const Login = () => {
                                 transition={{ duration: 0.4 }}
                             >
                                 {/* Header */}
-                                <div className="mb-6 text-left">
+                                <div className="mb-8 text-left">
+                                    <Link to="/" className="inline-block mb-6 transition-transform hover:scale-105 active:scale-95">
+                                        <img src={logoDark} alt="SendByCloud" className="h-8 w-auto object-contain dark:hidden" />
+                                        <img src={logoBright} alt="SendByCloud" className="h-8 w-auto object-contain hidden dark:block" />
+                                    </Link>
                                     <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
                                         Sign in
                                     </h1>

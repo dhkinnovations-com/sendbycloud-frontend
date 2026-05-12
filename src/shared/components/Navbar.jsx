@@ -7,7 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
-import logo from '../../assets/logo5.jpeg';
+import logoDark from '../../assets/sbc-text-dark.svg';
+import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
     { name: "Terms of service", path: "/terms" },
@@ -151,7 +152,8 @@ const Navbar = ({ onMenuToggle }) => {
                     className="flex items-center transition-transform hover:scale-105 active:scale-95 z-10 
                                absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"
                 >
-                    <img src={logo} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain rounded-md transition-all" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
