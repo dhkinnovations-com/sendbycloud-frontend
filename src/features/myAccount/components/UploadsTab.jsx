@@ -14,7 +14,8 @@ import {
     Copy,
     FileText,
     Folder,
-    Film
+    Film,
+    CloudUpload
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
