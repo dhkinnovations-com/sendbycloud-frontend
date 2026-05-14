@@ -324,15 +324,7 @@ const Home = ({ isNavOpen }) => {
         }
     }, [activeTransferId]);
 
-    useEffect(() => {
-        if (isUploading && uploadProgress >= 10 && !hasShownFeedback.current) {
-            console.log("Opening feedback modal. Progress:", uploadProgress);
-            setIsFeedbackModalOpen(true);
-            hasShownFeedback.current = true;
-        } else if (!isUploading) {
-            hasShownFeedback.current = false;
-        }
-    }, [isUploading, uploadProgress]);
+    // Automatic trigger removed as per user request
 
     const {
         downloads,
@@ -646,7 +638,7 @@ const Home = ({ isNavOpen }) => {
                     transition={{ duration: 0.6, type: "spring", bounce: 0.2 }}
                     className="w-full max-w-[320px] sm:max-w-[330px] relative z-20 pointer-events-auto"
                 >
-                    <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto rounded-[24px] border border-gray-100 dark:border-white/5 ${(isSettingsOpen || isFeedbackModalOpen) ? 'sm:rounded-l-[24px] sm:rounded-r-none' : 'sm:rounded-[24px]'}`}>
+                    <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'sm:rounded-l-[24px] sm:rounded-r-none' : 'sm:rounded-[24px]'}`}>
                         <input
                             ref={fileInputRef}
                             type="file"
@@ -738,6 +730,7 @@ const Home = ({ isNavOpen }) => {
                                 uploadedBytes={uploadedBytes}
                                 totalBytes={currentTransferTotalBytes}
                                 formatBytes={formatBytes}
+                                onFeedbackClick={() => setIsFeedbackModalOpen(true)}
                                 onCancel={async () => {
                                     const { serverCleanupOk } = await cancelUpload();
                                     if (serverCleanupOk) {

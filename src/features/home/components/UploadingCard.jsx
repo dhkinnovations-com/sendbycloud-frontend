@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, MessageSquare } from 'lucide-react';
 
-const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel }) => {
+const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel, onFeedbackClick }) => {
     const [isCancelling, setIsCancelling] = useState(false);
     const calculateRemainingTime = () => {
         if (uploadSpeed <= 0) return null;
@@ -40,6 +40,34 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             exit={{ opacity: 0, scale: 0.95 }}
             className="flex flex-col items-center justify-center relative z-10 bg-white dark:bg-[#12141c] rounded-[inherit] w-full max-w-[320px] sm:max-w-[330px] min-h-[520px] lg:min-h-[560px] flex-1 px-8 py-10 text-center shadow-2xl dark:shadow-none"
         >
+            {/* Feedback Button (Top Right) */}
+            <motion.button
+                onClick={onFeedbackClick}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                whileHover={{ scale: 1.05, backgroundColor: 'rgba(59, 130, 246, 0.1)' }}
+                whileTap={{ scale: 0.95 }}
+                className="absolute top-4 right-4 pl-2.5 pr-3.5 py-1.5 rounded-xl bg-gray-50/80 dark:bg-white/5 backdrop-blur-sm border border-gray-100 dark:border-white/10 shadow-sm flex items-center gap-2 group transition-all z-20"
+            >
+                <div className="relative flex items-center justify-center">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400 group-hover:fill-[#2b3a8c]/10 dark:group-hover:fill-blue-400/10 transition-colors" />
+                    <motion.span
+                        animate={{ scale: [1, 1.5, 1], opacity: [0.5, 0, 0.5] }}
+                        transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+                        className="absolute w-1.5 h-1.5 bg-blue-400 rounded-full -top-0.5 -right-0.5"
+                    />
+                </div>
+                <div className="flex flex-col items-start overflow-hidden">
+                    <motion.span 
+                        animate={{ opacity: [0.7, 1, 0.7] }}
+                        transition={{ repeat: Infinity, duration: 3 }}
+                        className="text-[10px] font-black text-[#2b3a8c] dark:text-blue-400 uppercase tracking-wider"
+                    >
+                        Feedback us
+                    </motion.span>
+                </div>
+            </motion.button>
+
             {/* Circular Progress Section */}
             <div className="relative w-56 h-56 flex items-center justify-center mb-6 shrink-0">
                 {/* Inner Shadow/Glow Background */}

@@ -47,9 +47,9 @@ const FeedbackModal = ({ isOpen, onClose }) => {
 
     return (
         <div
-            className={`absolute top-0 bottom-0 left-full w-[320px] sm:w-[330px] bg-white dark:bg-[#12141a] shadow-[20px_0_60px_rgba(0,0,0,0.1)] dark:shadow-[20px_0_60px_rgba(0,0,0,0.4)] flex flex-col transition-all duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] z-10 border-l border-gray-100 dark:border-white/5 min-h-[480px] ${isOpen
-                ? 'translate-x-0 opacity-100 visible rounded-r-[24px]'
-                : 'translate-x-full opacity-0 invisible rounded-r-[24px]'
+            className={`absolute inset-0 bg-white dark:bg-[#12141a] flex flex-col transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] z-50 rounded-[inherit] ${isOpen
+                ? 'opacity-100 visible'
+                : 'opacity-0 invisible pointer-events-none translate-y-4'
                 }`}
         >
             {/* Header Area */}
