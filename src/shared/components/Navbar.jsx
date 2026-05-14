@@ -145,8 +145,7 @@ const Navbar = ({ onMenuToggle }) => {
                         <Menu className="w-6 h-6 text-black/70 dark:text-white/70" />
                     )}
                 </button>
-
-                {/* Logo (Centered on Mobile, Left on Desktop) */}
+                
                 <Link
                     to="/"
                     className="flex items-center transition-transform hover:scale-105 active:scale-95 z-10 
