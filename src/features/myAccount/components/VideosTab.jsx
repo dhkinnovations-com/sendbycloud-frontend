@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Trash2, HardDrive, Calendar, Video, Film, Eye, Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import logoDark from '../../../assets/sbc-text-dark.svg';
+import logoDark from '../../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../../assets/sbc-logo-bright.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
@@ -156,7 +156,9 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
 
             {/* Floating logo top-left */}
             <div className="absolute top-5 left-6 z-[300] pointer-events-none">
-                <img src={logoBright} alt="Logo" className="h-8 w-auto object-contain" />
+                <div className="bg-white/10 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/10 shadow-lg">
+                    <img src={logoBright} alt="Logo" className="h-7 w-auto object-contain" />
+                </div>
             </div>
 
             {/* Close Button top-right */}
@@ -320,13 +322,13 @@ const VideosTab = () => {
                 ) : displayVideos.map((video, idx) => (
                     <div
                         key={idx}
-                        className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+                        className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-400/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                        <div className="flex items-start gap-5 w-full md:w-auto z-10">
+                        <div className="flex items-center gap-4 w-full md:w-auto z-10">
                             {/* Thumbnail */}
-                            <div className="w-14 h-14 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 shadow-inner dark:shadow-none">
+                            <div className="w-11 h-11 rounded-xl overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 border border-gray-100 dark:border-zinc-800">
                                 {video.thumbnail ? (
                                     <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
                                 ) : (
@@ -334,67 +336,64 @@ const VideosTab = () => {
                                 )}
                             </div>
 
-                            <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                                <div className="flex items-center gap-3">
-                                    <h3 className="text-[16px] font-bold text-gray-900 dark:text-white truncate">{video.title}</h3>
-                                    <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-800/30 hidden md:inline-block">Active</span>
+                            <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">{video.title}</h3>
+                                    <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-[13px] font-medium text-gray-500 dark:text-zinc-400">
-                                    <span className="text-gray-700 dark:text-zinc-300 bg-gray-100/50 dark:bg-zinc-800/50 block truncate max-w-[150px] px-2 py-0.5 rounded-md">MP4 File</span>
-                                    <span>•</span>
-                                    <span className="flex items-center gap-1"><HardDrive className="w-3.5 h-3.5" /> {video.size}</span>
+                                <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
+                                    <span className="text-indigo-600 dark:text-blue-400">MP4 File</span>
+                                    <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
+                                    <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
+                                        <HardDrive className="w-3 h-3 text-gray-400" />
+                                        <span>{video.size}</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
-                            <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Duration</span>
-                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-bold bg-gray-50 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
-                                        <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
-                                        <span>{video.duration}</span>
-                                    </div>
+                        <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
+                                
+                                <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-1 rounded-md border border-indigo-100/50 dark:border-indigo-500/20" title="Duration">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    <span>{video.duration}</span>
                                 </div>
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Expire In</span>
-                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-bold bg-gray-50 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
-                                        <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
-                                        <span>{getExpireInLabel(video)}</span>
-                                    </div>
+
+                                <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Expire In">
+                                    <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                    <span>{getExpireInLabel(video)}</span>
                                 </div>
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Generated</span>
-                                    <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
-                                        <Calendar className="w-3.5 h-3.5" />
-                                        <span>{video.date}</span>
-                                    </div>
+
+                                <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Generated">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>{video.date}</span>
                                 </div>
                             </div>
 
-                            <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
+                            <div className="hidden md:block w-px h-6 bg-gray-200 dark:bg-zinc-800"></div>
 
-                            <div className="flex items-center justify-end gap-4 w-full md:w-auto text-gray-500 dark:text-zinc-500">
+                            <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                 <button
                                     onClick={() => setSelectedVideoIndex(idx)}
-                                    className="transition-colors hover:text-gray-900 dark:hover:text-white"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
                                     title="Preview"
                                 >
-                                    <Eye className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                                    <Eye className="w-[16px] h-[16px]" strokeWidth={2} />
                                 </button>
                                 <button
                                     onClick={() => handleCopyLink(video.title)}
-                                    className="transition-colors hover:text-gray-900 dark:hover:text-white"
-                                    title="Copy"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"
+                                    title="Copy Link"
                                 >
-                                    <Copy className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                                    <Copy className="w-[16px] h-[16px]" strokeWidth={2} />
                                 </button>
                                 <button
                                     onClick={() => handleDeleteClick(video.id)}
-                                    className="transition-colors hover:text-red-500 dark:hover:text-red-400"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
                                     title="Delete Video"
                                 >
-                                    <Trash2 className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                                    <Trash2 className="w-[16px] h-[16px]" strokeWidth={2} />
                                 </button>
                             </div>
                         </div>

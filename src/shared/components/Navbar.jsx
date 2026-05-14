@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
-import logoDark from '../../assets/sbc-text-dark.svg';
+import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
@@ -150,10 +150,12 @@ const Navbar = ({ onMenuToggle }) => {
                 <Link
                     to="/"
                     className="flex items-center transition-transform hover:scale-105 active:scale-95 z-10 
-                               absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"
+                               absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
+                               bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md rounded-full px-4 pt-1 pb-2 
+                               border border-white/20 dark:border-zinc-800/50 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
                 >
-                    <img src={logoDark} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
-                    <img src={logoBright} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-6 md:h-7 lg:h-9 w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
@@ -209,10 +211,12 @@ const Navbar = ({ onMenuToggle }) => {
                                             className="w-full h-full object-cover"
                                         />
                                     ) : (
-                                        <UserIcon className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
+                                        <span className="text-[12px] lg:text-[14px] font-black uppercase leading-none mt-px">
+                                            {displayName?.charAt(0) || 'U'}
+                                        </span>
                                     )}
                                 </div>
-                                <span className="text-[12px] lg:text-[14px] font-black text-[#1e2a6a] dark:text-white">
+                                <span className="hidden sm:block text-[12px] lg:text-[14px] font-black text-[#1e2a6a] dark:text-white">
                                     {displayName}
                                 </span>
                                 <ChevronDown className={`w-3.5 h-3.5 lg:w-4 lg:h-4 text-gray-400 transition-transform duration-300 ${isUserDropdownOpen ? 'rotate-180' : ''}`} />

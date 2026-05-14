@@ -165,88 +165,83 @@ const ReceivedFilesTab = () => {
                 ) : receivedFiles.map((file, idx) => (
                     <div
                         key={file._id || idx}
-                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                        <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 shadow-sm border border-transparent group-hover:border-blue-500/10 overflow-hidden"
+                        <div className="flex items-center gap-4 w-full md:w-auto z-10">
+                            <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 border border-transparent group-hover:border-blue-500/10 overflow-hidden"
                                 style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
                             >
-                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-2xl pointer-events-none z-20" />
-                                <DownloadCloud className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.5} />
+                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-xl pointer-events-none z-20" />
+                                <DownloadCloud className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400 transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.15} />
                             </div>
 
-                            <div className="flex flex-col gap-2 flex-1 min-w-0">
-                                <div className="flex items-center gap-3">
-                                    <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">{file.message || file.shortId}</h3>
+                            <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">{file.message || file.shortId}</h3>
                                     {isNew(file._id) && (
-                                        <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter animate-pulse shadow-lg shadow-blue-500/20">
+                                        <span className="bg-blue-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tighter animate-pulse shadow-sm shadow-blue-500/20">
                                             New
                                         </span>
                                     )}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
-                                    <div className="text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2.5 py-1 rounded-lg max-w-[220px] truncate">
+                                <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
+                                    <div className="text-indigo-600 dark:text-blue-400 max-w-[180px] truncate">
                                         {file.senderEmail}
                                     </div>
                                     <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
-                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-zinc-800 rounded-lg text-gray-700 dark:text-zinc-300 border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
-                                        <HardDrive className="w-3.5 h-3.5 text-gray-400 group-hover:text-blue-400 transition-colors" />
+                                    <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
+                                        <HardDrive className="w-3 h-3 text-gray-400" />
                                         <span>{formatBytes(file.totalSize)}</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
-                            <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Received On</span>
-                                    <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300">
-                                        <Calendar className="w-4 h-4 text-blue-400" />
-                                        <span>{formatDate(file.createdAt)}</span>
-                                    </div>
+                        <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
+                                
+                                <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Received On">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>{formatDate(file.createdAt)}</span>
                                 </div>
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Expires</span>
-                                    <div className="flex items-center gap-1.5 text-orange-500 dark:text-orange-400 bg-orange-50 dark:bg-orange-500/10 px-2 py-0.5 rounded-md">
-                                        <Clock className="w-3.5 h-3.5" />
-                                        <span>{file.expireIn || '7d'}</span>
-                                    </div>
+
+                                <div className="flex items-center gap-1.5 text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-500/10 px-2 py-1 rounded-md border border-orange-100/50 dark:border-orange-500/20" title="Expires">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    <span>{file.expireIn || '7d'}</span>
                                 </div>
                             </div>
 
-                            <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
+                            <div className="hidden md:block w-px h-6 bg-gray-200 dark:bg-zinc-800"></div>
 
-                            <div className="flex items-center gap-1.5 w-full md:w-auto justify-end">
+                            <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                 <button
                                     onClick={() => {
                                         setSelectedFile(file);
                                         setIsPreviewOpen(true);
-                                        // Start polling when modal opens in case transcoding is active
                                         setPollingInterval(5000);
                                     }}
-                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
                                     title="Preview"
                                 >
-                                    <Eye className="w-[18px] h-[18px]" />
+                                    <Eye className="w-[16px] h-[16px]" />
                                 </button>
 
                                 <button
-                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"
                                     title="Copy Link"
                                     onClick={() => handleCopyLink(file.shortId)}
                                 >
-                                    <Copy className="w-[18px] h-[18px]" />
+                                    <Copy className="w-[16px] h-[16px]" />
                                 </button>
 
                                 <button
                                     onClick={() => handleDeleteClick(file._id)}
-                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
                                     title="Delete"
                                 >
-                                    <Trash2 className="w-[18px] h-[18px]" />
+                                    <Trash2 className="w-[16px] h-[16px]" />
                                 </button>
                             </div>
                         </div>

@@ -19,13 +19,16 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
     useAllUploadsQuery,
     useDeleteUploadMutation
 } from '../api/myUploads';
-import { useUserStorageQuery, useSettingsApiQuery } from '../../auth/api/auth';
+import {
+    useUserStorageQuery,
+    useSettingsApiQuery
+} from '../../auth/api/auth';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
 const UploadsTab = () => {
@@ -34,10 +37,9 @@ const UploadsTab = () => {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
-
+    const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
-
     const [searchQuery, setSearchQuery] = useState('');
     const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -48,9 +50,8 @@ const UploadsTab = () => {
         page,
         limit
     });
-
-     const { data: storageData } = useUserStorageQuery();
-     const { data: globalSettings } = useSettingsApiQuery();
+    const { data: storageData } = useUserStorageQuery();
+    const { data: globalSettings } = useSettingsApiQuery();
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
 
     // Debounce search
@@ -90,6 +91,7 @@ const UploadsTab = () => {
     const baseData = [...(uploadsData?.data || []), ...dummyPaidLinks];
 
     const uploads = baseData.filter(upload => {
+        if (optimisticallyDeletedIds.has(upload._id)) return false;
         if (activeSubTab === 'paid') return upload.price > 0 || upload.isLocked;
         return true;
     });
@@ -140,17 +142,24 @@ const UploadsTab = () => {
         setIsDeleteModalOpen(true);
     };
 
-    const handleConfirmDelete = async () => {
+    const handleConfirmDelete = () => {
         if (!itemToDelete) return;
-        try {
-            await deleteUpload(itemToDelete).unwrap();
-            setIsDeleteModalOpen(false);
-            setItemToDelete(null);
-        } catch (err) {
+        const idToDelete = itemToDelete;
+
+        setIsDeleteModalOpen(false);
+        setItemToDelete(null);
+        setOptimisticallyDeletedIds(prev => new Set(prev).add(idToDelete));
+
+        deleteUpload(idToDelete).unwrap().catch(err => {
             console.error('Failed to delete upload:', err);
-        }
+            setOptimisticallyDeletedIds(prev => {
+                const next = new Set(prev);
+                next.delete(idToDelete);
+                return next;
+            });
+        });
     };
-    
+
     const handleCopyLink = (shortId) => {
         if (!shortId) return;
         const link = `${window.location.origin}/${shortId}`;
@@ -171,12 +180,12 @@ const UploadsTab = () => {
         return num;
     };
 
-     const storageUsed = Math.max(storageData?.storage || 0, 0);
-     
-     const settings = globalSettings?.settings || {};
-     const tier = settings.tier || 'free';
-     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
-     const storageLimitBytes = parseStorageString(storageString);
+    const storageUsed = Math.max(storageData?.storage || 0, 0);
+
+    const settings = globalSettings?.settings || {};
+    const tier = settings.tier || 'free';
+    const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+    const storageLimitBytes = parseStorageString(storageString);
     // Cap usage display
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
     const usagePercent = storageLimitBytes > 0 ? (cappedStorageUsed / storageLimitBytes) * 100 : 0;
@@ -222,7 +231,7 @@ const UploadsTab = () => {
                     </div>
                     <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
 
-                    <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1.5 rounded-[22px] w-fit border border-gray-100 dark:border-zinc-700 mt-2">
+                    <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1 rounded-xl w-fit border border-gray-100 dark:border-zinc-800/50 mt-2">
                         {[
                             { id: 'all', label: 'All Links' },
                             { id: 'paid', label: 'Paid Links' }
@@ -230,7 +239,7 @@ const UploadsTab = () => {
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveSubTab(tab.id)}
-                                className={`px-6 py-2 rounded-2xl text-[13px] font-black transition-all ${activeSubTab === tab.id ? 'bg-white dark:bg-zinc-700 text-[#2b3a8c] dark:text-white shadow-xl shadow-blue-500/10' : 'text-gray-400 hover:text-gray-500'}`}
+                                className={`px-4 py-1.5 rounded-lg text-[12px] font-bold transition-all ${activeSubTab === tab.id ? 'bg-white dark:bg-zinc-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-300'}`}
                             >
                                 {tab.label}
                             </button>
@@ -273,42 +282,42 @@ const UploadsTab = () => {
                 ) : uploads.map((upload, idx) => (
                     <div
                         key={upload._id || idx}
-                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                        <div className="flex items-start gap-5 w-full md:w-auto z-10">
-                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 shadow-sm border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
+                        <div className="flex items-center gap-4 w-full md:w-auto z-10">
+                            <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
                                 {(() => {
                                     const iconMeta = getUploadIconMeta(upload);
                                     const UploadIcon = iconMeta.icon;
                                     return (
                                         <UploadIcon
-                                            className={`w-6 h-6 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
+                                            className={`w-5 h-5 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
                                             strokeWidth={2.15}
                                         />
                                     );
                                 })()}
                             </div>
 
-                            <div className="flex flex-col gap-2 flex-1 min-w-0">
-                                <div className="flex items-center gap-3">
-                                    <h3 className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate tracking-tight">
+                            <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">
                                         {upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}
                                     </h3>
                                     {upload.status === 'destroyed' ? (
-                                        <span className="text-[10px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
                                     ) : (
-                                        <span className="text-[10px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
                                     )}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-bold text-gray-500 dark:text-zinc-400">
-                                    <div className={`px-2.5 py-1 rounded-lg ${upload.recevierEmails?.length > 0 ? 'text-indigo-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 max-w-[220px] truncate' : 'text-gray-400 dark:text-zinc-500 italic bg-gray-50 dark:bg-zinc-800/50'}`}>
+                                <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
+                                    <div className={`${upload.recevierEmails?.length > 0 ? 'text-indigo-600 dark:text-blue-400 max-w-[180px] truncate' : 'text-gray-400 dark:text-zinc-500 italic'}`}>
                                         {upload.recevierEmails?.length > 0 ? upload.recevierEmails.join(', ') : 'Link Transfer'}
                                     </div>
                                     <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
-                                    <div className="flex items-center gap-1.5 px-2.5 py-1 bg-gray-50 dark:bg-zinc-800/50 rounded-lg text-gray-700 dark:text-zinc-300">
-                                        <HardDrive className="w-3.5 h-3.5 text-gray-400" />
+                                    <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
+                                        <HardDrive className="w-3 h-3 text-gray-400" />
                                         <span>{formatBytes(upload.totalSize)}</span>
                                     </div>
                                 </div>
@@ -325,52 +334,38 @@ const UploadsTab = () => {
                             </div>
                         )}
 
-                        <div className="flex flex-col md:flex-row items-center gap-6 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-4 md:pt-0 z-10">
-                            <div className="flex items-center gap-6 text-[13px] font-medium w-full md:w-auto justify-between md:justify-end">
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Downloads</span>
-                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
-                                        <DownloadCloud className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400" />
-                                        <span>{upload.downloadCount || 0}</span>
-                                    </div>
+                        <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
+
+                                <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Downloads">
+                                    <DownloadCloud className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                    <span>{upload.downloadCount || 0}</span>
                                 </div>
 
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Expire In</span>
-                                    <div className="flex items-center gap-1.5 text-gray-900 dark:text-white font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
-                                        <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
-                                        <span>{getExpireInLabel(upload)}</span>
-                                    </div>
+                                <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Expire In">
+                                    <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                    <span>{getExpireInLabel(upload)}</span>
                                 </div>
 
                                 {(upload.price > 0 || upload.isLocked) && (
                                     <>
-                                        <div className="flex flex-col gap-1 items-start md:items-end">
-                                            <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Price</span>
-                                            <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-black bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
-                                                <DollarSign className="w-4 h-4" />
-                                                <span>{upload.price?.toFixed(2) || '0.00'}</span>
-                                            </div>
+                                        <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-100/50 dark:border-emerald-500/20" title="Price">
+                                            <DollarSign className="w-3.5 h-3.5" />
+                                            <span>{upload.price?.toFixed(2) || '0.00'}</span>
                                         </div>
-                                        <div className="flex flex-col gap-1 items-start md:items-end">
-                                            <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Earned</span>
-                                            <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-black bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg border border-gray-100 dark:border-zinc-800 shadow-sm transition-transform group-hover:scale-105">
-                                                <span>${((upload.downloadCount || 0) * (upload.price || 0)).toFixed(2)}</span>
-                                            </div>
+                                        <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-2 py-1 rounded-md border border-blue-100/50 dark:border-blue-500/20" title="Earned">
+                                            <span>${((upload.downloadCount || 0) * (upload.price || 0)).toFixed(2)}</span>
                                         </div>
                                     </>
                                 )}
 
-                                <div className="flex flex-col gap-1 items-start md:items-end">
-                                    <span className="text-gray-400 dark:text-zinc-500 text-[11px] uppercase tracking-wider font-bold">Sent On</span>
-                                    <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
-                                        <Calendar className="w-3.5 h-3.5" />
-                                        <span>{new Date(upload.createdAt).toLocaleDateString()}</span>
-                                    </div>
+                                <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Sent On">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>{new Date(upload.createdAt).toLocaleDateString()}</span>
                                 </div>
                             </div>
 
-                            <div className="hidden md:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
+                            <div className="hidden md:block w-px h-6 bg-gray-200 dark:bg-zinc-800"></div>
 
                             <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                 <button
@@ -378,46 +373,46 @@ const UploadsTab = () => {
                                         setSelectedUpload(upload);
                                         setIsPreviewOpen(true);
                                     }}
-                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
                                     title="Preview"
                                 >
-                                    <Eye className="w-[18px] h-[18px]" />
+                                    <Eye className="w-[16px] h-[16px]" />
                                 </button>
 
                                 {(upload.price > 0 || upload.isLocked) && (
                                     <>
                                         <button
                                             onClick={() => navigate(`/my-account/stats/${upload.shortId}`)}
-                                            className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-xl transition-colors tooltip-trigger"
+                                            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-indigo-600 dark:text-zinc-500 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-lg transition-colors"
                                             title="Stats"
                                         >
-                                            <BarChart2 className="w-[18px] h-[18px]" />
+                                            <BarChart2 className="w-[16px] h-[16px]" />
                                         </button>
 
                                         <button
                                             onClick={() => alert('Edit implementation pending')}
-                                            className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-xl transition-colors tooltip-trigger"
+                                            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-emerald-600 dark:text-zinc-500 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors"
                                             title="Edit"
                                         >
-                                            <Edit2 className="w-[18px] h-[18px]" />
+                                            <Edit2 className="w-[16px] h-[16px]" />
                                         </button>
                                     </>
                                 )}
 
                                 <button
                                     onClick={() => handleCopyLink(upload.shortId)}
-                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"
                                     title="Copy Link"
                                 >
-                                    <Copy className="w-[18px] h-[18px]" />
+                                    <Copy className="w-[16px] h-[16px]" />
                                 </button>
 
                                 <button
                                     onClick={() => handleDeleteClick(upload._id)}
-                                    className="w-9 h-9 flex items-center justify-center text-gray-500 hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors tooltip-trigger"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
                                     title="Delete Transfer"
                                 >
-                                    <Trash2 className="w-[18px] h-[18px]" />
+                                    <Trash2 className="w-[16px] h-[16px]" />
                                 </button>
                             </div>
                         </div>
@@ -489,15 +484,44 @@ const UploadsTab = () => {
                 files={selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
             />
-            <ConfirmationModal
-                isOpen={isDeleteModalOpen}
-                onClose={() => setIsDeleteModalOpen(false)}
-                onConfirm={handleConfirmDelete}
-                isLoading={isDeleting}
-                title="Delete Transfer"
-                message="Are you sure you want to delete this transfer? This action cannot be undone."
-            />
-            <LinkCopiedModal 
+            <AnimatePresence>
+                {isDeleteModalOpen && (
+                    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setIsDeleteModalOpen(false)}
+                            className="absolute inset-0 bg-black/20 dark:bg-black/60 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            className="relative bg-white dark:bg-zinc-900 rounded-2xl p-5 shadow-2xl w-full max-w-[280px] border border-gray-100 dark:border-zinc-800 z-10"
+                        >
+                            <p className="text-[14px] font-black text-gray-900 dark:text-white mb-1 text-center tracking-tight">Delete Transfer?</p>
+                            <p className="text-[12px] font-medium text-gray-500 dark:text-zinc-400 mb-5 text-center leading-relaxed">This action cannot be undone.</p>
+                            <div className="flex items-center gap-2 w-full">
+                                <button
+                                    onClick={() => setIsDeleteModalOpen(false)}
+                                    className="flex-1 h-9 bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 text-[13px] font-bold rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleConfirmDelete}
+                                    disabled={isDeleting}
+                                    className="flex-1 h-9 bg-red-500 text-white text-[13px] font-bold rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center shadow-sm shadow-red-500/20 disabled:opacity-50"
+                                >
+                                    {isDeleting ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Delete'}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+            <LinkCopiedModal
                 isOpen={isCopyModalOpen}
                 onClose={() => setIsCopyModalOpen(false)}
                 link={copiedLink}

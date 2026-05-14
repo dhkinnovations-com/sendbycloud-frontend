@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
-import logoDark from '../../../assets/sbc-text-dark.svg';
+import logoDark from '../../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../../assets/sbc-logo-bright.svg';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
@@ -163,7 +163,10 @@ const Login = () => {
                             >
                                 {/* Header */}
                                 <div className="mb-8 text-left">
-                               
+                                    <div className="inline-flex items-center bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/20 dark:border-zinc-800/50 shadow-sm mb-6">
+                                        <img src={logoBright} alt="Logo" className="h-6 w-auto object-contain dark:hidden" />
+                                        <img src={logoDark} alt="Logo" className="h-6 w-auto object-contain hidden dark:block" />
+                                    </div>
                                     <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
                                         Sign in
                                     </h1>
@@ -269,7 +272,8 @@ const Login = () => {
                                     <span className="text-[13px] font-bold">Back to Sign in</span>
                                 </button>
 
-                                <div className="mb-6 text-left">
+                                <div className="mb-8 text-left">
+                                  
                                     <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
                                         Two-factor Auth
                                     </h1>

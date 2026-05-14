@@ -47,10 +47,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
 
     return (
         <div
-            className={`absolute inset-0 bg-white dark:bg-[#12141a] flex flex-col transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] z-50 rounded-[inherit] ${isOpen
-                ? 'opacity-100 visible'
-                : 'opacity-0 invisible pointer-events-none translate-y-4'
-                }`}
+            className={`w-full h-[450px] bg-white dark:bg-[#12141a] flex flex-col shadow-2xl z-50 rounded-[24px] overflow-hidden`}
         >
             {/* Header Area */}
             <div className="bg-gradient-to-br from-[#2b3a8c] via-[#24337a] to-[#1e2a6a] pt-7 px-6 pb-6 rounded-tr-[24px] relative overflow-hidden shrink-0">
@@ -77,8 +74,8 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                         <X className="w-4 h-4" />
                     </button>
                 </div>
-                <p className="text-blue-50/90 text-[12px] leading-relaxed relative z-10 font-medium">
-                    Help us shape the future of SendByCloud while your files upload.
+                <p className="text-blue-50/90 text-[12px] leading-relaxed relative z-10 font-medium pr-6">
+                    Help us shape the future of SendByCloud.
                 </p>
             </div>
 

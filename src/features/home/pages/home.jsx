@@ -14,6 +14,7 @@ import {
     motion,
     AnimatePresence
 } from 'framer-motion';
+import { X, MessageSquare } from 'lucide-react';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -660,7 +661,6 @@ const Home = ({ isNavOpen }) => {
                         />
 
                         <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-                        <FeedbackModal isOpen={isFeedbackModalOpen} onClose={() => setIsFeedbackModalOpen(false)} />
 
                         {generatedLink ? (
                             <SuccessCard
@@ -730,7 +730,6 @@ const Home = ({ isNavOpen }) => {
                                 uploadedBytes={uploadedBytes}
                                 totalBytes={currentTransferTotalBytes}
                                 formatBytes={formatBytes}
-                                onFeedbackClick={() => setIsFeedbackModalOpen(true)}
                                 onCancel={async () => {
                                     const { serverCleanupOk } = await cancelUpload();
                                     if (serverCleanupOk) {
@@ -847,6 +846,33 @@ const Home = ({ isNavOpen }) => {
                     </div>
                 </motion.div>
             </main>
+
+            {/* Chatbot-style Feedback Widget */}
+            {isUploading && (
+                <div className="fixed bottom-6 right-6 z-[200] flex flex-col items-end pointer-events-none">
+                    <AnimatePresence>
+                        {isFeedbackModalOpen && (
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                                className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
+                            >
+                                <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
+                    <motion.button
+                        onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="w-14 h-14 bg-[#2b3a8c] hover:bg-[#1e2a6a] text-white rounded-full flex items-center justify-center shadow-2xl transition-colors pointer-events-auto"
+                    >
+                        {isFeedbackModalOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
+                    </motion.button>
+                </div>
+            )}
 
             <PreviewModal
                 isOpen={isPreviewOpen}

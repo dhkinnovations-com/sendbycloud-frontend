@@ -9,7 +9,7 @@ import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { useRegisterMutation, useSignInWithGoogleMutation } from '../api/auth';
-import logoDark from '../../../assets/sbc-text-dark.svg';
+import logoDark from '../../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../../assets/sbc-logo-bright.svg';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
@@ -190,7 +190,7 @@ const Register = () => {
                 >
                     {/* Header */}
                     <div className="mb-8 text-left">
-                      
+                     
                         <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
                             Sign up
                         </h1>
