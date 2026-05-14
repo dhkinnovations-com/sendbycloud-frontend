@@ -154,8 +154,8 @@ const Navbar = ({ onMenuToggle }) => {
                                bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md rounded-full px-4 pt-1 pb-2 
                                border border-white/20 dark:border-zinc-800/50 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
                 >
-                    <img src={logoBright} alt="Logo" className="h-6 md:h-7 lg:h-8 w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-6 md:h-7 lg:h-8 w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-6 md:h-5 lg:h-6 w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-6 md:h-5 lg:h-6 w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
