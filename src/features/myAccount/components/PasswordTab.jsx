@@ -41,8 +41,6 @@ const PasswordTab = () => {
     // User from store as primary for email
     const currentUser = useSelector(selectCurrentUser);
     const email = currentUser?.email || '';
-    
-    // Response field name is is2FAEnabled from check endpoint
     const is2FAEnabled = checkData?.is2FAEnabled || false;
 
     // 2FA Flow State
