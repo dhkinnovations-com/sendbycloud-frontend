@@ -322,13 +322,13 @@ const VideosTab = () => {
                 ) : displayVideos.map((video, idx) => (
                     <div
                         key={idx}
-                        className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                        className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-400/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
                             {/* Thumbnail */}
-                            <div className="w-11 h-11 rounded-xl overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 border border-gray-100 dark:border-zinc-800">
+                            <div className="w-7 h-7 rounded-md overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 border border-gray-100 dark:border-zinc-800">
                                 {video.thumbnail ? (
                                     <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
                                 ) : (

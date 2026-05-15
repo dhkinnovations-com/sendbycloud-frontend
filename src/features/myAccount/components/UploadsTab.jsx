@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react';
+import {
+    useState,
+    useEffect
+} from 'react';
 import {
     Search,
     Trash2,
@@ -282,18 +285,18 @@ const UploadsTab = () => {
                 ) : uploads.map((upload, idx) => (
                     <div
                         key={upload._id || idx}
-                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
-                            <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
+                            <div className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
                                 {(() => {
                                     const iconMeta = getUploadIconMeta(upload);
                                     const UploadIcon = iconMeta.icon;
                                     return (
                                         <UploadIcon
-                                            className={`w-5 h-5 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
+                                            className={`w-4 h-4 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
                                             strokeWidth={2.15}
                                         />
                                     );

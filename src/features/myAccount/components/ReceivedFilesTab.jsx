@@ -165,16 +165,16 @@ const ReceivedFilesTab = () => {
                 ) : receivedFiles.map((file, idx) => (
                     <div
                         key={file._id || idx}
-                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-4 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
-                            <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 border border-transparent group-hover:border-blue-500/10 overflow-hidden"
+                            <div className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 border border-transparent group-hover:border-blue-500/10 overflow-hidden"
                                 style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
                             >
-                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-xl pointer-events-none z-20" />
-                                <DownloadCloud className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400 transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.15} />
+                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-md pointer-events-none z-20" />
+                                <DownloadCloud className="w-4 h-4 text-[#2b3a8c] dark:text-blue-400 transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.15} />
                             </div>
 
                             <div className="flex flex-col gap-1 flex-1 min-w-0">

@@ -64,7 +64,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
     const isComplete = otp.join('').length === 6;
 
     return (
-        <div className="flex flex-col items-center justify-center p-6 text-center h-full min-h-[500px]">
+        <div className="flex flex-col items-center justify-center p-6 text-center h-full">
             <button 
                 onClick={onCancel}
                 className="absolute top-6 right-6 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-50"

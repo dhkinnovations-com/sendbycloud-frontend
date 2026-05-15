@@ -54,14 +54,15 @@ const PasswordTab = () => {
     };
 
     const handleToggleClick = async () => {
+        setIsOTPModalOpen(true);
+        setOtpError(null);
         try {
-            setOtpError(null);
             const response = await toggle2fa().unwrap();
             if (response.status) {
                 showToast(response.msg || "Verification code sent to your email", 'success');
-                setIsOTPModalOpen(true);
             }
         } catch (err) {
+            setIsOTPModalOpen(false);
             showToast(err?.data?.msg || "Failed to initiate 2FA toggle");
         }
     };
@@ -306,6 +307,34 @@ const PasswordTab = () => {
                                 </div>
                             )}
                         </div>
+
+                        {/* Integrated OTP Overlay */}
+                        <AnimatePresence>
+                            {isOTPModalOpen && (
+                                <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    className="absolute inset-0 z-[50] flex items-center justify-center bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md p-4 sm:p-8"
+                                >
+                                    <motion.div
+                                        initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                                        animate={{ scale: 1, opacity: 1, y: 0 }}
+                                        exit={{ scale: 0.95, opacity: 0, y: 10 }}
+                                        className="w-full h-full flex flex-col justify-center"
+                                    >
+                                        <OTPVerificationModal
+                                            email={email}
+                                            onVerify={handleVerifyOTP}
+                                            onCancel={() => setIsOTPModalOpen(false)}
+                                            onResend={handleResendOTP}
+                                            isLoading={isVerifyingToggle || isToggling}
+                                            error={otpError}
+                                        />
+                                    </motion.div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </div>
 
@@ -318,33 +347,7 @@ const PasswordTab = () => {
                 />
             )}
 
-            {/* OTP Verification Modal Overlay */}
-            <AnimatePresence>
-                {isOTPModalOpen && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-                    >
-                        <motion.div
-                            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                            className="bg-white dark:bg-[#12141a] rounded-[24px] shadow-2xl relative w-full max-w-md overflow-hidden border border-gray-100 dark:border-white/5"
-                        >
-                            <OTPVerificationModal
-                                email={email}
-                                onVerify={handleVerifyOTP}
-                                onCancel={() => setIsOTPModalOpen(false)}
-                                onResend={handleResendOTP}
-                                isLoading={isVerifyingToggle || isToggling}
-                                error={otpError}
-                            />
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+
         </div>
     );
 };
