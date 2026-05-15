@@ -23,7 +23,7 @@ const ReceivedFilesTab = () => {
 
     const { data: receivedData, isLoading, isError } = useAllReceivedQuery(
         { search: appliedSearch, page, limit },
-        { pollingInterval } // ← polls every 5s while any file is transcoding
+        { pollingInterval } 
     );
 
     const [deleteReceived, { isLoading: isDeleting }] = useDeleteReceivedMutation();
