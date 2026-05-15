@@ -246,7 +246,7 @@ export const useFileTransfer = ({
 
         const { uploadId, key } = prefetched
             ? prefetched
-            : await initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap();
+            : await initiateMultipart({ fileName: file.webkitRelativePath || file.name, fileType: file.type }).unwrap();
 
         if (isUploadCancelled()) {
             throw new Error('UPLOAD_CANCELLED');
@@ -255,8 +255,8 @@ export const useFileTransfer = ({
         const totalParts = Math.ceil(file.size / activeChunkSize);
 
         if (!totalParts || totalParts === 0) {
-            console.error(`[UPLOAD] Skipping ${file.name} — invalid size: ${file.size}`);
-            throw new Error(`File "${file.name}" appears to be empty or invalid (size: ${file.size} bytes)`);
+            console.error(`[UPLOAD] Skipping ${file.webkitRelativePath || file.name} — invalid size: ${file.size}`);
+            throw new Error(`File "${file.webkitRelativePath || file.name}" appears to be empty or invalid (size: ${file.size} bytes)`);
         }
 
         const parts = [];
@@ -291,12 +291,12 @@ export const useFileTransfer = ({
                         return;
                     }
                     const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
-                    console.log(`[UPLOAD] Completing ${file.name} with ${sortedParts.length} parts`);
+                    console.log(`[UPLOAD] Completing ${file.webkitRelativePath || file.name} with ${sortedParts.length} parts`);
                     completeMultipart({ uploadId, key, parts: sortedParts })
                         .unwrap()
                         .then(() => {
                             markSessionComplete(uploadId, key);
-                            resolve({ fileName: file.name, key, size: file.size });
+                            resolve({ fileName: file.webkitRelativePath || file.name, key, size: file.size });
                         })
                         .catch(failOnce);
                     return;
@@ -415,7 +415,7 @@ export const useFileTransfer = ({
             }
 
             // ✅ Debug log to see which file has size 0
-            console.log('[UPLOAD] Files:', localFiles.map(f => ({ name: f.name, size: f.size })));
+            console.log('[UPLOAD] Files:', localFiles.map(f => ({ name: f.webkitRelativePath || f.name, size: f.size })));
             console.log('[UPLOAD] Remote Links:', remoteFiles.map(f => f.url));
 
             await measureUploadSpeed();

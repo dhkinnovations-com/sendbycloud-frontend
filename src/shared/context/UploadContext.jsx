@@ -148,44 +148,45 @@ export const UploadProvider = ({ children }) => {
 
     const handleFiles = (files) => {
         const newFiles = Array.from(files);
-        const isFolder = newFiles.length > 0 && newFiles[0].webkitRelativePath;
+        const folderMap = {};
+        const standaloneFiles = [];
 
-        if (isFolder) {
-            const folderMap = {};
-            newFiles.forEach((file) => {
-                const parts = file.webkitRelativePath.split('/');
+        newFiles.forEach((file) => {
+            const relPath = file.webkitRelativePath || (file.name.includes('/') ? file.name : '');
+            const parts = relPath.split('/');
+
+            if (parts.length > 1) {
                 const folderName = parts[0];
                 if (!folderMap[folderName]) {
                     folderMap[folderName] = { files: [], totalSize: 0 };
                 }
                 folderMap[folderName].files.push(file);
                 folderMap[folderName].totalSize += file.size;
-            });
+            } else {
+                standaloneFiles.push(file);
+            }
+        });
 
-            const folderEntries = Object.entries(folderMap).map(([name, data]) => ({
-                _isFolder: true,
-                name,
-                size: data.totalSize,
-                files: data.files,
-                fileCount: data.files.length,
-            }));
+        const folderEntries = Object.entries(folderMap).map(([name, data]) => ({
+            _isFolder: true,
+            name,
+            size: data.totalSize,
+            files: data.files,
+            fileCount: data.files.length,
+        }));
 
-            setUploadedFiles((prev) => [...prev, ...folderEntries]);
+        if (folderEntries.length > 0) {
             setTransferType('folders');
-        } else {
-            setUploadedFiles((prev) => [...prev, ...newFiles]);
-
-            // If user picked "Files", do not auto-switch to "Video" when they add a video file.
-            if (transferType !== 'files') {
-                const isVideoOnly = newFiles.length > 0 && newFiles.every((file) => file.type?.startsWith('video/'));
-                if (isVideoOnly) {
-                    setTransferType('video');
-                } else {
-                    setTransferType('files');
-                }
+        } else if (standaloneFiles.length > 0 && transferType !== 'video') {
+            const isVideoOnly = standaloneFiles.every((file) => file.type?.startsWith('video/'));
+            if (isVideoOnly && standaloneFiles.length > 0) {
+                setTransferType('video');
+            } else {
+                setTransferType('files');
             }
         }
 
+        setUploadedFiles((prev) => [...prev, ...standaloneFiles, ...folderEntries]);
         if (!selectedMethod) setSelectedMethod('email');
     };
 

@@ -291,12 +291,6 @@ const Navbar = ({ onMenuToggle }) => {
                                     </Link>
                                 ) : (
                                     <div className="flex flex-col">
-                                        <div className="px-6 py-4 bg-gray-50/50 dark:bg-white/5">
-                                            <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
-                                            <p className="text-[15px] font-bold text-zinc-900 dark:text-white truncate">
-                                                {currentUser?.email || displayName}
-                                            </p>
-                                        </div>
                                         <button
                                             onClick={handleLogout}
                                             className="flex items-center justify-between px-6 py-5 text-red-600 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"

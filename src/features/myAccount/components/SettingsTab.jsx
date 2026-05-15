@@ -428,10 +428,7 @@ const SettingsTab = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-6 border-t border-gray-50 dark:border-zinc-800/50">
-                    <button className="text-[12px] font-bold text-red-500/60 hover:text-red-500 transition-colors">
-                        Delete my account permanently
-                    </button>
+                <div className="flex items-center justify-end pt-6 border-t border-gray-50 dark:border-zinc-800/50">
                     <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}

@@ -87,13 +87,13 @@ const traverseDroppedEntry = async (entry, parentPath = '', shouldMarkRelativePa
     if (entry.isFile) {
         return new Promise((resolve, reject) => {
             entry.file((file) => {
-                const wrappedFile = new File([file], file.name, {
+                const relativePath = shouldMarkRelativePath ? `${parentPath}${file.name}` : file.name;
+                const wrappedFile = new File([file], relativePath, {
                     type: file.type,
                     lastModified: file.lastModified,
                 });
 
                 if (shouldMarkRelativePath) {
-                    const relativePath = `${parentPath}${file.name}`;
                     try {
                         Object.defineProperty(wrappedFile, 'webkitRelativePath', {
                             value: relativePath,

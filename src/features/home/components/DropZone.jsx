@@ -10,6 +10,7 @@ const DropZone = ({
     hasFiles,
     fileInputRef,
     folderInputRef,
+    handleFiles,
     storage
 }) => {
     const { token } = useSelector((state) => state.auth);
