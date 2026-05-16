@@ -36,7 +36,6 @@ const ReceivedFilesTab = () => {
         setPollingInterval(hasTranscoding ? 5000 : 0);
     }, [receivedData]);
 
-    // Also update selectedFile when data refreshes so PreviewModal gets fresh qualities
     useEffect(() => {
         if (!selectedFile || !receivedData?.data) return;
         const updated = receivedData.data.find(f => f._id === selectedFile._id);

@@ -31,6 +31,30 @@ import Contact from './features/info/pages/Contact';
 const AppContent = () => {
   const location = useLocation();
   const [isNavOpen, setIsNavOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    let scrollTimeout;
+    const handleScroll = () => {
+      document.documentElement.classList.add('is-scrolling');
+      clearTimeout(scrollTimeout);
+      scrollTimeout = setTimeout(() => {
+        document.documentElement.classList.remove('is-scrolling');
+      }, 1500); // Hide after 1.5s of no scrolling
+    };
+
+    // Initial show for 5 seconds
+    document.documentElement.classList.add('is-scrolling-initial');
+    const initialTimeout = setTimeout(() => {
+      document.documentElement.classList.remove('is-scrolling-initial');
+    }, 5000);
+
+    window.addEventListener('scroll', handleScroll, true);
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      clearTimeout(scrollTimeout);
+      clearTimeout(initialTimeout);
+    };
+  }, []);
   return (
     <div className="w-full min-h-screen relative font-sans transition-colors duration-300 dark:bg-zinc-950 bg-white">
       <Navbar onMenuToggle={setIsNavOpen} />

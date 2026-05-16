@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, File, Folder, Video, Link } from 'lucide-react';
+import { Plus, File, Folder, Video } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
@@ -16,17 +16,12 @@ const DropZone = ({
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
     const [plusClicked, setPlusClicked] = useState(false);
-    const [showUrlInput, setShowUrlInput] = useState(false);
-    const [externalUrl, setExternalUrl] = useState('');
 
     const UPLOAD_TYPES = [
         { id: 'files', label: 'Files', icon: File },
         { id: 'folders', label: 'Folders', icon: Folder },
         { id: 'video', label: 'Video', icon: Video },
     ];
-
-    // Note: Icons are passed by name or we can pass the components. 
-    // To keep it clean, let's just use the logic from Home.jsx.
 
     return (
         <>
@@ -80,7 +75,6 @@ const DropZone = ({
                                 whileHover="hovered"
                                 whileTap={{ scale: 0.98 }}
                                 onClick={() => {
-                                    if (showUrlInput) return;
                                     setPlusClicked(true);
                                     transferType === 'folders' ? folderInputRef.current?.click() : fileInputRef.current?.click();
                                 }}
@@ -152,75 +146,6 @@ const DropZone = ({
                                     Fast transfer up to <strong className="text-gray-700 dark:text-zinc-200">{storage?.remaining ? formatBytes(storage.remaining) : (isLoggedIn ? '30 GB' : '7 GB')}</strong>
                                 </span>
                             </motion.div>
-
-                            {/* Attachment/Link Icon - Outside of whileTap but correctly positioned */}
-                            <div 
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    setShowUrlInput(!showUrlInput);
-                                }}
-                                className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full flex items-center justify-center shadow-lg z-30 transition-all duration-300 cursor-pointer ${showUrlInput ? 'bg-blue-600 text-white rotate-45' : 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:scale-110'}`}
-                            >
-                                {showUrlInput ? <Plus className="w-4 h-4" /> : <Link className="w-3.5 h-3.5" />}
-                            </div>
-
-                            <AnimatePresence>
-                                {showUrlInput && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: 10 }}
-                                        className="absolute inset-0 z-20 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm flex flex-col items-center justify-center p-4 rounded-[18px]"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="w-full max-w-[240px]">
-                                            <h4 className="text-[13px] font-bold text-gray-900 dark:text-white mb-2">Import from URL</h4>
-                                            <div className="relative group">
-                                                <input
-                                                    autoFocus
-                                                    type="url"
-                                                    placeholder="Paste link here..."
-                                                    className="w-full bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-[12px] focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all pr-12 text-gray-900 dark:text-white"
-                                                    value={externalUrl}
-                                                    onChange={(e) => setExternalUrl(e.target.value)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') {
-                                                            if (externalUrl.trim()) {
-                                                                handleFiles([{ 
-                                                                    name: externalUrl.split('/').pop() || 'Remote File',
-                                                                    size: 0,
-                                                                    url: externalUrl,
-                                                                    isRemote: true 
-                                                                }]);
-                                                                setExternalUrl('');
-                                                                setShowUrlInput(false);
-                                                            }
-                                                        }
-                                                    }}
-                                                />
-                                                <button 
-                                                    onClick={() => {
-                                                        if (externalUrl.trim()) {
-                                                            handleFiles([{ 
-                                                                name: externalUrl.split('/').pop() || 'Remote File',
-                                                                size: 0,
-                                                                url: externalUrl,
-                                                                isRemote: true 
-                                                            }]);
-                                                            setExternalUrl('');
-                                                            setShowUrlInput(false);
-                                                        }
-                                                    }}
-                                                    className="absolute right-2 top-1/2 -translate-y-1/2 text-blue-600 hover:text-blue-700 font-bold text-[11px]"
-                                                >
-                                                    Add
-                                                </button>
-                                            </div>
-                                            <p className="text-[10px] text-gray-500 mt-2">Paste a link to fetch items directly.</p>
-                                        </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
                         </div>
                     </motion.div>
                 )}

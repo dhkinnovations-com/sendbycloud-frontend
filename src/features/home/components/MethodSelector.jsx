@@ -41,7 +41,7 @@ const MethodSelector = ({ selectedMethod, setSelectedMethod }) => {
                             key={id}
                             whileHover={{ scale: 1.04 }}
                             whileTap={{ scale: 0.96 }}
-                            onClick={() => setSelectedMethod(prev => prev === id ? null : id)}
+                            onClick={() => setSelectedMethod(id)}
                             className={`cursor-pointer relative flex items-center gap-1.5 py-1 px-2.5 rounded-xl border transition-all font-semibold text-[12px]
                             ${isActive
                                     ? `${lightBg} ${lightText} border-transparent ring-2 ${ring} shadow-sm dark:bg-blue-900/30 dark:text-blue-400 dark:ring-blue-500/40`
@@ -50,14 +50,6 @@ const MethodSelector = ({ selectedMethod, setSelectedMethod }) => {
                         >
                             <Icon className="w-3.5 h-3.5 relative z-10 shrink-0" />
                             <span className="relative z-10">{label}</span>
-                            {isActive && (
-                                <motion.div
-                                    initial={{ scale: 0 }}
-                                    animate={{ scale: 1 }}
-                                >
-                                    <CheckCircle2 className={`w-3 h-3 ${lightText}`} />
-                                </motion.div>
-                            )}
                         </motion.button>
                     );
                 })}
