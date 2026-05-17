@@ -123,78 +123,7 @@ const BackgroundsTab = () => {
         return Number.isFinite(parsed) && parsed > 0 ? parsed : Number(defaultBgDuration || 30) || 30;
     };
 
-    const createTrimmedVideoFile = async (file, trimSeconds) => {
-        const targetSeconds = Number(trimSeconds);
-        if (!Number.isFinite(targetSeconds) || targetSeconds <= 0 || typeof document === 'undefined') {
-            return { file, duration: null };
-        }
 
-        const sourceUrl = URL.createObjectURL(file);
-        try {
-            const video = document.createElement('video');
-            video.src = sourceUrl;
-            video.preload = 'auto';
-            video.muted = true;
-            video.playsInline = true;
-
-            await new Promise((resolve, reject) => {
-                video.onloadedmetadata = () => resolve();
-                video.onerror = () => reject(new Error('Failed to read video metadata'));
-            });
-
-            const actualDuration = Number(video.duration);
-            const clipDuration = Math.min(targetSeconds, Number.isFinite(actualDuration) ? actualDuration : targetSeconds);
-
-            if (!Number.isFinite(clipDuration) || clipDuration <= 0 || clipDuration >= actualDuration - 0.1) {
-                return { file, duration: actualDuration || clipDuration || null };
-            }
-
-            if (typeof MediaRecorder === 'undefined' || typeof video.captureStream !== 'function') {
-                return { file, duration: clipDuration };
-            }
-
-            const stream = video.captureStream();
-            const preferredMimeTypes = [
-                'video/webm;codecs=vp9,opus',
-                'video/webm;codecs=vp8,opus',
-                'video/webm'
-            ];
-            const mimeType = preferredMimeTypes.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-            const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-            const chunks = [];
-
-            recorder.ondataavailable = (event) => {
-                if (event.data && event.data.size > 0) {
-                    chunks.push(event.data);
-                }
-            };
-
-            const recordingFinished = new Promise((resolve, reject) => {
-                recorder.onstop = () => resolve();
-                recorder.onerror = () => reject(new Error('Failed to trim video'));
-            });
-
-            recorder.start(250);
-            await video.play();
-            await new Promise((resolve) => setTimeout(resolve, Math.ceil(clipDuration * 1000)));
-            recorder.stop();
-            video.pause();
-            await recordingFinished;
-
-            const blob = new Blob(chunks, { type: mimeType || file.type || 'video/webm' });
-            const extension = (blob.type || mimeType || '').includes('mp4') ? 'mp4' : 'webm';
-            const baseName = file.name.replace(/\.[^.]+$/, '');
-            const trimmedName = `${baseName}-${Math.round(clipDuration)}s.${extension}`;
-            const trimmedFile = new File([blob], trimmedName, {
-                type: blob.type || mimeType || 'video/webm',
-                lastModified: Date.now(),
-            });
-
-            return { file: trimmedFile, duration: clipDuration };
-        } finally {
-            URL.revokeObjectURL(sourceUrl);
-        }
-    };
 
     const handleFileChange = async (e) => {
         setFileError('');
@@ -247,7 +176,7 @@ const BackgroundsTab = () => {
 
         try {
             setIsUploading(true);
-            setIsTrimmingVideo(newBgFile.type?.startsWith('video/'));
+            setIsTrimmingVideo(false);
             setUploadProgress(0);
             setNewBgLink(normalizedBgLink);
             let finalUrl = '';
@@ -257,9 +186,8 @@ const BackgroundsTab = () => {
 
             if (newBgFile.type?.startsWith('video/')) {
                 const targetDuration = getSelectedDuration();
-                const trimmedResult = await createTrimmedVideoFile(newBgFile, targetDuration);
-                uploadFile = trimmedResult.file;
-                finalDuration = trimmedResult.duration || targetDuration;
+                uploadFile = newBgFile;
+                finalDuration = targetDuration;
                 setVideoDuration(finalDuration);
             } else if (newBgFile.type?.startsWith('image/')) {
                 uploadFile = newBgFile;
