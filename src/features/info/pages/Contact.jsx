@@ -70,7 +70,7 @@ const Contact = () => {
                     className="w-full lg:w-1/2"
                 >
                     <div className="bg-white/5 backdrop-blur-3xl rounded-[32px] p-8 md:p-12 border border-white/10 shadow-[0_30px_60px_rgba(0,0,0,0.5)] relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-full h-[500px] bg-gradient-to-br from-blue-500/10 to-transparent blur-[80px] pointer-events-none" />
+                        <div className="absolute top-0 right-0 w-full h-[500px] bg-gradient-to-br from-[#2e3d8e]/10 to-transparent blur-[80px] pointer-events-none" />
 
                         <form className="flex flex-col gap-6 relative z-10" onSubmit={(e) => e.preventDefault()}>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -28,7 +28,7 @@ const TermsAgreementCard = ({ onAgree }) => {
                 <div className="mt-auto">
                     <button 
                         onClick={onAgree}
-                        className="w-full h-[56px] bg-[#4066ff] hover:bg-[#3055e8] dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-full font-medium text-[17px] transition-colors"
+                        className="w-full h-[56px] bg-[#4066ff] hover:bg-[#3055e8] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white rounded-full font-medium text-[17px] transition-colors"
                     >
                         I agree
                     </button>

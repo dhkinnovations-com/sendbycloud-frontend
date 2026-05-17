@@ -12,7 +12,7 @@ const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storag
     return (
         <div className="px-3 pt-2.5 pb-1.5 flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 shrink-0">
             <h2 className="text-[12px] font-extrabold text-[#475569] dark:text-blue-400 flex items-center gap-1">
-                <div className="bg-blue-50 dark:bg-blue-900/30 p-1 rounded-lg text-blue-600 dark:text-blue-400">
+                <div className="bg-blue-50 dark:bg-blue-900/30 p-1 rounded-lg text-[#2e3d8e] dark:text-blue-400">
                     <DownloadCloud className="w-3 h-3" />
                 </div>
                 Transfer {transferType === 'video' ? 'videos' : transferType}

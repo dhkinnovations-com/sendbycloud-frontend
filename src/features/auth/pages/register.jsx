@@ -258,7 +258,7 @@ const Register = () => {
                                             onChange={(e) => setName(e.target.value)}
                                             placeholder="John Doe"
                                             required
-                                            className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
+                                            className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
                                         />
                                     </div>
                                     <div className="space-y-1.5">
@@ -269,7 +269,7 @@ const Register = () => {
                                             onChange={(e) => setEmail(e.target.value)}
                                             placeholder="john@company.com"
                                             required
-                                            className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
+                                            className="w-full h-12 px-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
                                         />
                                     </div>
                                 </div>
@@ -277,7 +277,7 @@ const Register = () => {
                                 <div className="space-y-1.5">
                                     <div className="flex justify-between items-center ml-1">
                                         <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
-                                        <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
+                                        <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 hover:underline">Forgot password?</Link>
                                     </div>
                                     <div className="relative">
                                         <input
@@ -286,7 +286,7 @@ const Register = () => {
                                             onChange={(e) => setPassword(e.target.value)}
                                             placeholder="Create a strong password"
                                             required
-                                            className="w-full h-12 px-4 pr-11 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
+                                            className="w-full h-12 px-4 pr-11 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[14px] dark:text-white font-medium shadow-sm"
                                         />
                                         <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
                                             {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -297,7 +297,7 @@ const Register = () => {
                                 <button
                                     type="submit"
                                     disabled={otpSending}
-                                    className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${otpSending ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    className={`w-full h-14 rounded-xl bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${otpSending ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
                                     {otpSending ? (
                                     <FloatingLoader />
@@ -337,7 +337,7 @@ const Register = () => {
                                     initial={{ strokeDashoffset: 364 }}
                                     animate={{ strokeDashoffset: 0 }}
                                     transition={{ duration: 2, ease: "easeOut" }}
-                                    cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="10" strokeDasharray="364" fill="transparent" className="text-blue-600"
+                                    cx="64" cy="64" r="58" stroke="currentColor" strokeWidth="10" strokeDasharray="364" fill="transparent" className="text-[#2e3d8e]"
                                 />
                             </svg>
                             <div className="absolute inset-0 flex items-center justify-center">

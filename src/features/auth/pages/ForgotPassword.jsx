@@ -59,7 +59,7 @@ const ForgotPassword = () => {
                                 exit={{ opacity: 0, y: -10 }}
                                 transition={{ duration: 0.4 }}
                             >
-                                <Link to="/login" className="inline-flex items-center gap-2 text-gray-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors mb-8 group">
+                                <Link to="/login" className="inline-flex items-center gap-2 text-gray-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors mb-8 group">
                                     <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                                     <span className="text-[13px] font-bold">Back to Sign in</span>
                                 </Link>
@@ -95,7 +95,7 @@ const ForgotPassword = () => {
                                                 onChange={(e) => setEmail(e.target.value)}
                                                 placeholder="Enter your email"
                                                 required
-                                                className="w-full h-13 pl-11 pr-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white font-medium"
+                                                className="w-full h-13 pl-11 pr-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white font-medium"
                                             />
                                         </div>
                                     </div>
@@ -103,7 +103,7 @@ const ForgotPassword = () => {
                                     <button
                                         type="submit"
                                         disabled={isApiLoading}
-                                        className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${isApiLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                        className={`w-full h-14 rounded-xl bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${isApiLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
                                     >
                                         {isApiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Submit'}
                                     </button>
@@ -127,8 +127,8 @@ const ForgotPassword = () => {
                                 </p>
 
                                 <div className="w-full p-4 bg-gray-50 dark:bg-zinc-900/50 rounded-2xl border border-gray-100 dark:border-zinc-800 flex items-center justify-center gap-3 mb-6">
-                                    <Mail className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
-                                    <span className="text-[15px] font-bold text-[#2b3a8c] dark:text-blue-400 truncate">{email}</span>
+                                    <Mail className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />
+                                    <span className="text-[15px] font-bold text-[#2e3d8e] dark:text-blue-400 truncate">{email}</span>
                                 </div>
 
                                 <p className="text-[13px] text-gray-400 dark:text-zinc-500 mb-8 max-w-[300px]">
@@ -145,7 +145,7 @@ const ForgotPassword = () => {
                                 </div>
 
                                 <div className="flex items-center gap-4">
-                                    <div className="w-10 h-10 rounded-full bg-[#2b3a8c] dark:bg-blue-600 flex items-center justify-center">
+                                    <div className="w-10 h-10 rounded-full bg-[#2e3d8e] dark:bg-[#2e3d8e] flex items-center justify-center">
                                         <span className="text-white font-black text-[15px]">{countdown}</span>
                                     </div>
                                     <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-bold">
@@ -159,7 +159,7 @@ const ForgotPassword = () => {
                     {!isSubmitted && (
                         <div className="mt-8 text-center">
                             <p className="text-[13px] text-gray-400">
-                                Remember your password? <Link to="/login" className="text-[#2b3a8c] dark:text-white font-bold hover:underline">Login page</Link>
+                                Remember your password? <Link to="/login" className="text-[#2e3d8e] dark:text-white font-bold hover:underline">Login page</Link>
                             </p>
                         </div>
                     )}

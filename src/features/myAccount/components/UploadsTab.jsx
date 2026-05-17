@@ -217,9 +217,9 @@ const UploadsTab = () => {
                         <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
                             <div className="flex items-center gap-2.5 text-[14px] md:text-[16px]">
                                 <div className="w-9 h-9 rounded-xl bg-blue-50/50 dark:bg-blue-900/20 flex items-center justify-center transition-all group-hover/storage:rotate-3 border border-transparent group-hover/storage:border-blue-500/10">
-                                    <HardDrive className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
+                                    <HardDrive className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
                                 </div>
-                                <span className="font-extrabold text-[#2b3a8c] dark:text-white tracking-tight">
+                                <span className="font-extrabold text-[#2e3d8e] dark:text-white tracking-tight">
                                     {formatBytes(cappedStorageUsed)}
                                 </span>
                                 <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageString}</span>
@@ -253,14 +253,14 @@ const UploadsTab = () => {
 
                 <div className="relative w-full md:w-[360px] group">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Search className="h-[18px] w-[18px] text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                        <Search className="h-[18px] w-[18px] text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors" />
                     </div>
                     <input
                         type="text"
                         placeholder="Search transfers or emails..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
+                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
                     />
                 </div>
             </div>
@@ -285,9 +285,9 @@ const UploadsTab = () => {
                 ) : uploads.map((upload, idx) => (
                     <div
                         key={upload._id || idx}
-                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
-                        <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-500/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                        <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
                             <div className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
@@ -341,12 +341,12 @@ const UploadsTab = () => {
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
 
                                 <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Downloads">
-                                    <DownloadCloud className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                    <DownloadCloud className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
                                     <span>{upload.downloadCount || 0}</span>
                                 </div>
 
                                 <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Expire In">
-                                    <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                    <Clock className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
                                     <span>{getExpireInLabel(upload)}</span>
                                 </div>
 
@@ -356,7 +356,7 @@ const UploadsTab = () => {
                                             <DollarSign className="w-3.5 h-3.5" />
                                             <span>{upload.price?.toFixed(2) || '0.00'}</span>
                                         </div>
-                                        <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-2 py-1 rounded-md border border-blue-100/50 dark:border-blue-500/20" title="Earned">
+                                        <div className="flex items-center gap-1.5 text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-2 py-1 rounded-md border border-blue-100/50 dark:border-blue-500/20" title="Earned">
                                             <span>${((upload.downloadCount || 0) * (upload.price || 0)).toFixed(2)}</span>
                                         </div>
                                     </>
@@ -376,7 +376,7 @@ const UploadsTab = () => {
                                         setSelectedUpload(upload);
                                         setIsPreviewOpen(true);
                                     }}
-                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
                                     title="Preview"
                                 >
                                     <Eye className="w-[16px] h-[16px]" />
@@ -463,7 +463,7 @@ const UploadsTab = () => {
                                     <button
                                         key={i + 1}
                                         onClick={() => setPage(i + 1)}
-                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2b3a8c] dark:bg-blue-600 shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
                                     >
                                         {i + 1}
                                     </button>

@@ -84,7 +84,7 @@ const VideoMidThumbnail = ({ src, alt }) => {
     }
 
     if (failed) {
-        return <Film className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400" strokeWidth={2} />;
+        return <Film className="w-6 h-6 text-[#2e3d8e] dark:text-blue-400" strokeWidth={2} />;
     }
 
     return (
@@ -99,7 +99,7 @@ const VideoMidThumbnail = ({ src, alt }) => {
                 style={{ display: 'none' }}
             />
             <canvas ref={canvasRef} style={{ display: 'none' }} />
-            <div className="w-4 h-4 border-2 border-[#2b3a8c]/30 border-t-[#2b3a8c] rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-[#2e3d8e]/30 border-t-[#2b3a8c] rounded-full animate-spin" />
         </>
     );
 };
@@ -290,14 +290,14 @@ const VideosTab = () => {
 
                 <div className="relative w-full md:w-[360px] group">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <Search className="h-[18px] w-[18px] text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                        <Search className="h-[18px] w-[18px] text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors" />
                     </div>
                     <input
                         type="text"
                         placeholder="Search videos..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
+                        className="w-full pl-11 pr-4 py-3 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-2xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all shadow-sm placeholder:text-gray-400 dark:placeholder:text-zinc-500 font-medium"
                     />
                 </div>
             </div>
@@ -322,7 +322,7 @@ const VideosTab = () => {
                 ) : displayVideos.map((video, idx) => (
                     <div
                         key={idx}
-                        className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                        className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-400/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
@@ -361,7 +361,7 @@ const VideosTab = () => {
                                 </div>
 
                                 <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Expire In">
-                                    <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                    <Clock className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
                                     <span>{getExpireInLabel(video)}</span>
                                 </div>
 
@@ -376,7 +376,7 @@ const VideosTab = () => {
                             <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                 <button
                                     onClick={() => setSelectedVideoIndex(idx)}
-                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
                                     title="Preview"
                                 >
                                     <Eye className="w-[16px] h-[16px]" strokeWidth={2} />
@@ -442,7 +442,7 @@ const VideosTab = () => {
                                     <button
                                         key={i + 1}
                                         onClick={() => setPage(i + 1)}
-                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2b3a8c] dark:bg-blue-600 shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
                                     >
                                         {i + 1}
                                     </button>

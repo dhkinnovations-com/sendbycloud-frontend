@@ -23,7 +23,7 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) =
                         <circle cx="85" cy="35" r="5" fill="#f43f5e" />
                         <rect x="25" y="45" width="8" height="8" rx="2" transform="rotate(25 25 45)" fill="currentColor" className="text-blue-800 dark:text-blue-500" />
                         <path d="M100 65C100 65 105 70 110 65" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round"/>
-                        <path d="M20 20L30 30" stroke="currentColor" className="text-blue-700 dark:text-blue-600" strokeWidth="3" strokeLinecap="round"/>
+                        <path d="M20 20L30 30" stroke="currentColor" className="text-blue-700 dark:text-[#2e3d8e]" strokeWidth="3" strokeLinecap="round"/>
                         {/* Simple Success/Link Icon focus */}
                         <path d="M40 80L80 40" stroke="currentColor" className="text-blue-900 dark:text-blue-400" strokeWidth="5" strokeLinecap="round"/>
                         <path d="M65 85C65 85 75 95 85 85" stroke="#f43f5e" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
@@ -44,7 +44,7 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) =
             
             {!isEmail && isDownloadAble && (
                 <div className="flex justify-center mb-3">
-                    <span className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded-full border border-blue-100 dark:border-blue-900/40">
+                    <span className="bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e] dark:text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded-full border border-blue-100 dark:border-blue-900/40">
                        🚫 Download Restricted
                     </span>
                 </div>
@@ -73,7 +73,7 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) =
             {isEmail ? (
                 <button 
                     onClick={onReset}
-                    className="w-full bg-[#2b3a8c] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center active:scale-[0.98]"
+                    className="w-full bg-[#2e3d8e] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center active:scale-[0.98]"
                 >
                     Okay
                 </button>
@@ -97,7 +97,7 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) =
                     {/* Primary Action Button */}
                     <button 
                         onClick={handleCopy}
-                        className="w-full bg-[#2b3a8c] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-2 group relative overflow-hidden active:scale-[0.98]"
+                        className="w-full bg-[#2e3d8e] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-2 group relative overflow-hidden active:scale-[0.98]"
                     >
                         {copied ? (
                             <>
@@ -115,7 +115,7 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) =
                     {/* Secondary Action */}
                     <button 
                         onClick={onReset}
-                        className="mt-6 text-[14px] font-bold text-gray-400 hover:text-[#2b3a8c] transition-colors"
+                        className="mt-6 text-[14px] font-bold text-gray-400 hover:text-[#2e3d8e] transition-colors"
                     >
                         Send more files
                     </button>

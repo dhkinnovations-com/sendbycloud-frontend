@@ -74,7 +74,7 @@ const FileList = ({
                         </span>
                         <button
                             onClick={onPreview}
-                            className="cursor-pointer text-[11px] font-bold text-gray-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 px-2 py-0.5 rounded-lg transition-all border border-transparent hover:border-blue-100 dark:hover:border-blue-800"
+                            className="cursor-pointer text-[11px] font-bold text-gray-500 dark:text-zinc-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 px-2 py-0.5 rounded-lg transition-all border border-transparent hover:border-blue-100 dark:hover:border-blue-800"
                         >
                             Preview
                         </button>
@@ -85,10 +85,10 @@ const FileList = ({
                             whileHover={{ scale: 1.06 }}
                             whileTap={{ scale: 0.94 }}
                             onClick={() => fileInputRef.current?.click()}
-                            className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
+                            className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
                         >
                             Add video
-                            <span className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
+                            <span className="w-4 h-4 bg-[#2e3d8e] rounded-full flex items-center justify-center">
                                 <Plus className="w-2.5 h-2.5 text-white" />
                             </span>
                         </motion.button>
@@ -98,10 +98,10 @@ const FileList = ({
                                 whileHover={{ scale: 1.06 }}
                                 whileTap={{ scale: 0.94 }}
                                 onClick={() => setAddMenuOpen(prev => !prev)}
-                                className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
+                                className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
                             >
                                 Add more
-                                <span className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
+                                <span className="w-4 h-4 bg-[#2e3d8e] rounded-full flex items-center justify-center">
                                     <Plus className="w-2.5 h-2.5 text-white" />
                                 </span>
                             </motion.button>

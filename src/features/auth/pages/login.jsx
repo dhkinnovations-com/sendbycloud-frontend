@@ -217,14 +217,14 @@ const Login = () => {
                                             onChange={(e) => setEmail(e.target.value)}
                                             placeholder="your-email@gmail.com"
                                             required
-                                            className="w-full h-13 px-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
+                                            className="w-full h-13 px-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
                                         />
                                     </div>
 
                                     <div className="space-y-1.5">
                                         <div className="flex justify-between items-center ml-1">
                                             <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
-                                            <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">Forgot password?</Link>
+                                            <Link to="/forgot-password" rounded="xl" className="text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 hover:underline">Forgot password?</Link>
                                         </div>
                                         <div className="relative">
                                             <input
@@ -233,7 +233,7 @@ const Login = () => {
                                                 onChange={(e) => setPassword(e.target.value)}
                                                 placeholder="******************"
                                                 required
-                                                className="w-full h-13 px-5 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
+                                                className="w-full h-13 px-5 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white placeholder:text-gray-300 dark:placeholder:text-zinc-700 font-medium shadow-sm py-3.5"
                                             />
                                             <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
                                                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -244,7 +244,7 @@ const Login = () => {
                                     <button
                                         type="submit"
                                         disabled={isLoginLoading}
-                                        className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isLoginLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                        className={`w-full h-14 rounded-xl bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isLoginLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
                                     >
                                         {isLoginLoading ? (
                                             <FloatingLoader />
@@ -262,7 +262,7 @@ const Login = () => {
                             >
                                 <button 
                                     onClick={() => setIsTwoFactorRequired(false)}
-                                    className="inline-flex items-center gap-2 text-gray-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors mb-8 group"
+                                    className="inline-flex items-center gap-2 text-gray-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors mb-8 group"
                                 >
                                     <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
                                     <span className="text-[13px] font-bold">Back to Sign in</span>
@@ -303,7 +303,7 @@ const Login = () => {
                                                 onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
                                                 placeholder="000000"
                                                 required
-                                                className="w-full h-15 pl-12 pr-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[24px] dark:text-white font-black tracking-[0.5em] text-center"
+                                                className="w-full h-15 pl-12 pr-5 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[24px] dark:text-white font-black tracking-[0.5em] text-center"
                                             />
                                         </div>
                                     </div>
@@ -311,13 +311,13 @@ const Login = () => {
                                     <button
                                         type="submit"
                                         disabled={isVerifyLoading}
-                                        className={`w-full h-15 rounded-2xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-xl shadow-[#2b3a8c]/10 flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isVerifyLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                        className={`w-full h-15 rounded-2xl bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white font-black text-[15px] transition-all shadow-xl shadow-[#2e3d8e]/10 flex items-center justify-center gap-2 active:scale-[0.98] mt-2 ${isVerifyLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
                                     >
                                         {isVerifyLoading ? <FloatingLoader /> : 'Verify Code'}
                                     </button>
 
                                     <p className="text-center text-[13px] text-gray-400 dark:text-zinc-500 font-medium">
-                                        Didn't receive the email? <span className="text-[#2b3a8c] dark:text-blue-400 font-bold cursor-pointer hover:underline" onClick={handleLogin}>Resend Code</span>
+                                        Didn't receive the email? <span className="text-[#2e3d8e] dark:text-blue-400 font-bold cursor-pointer hover:underline" onClick={handleLogin}>Resend Code</span>
                                     </p>
                                 </form>
                             </motion.div>
@@ -372,7 +372,7 @@ const Login = () => {
                                     strokeWidth="10"
                                     strokeDasharray="364"
                                     fill="transparent"
-                                    className="text-blue-600"
+                                    className="text-[#2e3d8e]"
                                 />
                             </svg>
                             <div className="absolute inset-0 flex items-center justify-center">

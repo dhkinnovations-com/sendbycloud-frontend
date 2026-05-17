@@ -99,7 +99,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-[0.1em] ml-1">Full Name</label>
                                     <div className="relative group">
-                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors">
+                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors">
                                             <User className="w-4 h-4" />
                                         </div>
                                         <input
@@ -109,7 +109,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                             placeholder="John Doe"
                                             value={formData.name}
                                             onChange={handleChange}
-                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2b3a8c]/20 focus:border-[#2b3a8c]/50 transition-all dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
+                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 focus:border-[#2e3d8e]/50 transition-all dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
                                         />
                                     </div>
                                 </div>
@@ -117,7 +117,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-[0.1em] ml-1">Email Address</label>
                                     <div className="relative group">
-                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors">
+                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors">
                                             <Mail className="w-4 h-4" />
                                         </div>
                                         <input
@@ -127,7 +127,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                             placeholder="john@example.com"
                                             value={formData.email}
                                             onChange={handleChange}
-                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2b3a8c]/20 focus:border-[#2b3a8c]/50 transition-all dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
+                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 focus:border-[#2e3d8e]/50 transition-all dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
                                         />
                                     </div>
                                 </div>
@@ -135,7 +135,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-[0.1em] ml-1">Your Message</label>
                                     <div className="relative group">
-                                        <div className="absolute left-3.5 top-3.5 text-gray-400 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors">
+                                        <div className="absolute left-3.5 top-3.5 text-gray-400 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors">
                                             <MessageSquare className="w-4 h-4" />
                                         </div>
                                         <textarea
@@ -145,7 +145,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                             placeholder="What can we do better?"
                                             value={formData.message}
                                             onChange={handleChange}
-                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2b3a8c]/20 focus:border-[#2b3a8c]/50 transition-all dark:text-white resize-none placeholder:text-gray-400 dark:placeholder:text-zinc-600"
+                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 focus:border-[#2e3d8e]/50 transition-all dark:text-white resize-none placeholder:text-gray-400 dark:placeholder:text-zinc-600"
                                         ></textarea>
                                     </div>
                                 </div>
@@ -154,7 +154,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full relative group overflow-hidden bg-[#2b3a8c] hover:bg-[#1e2a6a] disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-lg shadow-[#2b3a8c]/25 transition-all active:scale-[0.98] mt-2"
+                                className="w-full relative group overflow-hidden bg-[#2e3d8e] hover:bg-[#1f295e] disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-lg shadow-[#2e3d8e]/25 transition-all active:scale-[0.98] mt-2"
                             >
                                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
                                 {isLoading ? (
@@ -173,7 +173,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
 
             <div className="p-4 bg-gray-50/50 dark:bg-white/5 rounded-br-[24px]">
                 <div className="flex items-center justify-center gap-1.5 opacity-40">
-                    <Sparkles className="w-3 h-3 text-[#2b3a8c] dark:text-blue-400" />
+                    <Sparkles className="w-3 h-3 text-[#2e3d8e] dark:text-blue-400" />
                     <p className="text-[9px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest">
                         Powered by SendByCloud
                     </p>

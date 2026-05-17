@@ -76,7 +76,7 @@ const DownloadStartedCard = ({ onBack, onOkay }) => {
 
                 <button 
                     onClick={onOkay}
-                    className="flex-1 h-14 bg-[#2b3a8c] hover:bg-[#1e2a6a] text-white rounded-[24px] font-bold text-[16px] shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center active:scale-[0.98]"
+                    className="flex-1 h-14 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-[24px] font-bold text-[16px] shadow-lg shadow-blue-900/20 transition-all flex items-center justify-center active:scale-[0.98]"
                 >
                     Okay
                 </button>

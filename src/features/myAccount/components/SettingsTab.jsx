@@ -60,14 +60,14 @@ const Toggle = ({ checked, onChange, color = '#2b3a8c' }) => (
 
 const Field = ({ label, icon: Icon, type = 'text', placeholder, value, onChange, name, readOnly = false, hint, options }) => (
     <div className="flex flex-col gap-2">
-        <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 ml-1">
+        <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 flex items-center gap-1.5 ml-1 tracking-tight">
             {label}
         </label>
         <div className="relative group/input">
-            <div className={`absolute inset-0 rounded-xl transition-all ${readOnly ? 'bg-gray-50/50 dark:bg-zinc-800/50 border border-gray-100 dark:border-zinc-800' : 'bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 group-focus-within/input:border-[#2b3a8c] dark:group-focus-within/input:border-blue-500 group-focus-within/input:ring-2 group-focus-within/input:ring-[#2b3a8c]/5 dark:group-focus-within/input:ring-blue-500/5'}`} />
+            <div className={`absolute inset-0 rounded-2xl transition-all duration-300 ${readOnly ? 'bg-gray-50/80 dark:bg-zinc-800/40 border border-gray-200/50 dark:border-zinc-800/50' : 'bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600 group-focus-within/input:border-[#2e3d8e] dark:group-focus-within/input:border-blue-500 group-focus-within/input:ring-4 group-focus-within/input:ring-[#2e3d8e]/10 dark:group-focus-within/input:ring-blue-500/10'}`} />
             {Icon && (
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center">
-                    <Icon className={`w-4 h-4 transition-colors ${readOnly ? 'text-gray-300 dark:text-zinc-600' : 'text-gray-400 dark:text-zinc-500 group-focus-within/input:text-[#2b3a8c] dark:group-focus-within/input:text-blue-400'}`} />
+                    <Icon className={`w-4 h-4 transition-colors ${readOnly ? 'text-gray-300 dark:text-zinc-600' : 'text-gray-400 dark:text-zinc-500 group-focus-within/input:text-[#2e3d8e] dark:group-focus-within/input:text-blue-400'}`} />
                 </div>
             )}
             {options ? (
@@ -75,7 +75,7 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, value, onChange,
                     value={value}
                     onChange={onChange}
                     name={name}
-                    className={`relative w-full bg-transparent outline-none text-[13px] font-medium px-4 py-3 z-10 appearance-none cursor-pointer ${Icon ? 'pl-[40px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-200'}`}
+                    className={`relative w-full bg-transparent outline-none text-[14px] font-semibold px-4 py-3.5 z-10 appearance-none cursor-pointer ${Icon ? 'pl-[40px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-900 dark:text-white'}`}
                 >
                     <option value="" disabled>{placeholder}</option>
                     {options.map((opt, i) => <option key={i} value={opt.value}>{opt.label}</option>)}
@@ -88,12 +88,12 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, value, onChange,
                     name={name}
                     placeholder={placeholder}
                     readOnly={readOnly}
-                    className={`relative w-full bg-transparent outline-none text-[13px] font-medium px-4 py-3 z-10 ${Icon ? 'pl-[40px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-600'}`}
+                    className={`relative w-full bg-transparent outline-none text-[14px] font-semibold px-4 py-3.5 z-10 ${Icon ? 'pl-[40px]' : ''} ${readOnly ? 'text-gray-400 dark:text-zinc-500 cursor-not-allowed' : 'text-gray-900 dark:text-white placeholder-gray-400/70 dark:placeholder-zinc-600'}`}
                 />
             )}
         </div>
         {hint && (
-            <p className="text-[12px] text-gray-400 dark:text-zinc-400 font-medium ml-1 mt-0.5 flex items-start gap-1.5">
+            <p className="text-[12px] text-gray-500 dark:text-zinc-400 font-medium ml-1 mt-0.5 flex items-start gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 border-none" />
                 {hint}
             </p>
@@ -325,13 +325,98 @@ const SettingsTab = () => {
             </motion.div>
 
 
+            {/* Profile Image Bar */}
+            <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.15 }}
+                className="bg-white dark:bg-zinc-900 rounded-[24px] border border-gray-100 dark:border-zinc-800 shadow-sm p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+            >
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full md:w-auto">
+                    <div className="relative group shrink-0">
+                        <div 
+                            className="w-24 h-24 rounded-full bg-gray-50 dark:bg-zinc-800 border-4 border-white dark:border-zinc-900 shadow-xl flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.02]"
+                            style={{ 
+                                backgroundColor: !displayProfileImage ? (() => {
+                                    const colors = ['#4285F4', '#34A853', '#FBBC05', '#EA4335', '#7B1FA2', '#C2185B', '#0097A7', '#F4511E'];
+                                    const hash = (displayName || 'U').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+                                    return colors[hash % colors.length];
+                                })() : 'transparent'
+                            }}
+                        >
+                            {displayProfileImage && !avatarLoadFailed ? (
+                                <img 
+                                    src={displayProfileImage} 
+                                    alt={displayName} 
+                                    className="w-full h-full object-cover"
+                                    onError={() => setAvatarLoadFailed(true)}
+                                />
+                            ) : (
+                                <span className="text-[32px] font-black text-white uppercase tracking-tighter">
+                                    {displayName?.charAt(0) || 'U'}
+                                </span>
+                            )}
+                            
+                            {isImageUploading && (
+                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px]">
+                                    <div className="w-8 h-8 border-[3px] border-white border-t-transparent rounded-full animate-spin" />
+                                </div>
+                            )}
+                        </div>
+                        <label className="absolute bottom-0 right-0 w-8 h-8 bg-white dark:bg-zinc-800 rounded-full shadow-lg border border-gray-100 dark:border-zinc-700 flex items-center justify-center cursor-pointer hover:scale-110 transition-all active:scale-95 hover:bg-[#2e3d8e] dark:hover:bg-[#2e3d8e] hover:text-white group/cam text-gray-500 dark:text-zinc-400">
+                            <Camera className="w-4 h-4 transition-transform group-hover/cam:rotate-12" />
+                            <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isImageUploading} />
+                        </label>
+                    </div>
+                    <div className="flex flex-col">
+                        <div className="flex items-center gap-3 mb-1">
+                            <h2 className="text-[24px] font-black text-gray-900 dark:text-white leading-none tracking-tight">{displayName}</h2>
+                            {tier === 'premium' && (
+                                <div className="px-2.5 py-1 bg-gradient-to-r from-[#2e3d8e] to-[#1f295e] rounded-lg shadow-sm">
+                                    <span className="text-[10px] font-black text-white uppercase tracking-widest leading-none block">Pro</span>
+                                </div>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-1">
+                            <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
+                                <Mail className="w-4 h-4" />
+                                <span className="text-[14px] font-medium">{displayEmail}</span>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 mt-3">
+                            <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                            <span className="text-[13px] font-bold text-emerald-600 dark:text-emerald-400">Account Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-5 md:pt-0">
+                    <div className="flex flex-col items-start md:items-end gap-1">
+                        <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Member Since</span>
+                        <span className="text-[14px] font-bold text-gray-800 dark:text-zinc-200">
+                            {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                        </span>
+                    </div>
+                    <div className="hidden sm:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
+                    <button 
+                        onClick={() => document.querySelector('input[type="file"]')?.click()}
+                        disabled={isImageUploading}
+                        className="w-full sm:w-auto px-6 py-3 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-white dark:hover:bg-gray-100 text-white dark:text-zinc-900 text-[14px] font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#2e3d8e]/20 dark:shadow-white/10 active:scale-95 disabled:opacity-50"
+                    >
+                        <Camera className="w-4 h-4" />
+                        <span>{isImageUploading ? "Uploading..." : "Change Photo"}</span>
+                    </button>
+                </div>
+            </motion.div>
+
+
             {/* Profile Content */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
             >
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-100 dark:border-zinc-800 shadow-sm p-6 flex flex-col gap-8">
+            <div className="bg-white dark:bg-zinc-900 rounded-[24px] border border-gray-100 dark:border-zinc-800 shadow-sm p-6 md:p-8 flex flex-col gap-10">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <Field
                         label="First name"
@@ -406,7 +491,7 @@ const SettingsTab = () => {
                     />
                 </div>
 
-                <div className="pt-8 border-t border-gray-50 dark:border-zinc-800/50">
+                <div className="pt-2 border-t border-gray-50 dark:border-zinc-800/50">
                     <div className="flex flex-col gap-3">
                         <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 ml-1">Appearance</label>
                         <div className="flex gap-2 p-1.5 bg-gray-50 dark:bg-zinc-800/50 rounded-2xl w-fit">
@@ -418,7 +503,7 @@ const SettingsTab = () => {
                                 <button
                                     key={t.id}
                                     onClick={() => setTheme(t.id)}
-                                    className={`flex items-center gap-2 px-5 py-2 rounded-xl transition-all ${theme === t.id ? 'bg-white dark:bg-zinc-700 text-[#2b3a8c] dark:text-blue-400 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}
+                                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all ${theme === t.id ? 'bg-white dark:bg-zinc-700 text-[#2e3d8e] dark:text-blue-400 shadow-sm border border-gray-200/50 dark:border-zinc-600/50' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200'}`}
                                 >
                                     <t.icon className="w-4 h-4" />
                                     <span className="text-[12px] font-bold">{t.label}</span>
@@ -428,13 +513,13 @@ const SettingsTab = () => {
                     </div>
                 </div>
 
-                <div className="flex items-center justify-end pt-6 border-t border-gray-50 dark:border-zinc-800/50">
+                <div className="flex items-center justify-end pt-4 border-t border-gray-50 dark:border-zinc-800/50">
                     <motion.button
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         disabled={isUpdatingInfo}
                         onClick={handleSaveChanges}
-                        className="px-10 py-3 bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[13px] font-bold rounded-2xl shadow-xl shadow-[#2b3a8c]/10 transition-all disabled:opacity-50"
+                        className="px-10 py-3.5 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-2xl shadow-xl shadow-[#2e3d8e]/20 dark:shadow-blue-900/20 transition-all disabled:opacity-50"
                     >
                         {isUpdatingInfo ? "Saving..." : "Save changes"}
                     </motion.button>

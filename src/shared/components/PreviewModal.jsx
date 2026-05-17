@@ -258,13 +258,13 @@ const PreviewModal = ({
                         <div className="p-5 sm:p-8 border-b border-gray-50 dark:border-white/5 flex items-center justify-between relative overflow-hidden">
                             <div className="relative z-10 text-left">
                                 <h2 className="text-[18px] sm:text-[20px] font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                                    <div className="p-1.5 bg-blue-600 rounded-lg text-white shadow-lg shadow-blue-500/20">
+                                    <div className="p-1.5 bg-[#2e3d8e] rounded-lg text-white shadow-lg shadow-blue-500/20">
                                         <DownloadCloud className="w-4.5 h-4.5" />
                                     </div>
                                     Preview Transfer
                                 </h2>
                                 <p className="text-gray-500 dark:text-zinc-400 text-[11px] sm:text-xs mt-0.5 font-medium">
-                                    You have <span className="text-blue-600 dark:text-blue-400 font-bold">{totalDisplayFiles}</span> {totalDisplayFiles === 1 ? 'file' : 'files'} in this transfer
+                                    You have <span className="text-[#2e3d8e] dark:text-blue-400 font-bold">{totalDisplayFiles}</span> {totalDisplayFiles === 1 ? 'file' : 'files'} in this transfer
                                 </p>
                             </div>
                             <button
@@ -322,7 +322,7 @@ const PreviewModal = ({
                                                             e.stopPropagation();
                                                             if (onDownload) onDownload(file.key);
                                                         }}
-                                                        className="absolute top-2 left-2 p-1.5 bg-white/90 dark:bg-zinc-900/90 text-gray-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 rounded-lg shadow-sm border border-gray-100 dark:border-white/5 transition-all z-20 cursor-pointer"
+                                                        className="absolute top-2 left-2 p-1.5 bg-white/90 dark:bg-zinc-900/90 text-gray-500 hover:text-[#2e3d8e] dark:text-zinc-400 dark:hover:text-blue-400 rounded-lg shadow-sm border border-gray-100 dark:border-white/5 transition-all z-20 cursor-pointer"
                                                         title="Download file"
                                                     >
                                                         <DownloadCloud className="w-3.5 h-3.5" />
@@ -360,7 +360,7 @@ const PreviewModal = ({
                                                     {isPreviewable && (
                                                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all flex items-center justify-center">
                                                             <div className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-                                                                <span className="bg-white/95 dark:bg-zinc-900/95 text-blue-600 dark:text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-blue-100 dark:border-white/5 shadow-lg">
+                                                                <span className="bg-white/95 dark:bg-zinc-900/95 text-[#2e3d8e] dark:text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-blue-100 dark:border-white/5 shadow-lg">
                                                                     Preview
                                                                 </span>
                                                             </div>
@@ -397,7 +397,7 @@ const PreviewModal = ({
                                     <button
                                         onClick={handleDownloadClick}
                                         disabled={isPreparing || isDownloadAble}
-                                        className="px-6 h-11 bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-bold rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 overflow-hidden relative"
+                                        className="px-6 h-11 bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 overflow-hidden relative"
                                     >
                                         {isPreparing ? (
                                             <>
@@ -414,7 +414,7 @@ const PreviewModal = ({
                                 )}
                                 <button
                                     onClick={handleClose}
-                                    className="px-8 h-11 bg-[#202d71] hover:bg-blue-600 text-white text-[14px] font-bold rounded-xl transition-all shadow-[0_4px_12px_rgba(32,45,113,0.2)] hover:shadow-[0_8px_16px_rgba(32,45,113,0.3)] active:scale-95"
+                                    className="px-8 h-11 bg-[#202d71] hover:bg-[#2e3d8e] text-white text-[14px] font-bold rounded-xl transition-all shadow-[0_4px_12px_rgba(32,45,113,0.2)] hover:shadow-[0_8px_16px_rgba(32,45,113,0.3)] active:scale-95"
                                 >
                                     Done
                                 </button>

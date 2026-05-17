@@ -35,7 +35,7 @@ const Terms = () => {
                     transition={{ duration: 0.8, delay: 0.2 }}
                     className="bg-white/5 backdrop-blur-3xl rounded-[32px] p-8 md:p-14 border border-white/10 shadow-2xl relative overflow-hidden"
                 >
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-purple-500/10 blur-[80px]" />
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-[#2e3d8e]/10 to-purple-500/10 blur-[80px]" />
 
                     <div className="space-y-12 relative z-10 text-[15px] leading-relaxed">
 

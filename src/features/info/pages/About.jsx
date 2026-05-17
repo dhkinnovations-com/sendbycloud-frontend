@@ -6,7 +6,7 @@ const About = () => {
     return (
         <div className="min-h-screen bg-white text-black dark:bg-[#0a0a0a] dark:text-white pt-[120px] pb-32 px-6 lg:px-12 relative overflow-hidden font-sans">
             {/* Background Effects */}
-            <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] bg-blue-600/20 rounded-full blur-[120px] mix-blend-screen pointer-events-none" />
+            <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] bg-[#2e3d8e]/20 rounded-full blur-[120px] mix-blend-screen pointer-events-none" />
             <div className="absolute bottom-[-20%] right-[-10%] w-[600px] h-[600px] bg-purple-600/20 rounded-full blur-[100px] mix-blend-screen pointer-events-none" />
             <div className="absolute top-[40%] left-[50%] -translate-x-1/2 w-[1000px] h-[400px] bg-indigo-500/10 blur-[150px] opacity-50 pointer-events-none" />
 
@@ -75,7 +75,7 @@ const About = () => {
                         whileHover={{ y: -10 }}
                         className="bg-white/5 backdrop-blur-2xl rounded-[32px] p-8 md:p-10 border border-white/10 flex flex-col items-center text-center group overflow-hidden relative"
                     >
-                        <div className="absolute inset-0 bg-gradient-to-b from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                        <div className="absolute inset-0 bg-gradient-to-b from-[#2e3d8e]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                         <div className="w-20 h-20 bg-blue-500/20 text-blue-400 rounded-3xl flex items-center justify-center mb-8 relative border border-blue-500/30 group-hover:scale-110 transition-transform duration-500">
                             <Zap className="w-8 h-8 relative z-10" />
                         </div>

@@ -112,7 +112,7 @@ const ResetPassword = () => {
                                                 onChange={(e) => setPassword(e.target.value)}
                                                 placeholder="Enter new password"
                                                 required
-                                                className="w-full h-13 pl-11 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white font-medium shadow-sm py-3.5"
+                                                className="w-full h-13 pl-11 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white font-medium shadow-sm py-3.5"
                                             />
                                             <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
                                                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -132,7 +132,7 @@ const ResetPassword = () => {
                                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                                 placeholder="Confirm new password"
                                                 required
-                                                className="w-full h-13 pl-11 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white font-medium shadow-sm py-3.5"
+                                                className="w-full h-13 pl-11 pr-13 rounded-xl bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 outline-none transition-all text-[15px] dark:text-white font-medium shadow-sm py-3.5"
                                             />
                                             <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200 transition-colors">
                                                 {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -143,7 +143,7 @@ const ResetPassword = () => {
                                     <button
                                         type="submit"
                                         disabled={isApiLoading || !token}
-                                        className={`w-full h-14 rounded-xl bg-[#2b3a8c] hover:bg-[#1e2a6a] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] mt-4 ${isApiLoading || !token ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                        className={`w-full h-14 rounded-xl bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] mt-4 ${isApiLoading || !token ? 'opacity-70 cursor-not-allowed' : ''}`}
                                     >
                                         {isApiLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Reset Password'}
                                     </button>
@@ -166,7 +166,7 @@ const ResetPassword = () => {
                                 </p>
                                 <Link
                                     to="/login"
-                                    className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[#2b3a8c] text-white font-black text-[15px] shadow-lg hover:bg-[#1e2a6a] transition-all"
+                                    className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[#2e3d8e] text-white font-black text-[15px] shadow-lg hover:bg-[#1f295e] transition-all"
                                 >
                                     Sign in now
                                 </Link>

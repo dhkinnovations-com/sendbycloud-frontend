@@ -473,7 +473,7 @@ const BackgroundsTab = () => {
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
 
             {/* Ultra-Premium Header & Trial Banner */}
-            <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#1e2a6a] via-[#2b3a8c] to-[#4a55a2] dark:from-blue-900/80 dark:via-blue-800/80 dark:to-indigo-900/80 p-6 sm:p-8 md:p-12 shadow-xl shadow-[#2b3a8c]/20 dark:shadow-none border border-transparent dark:border-white/10">
+            <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#1e2a6a] via-[#2b3a8c] to-[#4a55a2] dark:from-blue-900/80 dark:via-blue-800/80 dark:to-indigo-900/80 p-6 sm:p-8 md:p-12 shadow-xl shadow-[#2e3d8e]/20 dark:shadow-none border border-transparent dark:border-white/10">
                 {/* Abstract shapes for premium feel */}
                 <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white opacity-5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
                 <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-blue-400 opacity-10 rounded-full blur-2xl translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
@@ -501,7 +501,7 @@ const BackgroundsTab = () => {
                                     setIsAdding(true);
                                     setNewBgLinkError('');
                                 }}
-                                className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white dark:bg-zinc-800 text-[#2b3a8c] dark:text-white hover:bg-gray-50 dark:hover:bg-zinc-700 text-[14px] font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 whitespace-nowrap group self-start"
+                                className="flex items-center justify-center gap-2 px-6 py-3.5 bg-white dark:bg-zinc-800 text-[#2e3d8e] dark:text-white hover:bg-gray-50 dark:hover:bg-zinc-700 text-[14px] font-bold rounded-xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 whitespace-nowrap group self-start"
                             >
                                 <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
                                 Create New Background
@@ -542,7 +542,7 @@ const BackgroundsTab = () => {
                                 type="button"
                                 onClick={handleSaveDefaultDuration}
                                 disabled={isDefaultDurationLoading || isUpdatingDefaultDuration}
-                                className="px-4 py-3 rounded-xl bg-white text-[#2b3a8c] font-black text-[13px] hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-4 py-3 rounded-xl bg-white text-[#2e3d8e] font-black text-[13px] hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 {isUpdatingDefaultDuration ? 'Saving' : 'Save'}
                             </button>
@@ -561,7 +561,7 @@ const BackgroundsTab = () => {
                 <div className="w-full bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[24px] p-6 sm:p-8 shadow-sm flex flex-col gap-6 sm:gap-8 animate-in fade-in slide-in-from-top-4 duration-500 relative overflow-hidden">
                     <div className="flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 pb-6">
                         <h2 className="text-[20px] font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                            <span className="flex items-center justify-center w-10 h-10 bg-blue-50 dark:bg-blue-900/20 text-[#2b3a8c] dark:text-blue-400 rounded-xl">
+                            <span className="flex items-center justify-center w-10 h-10 bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e] dark:text-blue-400 rounded-xl">
                                 <ImageIcon className="w-5 h-5" />
                             </span>
                             Setup Brand Background
@@ -580,7 +580,7 @@ const BackgroundsTab = () => {
                                 </div>
                             )}
 
-                            <div className="relative w-full h-full min-h-[280px] border-2 border-dashed border-gray-200 dark:border-zinc-700 hover:border-[#2b3a8c] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-zinc-800/30 hover:bg-[#2b3a8c]/[0.02] dark:hover:bg-blue-500/5 rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group overflow-hidden">
+                            <div className="relative w-full h-full min-h-[280px] border-2 border-dashed border-gray-200 dark:border-zinc-700 hover:border-[#2e3d8e] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-zinc-800/30 hover:bg-[#2e3d8e]/[0.02] dark:hover:bg-blue-500/5 rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group overflow-hidden">
                                 {newBgFile ? (
                                     newBgFile.type.includes('image') ? (
                                         <div className="w-full h-full absolute inset-0 z-10">
@@ -596,7 +596,7 @@ const BackgroundsTab = () => {
                                         </div>
                                     ) : (
                                         <div className="text-center px-6 relative z-10 flex flex-col items-center">
-                                            <div className="w-16 h-16 bg-[#2b3a8c]/10 dark:bg-blue-500/10 rounded-2xl flex items-center justify-center text-[#2b3a8c] dark:text-blue-400 shadow-sm mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                            <div className="w-16 h-16 bg-[#2e3d8e]/10 dark:bg-blue-500/10 rounded-2xl flex items-center justify-center text-[#2e3d8e] dark:text-blue-400 shadow-sm mx-auto mb-4 group-hover:scale-110 transition-transform">
                                                 <PlayCircle className="w-8 h-8" />
                                             </div>
                                             <h4 className="text-[16px] font-bold text-gray-800 dark:text-white mb-1 truncate max-w-[200px]">
@@ -607,7 +607,7 @@ const BackgroundsTab = () => {
                                                     Duration: {Math.round(videoDuration)}s
                                                 </span>
                                             )}
-                                            <p className="text-[14px] text-[#2b3a8c] dark:text-blue-400 font-bold group-hover:underline mt-1">Click to replace video</p>
+                                            <p className="text-[14px] text-[#2e3d8e] dark:text-blue-400 font-bold group-hover:underline mt-1">Click to replace video</p>
 
                                             <div className="mt-6 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-900/30 rounded-xl text-left max-w-[250px]">
                                                 <p className="text-[11px] font-medium text-blue-800 dark:text-blue-300 leading-relaxed">
@@ -618,7 +618,7 @@ const BackgroundsTab = () => {
                                     )
                                 ) : (
                                     <>
-                                        <div className="w-16 h-16 bg-white dark:bg-zinc-800 shadow-sm rounded-2xl flex items-center justify-center text-gray-400 dark:text-zinc-500 group-hover:text-[#2b3a8c] dark:group-hover:text-blue-400 group-hover:scale-110 transition-all duration-300 relative z-10">
+                                        <div className="w-16 h-16 bg-white dark:bg-zinc-800 shadow-sm rounded-2xl flex items-center justify-center text-gray-400 dark:text-zinc-500 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 group-hover:scale-110 transition-all duration-300 relative z-10">
                                             <UploadCloud className="w-8 h-8" />
                                         </div>
                                         <div className="text-center px-6 relative z-10">
@@ -648,7 +648,7 @@ const BackgroundsTab = () => {
                                             </div>
                                             <div className="w-full h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                                                 <div
-                                                    className="h-full bg-[#2b3a8c] dark:bg-blue-500 transition-all duration-300"
+                                                    className="h-full bg-[#2e3d8e] dark:bg-blue-500 transition-all duration-300"
                                                     style={{ width: `${uploadProgress}%` }}
                                                 />
                                             </div>
@@ -669,13 +669,13 @@ const BackgroundsTab = () => {
                             <div className="flex flex-col gap-3">
                                 <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">Background Name <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(Optional)</span></label>
                                 <div className="relative group">
-                                    <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <ImageIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
                                         type="text"
                                         value={newBgName}
                                         onChange={(e) => setNewBgName(e.target.value)}
                                         placeholder="E.g. Spring Campaign 2026"
-                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
                             </div>
@@ -685,7 +685,7 @@ const BackgroundsTab = () => {
                                     Duration <span className="text-gray-400 dark:text-zinc-500 font-normal lowercase">(sec)</span>
                                 </label>
                                 <div className="relative group">
-                                    <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
                                         type="number"
                                         min="1"
@@ -699,7 +699,7 @@ const BackgroundsTab = () => {
                                             }
                                         }}
                                         placeholder={`E.g. ${defaultBgDuration || 10}`}
-                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
+                                        className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all font-medium"
                                     />
                                 </div>
                                 <p className="text-[12px] text-gray-400 dark:text-zinc-500 pl-1">
@@ -710,7 +710,7 @@ const BackgroundsTab = () => {
                             <div className="flex flex-col gap-3">
                                 <label className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest pl-1">CTA URL Link</label>
                                 <div className="relative group">
-                                    <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2b3a8c] dark:group-focus-within:text-blue-400 transition-colors" />
+                                    <LinkIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors" />
                                     <input
                                         type="text"
                                         inputMode="url"
@@ -720,7 +720,7 @@ const BackgroundsTab = () => {
                                         placeholder="https://yourwebsite.com"
                                         className={`w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:ring-4 transition-all font-medium ${newBgLinkError
                                                 ? 'border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500/10'
-                                                : 'border-gray-200 dark:border-zinc-700 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10'
+                                                : 'border-gray-200 dark:border-zinc-700 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10'
                                             }`}
                                     />
                                 </div>
@@ -740,7 +740,7 @@ const BackgroundsTab = () => {
                                 <button
                                     onClick={handleCreate}
                                     disabled={isCreating || isUploading || isTrimmingVideo || !!fileError || !!newBgLinkError}
-                                    className="px-8 py-3 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20"
+                                    className="px-8 py-3 bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] disabled:opacity-50 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20"
                                 >
                                     {isCreating || isUploading || isTrimmingVideo ? 'Uploading...' : 'Upload & Save'}
                                 </button>
@@ -758,14 +758,14 @@ const BackgroundsTab = () => {
                         <div className="flex items-center justify-between">
                             <h3 className="text-[16px] font-bold text-gray-800 dark:text-white">Your Active Media</h3>
                             <div className="flex items-center gap-2">
-                                <button className="p-2 text-gray-400 dark:text-zinc-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"><Settings2 className="w-5 h-5" /></button>
+                                <button className="p-2 text-gray-400 dark:text-zinc-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"><Settings2 className="w-5 h-5" /></button>
                             </div>
                         </div>
                     )}
 
                     {isLoading ? (
                         <div className="w-full border-2 border-dashed border-gray-200 dark:border-zinc-700 bg-gray-50/50 dark:bg-zinc-900 rounded-[24px] flex flex-col items-center justify-center p-20 animate-in fade-in duration-500">
-                            <div className="w-12 h-12 border-4 border-[#2b3a8c] dark:border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
+                            <div className="w-12 h-12 border-4 border-[#2e3d8e] dark:border-blue-500 border-t-transparent rounded-full animate-spin mb-4" />
                             <h2 className="text-[18px] font-bold text-gray-800 dark:text-white">Loading your backgrounds...</h2>
                         </div>
                     ) : backgrounds.length === 0 ? (
@@ -782,7 +782,7 @@ const BackgroundsTab = () => {
                                     setIsAdding(true);
                                     setNewBgLinkError('');
                                 }}
-                                className="mt-8 px-6 py-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 hover:border-[#2b3a8c]/30 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 text-[#2b3a8c] dark:text-white text-[14px] font-bold rounded-xl transition-all shadow-sm flex items-center gap-2"
+                                className="mt-8 px-6 py-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 hover:border-[#2e3d8e]/30 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 text-[#2e3d8e] dark:text-white text-[14px] font-bold rounded-xl transition-all shadow-sm flex items-center gap-2"
                             >
                                 <UploadCloud className="w-4 h-4" /> Start Uploading
                             </button>
@@ -792,7 +792,7 @@ const BackgroundsTab = () => {
                             {backgrounds.map((bg, idx) => (
                                 <div
                                     key={idx}
-                                    className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+                                    className="group bg-white dark:bg-zinc-900 border border-gray-100/80 dark:border-zinc-800 rounded-3xl p-5 md:p-6 shadow-sm hover:shadow-xl hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
                                 >
                                     <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-400/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
@@ -836,7 +836,7 @@ const BackgroundsTab = () => {
                                                 {bg.CTAText && (
                                                     <>
                                                         <span>•</span>
-                                                        <span className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 text-[#2b3a8c] dark:text-blue-400 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider">
+                                                        <span className="flex items-center gap-1 bg-blue-50 dark:bg-blue-900/30 text-[#2e3d8e] dark:text-blue-400 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider">
                                                             <Type className="w-3 h-3" /> {bg.CTAText}
                                                         </span>
                                                     </>
@@ -866,7 +866,7 @@ const BackgroundsTab = () => {
                                                                         [bg._id || bg.id]: Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1
                                                                     }));
                                                                 }}
-                                                                className="w-24 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-900 dark:text-white text-[13px] font-bold outline-none focus:ring-2 focus:ring-[#2b3a8c]/20 dark:focus:ring-blue-500/20"
+                                                                className="w-24 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-900 dark:text-white text-[13px] font-bold outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 dark:focus:ring-blue-500/20"
                                                             />
                                                             <span className="text-[13px] font-semibold text-gray-500 dark:text-zinc-400">sec</span>
                                                             <button
@@ -896,14 +896,14 @@ const BackgroundsTab = () => {
                                                     ) : (
                                                         <>
                                                             <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-200 text-[13px] font-bold">
-                                                                <Clock className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                                                <Clock className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
                                                                 {(getDisplayDuration(bg) ?? defaultBgDuration)}s
                                                             </span>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setEditingDurationId(bg._id || bg.id)}
                                                                 disabled={updatingBgId === (bg._id || bg.id)}
-                                                                className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50"
+                                                                className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50"
                                                                 title="Edit duration"
                                                             >
                                                                 <Pencil className="w-4 h-4" />
@@ -937,7 +937,7 @@ const BackgroundsTab = () => {
                                                 {bg.isActive ? 'Active' : 'Inactive'}
                                             </button>
 
-                                            <button onClick={() => handlePreview(bg.url, bg.type)} className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-[#2b3a8c] dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 font-bold text-[13px] hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-all shadow-sm">
+                                            <button onClick={() => handlePreview(bg.url, bg.type)} className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e] dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 font-bold text-[13px] hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-all shadow-sm">
                                                 <Play className="w-4 h-4 fill-current" /> Preview
                                             </button>
                                             <button 

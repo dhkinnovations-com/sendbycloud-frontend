@@ -53,6 +53,7 @@ import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import FeedbackModal from '../components/FeedbackModal';
+import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 
 // Utilities
@@ -189,6 +190,19 @@ const Home = ({ isNavOpen }) => {
     const [passwordError, setPasswordError] = useState('');
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
     const hasShownFeedback = useRef(false);
+    const [hasAgreed, setHasAgreed] = useState(true);
+
+    useEffect(() => {
+        const agreed = localStorage.getItem('sbc_agreed_to_terms');
+        if (!agreed) {
+            setHasAgreed(false);
+        }
+    }, []);
+
+    const handleAgreeTerms = () => {
+        localStorage.setItem('sbc_agreed_to_terms', 'true');
+        setHasAgreed(true);
+    };
 
     // Show Test
     const showToast = (message, type = 'error') => {
@@ -662,7 +676,9 @@ const Home = ({ isNavOpen }) => {
 
                         <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
-                        {generatedLink ? (
+                        {!hasAgreed ? (
+                            <TermsCard onAgree={handleAgreeTerms} />
+                        ) : generatedLink ? (
                             <SuccessCard
                                 shareLink={generatedLink}
                                 isDownloadAble={isDownloadAble}
@@ -867,7 +883,7 @@ const Home = ({ isNavOpen }) => {
                         onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        className="w-14 h-14 bg-[#2b3a8c] hover:bg-[#1e2a6a] text-white rounded-full flex items-center justify-center shadow-2xl transition-colors pointer-events-auto"
+                        className="w-14 h-14 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center shadow-2xl transition-colors pointer-events-auto"
                     >
                         {isFeedbackModalOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
                     </motion.button>

@@ -75,7 +75,7 @@ const ConfirmationModal = ({
                                         className={`w-full h-12 px-6 rounded-xl text-white text-[14px] font-bold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 ${
                                             isDanger 
                                                 ? 'bg-red-600 hover:bg-red-700 shadow-red-500/20' 
-                                                : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
+                                                : 'bg-[#2e3d8e] hover:bg-[#1f295e] shadow-blue-500/20'
                                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                                     >
                                         {isLoading ? (
@@ -92,7 +92,7 @@ const ConfirmationModal = ({
                         </div>
 
                         {/* Subtle bottom edge */}
-                        <div className={`h-1.5 w-full ${isDanger ? 'bg-red-600' : 'bg-blue-600'} opacity-20`} />
+                        <div className={`h-1.5 w-full ${isDanger ? 'bg-red-600' : 'bg-[#2e3d8e]'} opacity-20`} />
                     </motion.div>
                 </div>
             )}

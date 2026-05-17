@@ -129,7 +129,7 @@ const DropZone = ({
                                         transition={{ duration: 0.4 }}
                                     />
                                     <motion.div
-                                        className="relative z-10 text-blue-600"
+                                        className="relative z-10 text-[#2e3d8e]"
                                         initial={{ rotate: 0, scale: 1 }}
                                         variants={{ hovered: { rotate: 45, scale: 1.2 } }}
                                         whileTap={{ scale: 0.7, rotate: 90 }}

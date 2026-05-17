@@ -59,7 +59,7 @@ const DownloadProgressCard = ({
                 <div className="w-full space-y-2">
                     <div className="w-full h-2 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                         <motion.div 
-                            className={`h-full ${isFailed ? 'bg-red-500' : isCompleted ? 'bg-green-500' : 'bg-[#3b82f6]'}`}
+                            className={`h-full ${isFailed ? 'bg-red-500' : isCompleted ? 'bg-green-500' : 'bg-[#2e3d8e]'}`}
                             initial={{ width: 0 }}
                             animate={{ width: `${progress}%` }}
                             transition={{ duration: 0.3 }}
@@ -82,7 +82,7 @@ const DownloadProgressCard = ({
                         {isDownloading && (
                             <button
                                 onClick={() => onCancel(fileId)}
-                                className="px-5 py-2 bg-[#3b82f6] hover:bg-blue-600 text-white rounded-lg text-[13px] font-bold transition-all active:scale-95 flex items-center gap-2"
+                                className="px-5 py-2 bg-[#2e3d8e] hover:bg-[#2e3d8e] text-white rounded-lg text-[13px] font-bold transition-all active:scale-95 flex items-center gap-2"
                             >
                                 Cancel
                             </button>

@@ -15,12 +15,12 @@ const TransferAction = ({
             <button
                 disabled={isUploading}
                 onClick={onTransfer}
-                className={`relative flex-1 h-10 rounded-xl font-extrabold text-[13px] tracking-tight transition-all duration-300 transform active:scale-95 shadow-md flex items-center justify-center overflow-hidden group cursor-pointer ${isUploading ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600' : isSuccess ? 'bg-emerald-500 text-white' : 'bg-[#2b3a8c] text-white hover:bg-blue-800 hover:shadow-lg hover:shadow-blue-500/20'}`}
+                className={`relative flex-1 h-10 rounded-xl font-extrabold text-[13px] tracking-tight transition-all duration-300 transform active:scale-95 shadow-md flex items-center justify-center overflow-hidden group cursor-pointer ${isUploading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e]' : isSuccess ? 'bg-emerald-500 text-white' : 'bg-[#2e3d8e] text-white hover:bg-blue-800 hover:shadow-lg hover:shadow-blue-500/20'}`}
             >
                 {/* Uploading State: Progress Bar Background */}
                 {isUploading && (
                     <motion.div
-                        className="absolute inset-0 bg-blue-600/10 origin-left z-0"
+                        className="absolute inset-0 bg-[#2e3d8e]/10 origin-left z-0"
                         initial={{ scaleX: 0 }}
                         animate={{ scaleX: uploadProgress / 100 }}
                         transition={{ duration: 0.1 }}

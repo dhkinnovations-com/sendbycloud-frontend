@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useEffect} from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
@@ -9,7 +9,6 @@ import Register from './features/auth/pages/register';
 import ForgotPassword from './features/auth/pages/ForgotPassword';
 import ResetPassword from './features/auth/pages/ResetPassword';
 import ProtectedRoute from './shared/components/ProtectedRoute';
-
 // Account Pages
 import Account from './features/myAccount/pages/account';
 import UploadsTab from './features/myAccount/components/UploadsTab';
@@ -22,7 +21,6 @@ import SettingsTab from './features/myAccount/components/SettingsTab';
 import EarningsTab from './features/myAccount/components/EarningsTab';
 import StatsPage from './features/myAccount/components/StatsPage';
 import NotificationSettings from './features/myAccount/components/NotificationSettings';
-
 // Info Pages
 import Terms from './features/info/pages/Terms';
 import About from './features/info/pages/About';
@@ -32,17 +30,16 @@ const AppContent = () => {
   const location = useLocation();
   const [isNavOpen, setIsNavOpen] = React.useState(false);
 
-  React.useEffect(() => {
+useEffect(() => {
     let scrollTimeout;
     const handleScroll = () => {
       document.documentElement.classList.add('is-scrolling');
       clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(() => {
         document.documentElement.classList.remove('is-scrolling');
-      }, 1500); // Hide after 1.5s of no scrolling
+      }, 1500);
     };
 
-    // Initial show for 5 seconds
     document.documentElement.classList.add('is-scrolling-initial');
     const initialTimeout = setTimeout(() => {
       document.documentElement.classList.remove('is-scrolling-initial');
@@ -65,7 +62,6 @@ const AppContent = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-
         <Route 
           path="/my-account" 
           element={
@@ -86,7 +82,6 @@ const AppContent = () => {
           <Route path="earnings" element={<EarningsTab />} />
           <Route path="stats/:id" element={<StatsPage />} />
         </Route>
-
         <Route path="/about" element={<About />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/contact" element={<Contact />} />

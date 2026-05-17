@@ -112,13 +112,13 @@ const EmailTransferForm = ({
                                 🚫
                             </motion.div>
                             <div className="flex flex-col">
-                                <span className={`text-[11px] font-bold transition-colors duration-300 ${isDownloadAble ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-zinc-300'}`}>
+                                <span className={`text-[11px] font-bold transition-colors duration-300 ${isDownloadAble ? 'text-[#2e3d8e] dark:text-blue-400' : 'text-gray-700 dark:text-zinc-300'}`}>
                                     Downloadable
                                 </span>
                                 <span className="text-[9px] text-gray-400 dark:text-zinc-500 font-medium">Disable video downloads</span>
                             </div>
                         </div>
-                        <div className={`relative w-9 h-5 rounded-full transition-colors duration-300 shrink-0 ${isDownloadAble ? 'bg-gradient-to-r from-blue-400 to-indigo-400 dark:from-blue-500 dark:to-indigo-500 shadow-[0_0_8px_rgba(59,130,246,0.4)] dark:shadow-[0_0_8px_rgba(59,130,246,0.6)]' : 'bg-gray-200 dark:bg-zinc-700'}`}>
+                        <div className={`relative w-9 h-5 rounded-full transition-colors duration-300 shrink-0 ${isDownloadAble ? 'bg-gradient-to-r from-blue-400 to-indigo-400 dark:from-[#2e3d8e] dark:to-[#1f295e] shadow-[0_0_8px_rgba(59,130,246,0.4)] dark:shadow-[0_0_8px_rgba(59,130,246,0.6)]' : 'bg-gray-200 dark:bg-zinc-700'}`}>
                             <motion.div
                                 animate={{ x: isDownloadAble ? 16 : 2 }}
                                 transition={{ type: 'spring', stiffness: 500, damping: 30 }}
@@ -171,7 +171,7 @@ const EmailTransferForm = ({
                                 {expiresIn === v && (
                                     <motion.span
                                         layoutId="expiry-pill-email"
-                                        className="absolute inset-0 rounded-lg bg-[#2b3a8c] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
+                                        className="absolute inset-0 rounded-lg bg-[#2e3d8e] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
                                         transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                                     />
                                 )}

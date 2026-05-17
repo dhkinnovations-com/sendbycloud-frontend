@@ -305,8 +305,8 @@ const EarningsTab = () => {
                                         <tr key={tx.id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/40 transition-colors group">
                                             <td className="px-8 py-6">
                                                 <div className="flex items-center gap-4">
-                                                    <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center group-hover:bg-blue-600 transition-colors">
-                                                        <CreditCard className="w-5 h-5 text-blue-600 group-hover:text-white" />
+                                                    <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center group-hover:bg-[#2e3d8e] transition-colors">
+                                                        <CreditCard className="w-5 h-5 text-[#2e3d8e] group-hover:text-white" />
                                                     </div>
                                                     <div>
                                                         <p className="text-sm font-black text-gray-900 dark:text-white capitalize">{tx.method}</p>
@@ -416,7 +416,7 @@ const EarningsTab = () => {
                             <div className="p-8">
                                 <div className="flex items-center justify-between mb-8">
                                     <div className="w-12 h-12 bg-blue-50 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center">
-                                        <CreditCard className="w-6 h-6 text-blue-600" />
+                                        <CreditCard className="w-6 h-6 text-[#2e3d8e]" />
                                     </div>
                                     <button onClick={() => setIsPayoutModalOpen(false)} className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-full transition-colors">
                                         <X className="w-5 h-5 text-gray-400" />

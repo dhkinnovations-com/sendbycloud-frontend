@@ -150,7 +150,7 @@ const Navbar = ({ onMenuToggle }) => {
                     to="/"
                     className="flex items-center transition-transform hover:scale-105 active:scale-95 z-10 
                                absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
-                               h-11 bg-white dark:bg-zinc-900 rounded-full pl-6 pr-3.5 flex items-center justify-center
+                               h-11 bg-white dark:bg-zinc-900 rounded-full px-4 flex items-center justify-center
                                border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32_rgba(0,0,0,0.08)]"
                 >
                     <img src={logoBright} alt="Logo" className="h-[26px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
@@ -166,8 +166,8 @@ const Navbar = ({ onMenuToggle }) => {
                                 key={item.path}
                                 to={item.path}
                                 className={`flex items-center h-full px-3 lg:px-4 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${isActive(item.path)
-                                    ? 'text-white bg-[#2e3e8e] shadow-sm'
-                                    : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3e8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
+                                    ? 'text-white bg-[#2e3d8e] shadow-sm'
+                                    : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
                             >
                                 {item.name}
@@ -191,8 +191,8 @@ const Navbar = ({ onMenuToggle }) => {
                                     to="/login" 
                                     className={`flex items-center h-8 px-4 lg:px-5 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${
                                         isActive('/login') 
-                                        ? 'text-white bg-[#2e3e8e] shadow-md' 
-                                        : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3e8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
+                                        ? 'text-white bg-[#2e3d8e] shadow-md' 
+                                        : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
                                 >
                                     Sign in
@@ -201,8 +201,8 @@ const Navbar = ({ onMenuToggle }) => {
                                     to="/register" 
                                     className={`flex items-center h-8 px-4 lg:px-5 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${
                                         isActive('/register') || (!isActive('/login') && !isActive('/register'))
-                                        ? 'text-white bg-[#2e3e8e] shadow-md' 
-                                        : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3e8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
+                                        ? 'text-white bg-[#2e3d8e] shadow-md' 
+                                        : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
                                 >
                                     Sign up
@@ -296,7 +296,7 @@ const Navbar = ({ onMenuToggle }) => {
                                     <div key={item.path} className="flex flex-col">
                                         <Link
                                             to={item.path}
-                                            className={`flex items-center justify-between px-6 py-4 transition-colors group ${index === 0 ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-800 dark:text-zinc-200'
+                                            className={`flex items-center justify-between px-6 py-4 transition-colors group ${index === 0 ? 'text-[#2e3d8e] dark:text-blue-400' : 'text-zinc-800 dark:text-zinc-200'
                                                 } hover:bg-gray-50 dark:hover:bg-white/5`}
                                         >
                                             <span className="text-[17px] font-semibold tracking-tight">

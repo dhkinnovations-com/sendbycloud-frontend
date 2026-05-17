@@ -45,7 +45,7 @@ const SubUsersTab = () => {
                 
                 <button 
                     onClick={() => setShowInviteModal(true)}
-                    className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95 border-t border-white/10"
+                    className="bg-[#2e3d8e] hover:bg-blue-500 text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95 border-t border-white/10"
                 >
                     <UserPlus className="w-4 h-4" />
                     Invite Member
@@ -86,7 +86,7 @@ const SubUsersTab = () => {
 
             {/* Members List Table */}
             <div className="bg-[#0a0b10] border border-white/5 rounded-3xl overflow-hidden shadow-2xl relative">
-                <div className="absolute inset-0 bg-blue-600/5 blur-[100px] pointer-events-none" />
+                <div className="absolute inset-0 bg-[#2e3d8e]/5 blur-[100px] pointer-events-none" />
                 <div className="overflow-x-auto relative z-10">
                     <table className="w-full text-left border-collapse">
                         <thead>
@@ -108,7 +108,7 @@ const SubUsersTab = () => {
                                 >
                                     <td className="px-8 py-5">
                                         <div className="flex items-center gap-4">
-                                            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-xs shadow-lg">
+                                            <div className="w-10 h-10 bg-gradient-to-br from-[#2e3d8e] to-indigo-600 rounded-xl flex items-center justify-center text-white font-black text-xs shadow-lg">
                                                 {member.avatar}
                                             </div>
                                             <div className="flex flex-col">
@@ -178,7 +178,7 @@ const SubUsersTab = () => {
                             exit={{ opacity: 0, scale: 0.9, y: 20 }}
                             className="relative w-full max-w-lg bg-[#0a0b10] border border-white/10 rounded-[32px] shadow-2xl p-8 overflow-hidden"
                         >
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 blur-[100px] pointer-events-none" />
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-[#2e3d8e]/10 blur-[100px] pointer-events-none" />
                             
                             <div className="flex items-center justify-between mb-8 relative z-10">
                                 <div>
@@ -209,7 +209,7 @@ const SubUsersTab = () => {
                                 <div className="space-y-4">
                                     <label className="text-[11px] font-black text-zinc-500 uppercase tracking-widest ml-1">Assign Role</label>
                                     <div className="grid grid-cols-2 gap-3">
-                                        <button className="flex flex-col items-start p-4 bg-blue-600/10 border-2 border-blue-500/50 rounded-2xl text-left transition-all">
+                                        <button className="flex flex-col items-start p-4 bg-[#2e3d8e]/10 border-2 border-blue-500/50 rounded-2xl text-left transition-all">
                                             <div className="flex items-center justify-between w-full mb-2">
                                                 <ShieldCheck className="w-5 h-5 text-blue-500" />
                                                 <Check className="w-4 h-4 text-blue-500" />
@@ -235,7 +235,7 @@ const SubUsersTab = () => {
                                 >
                                     Cancel
                                 </button>
-                                <button className="flex-[2] h-14 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 border-t border-white/10">
+                                <button className="flex-[2] h-14 bg-[#2e3d8e] hover:bg-blue-500 text-white rounded-2xl font-black text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 border-t border-white/10">
                                     Send Invitation
                                     <Check className="w-4 h-4" />
                                 </button>

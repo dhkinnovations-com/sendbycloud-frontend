@@ -36,7 +36,7 @@ const StatsPage = () => {
                         Transfer Performance
                     </h1>
                     <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">
-                        Real-time analytics for link ID: <span className="font-bold text-[#2b3a8c] dark:text-blue-400">{id}</span>
+                        Real-time analytics for link ID: <span className="font-bold text-[#2e3d8e] dark:text-blue-400">{id}</span>
                     </p>
                 </div>
             </div>
@@ -91,7 +91,7 @@ const StatsPage = () => {
                     <div className="absolute left-[15px] top-2 bottom-2 w-px bg-gray-200 dark:bg-zinc-800" />
                     {statsData.recentActivity.map((act, i) => (
                         <div key={i} className="flex items-center gap-5 relative z-10 group">
-                            <div className="w-4 h-4 bg-white dark:bg-zinc-950 border-[3px] border-[#2b3a8c] dark:border-blue-500 rounded-full shrink-0 group-hover:scale-125 transition-transform" />
+                            <div className="w-4 h-4 bg-white dark:bg-zinc-950 border-[3px] border-[#2e3d8e] dark:border-blue-500 rounded-full shrink-0 group-hover:scale-125 transition-transform" />
                             <div className="flex flex-col bg-gray-50 dark:bg-zinc-800/50 px-4 py-2.5 rounded-2xl border border-gray-100 dark:border-zinc-800/80">
                                 <span className="text-[14px] font-bold text-gray-800 dark:text-zinc-200">{act.action}</span>
                                 <span className="text-[11px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wide">{act.time}</span>

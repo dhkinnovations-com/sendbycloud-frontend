@@ -27,7 +27,7 @@ const Toggle = ({ checked, onChange, disabled }) => (
         className={`relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 focus:outline-none ${
             disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
         } ${
-            checked ? 'bg-[#2b3a8c] dark:bg-blue-600' : 'bg-gray-200 dark:bg-zinc-700'
+            checked ? 'bg-[#2e3d8e] dark:bg-[#2e3d8e]' : 'bg-gray-200 dark:bg-zinc-700'
         }`}
     >
         <motion.span
@@ -43,7 +43,7 @@ const NotificationItem = ({ title, description, icon: Icon, checked, onChange, d
     <div className="group relative flex items-center justify-between gap-4 p-5 rounded-2xl border border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-indigo-100 dark:hover:border-zinc-700 transition-all duration-300 shadow-sm hover:shadow-md">
         <div className="flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Icon className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
+                <Icon className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />
             </div>
             <div className="flex-1 min-w-0">
                 <h4 className="text-[14px] font-bold text-gray-900 dark:text-zinc-100 leading-tight truncate">
@@ -108,7 +108,7 @@ const NotificationSettings = () => {
     if (isFetching) {
         return (
             <div className="w-full flex flex-col items-center justify-center py-20 gap-4">
-                <Loader2 className="w-10 h-10 text-[#2b3a8c] dark:text-blue-500 animate-spin" />
+                <Loader2 className="w-10 h-10 text-[#2e3d8e] dark:text-blue-500 animate-spin" />
                 <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading your preferences...</p>
             </div>
         );
@@ -120,7 +120,7 @@ const NotificationSettings = () => {
             {/* Header */}
             <div className="flex flex-col gap-1">
                 <h1 className="text-[28px] font-black text-[#1e2a6a] dark:text-white tracking-tight flex items-center gap-3">
-                    <Bell className="w-7 h-7 text-[#2b3a8c] dark:text-blue-400" />
+                    <Bell className="w-7 h-7 text-[#2e3d8e] dark:text-blue-400" />
                     Notification Settings
                 </h1>
                 <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium">
@@ -219,7 +219,7 @@ const NotificationSettings = () => {
                     whileTap={{ scale: 0.98 }}
                     onClick={handleSave}
                     disabled={isUpdating}
-                    className="flex items-center gap-2 px-10 py-3.5 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-white text-[14px] font-black rounded-2xl shadow-xl shadow-[#2b3a8c]/10 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 px-10 py-3.5 bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] text-white text-[14px] font-black rounded-2xl shadow-xl shadow-[#2e3d8e]/10 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

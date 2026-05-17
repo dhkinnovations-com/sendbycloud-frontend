@@ -737,7 +737,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster }) => {
                     <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
                         className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
                     >
-                        <div className="w-20 h-20 rounded-full bg-blue-600/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_40px_rgba(37,99,235,0.4)] border border-white/30" onClick={togglePlay}>
+                        <div className="w-20 h-20 rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_40px_rgba(37,99,235,0.4)] border border-white/30" onClick={togglePlay}>
                             {isEnding ? (
                                 <div className="flex flex-col items-center gap-1"><SkipBack className="w-8 h-8 text-white rotate-180" /><span className="text-[10px] font-bold text-white uppercase">Replay</span></div>
                             ) : (
@@ -756,7 +756,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster }) => {
                     <div className="flex flex-col">
                         <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
                         {actualRes && (
-                            <span className="mt-1 self-start px-2 py-0.5 bg-blue-600 text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">{actualRes}</span>
+                            <span className="mt-1 self-start px-2 py-0.5 bg-[#2e3d8e] text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">{actualRes}</span>
                         )}
                     </div>
                 </div>
@@ -772,9 +772,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster }) => {
                     <div ref={progressBarRef} className="relative flex-grow group/slider cursor-pointer h-5 flex items-center" onMouseDown={handleSeekStart}>
                         <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden relative pointer-events-none">
                             <div className="absolute top-0 left-0 h-full bg-white/40 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                            <div className="absolute top-0 left-0 h-full bg-[#2b3a8c] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
+                            <div className="absolute top-0 left-0 h-full bg-[#2e3d8e] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
                         </div>
-                        <div className="absolute w-3 h-3 bg-[#2b3a8c] rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity z-20"
+                        <div className="absolute w-3 h-3 bg-[#2e3d8e] rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity z-20"
                             style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
                     </div>
 
@@ -842,21 +842,21 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster }) => {
                                             <div className="p-2 flex flex-col">
                                                 <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}><ChevronLeft className="w-4 h-4" /> Qualities</button>
                                                 <div className="flex flex-col gap-1 max-h-64 overflow-y-auto no-scrollbar">
-                                                    <button className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange('Auto')}>
+                                                    <button className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-[#2e3d8e] text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange('Auto')}>
                                                         <div className="flex flex-col items-start leading-none"><span className="font-bold">Auto</span><span className="text-[10px] opacity-60 mt-1">Adjusts to your connection</span></div>
                                                         {quality === 'Auto' && <Check className="w-4 h-4" />}
                                                     </button>
                                                     {hlsLevels.length > 0 && [...hlsLevels].sort((a, b) => b.height - a.height).map((level, idx) => {
                                                         const label = `${level.height}p`, origIdx = hlsLevels.indexOf(level);
                                                         return (
-                                                            <button key={idx} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange(label, origIdx)}>
+                                                            <button key={idx} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === label ? 'bg-[#2e3d8e] text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange(label, origIdx)}>
                                                                 <div className="flex items-center gap-2"><span className="font-bold">{qualityLabel(label)}</span>{level.height >= 1080 && <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-bold">{level.height >= 2160 ? '4K' : 'HD'}</span>}</div>
                                                                 {quality === label && <Check className="w-4 h-4" />}
                                                             </button>
                                                         );
                                                     })}
                                                     {hlsLevels.length === 0 && availableQualities.map((q, idx) => (
-                                                        <button key={idx} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-blue-600 text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange(q.label, undefined, q.url)}>
+                                                        <button key={idx} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-[#2e3d8e] text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange(q.label, undefined, q.url)}>
                                                             <div className="flex items-center gap-2"><span className="font-bold">{qualityLabel(q.label)}</span>{parseInt(q.label) >= 1080 && <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-bold">{parseInt(q.label) >= 2160 ? '4K' : 'HD'}</span>}</div>
                                                             {quality === q.label && <Check className="w-4 h-4" />}
                                                         </button>

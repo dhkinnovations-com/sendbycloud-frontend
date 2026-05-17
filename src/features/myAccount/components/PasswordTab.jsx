@@ -128,7 +128,7 @@ const PasswordTab = () => {
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
 
             {/* Ultra-Premium Hero Banner */}
-            <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#111827] via-[#1e2a6a] to-[#2b3a8c] dark:from-zinc-900/90 dark:via-blue-900/80 dark:to-indigo-900/80 p-6 sm:p-8 md:p-12 shadow-xl shadow-[#2b3a8c]/20 dark:shadow-none border border-transparent dark:border-white/10">
+            <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#111827] via-[#1e2a6a] to-[#2b3a8c] dark:from-zinc-900/90 dark:via-blue-900/80 dark:to-indigo-900/80 p-6 sm:p-8 md:p-12 shadow-xl shadow-[#2e3d8e]/20 dark:shadow-none border border-transparent dark:border-white/10">
                 {/* Abstract glowing shapes */}
                 <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-400 opacity-10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
                 <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-indigo-500 opacity-10 rounded-full blur-2xl translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
@@ -150,7 +150,7 @@ const PasswordTab = () => {
 
                 {/* Left Column: Password Update Module */}
                 <div className="xl:col-span-3 flex flex-col gap-6">
-                    <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[24px] p-8 shadow-sm relative overflow-hidden group hover:shadow-lg hover:shadow-[#2b3a8c]/5 dark:hover:shadow-blue-900/10 transition-all duration-300">
+                    <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[24px] p-8 shadow-sm relative overflow-hidden group hover:shadow-lg hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 dark:from-blue-900/20 to-transparent rounded-bl-full opacity-50 pointer-events-none"></div>
 
                         <div className="flex items-center gap-4 mb-8">
@@ -158,7 +158,7 @@ const PasswordTab = () => {
                                 style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.1), rgba(43, 58, 140, 0.05))' }}
                             >
                                 <div className="absolute inset-0 rounded-2xl opacity-10 bg-gradient-to-br from-white to-transparent pointer-events-none" />
-                                <KeyRound className="w-6 h-6 text-[#2b3a8c] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" />
+                                <KeyRound className="w-6 h-6 text-[#2e3d8e] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" />
                             </div>
                             <div>
                                 <h2 className="text-[20px] font-black text-gray-900 dark:text-white tracking-tight">Change Password</h2>
@@ -175,12 +175,12 @@ const PasswordTab = () => {
                                         placeholder="••••••••••••"
                                         value={currentPassword}
                                         onChange={(e) => setCurrentPassword(e.target.value)}
-                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors"
                                     >
                                         {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
@@ -197,12 +197,12 @@ const PasswordTab = () => {
                                         placeholder="Create a strong password"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
-                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowNewPassword(!showNewPassword)}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors"
                                     >
                                         {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
@@ -217,12 +217,12 @@ const PasswordTab = () => {
                                         placeholder="Type it again to verify"
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
-                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2b3a8c]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowReEnterPassword(!showReEnterPassword)}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors"
                                     >
                                         {showReEnterPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
@@ -233,7 +233,7 @@ const PasswordTab = () => {
                                 <button
                                     onClick={handleUpdatePassword}
                                     disabled={isLoading}
-                                    className="px-8 py-3.5 bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2b3a8c]/20 dark:shadow-blue-900/20 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-8 py-3.5 bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                                 >
                                     {isLoading && <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1 }} className="w-4 h-4 border-2 border-white border-t-transparent rounded-full" />}
                                     Update Password
@@ -272,7 +272,7 @@ const PasswordTab = () => {
                         <div className="bg-gray-50/80 dark:bg-zinc-800/50 border border-gray-100 dark:border-zinc-700 rounded-[20px] p-4 sm:p-5 flex flex-col gap-4 relative z-10">
                             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                                 <div className="flex items-center gap-3 w-full sm:w-auto min-w-0 group/email">
-                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center relative shadow-sm text-blue-600 dark:text-blue-400 border border-gray-100 dark:border-zinc-700 bg-white dark:bg-zinc-800 transition-all group-hover/email:translate-y-[-2px] group-hover/email:shadow-md">
+                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center relative shadow-sm text-[#2e3d8e] dark:text-blue-400 border border-gray-100 dark:border-zinc-700 bg-white dark:bg-zinc-800 transition-all group-hover/email:translate-y-[-2px] group-hover/email:shadow-md">
                                         <Mail className="w-5 h-5 transition-transform group-hover/email:scale-110" />
                                     </div>
                                     <div className="flex flex-col min-w-0">

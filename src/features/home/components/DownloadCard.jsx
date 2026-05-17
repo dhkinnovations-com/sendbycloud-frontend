@@ -40,7 +40,7 @@ const DownloadCard = ({
     if (isFetchingTransfer) {
         return (
             <div className="flex flex-col items-center justify-center p-12 space-y-4 h-full bg-[#0a0b10] rounded-[inherit] relative overflow-hidden">
-                <div className="absolute inset-0 bg-blue-600/5 blur-[80px]" />
+                <div className="absolute inset-0 bg-[#2e3d8e]/5 blur-[80px]" />
                 <Loader2 className="w-10 h-10 text-blue-500 animate-spin relative z-10" />
                 <p className="text-sm font-semibold text-zinc-400 animate-pulse relative z-10">Retrieving secure transfer...</p>
             </div>
@@ -128,7 +128,7 @@ const DownloadCard = ({
             
             <div className="flex flex-col items-center flex-1 justify-center space-y-6 relative z-10">
                 <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 rounded-full flex items-center justify-center mb-2">
-                    <DownloadCloud className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+                    <DownloadCloud className="w-8 h-8 text-[#2e3d8e] dark:text-blue-400" />
                 </div>
                 
                 <div className="space-y-1">
@@ -152,7 +152,7 @@ const DownloadCard = ({
                 <div className="w-full bg-white/60 dark:bg-zinc-800/60 rounded-2xl p-4 flex items-center justify-between border border-gray-100 dark:border-zinc-700/50 shadow-sm">
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-blue-50 dark:bg-blue-500/10 rounded-xl flex items-center justify-center">
-                            <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                            <FileText className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />
                         </div>
                         <div className="flex flex-col text-left">
                             <h3 className="text-[14px] font-bold text-gray-900 dark:text-white">
@@ -188,7 +188,7 @@ const DownloadCard = ({
                             else onDownload();
                         }}
                         disabled={isPreparing || isDownloadAble}
-                        className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                        className="w-full h-12 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                     >
                         {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
                         {isDownloadAble ? 'Restricted Content' : 'Download'}

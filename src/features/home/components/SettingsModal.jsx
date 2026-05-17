@@ -49,19 +49,19 @@ const SettingsModal = ({ isOpen }) => {
                 <div className="flex gap-1 bg-white/10 backdrop-blur-md p-1 rounded-xl relative z-10 border border-white/10 overflow-x-auto scrollbar-hide">
                     <button 
                         onClick={() => setActiveTab('settings')}
-                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'settings' ? 'bg-white text-[#2b3a8c] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
+                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'settings' ? 'bg-white text-[#2e3d8e] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
                     >
                         Account
                     </button>
                     <button 
                         onClick={() => setActiveTab('earnings')}
-                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'earnings' ? 'bg-white text-[#2b3a8c] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
+                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'earnings' ? 'bg-white text-[#2e3d8e] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
                     >
                         Wallet
                     </button>
                     <button 
                         onClick={() => setActiveTab('sales')}
-                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'sales' ? 'bg-white text-[#2b3a8c] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
+                        className={`flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all duration-300 ${activeTab === 'sales' ? 'bg-white text-[#2e3d8e] shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/5'}`}
                     >
                         Sales
                     </button>
@@ -112,20 +112,20 @@ const SettingsModal = ({ isOpen }) => {
                             <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50">
                                 <div className="flex items-center gap-2 mb-4">
                                     <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center">
-                                        <LinkIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                        <LinkIcon className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" />
                                     </div>
                                     <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Share Method</h4>
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
-                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[#2b3a8c] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[#2e3d8e] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
                                         onClick={() => setSelectedMethod('email')}
                                     >
                                         <Mail className="w-4 h-4 mx-auto mb-1" />
                                         Email
                                     </button>
                                     <button
-                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[#2b3a8c] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[#2e3d8e] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
                                         onClick={() => setSelectedMethod('link')}
                                     >
                                         <LinkIcon className="w-4 h-4 mx-auto mb-1" />
@@ -244,7 +244,7 @@ const SettingsModal = ({ isOpen }) => {
                             <div className="space-y-4">
                                 <div className="flex items-center justify-between">
                                     <h5 className="text-[13px] font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                                        <History className="w-4 h-4 text-blue-600" />
+                                        <History className="w-4 h-4 text-[#2e3d8e]" />
                                         Sales History
                                     </h5>
                                     <span className="text-[10px] font-bold text-gray-400 bg-gray-100 dark:bg-zinc-800 px-2 py-1 rounded-lg">
@@ -281,7 +281,7 @@ const SettingsModal = ({ isOpen }) => {
                                 </p>
                             </div>
 
-                            <button className="w-full text-center py-2.5 text-[11px] font-bold text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-widest bg-blue-50/50 dark:bg-blue-900/10 rounded-xl">
+                            <button className="w-full text-center py-2.5 text-[11px] font-bold text-[#2e3d8e] hover:text-blue-700 transition-colors uppercase tracking-widest bg-blue-50/50 dark:bg-blue-900/10 rounded-xl">
                                 Download Statement
                             </button>
                         </motion.div>

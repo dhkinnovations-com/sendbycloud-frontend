@@ -79,14 +79,14 @@ const TwoFactorModal = ({ email, onVerify, onCancel, onResend, isLoading, error 
                     </button>
 
                     <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-6">
-                        <Mail className="w-8 h-8 text-[#2b3a8c] dark:text-blue-400" />
+                        <Mail className="w-8 h-8 text-[#2e3d8e] dark:text-blue-400" />
                     </div>
 
                     <h2 className="text-[24px] font-black text-gray-900 dark:text-white mb-2">2FA Verification</h2>
                     <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-1 px-4">
                         A verification code has been sent to your email.
                     </p>
-                    <p className="text-[15px] font-bold text-[#2b3a8c] dark:text-blue-400 mb-8 break-all px-4">
+                    <p className="text-[15px] font-bold text-[#2e3d8e] dark:text-blue-400 mb-8 break-all px-4">
                         {email}
                     </p>
 
@@ -102,7 +102,7 @@ const TwoFactorModal = ({ email, onVerify, onCancel, onResend, isLoading, error 
                                     onChange={(e) => handleChange(e.target, index)}
                                     onKeyDown={(e) => handleKeyDown(e, index)}
                                     onPaste={handlePaste}
-                                    className="w-10 h-12 text-center text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2b3a8c] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
+                                    className="w-10 h-12 text-center text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
                                 />
                             ))}
                         </div>
@@ -116,7 +116,7 @@ const TwoFactorModal = ({ email, onVerify, onCancel, onResend, isLoading, error 
                         <button
                             type="submit"
                             disabled={!isComplete || isLoading}
-                            className="w-full bg-[#2b3a8c] dark:bg-blue-600 hover:bg-[#1e2a6a] dark:hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3.5 font-bold text-[15px] shadow-lg shadow-[#2b3a8c]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-5"
+                            className="w-full bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3.5 font-bold text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-5"
                         >
                             Verify
                             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -125,7 +125,7 @@ const TwoFactorModal = ({ email, onVerify, onCancel, onResend, isLoading, error 
                         <button
                             type="button"
                             onClick={onResend}
-                            className="text-[13px] font-bold text-gray-400 hover:text-[#2b3a8c] dark:hover:text-blue-400 transition-colors flex items-center justify-center gap-2 mx-auto"
+                            className="text-[13px] font-bold text-gray-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors flex items-center justify-center gap-2 mx-auto"
                         >
                             <RefreshCw className="w-4 h-4" />
                             Resend Code
