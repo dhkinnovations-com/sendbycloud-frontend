@@ -21,6 +21,7 @@ const navItemMyAccount = { name: "My Account", path: "/my-account" };
 const Navbar = ({ onMenuToggle }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+    const [isImageLoaded, setIsImageLoaded] = useState(false);
 
     const location = useLocation();
     const dispatch = useDispatch();
@@ -30,18 +31,21 @@ const Navbar = ({ onMenuToggle }) => {
 
     const getProfileImageUrl = () => {
         const candidates = [
+            currentUser?.profilePicture,
             currentUser?.profileImage,
             currentUser?.avatar,
             currentUser?.photoURL,
             currentUser?.picture,
             currentUser?.image,
             currentUser?.imageUrl,
+            currentUser?.user?.profilePicture,
             currentUser?.user?.profileImage,
             currentUser?.user?.avatar,
             currentUser?.user?.photoURL,
             currentUser?.user?.picture,
             currentUser?.user?.image,
             currentUser?.user?.imageUrl,
+            persistedAuth?.profilePicture,
             persistedAuth?.profileImage,
             persistedAuth?.avatar,
             persistedAuth?.photoURL,
@@ -49,6 +53,7 @@ const Navbar = ({ onMenuToggle }) => {
             persistedAuth?.image,
             persistedAuth?.imageUrl,
             typeof window !== 'undefined' ? window.localStorage.getItem('profileImage') : null,
+            typeof window !== 'undefined' ? window.localStorage.getItem('profilePicture') : null,
         ];
 
         return candidates.find((value) => typeof value === 'string' && value.trim()) || '';
@@ -81,6 +86,15 @@ const Navbar = ({ onMenuToggle }) => {
     const profileImageUrl = getProfileImageUrl();
     const displayName = nameFromLocalStorageKey || currentUser?.name || currentUser?.user?.name || 'User';
 
+    useEffect(() => {
+        if (profileImageUrl && typeof window !== 'undefined') {
+            const currentStored = window.localStorage.getItem('profileImage');
+            if (currentStored !== profileImageUrl) {
+                window.localStorage.setItem('profileImage', profileImageUrl);
+            }
+        }
+    }, [profileImageUrl]);
+
     // Hide "My Account" from the navbar when the persisted auth token is missing.
     const navItems = hasTokenInLocalStorage ? [navItemMyAccount, ...navItemsPublic] : navItemsPublic;
 
@@ -89,6 +103,10 @@ const Navbar = ({ onMenuToggle }) => {
         setIsUserDropdownOpen(false);
         if (onMenuToggle) onMenuToggle(false);
     }, [location.pathname]);
+
+    useEffect(() => {
+        setIsImageLoaded(false);
+    }, [profileImageUrl]);
 
     const handleToggle = () => {
         const newState = !isMenuOpen;
@@ -99,6 +117,7 @@ const Navbar = ({ onMenuToggle }) => {
     const handleLogout = async () => {
         try {
             // 1. Clear Redux state first
+            
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());
 
@@ -106,6 +125,10 @@ const Navbar = ({ onMenuToggle }) => {
             if (persistor) {
                 await persistor.purge();
             }
+
+            // Save keys we want to keep
+            const termsAgreed = window.localStorage.getItem('sbc_agreed_to_terms');
+            const cookieConsent = window.localStorage.getItem('sbc_cookie_consent');
 
             // 3. Strictly clear all browser storage
             window.localStorage.clear();
@@ -116,6 +139,10 @@ const Navbar = ({ onMenuToggle }) => {
             for (const key of keys) {
                 localStorage.removeItem(key);
             }
+
+            // Restore preserved keys
+            if (termsAgreed) window.localStorage.setItem('sbc_agreed_to_terms', termsAgreed);
+            if (cookieConsent) window.localStorage.setItem('sbc_cookie_consent', cookieConsent);
 
         } catch (error) {
             console.error("Logout storage clearing error:", error);
@@ -148,7 +175,8 @@ const Navbar = ({ onMenuToggle }) => {
                 
                 <Link
                     to="/"
-                    className="flex items-center transition-transform hover:scale-105 active:scale-95 z-10 
+                    style={{ transition: 'transform 1.5s ease-in-out' }}
+                    className="flex items-center hover:scale-[1.15] active:scale-95 z-10 
                                absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
                                h-11 bg-white dark:bg-zinc-900 rounded-full px-4 flex items-center justify-center
                                border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32_rgba(0,0,0,0.08)]"
@@ -165,7 +193,7 @@ const Navbar = ({ onMenuToggle }) => {
                             <Link
                                 key={item.path}
                                 to={item.path}
-                                className={`flex items-center h-full px-3 lg:px-4 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${isActive(item.path)
+                                className={`flex items-center h-8 px-4 lg:px-5 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${isActive(item.path)
                                     ? 'text-white bg-[#2e3d8e] shadow-sm'
                                     : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
@@ -179,10 +207,10 @@ const Navbar = ({ onMenuToggle }) => {
                     {!hasTokenInLocalStorage ? (
                         <>
                             <Link
-                                to="/register"
+                                to="/login"
                                 className="text-[14px] md:hidden md:text-[15px] font-bold text-zinc-900 dark:text-zinc-100 px-2 hover:opacity-70 transition-opacity"
                             >
-                                Sign up
+                                Sign in
                             </Link>
 
                             {/* Desktop Auth Actions */}
@@ -217,9 +245,9 @@ const Navbar = ({ onMenuToggle }) => {
                         >
                             <div className="flex items-center h-11 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-3 lg:px-4 border border-gray-100 dark:border-zinc-800 gap-2 cursor-pointer group">
                                 <div 
-                                    className="w-8 h-8 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm"
+                                    className="w-8 h-8 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm relative bg-gray-100 dark:bg-zinc-800"
                                     style={{ 
-                                        backgroundColor: !profileImageUrl ? (() => {
+                                        backgroundColor: (!profileImageUrl && currentUser) ? (() => {
                                             const colors = [
                                                 '#4285F4', '#34A853', '#FBBC05', '#EA4335', 
                                                 '#7B1FA2', '#C2185B', '#0097A7', '#F4511E',
@@ -227,17 +255,27 @@ const Navbar = ({ onMenuToggle }) => {
                                             ];
                                             const hash = (displayName || 'U').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
                                             return colors[hash % colors.length];
-                                        })() : 'transparent'
+                                        })() : undefined
                                     }}
                                 >
                                     {profileImageUrl ? (
-                                        <img
-                                            src={profileImageUrl}
-                                            alt={displayName}
-                                            className="w-full h-full object-cover"
-                                        />
+                                        <>
+                                            {!isImageLoaded && (
+                                                <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse z-20" />
+                                            )}
+                                            <img
+                                                key={profileImageUrl}
+                                                src={profileImageUrl}
+                                                alt={displayName}
+                                                className={`w-full h-full object-cover relative z-10 transition-opacity duration-300 ${isImageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                                onLoad={() => setIsImageLoaded(true)}
+                                            />
+                                        </>
+                                    ) : (!currentUser && hasTokenInLocalStorage) ? (
+                                        // Still fetching user data, show shimmer instead of text
+                                        <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse" />
                                     ) : (
-                                        <span className="text-[16px] font-black uppercase leading-none tracking-tighter">
+                                        <span className="text-[16px] font-black uppercase leading-none tracking-tighter relative z-10">
                                             {displayName?.charAt(0) || 'U'}
                                         </span>
                                     )}

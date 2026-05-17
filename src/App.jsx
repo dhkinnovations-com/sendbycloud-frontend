@@ -25,6 +25,7 @@ import NotificationSettings from './features/myAccount/components/NotificationSe
 import Terms from './features/info/pages/Terms';
 import About from './features/info/pages/About';
 import Contact from './features/info/pages/Contact';
+import PrivacyBanner from './shared/components/PrivacyBanner';
 
 const AppContent = () => {
   const location = useLocation();
@@ -87,6 +88,7 @@ useEffect(() => {
         <Route path="/contact" element={<Contact />} />
         <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
       </Routes>
+      <PrivacyBanner />
     </div>
   );
 };
