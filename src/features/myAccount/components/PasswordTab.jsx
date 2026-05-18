@@ -149,7 +149,7 @@ const PasswordTab = () => {
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8">
 
                 {/* Left Column: Password Update Module */}
-                <div className="xl:col-span-3 flex flex-col gap-6">
+                <div className="lg:col-span-3 flex flex-col gap-6">
                     <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[24px] p-8 shadow-sm relative overflow-hidden group hover:shadow-lg hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 dark:from-blue-900/20 to-transparent rounded-bl-full opacity-50 pointer-events-none"></div>
 
@@ -244,7 +244,7 @@ const PasswordTab = () => {
                 </div>
 
                 {/* Right Column: 2FA Module */}
-                <div className="xl:col-span-2 flex flex-col gap-6">
+                <div className="lg:col-span-2 flex flex-col gap-6">
                     <div className={`bg-white dark:bg-zinc-900 border rounded-[24px] p-5 sm:p-8 shadow-sm transition-all duration-500 relative overflow-hidden flex flex-col h-full ${is2FAEnabled ? 'border-emerald-200 dark:border-emerald-900/50 shadow-emerald-500/5' : 'border-gray-100 dark:border-zinc-800'}`}>
                         {/* Status Glow */}
                         <div className={`absolute top-0 right-0 w-40 h-40 blur-3xl rounded-full opacity-20 dark:opacity-10 pointer-events-none transition-colors duration-500 ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-zinc-500'}`}></div>

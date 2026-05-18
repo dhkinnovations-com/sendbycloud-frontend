@@ -1,4 +1,4 @@
-import React, {
+import {
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -8,14 +8,20 @@ import React, {
 }
     from 'react';
 import { useSelector } from 'react-redux';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    motion,
+    AnimatePresence
+} from 'framer-motion';
 import {
     useAllBgQuery,
     useGlobalBgQuery
 } from '../../myAccount/api/myBg';
 import { selectCurrentToken } from '../../../store/authSlice';
 import { useUpload } from '../../../shared/context/UploadContext';
-import { BASE_URL, bg_url as bg_url_api } from '../../../app/constant';
+import {
+    BASE_URL,
+    bg_url as bg_url_api
+} from '../../../app/constant';
 
 const parseDurationStr = (raw) => {
     if (!raw) return 0;
@@ -66,24 +72,21 @@ const isBackgroundMarkedActive = (bg) => {
     return true;
 };
 
-const isHlsSource = (url) => {
-    if (!url) return false;
-    const s = String(url);
-    if (s.includes('.m3u8')) return true;
-    try {
-        const parsed = new URL(s, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
-        const key = parsed.searchParams.get('key') || '';
-        return key.includes('.m3u8');
-    } catch {
-        return false;
-    }
-};
-
 const ensureAbsoluteUrl = (url) => {
     if (!url) return '';
     const s = String(url).trim();
     if (/^(https?:\/\/)/i.test(s)) return s;
     return `https://${s}`;
+};
+
+const isValidCtaLink = (url) => {
+    if (!url) return false;
+    const s = String(url).trim();
+    if (!s) return false;
+    const lower = s.toLowerCase();
+    if (['undefined', 'null', '#', '/', 'http://', 'https://', 'http:/', 'https:/'].includes(lower)) return false;
+    if (lower.startsWith('undefined') || lower.startsWith('null')) return false;
+    return s.length > 2;
 };
 
 const getBackgroundIdentity = (bg) => (
@@ -197,16 +200,13 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const pid = playbackIdentity;
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (valid) return;
-
-        // Try to avoid the background that was shown before the refresh
         const lastPid = typeof window !== 'undefined' ? window.localStorage.getItem('last_bg_id') : '';
         const next = pickRandomBackground(playbackPool, lastPid || '');
         const nextId = next ? resolveBackgroundIdentity(next) : '';
-        
+
         setPlaybackIdentity(nextId);
     }, [isTransferBg, playbackPool, playbackIdentity]);
 
-    // Persist current background to localStorage so we can avoid it on refresh
     useEffect(() => {
         if (playbackIdentity && !isTransferBg) {
             window.localStorage.setItem('last_bg_id', playbackIdentity);
@@ -242,29 +242,19 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         let key = currentBg.objectKey;
         const rawUrl = currentBg.publicUrl || currentBg.url || currentBg.fileUrl || currentBg.background || '';
-
-        // DEBUG:
         console.log('[BackgroundBlobs] Resolving URL for:', currentBg._id || currentBg.id, 'Raw URL:', rawUrl);
 
-        // If we have an absolute URL and no explicit objectKey, prefer it if it looks like a view URL
         if (!key && typeof rawUrl === 'string' && rawUrl.startsWith('http')) {
-            // If it already looks like a proxied URL or is a full remote URL, just use it
             if (rawUrl.includes('/view/') || !rawUrl.includes(window.location.hostname)) {
                 return rawUrl;
             }
         }
-
-        // Try to find an object key (either directly or by extracting from a proxy URL)
         if (!key && typeof rawUrl === 'string' && rawUrl.includes('/view/')) {
             key = rawUrl.split('/view/').pop();
         }
-
-        // If we have a key, construct the URL using the local BASE_URL and proxy API
         if (key) {
             return `${BASE_URL}${bg_url_api}/view/${key}`;
         }
-
-        // Fallback to any available full URL
         return rawUrl;
     }, [currentBg]);
 
@@ -318,7 +308,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (displayUrl && bgUrl && displayUrl !== bgUrl) return;
 
         const slot = getSlotDurationSec(currentBg);
-        
+
         // If we're in transfer mode and no custom slot duration is set, we don't need a cycle timer
         if (isTransferBg && slot <= 0) return;
 
@@ -380,12 +370,12 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
             const vLen = v.duration;
             const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
-            
+
             // Use meta duration if it exists and is close to the actual video duration
             const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
 
             if (!Number.isFinite(actualLen) || actualLen <= 0) return;
-            
+
             // Freeze at the earlier of: video end or slot duration end
             const cutoff = Math.min(actualLen, slot);
 
@@ -411,9 +401,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
             const vLen = v.duration;
             const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
             const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
-            
+
             const cutoff = Math.min(actualLen, slot);
-            
+
             isFrozenRef.current = true;
             v.pause();
             v.currentTime = cutoff;
@@ -424,7 +414,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const tryPlayBackgroundVideo = useCallback((e) => {
         const el = e?.target;
         if (!el?.play) return;
-        el.play().catch(() => {});
+        el.play().catch(() => { });
     }, []);
 
     useEffect(() => {
@@ -529,10 +519,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         const isVideo = isVideoLikeType(displayType);
         const slot = getSlotDurationSec(currentBg);
-        
+
         // Use a unique key for the animation container to trigger cross-fade/restart
-        const animKey = isTransferBg 
-            ? `transfer-${videoCycle}` 
+        const animKey = isTransferBg
+            ? `transfer-${videoCycle}`
             : `${playbackIdentity}-${displayCycle}-${videoCycle}`;
 
         return (
@@ -542,9 +532,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ 
-                        duration: poolRef.current.length <= 1 ? 0.8 : 1.5, 
-                        ease: "easeInOut" 
+                    transition={{
+                        duration: poolRef.current.length <= 1 ? 0.8 : 1.5,
+                        ease: "easeInOut"
                     }}
                     className="absolute inset-0 w-full h-full overflow-hidden"
                 >
@@ -581,7 +571,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     };
 
     const rawHref = displayBg?.link || displayBg?.ctaLink;
-    const href = rawHref ? ensureAbsoluteUrl(rawHref) : null;
+    const href = isValidCtaLink(rawHref) ? ensureAbsoluteUrl(rawHref) : null;
 
     return (
         <div className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}>

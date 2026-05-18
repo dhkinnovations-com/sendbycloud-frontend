@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Trash2, Eye, Copy, HardDrive, Calendar, Clock, DownloadCloud, FileText, Share2, MoreVertical, X, CloudUpload, Video, Link } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
+import { motion, AnimatePresence } from 'framer-motion';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 import { BASE_URL, home_url } from '../../../app/constant';
@@ -11,7 +12,8 @@ const ReceivedFilesTab = () => {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
-    const [pollingInterval, setPollingInterval] = useState(5000); 
+    const [pollingInterval, setPollingInterval] = useState(5000);
+    const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
 
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
@@ -23,7 +25,7 @@ const ReceivedFilesTab = () => {
 
     const { data: receivedData, isLoading, isError } = useAllReceivedQuery(
         { search: appliedSearch, page, limit },
-        { pollingInterval } 
+        { pollingInterval }
     );
 
     const [deleteReceived, { isLoading: isDeleting }] = useDeleteReceivedMutation();
@@ -38,7 +40,7 @@ const ReceivedFilesTab = () => {
 
     useEffect(() => {
         if (!selectedFile || !receivedData?.data) return;
-        const updated = receivedData.data.find(f => f._id === selectedFile._id);
+        const updated = receivedData.data.find(f => (f._id || f.id) === (selectedFile._id || selectedFile.id));
         if (updated) setSelectedFile(updated);
     }, [receivedData]);
 
@@ -60,7 +62,7 @@ const ReceivedFilesTab = () => {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
     };
 
-    const receivedFiles = receivedData?.data || [];
+    const receivedFiles = (receivedData?.data || []).filter(file => !optimisticallyDeletedIds.has(file._id || file.id || file.shortId));
     const totalFiles = receivedData?.pagination?.total || receivedData?.totalFiles || 0;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
 
@@ -69,15 +71,21 @@ const ReceivedFilesTab = () => {
         setIsDeleteModalOpen(true);
     };
 
-    const handleConfirmDelete = async () => {
+    const handleConfirmDelete = () => {
         if (!itemToDelete) return;
-        try {
-            await deleteReceived(itemToDelete).unwrap();
-            setIsDeleteModalOpen(false);
-            setItemToDelete(null);
-        } catch (err) {
+        const idToDelete = itemToDelete;
+        setIsDeleteModalOpen(false);
+        setItemToDelete(null);
+        setOptimisticallyDeletedIds(prev => new Set(prev).add(idToDelete));
+
+        deleteReceived(idToDelete).unwrap().catch(err => {
             console.error('Failed to delete received:', err);
-        }
+            setOptimisticallyDeletedIds(prev => {
+                const next = new Set(prev);
+                next.delete(idToDelete);
+                return next;
+            });
+        });
     };
 
     const handleCopyLink = (shortId) => {
@@ -99,7 +107,7 @@ const ReceivedFilesTab = () => {
     useEffect(() => {
         return () => {
             if (receivedData?.data) {
-                const currentIds = receivedData.data.map(f => f._id);
+                const currentIds = receivedData.data.map(f => f._id || f.id);
                 const updatedSeen = [...new Set([...seenIds, ...currentIds])];
                 localStorage.setItem('seen_received_file_ids', JSON.stringify(updatedSeen));
             }
@@ -163,7 +171,7 @@ const ReceivedFilesTab = () => {
                     </div>
                 ) : receivedFiles.map((file, idx) => (
                     <div
-                        key={file._id || idx}
+                        key={file._id || file.id || file.shortId || idx}
                         className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
@@ -179,7 +187,7 @@ const ReceivedFilesTab = () => {
                             <div className="flex flex-col gap-1 flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">{file.message || file.shortId}</h3>
-                                    {isNew(file._id) && (
+                                    {isNew(file._id || file.id) && (
                                         <span className="bg-[#2e3d8e] text-white text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tighter animate-pulse shadow-sm shadow-blue-500/20">
                                             New
                                         </span>
@@ -200,7 +208,7 @@ const ReceivedFilesTab = () => {
 
                         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
-                                
+
                                 <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Received On">
                                     <Calendar className="w-3.5 h-3.5" />
                                     <span>{formatDate(file.createdAt)}</span>
@@ -236,7 +244,7 @@ const ReceivedFilesTab = () => {
                                 </button>
 
                                 <button
-                                    onClick={() => handleDeleteClick(file._id)}
+                                    onClick={() => handleDeleteClick(file._id || file.id || file.shortId)}
                                     className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
                                     title="Delete"
                                 >
@@ -302,19 +310,48 @@ const ReceivedFilesTab = () => {
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedFile?.files || []}
-                transferId={selectedFile?.shortId}  
+                transferId={selectedFile?.shortId}
             />
 
-            <ConfirmationModal
-                isOpen={isDeleteModalOpen}
-                onClose={() => setIsDeleteModalOpen(false)}
-                onConfirm={handleConfirmDelete}
-                isLoading={isDeleting}
-                title="Delete Received Transfer"
-                message="Are you sure you want to delete this received transfer? This action cannot be undone."
-            />
+            <AnimatePresence>
+                {isDeleteModalOpen && (
+                    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setIsDeleteModalOpen(false)}
+                            className="absolute inset-0 bg-black/20 dark:bg-black/60 backdrop-blur-sm"
+                        />
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            className="relative bg-white dark:bg-zinc-900 rounded-2xl p-5 shadow-2xl w-full max-w-[280px] border border-gray-100 dark:border-zinc-800 z-10"
+                        >
+                            <p className="text-[14px] font-black text-gray-900 dark:text-white mb-1 text-center tracking-tight">Delete Transfer?</p>
+                            <p className="text-[12px] font-medium text-gray-500 dark:text-zinc-400 mb-5 text-center leading-relaxed">This action cannot be undone.</p>
+                            <div className="flex items-center gap-2 w-full">
+                                <button
+                                    onClick={() => setIsDeleteModalOpen(false)}
+                                    className="flex-1 h-9 bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 text-[13px] font-bold rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleConfirmDelete}
+                                    disabled={isDeleting}
+                                    className="flex-1 h-9 bg-red-500 text-white text-[13px] font-bold rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center shadow-sm shadow-red-500/20 disabled:opacity-50"
+                                >
+                                    {isDeleting ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Delete'}
+                                </button>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
 
-            <LinkCopiedModal 
+            <LinkCopiedModal
                 isOpen={isCopyModalOpen}
                 onClose={() => setIsCopyModalOpen(false)}
                 link={copiedLink}

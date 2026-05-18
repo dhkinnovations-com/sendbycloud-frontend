@@ -19,7 +19,7 @@ const isHlsSource = (url) => {
 };
 
 const makeStartupHlsConfig = (xhrSetup) => ({
-    capLevelToPlayerSize: true,
+    capLevelToPlayerSize: true, 
     capLevelOnFPSDrop: true,
     startLevel: 0,
     abrEwmaDefaultEstimate: 500000,

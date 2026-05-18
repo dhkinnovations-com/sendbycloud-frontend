@@ -1,4 +1,7 @@
-import React, { useEffect, useState, useRef } from 'react';
+import {
+    useEffect,
+    useState
+} from 'react';
 import {
     Image as ImageIcon,
     Plus,
@@ -355,6 +358,12 @@ const BackgroundsTab = () => {
         try {
             setUpdatingBgId(bgId);
             await resetToOriginalBg(bgId).unwrap();
+            setEditingDurationId(null);
+            setDurationDrafts((prev) => {
+                const next = { ...prev };
+                delete next[bgId];
+                return next;
+            });
             refetch();
         } catch (error) {
             console.error('Failed to reset background', error);
@@ -647,15 +656,15 @@ const BackgroundsTab = () => {
                                         onBlur={handleBgLinkBlur}
                                         placeholder="https://yourwebsite.com"
                                         className={`w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-900 border rounded-xl text-[14px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:ring-4 transition-all font-medium ${newBgLinkError
-                                                ? 'border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500/10'
-                                                : 'border-gray-200 dark:border-zinc-700 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10'
+                                            ? 'border-red-300 dark:border-red-500 focus:border-red-500 focus:ring-red-500/10'
+                                            : 'border-gray-200 dark:border-zinc-700 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10'
                                             }`}
                                     />
                                 </div>
                                 {newBgLinkError && (
                                     <p className="text-[12px] text-red-500 dark:text-red-400 pl-1 font-medium">{newBgLinkError}</p>
                                 )}
-        
+
                             </div>
 
                             <div className="mt-auto flex items-center justify-end gap-3 pt-6">
@@ -820,6 +829,15 @@ const BackgroundsTab = () => {
                                                             >
                                                                 Cancel
                                                             </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleReset(bg)}
+                                                                disabled={updatingBgId === (bg._id || bg.id)}
+                                                                className="flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 font-bold text-[12px] hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-xl transition-all shadow-sm disabled:opacity-50"
+                                                                title="Reset to original duration & size"
+                                                            >
+                                                                <RotateCcw className={`w-3.5 h-3.5 ${updatingBgId === (bg._id || bg.id) ? 'animate-spin' : ''}`} /> Reset
+                                                            </button>
                                                         </>
                                                     ) : (
                                                         <>
@@ -848,14 +866,14 @@ const BackgroundsTab = () => {
                                                 onClick={() => handleToggleBackground(bg)}
                                                 disabled={updatingBgId === (bg._id || bg.id)}
                                                 className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-[13px] font-bold transition-all disabled:opacity-50 ${bg.isActive
-                                                        ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300'
-                                                        : 'bg-gray-50 dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-300'
+                                                    ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300'
+                                                    : 'bg-gray-50 dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-300'
                                                     }`}
                                                 title={bg.isActive ? 'Deactivate background' : 'Activate background'}
                                             >
                                                 <span className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors ${bg.isActive
-                                                        ? 'border-emerald-500 bg-emerald-500'
-                                                        : 'border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-900'
+                                                    ? 'border-emerald-500 bg-emerald-500'
+                                                    : 'border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-900'
                                                     }`}>
                                                     <span
                                                         className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${bg.isActive ? 'translate-x-4' : 'translate-x-0.5'
@@ -867,14 +885,6 @@ const BackgroundsTab = () => {
 
                                             <button onClick={() => handlePreview(bg.url, bg.type)} className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e] dark:text-blue-400 border border-blue-100 dark:border-blue-800/30 font-bold text-[13px] hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-xl transition-all shadow-sm">
                                                 <Play className="w-4 h-4 fill-current" /> Preview
-                                            </button>
-                                            <button 
-                                                onClick={() => handleReset(bg)} 
-                                                disabled={updatingBgId === (bg._id || bg.id)} 
-                                                className="flex items-center justify-center gap-2 px-4 py-2 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 font-bold text-[13px] hover:bg-amber-100 dark:hover:bg-amber-900/40 rounded-xl transition-all shadow-sm disabled:opacity-50"
-                                                title="Reset to original duration & size"
-                                            >
-                                                <RotateCcw className={`w-4 h-4 ${updatingBgId === (bg._id || bg.id) ? 'animate-spin' : ''}`} /> Reset
                                             </button>
                                             <button onClick={() => handleDeleteClick(bg._id)} disabled={isDeleting} className="p-2 border border-blue-100 dark:border-blue-800/30 bg-transparent text-gray-400 dark:text-zinc-500 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all disabled:opacity-50">
                                                 <Trash2 className="w-4 h-4" />
