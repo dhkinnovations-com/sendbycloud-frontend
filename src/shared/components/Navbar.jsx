@@ -176,24 +176,24 @@ const Navbar = ({ onMenuToggle }) => {
                 <Link
                     to="/"
                     style={{ transition: 'transform 1.5s ease-in-out' }}
-                    className="flex items-center hover:scale-[1.15] active:scale-95 z-10 
+                    className="flex items-center hover:scale-[1.02] active:scale-95 z-10 
                                absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
-                               h-11 bg-white dark:bg-zinc-900 rounded-full px-4 flex items-center justify-center
-                               border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32_rgba(0,0,0,0.08)]"
+                               h-9 bg-white dark:bg-zinc-900 rounded-full px-2.5 flex items-center justify-center
+                               border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
                 >
-                    <img src={logoBright} alt="Logo" className="h-[26px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-[26px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-[22px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-[22px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
                 <div className="flex items-center gap-4">
                     {/* Desktop Nav Items */}
-                    <div className="hidden md:flex items-center h-11 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-1.5 lg:px-2 border border-gray-100 dark:border-zinc-800">
+                    <div className="hidden md:flex items-center h-9 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-1 lg:px-1.5 border border-gray-100 dark:border-zinc-800">
                         {navItems.map((item) => (
                             <Link
                                 key={item.path}
                                 to={item.path}
-                                className={`flex items-center h-8 px-4 lg:px-5 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${isActive(item.path)
+                                className={`flex items-center h-7 px-3.5 lg:px-4.5 rounded-full text-[12px] lg:text-[13px] font-bold transition-all duration-200 ${isActive(item.path)
                                     ? 'text-white bg-[#2e3d8e] shadow-sm'
                                     : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
@@ -203,7 +203,6 @@ const Navbar = ({ onMenuToggle }) => {
                         ))}
                     </div>
 
-                    {/* Mobile/Desktop Conditional Auth */}
                     {!hasTokenInLocalStorage ? (
                         <>
                             <Link
@@ -213,11 +212,10 @@ const Navbar = ({ onMenuToggle }) => {
                                 Sign in
                             </Link>
 
-                            {/* Desktop Auth Actions */}
-                            <div className="hidden md:flex items-center h-11 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-1.5 border border-gray-100 dark:border-zinc-800 gap-1">
+                            <div className="hidden md:flex items-center h-9 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-1 border border-gray-100 dark:border-zinc-800 gap-1">
                                 <Link 
                                     to="/login" 
-                                    className={`flex items-center h-8 px-4 lg:px-5 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${
+                                    className={`flex items-center h-7 px-3.5 lg:px-4.5 rounded-full text-[12px] lg:text-[13px] font-bold transition-all duration-200 ${
                                         isActive('/login') 
                                         ? 'text-white bg-[#2e3d8e] shadow-md' 
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
@@ -227,7 +225,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 </Link>
                                 <Link 
                                     to="/register" 
-                                    className={`flex items-center h-8 px-4 lg:px-5 rounded-full text-[12px] lg:text-[14px] font-bold transition-all duration-200 ${
+                                    className={`flex items-center h-7 px-3.5 lg:px-4.5 rounded-full text-[12px] lg:text-[13px] font-bold transition-all duration-200 ${
                                         isActive('/register') || (!isActive('/login') && !isActive('/register'))
                                         ? 'text-white bg-[#2e3d8e] shadow-md' 
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
@@ -243,9 +241,9 @@ const Navbar = ({ onMenuToggle }) => {
                             onMouseEnter={() => setIsUserDropdownOpen(true)}
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
                         >
-                            <div className="flex items-center h-11 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-3 lg:px-4 border border-gray-100 dark:border-zinc-800 gap-2 cursor-pointer group">
+                            <div className="flex items-center h-9 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-2 lg:px-3 border border-gray-100 dark:border-zinc-800 gap-2 cursor-pointer group">
                                 <div 
-                                    className="w-8 h-8 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm relative bg-gray-100 dark:bg-zinc-800"
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm relative bg-gray-100 dark:bg-zinc-800"
                                     style={{ 
                                         backgroundColor: (!profileImageUrl && currentUser) ? (() => {
                                             const colors = [
@@ -272,7 +270,6 @@ const Navbar = ({ onMenuToggle }) => {
                                             />
                                         </>
                                     ) : (!currentUser && hasTokenInLocalStorage) ? (
-                                        // Still fetching user data, show shimmer instead of text
                                         <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse" />
                                     ) : (
                                         <span className="text-[16px] font-black uppercase leading-none tracking-tighter relative z-10">

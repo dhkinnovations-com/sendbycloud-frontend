@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud } from 'lucide-react';
 
 import VideoPlayer from './VideoPlayer';
+import logoDark from '../../assets/sbc-logo-dark1.svg';
+import logoBright from '../../assets/sbc-logo-bright.svg';
 import { BASE_URL, home_url } from '../../app/constant';
 
 const FileIcon = ({ type, name, className = '' }) => {
@@ -431,6 +433,14 @@ const PreviewModal = ({
                                 className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/95 backdrop-blur-2xl"
                                 onClick={() => { setActiveImage(null); setActiveVideo(null); }}
                             >
+                                {/* Floating logo top-left */}
+                                <div className="absolute top-20 left-6 z-[120] pointer-events-none">
+                                    <div className="bg-white/10 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/10 shadow-lg flex items-center justify-center">
+                                        <img src={logoBright} alt="Logo" className="h-7 w-auto object-contain dark:hidden" />
+                                        <img src={logoDark} alt="Logo" className="h-7 w-auto object-contain hidden dark:block" />
+                                    </div>
+                                </div>
+
                                 <motion.button
                                     className="absolute top-20 right-6 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-all z-[120]"
                                     onClick={(e) => { e.stopPropagation(); setActiveImage(null); setActiveVideo(null); }}

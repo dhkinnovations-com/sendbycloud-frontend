@@ -514,7 +514,11 @@ export const useFileTransfer = ({
             setUploadProgress(100);
 
             const hasFolder = uploadedFiles.some(item => item._isFolder);
-            const uploadType = transferType === 'video' ? 'Videos' : (hasFolder ? 'Folder' : 'File');
+            const tTypeLower = String(transferType || '').toLowerCase();
+            const uploadType = 
+                tTypeLower === 'video' || tTypeLower === 'videos' ? 'Videos' : 
+                (tTypeLower === 'folders' || tTypeLower === 'folder' || hasFolder) ? 'Folder' : 
+                'File';
 
             const bgSnap = transferBackgroundForSendRef?.current || {};
 
@@ -530,8 +534,8 @@ export const useFileTransfer = ({
                     selfDestruct,
                     message: message || undefined,
                     msg: message || undefined,
-                    downloadable: transferType === 'video' ? isDownloadAble : false,
-                    type: transferType === 'video' ? 'Video' : 'File',
+                    downloadable: (tTypeLower === 'video' || tTypeLower === 'videos') ? isDownloadAble : false,
+                    type: (tTypeLower === 'video' || tTypeLower === 'videos') ? 'Video' : 'File',
                     uploadType,
                     background: bgSnap.background || '',
                     backgroundType: bgSnap.backgroundType || '',
@@ -540,7 +544,7 @@ export const useFileTransfer = ({
                 params: {
                     getShareableLink: selectedMethod === 'link',
                     selfDestruct,
-                    isDownloadAble: transferType === 'video' ? isDownloadAble : false
+                    isDownloadAble: (tTypeLower === 'video' || tTypeLower === 'videos') ? isDownloadAble : false
                 }
             }).unwrap();
 

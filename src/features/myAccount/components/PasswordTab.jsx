@@ -11,11 +11,11 @@ import {
     CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    useChangePasswordMutation, 
-    useToggle2faMutation, 
-    useCheckToggle2faQuery, 
-    useVerifyToggle2faMutation 
+import {
+    useChangePasswordMutation,
+    useToggle2faMutation,
+    useCheckToggle2faQuery,
+    useVerifyToggle2faMutation
 } from '../../auth/api/auth';
 import OTPVerificationModal from '../../home/components/OTPVerificationModal';
 import Toast from '../../../shared/components/Toast';
@@ -37,7 +37,7 @@ const PasswordTab = () => {
     const { data: checkData, refetch: refetch2fa } = useCheckToggle2faQuery();
     const [toggle2fa, { isLoading: isToggling }] = useToggle2faMutation();
     const [verifyToggle2fa, { isLoading: isVerifyingToggle }] = useVerifyToggle2faMutation();
-    
+
     // User from store as primary for email
     const currentUser = useSelector(selectCurrentUser);
     const email = currentUser?.email || '';
@@ -68,9 +68,9 @@ const PasswordTab = () => {
     const handleVerifyOTP = async (otp) => {
         try {
             setOtpError(null);
-            
+
             const response = await verifyToggle2fa({ otp }).unwrap();
-            
+
             if (response.status) {
                 showToast(response.msg || `2FA ${response.isTwoFactorEnabled ? 'enabled' : 'disabled'} successfully`, 'success');
                 setIsOTPModalOpen(false);
@@ -127,20 +127,20 @@ const PasswordTab = () => {
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 ease-out">
 
-            {/* Ultra-Premium Hero Banner */}
-            <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#111827] via-[#1e2a6a] to-[#2b3a8c] dark:from-zinc-900/90 dark:via-blue-900/80 dark:to-indigo-900/80 p-6 sm:p-8 md:p-12 shadow-xl shadow-[#2e3d8e]/20 dark:shadow-none border border-transparent dark:border-white/10">
-                {/* Abstract glowing shapes */}
-                <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-400 opacity-10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
-                <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-indigo-500 opacity-10 rounded-full blur-2xl translate-y-1/3 -translate-x-1/4 pointer-events-none"></div>
+            {/* Ultra-Premium Minimal Header */}
+            <div className="relative w-full overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0c0f1d] via-[#121833] to-[#1a2347] border border-white/5 p-6 sm:p-8 md:p-10 shadow-2xl shadow-black/40">
+                {/* Subtle ambient light source */}
+                <div className="absolute top-0 right-0 w-[450px] h-[450px] bg-blue-500/10 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/3 pointer-events-none" />
+                <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-indigo-500/10 rounded-full blur-[80px] translate-y-1/3 -translate-x-1/4 pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col gap-4">
                     <div className="flex items-center gap-2">
-                        <span className="px-3 py-1 bg-emerald-500/20 text-emerald-400 text-[11px] font-black uppercase tracking-wider rounded-full backdrop-blur-md border border-emerald-500/20 flex items-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.1)]">
-                            <ShieldCheck className="w-3.5 h-3.5 drop-shadow-[0_0_5px_rgba(16,185,129,0.5)]" /> Account Protected
+                        <span className="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-md border border-emerald-500/20 flex items-center gap-1.5 shadow-[0_2px_10px_rgba(16,185,129,0.05)]">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Account Protected
                         </span>
                     </div>
-                    <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">Security Settings</h1>
-                    <p className="text-white/70 text-[14px] sm:text-[15px] font-medium max-w-2xl leading-relaxed">
+                    <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">Security Settings</h1>
+                    <p className="text-white/60 text-[13px] sm:text-[14px] font-medium leading-relaxed max-w-2xl mt-2">
                         Manage your password and advanced security preferences. We recommend keeping Two-Factor Authentication enabled for maximum protection.
                     </p>
                 </div>
@@ -150,15 +150,11 @@ const PasswordTab = () => {
 
                 {/* Left Column: Password Update Module */}
                 <div className="lg:col-span-3 flex flex-col gap-6">
-                    <div className="bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-[24px] p-8 shadow-sm relative overflow-hidden group hover:shadow-lg hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-50 dark:from-blue-900/20 to-transparent rounded-bl-full opacity-50 pointer-events-none"></div>
-
+                    <div className="bg-white dark:bg-[#121217] border border-gray-100 dark:border-white/5 rounded-[24px] p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.03)] dark:shadow-none relative overflow-hidden flex flex-col">
+                        
                         <div className="flex items-center gap-4 mb-8">
-                            <div className="w-12 h-12 rounded-2xl flex items-center justify-center relative transition-all duration-300 group-hover:rotate-3 shadow-lg shadow-blue-900/10 dark:shadow-none border border-transparent group-hover:border-blue-500/20"
-                                style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.1), rgba(43, 58, 140, 0.05))' }}
-                            >
-                                <div className="absolute inset-0 rounded-2xl opacity-10 bg-gradient-to-br from-white to-transparent pointer-events-none" />
-                                <KeyRound className="w-6 h-6 text-[#2e3d8e] dark:text-blue-400 drop-shadow-sm transition-transform group-hover:scale-110" />
+                            <div className="w-12 h-12 rounded-2xl flex items-center justify-center relative shadow-lg bg-gray-50/50 dark:bg-white/[0.01] border border-gray-100 dark:border-white/5">
+                                <KeyRound className="w-6 h-6 text-[#2e3d8e] dark:text-blue-400" />
                             </div>
                             <div>
                                 <h2 className="text-[20px] font-black text-gray-900 dark:text-white tracking-tight">Change Password</h2>
@@ -180,7 +176,7 @@ const PasswordTab = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-blue-500 transition-colors"
                                     >
                                         {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
@@ -202,7 +198,7 @@ const PasswordTab = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowNewPassword(!showNewPassword)}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-blue-500 transition-colors"
                                     >
                                         {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
@@ -222,18 +218,18 @@ const PasswordTab = () => {
                                     <button
                                         type="button"
                                         onClick={() => setShowReEnterPassword(!showReEnterPassword)}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-blue-500 transition-colors"
                                     >
                                         {showReEnterPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="mt-4 flex justify-center md:justify-end">
+                            <div className="mt-4 flex justify-end">
                                 <button
                                     onClick={handleUpdatePassword}
                                     disabled={isLoading}
-                                    className="px-8 py-3.5 bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-xl transition-all shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20 hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                    className="px-6 h-11 bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                 >
                                     {isLoading && <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1 }} className="w-4 h-4 border-2 border-white border-t-transparent rounded-full" />}
                                     Update Password
@@ -245,39 +241,36 @@ const PasswordTab = () => {
 
                 {/* Right Column: 2FA Module */}
                 <div className="lg:col-span-2 flex flex-col gap-6">
-                    <div className={`bg-white dark:bg-zinc-900 border rounded-[24px] p-5 sm:p-8 shadow-sm transition-all duration-500 relative overflow-hidden flex flex-col h-full ${is2FAEnabled ? 'border-emerald-200 dark:border-emerald-900/50 shadow-emerald-500/5' : 'border-gray-100 dark:border-zinc-800'}`}>
-                        {/* Status Glow */}
-                        <div className={`absolute top-0 right-0 w-40 h-40 blur-3xl rounded-full opacity-20 dark:opacity-10 pointer-events-none transition-colors duration-500 ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-zinc-500'}`}></div>
-
-                        <div className="flex flex-col sm:flex-row items-center sm:items-start lg:items-center gap-4 mb-6 relative z-10 text-center sm:text-left group/2fa">
-                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center relative transition-all duration-500 shadow-lg border border-transparent ${is2FAEnabled ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 group-hover/2fa:rotate-6' : 'bg-gray-100 dark:bg-zinc-800 text-gray-400 dark:text-zinc-500'}`}>
-                                <div className="absolute inset-0 rounded-2xl opacity-10 bg-gradient-to-br from-white to-transparent pointer-events-none" />
-                                <Smartphone className="w-6 h-6 transition-transform group-hover/2fa:scale-110 drop-shadow-sm" />
+                    <div className={`bg-white dark:bg-[#121217] border rounded-[24px] p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.03)] dark:shadow-none transition-all duration-300 relative overflow-hidden flex flex-col h-full ${is2FAEnabled ? 'border-emerald-500/20' : 'border-gray-100 dark:border-white/5'}`}>
+                        
+                        <div className="flex items-center gap-4 mb-6 text-left group/2fa">
+                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border transition-all duration-350 ${is2FAEnabled ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 'bg-gray-50/50 dark:bg-white/[0.01] text-gray-400 dark:text-zinc-500 border-gray-100 dark:border-white/5'}`}>
+                                <Smartphone className="w-6 h-6" />
                             </div>
                             <div className="flex flex-col">
-                                <h2 className="text-[18px] sm:text-[20px] font-black text-gray-900 dark:text-white tracking-tight">Two-Factor Auth</h2>
-                                <div className="flex justify-center sm:justify-start">
-                                    <span className={`inline-flex items-center gap-1.5 mt-1 text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border shadow-sm transition-colors duration-500 ${is2FAEnabled ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 border-gray-200 dark:border-zinc-700'}`}>
-                                        <div className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500 shadow-[0_0_5px_rgba(16,185,129,0.8)]' : 'bg-gray-400'}`} />
+                                <h2 className="text-[20px] font-black text-gray-900 dark:text-white tracking-tight">Two-Factor Auth</h2>
+                                <div className="flex justify-start">
+                                    <span className={`inline-flex items-center gap-1.5 mt-1 text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded border transition-colors duration-300 ${is2FAEnabled ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-gray-50/50 dark:bg-zinc-800 text-gray-400 dark:text-zinc-500 border-gray-250 dark:border-white/5'}`}>
+                                        <div className={`w-1.5 h-1.5 rounded-full ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                                         {is2FAEnabled ? 'Enabled' : 'Disabled'}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
-                        <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-bold leading-relaxed mb-8 flex-1 relative z-10 text-center sm:text-left">
+                        <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-bold leading-relaxed mb-6 flex-1 text-left">
                             Add an extra layer of security to your account. When logging in, you'll need to provide a unique code sent to your email.
                         </p>
 
-                        <div className="bg-gray-50/80 dark:bg-zinc-800/50 border border-gray-100 dark:border-zinc-700 rounded-[20px] p-4 sm:p-5 flex flex-col gap-4 relative z-10">
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="bg-gray-50/30 dark:bg-white/[0.01] border border-gray-100 dark:border-white/5 rounded-[20px] p-4 sm:p-5 flex flex-col gap-4">
+                            <div className="flex items-center justify-between gap-4">
                                 <div className="flex items-center gap-3 w-full sm:w-auto min-w-0 group/email">
-                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center relative shadow-sm text-[#2e3d8e] dark:text-blue-400 border border-gray-100 dark:border-zinc-700 bg-white dark:bg-zinc-800 transition-all group-hover/email:translate-y-[-2px] group-hover/email:shadow-md">
-                                        <Mail className="w-5 h-5 transition-transform group-hover/email:scale-110" />
+                                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-[#2e3d8e] dark:text-blue-400 border border-gray-100 dark:border-white/5 bg-white dark:bg-[#1a1a24] shadow-sm">
+                                        <Mail className="w-5 h-5" />
                                     </div>
                                     <div className="flex flex-col min-w-0">
-                                        <span className="text-[14px] font-black text-gray-900 dark:text-white tracking-tight">Email Verification</span>
-                                        <span className="text-[12px] text-gray-500 dark:text-zinc-500 font-bold truncate">{email}</span>
+                                        <span className="text-[14px] font-black text-gray-900 dark:text-white tracking-tight leading-tight">Email Verification</span>
+                                        <span className="text-[12px] text-gray-500 dark:text-zinc-500 font-bold truncate mt-0.5">{email}</span>
                                     </div>
                                 </div>
 
@@ -285,21 +278,21 @@ const PasswordTab = () => {
                                     type="button"
                                     onClick={handleToggleClick}
                                     disabled={isToggling}
-                                    className={`relative inline-flex h-7 w-12 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-blue-500/20 ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-zinc-700'} ${isToggling ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border border-transparent transition-colors duration-250 ease-in-out outline-none ${is2FAEnabled ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-zinc-800'} ${isToggling ? 'opacity-50 cursor-not-allowed' : ''}`}
                                 >
                                     <span
-                                        className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition-transform duration-300 ease-in-out ${is2FAEnabled ? 'translate-x-5' : 'translate-x-0'}`}
+                                        className={`pointer-events-none inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-md ring-0 transition-transform duration-250 ease-in-out mt-0.5 ${is2FAEnabled ? 'translate-x-5' : 'translate-x-0.5'}`}
                                     />
                                 </button>
                             </div>
 
                             {is2FAEnabled ? (
-                                <div className="text-[12px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-800/30 rounded-xl p-3 flex items-start gap-2 animate-in fade-in slide-in-from-top-1 duration-300">
+                                <div className="text-[12px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 border border-emerald-500/10 rounded-xl p-3 flex items-start gap-2">
                                     <ShieldCheck className="w-4 h-4 flex-shrink-0 mt-0.5" />
                                     <p className="leading-tight">Account protected. Codes will be sent to your inbox upon every login attempt.</p>
                                 </div>
                             ) : (
-                                <div className="text-[12px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50/50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-800/30 rounded-xl p-3 flex items-start gap-2 animate-in fade-in slide-in-from-top-1 duration-300">
+                                <div className="text-[12px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/5 border border-amber-500/10 rounded-xl p-3 flex items-start gap-2">
                                     <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
                                     <p className="leading-tight">Highly recommended: Enable 2FA to prevent unauthorized access.</p>
                                 </div>
@@ -313,7 +306,7 @@ const PasswordTab = () => {
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
-                                    className="absolute inset-0 z-[50] flex items-center justify-center bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md p-4 sm:p-8"
+                                    className="absolute inset-0 z-[50] flex items-center justify-center bg-white/95 dark:bg-[#121217]/95 backdrop-blur-md p-4 sm:p-8"
                                 >
                                     <motion.div
                                         initial={{ scale: 0.95, opacity: 0, y: 10 }}
@@ -344,8 +337,6 @@ const PasswordTab = () => {
                     onClose={() => setToast(null)}
                 />
             )}
-
-
         </div>
     );
 };

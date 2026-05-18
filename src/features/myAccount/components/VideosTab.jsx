@@ -156,8 +156,9 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
 
             {/* Floating logo top-left */}
             <div className="absolute top-5 left-6 z-[300] pointer-events-none">
-                <div className="bg-white/10 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/10 shadow-lg">
-                    <img src={logoBright} alt="Logo" className="h-7 w-auto object-contain" />
+                <div className="bg-white/10 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/10 shadow-lg flex items-center justify-center">
+                    <img src={logoBright} alt="Logo" className="h-7 w-auto object-contain dark:hidden" />
+                    <img src={logoDark} alt="Logo" className="h-7 w-auto object-contain hidden dark:block" />
                 </div>
             </div>
 

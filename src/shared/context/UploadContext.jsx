@@ -177,7 +177,7 @@ export const UploadProvider = ({ children }) => {
 
         if (folderEntries.length > 0) {
             setTransferType('folders');
-        } else if (standaloneFiles.length > 0 && transferType !== 'video') {
+        } else if (standaloneFiles.length > 0 && transferType !== 'files' && transferType !== 'video') {
             const isVideoOnly = standaloneFiles.every((file) => file.type?.startsWith('video/'));
             if (isVideoOnly && standaloneFiles.length > 0) {
                 setTransferType('video');
