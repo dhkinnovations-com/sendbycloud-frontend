@@ -242,7 +242,7 @@ const Navbar = ({ onMenuToggle }) => {
                         >
                             <div className="flex items-center h-12 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-2.5 lg:px-3.5 border border-gray-100 dark:border-zinc-800 gap-2 cursor-pointer group">
                                 <div 
-                                    className="w-9 h-9 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm relative bg-gray-100 dark:bg-zinc-800"
+                                    className="w-8 h-8 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm relative bg-gray-100 dark:bg-zinc-800"
                                     style={{ 
                                         backgroundColor: (!profileImageUrl && currentUser) ? (() => {
                                             const colors = [
