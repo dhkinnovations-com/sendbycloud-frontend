@@ -4,7 +4,50 @@ import { Mail, X, ArrowRight, RefreshCw } from 'lucide-react';
 
 const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, error }) => {
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
+    const [timeLeft, setTimeLeft] = useState(0);
     const inputRefs = useRef([]);
+
+    // Initialize or read the global OTP timestamp
+    const getOrInitializeTimer = () => {
+        const sentAt = localStorage.getItem('sbc_otp_sent_at');
+        if (sentAt) {
+            const timePassed = Math.floor((Date.now() - Number(sentAt)) / 1000);
+            if (timePassed < 60) {
+                return 60 - timePassed;
+            }
+        }
+        localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
+        return 60;
+    };
+
+    useEffect(() => {
+        const initialTimeLeft = getOrInitializeTimer();
+        setTimeLeft(initialTimeLeft);
+
+        const interval = setInterval(() => {
+            const sentAt = localStorage.getItem('sbc_otp_sent_at');
+            if (sentAt) {
+                const timePassed = Math.floor((Date.now() - Number(sentAt)) / 1000);
+                if (timePassed < 60) {
+                    setTimeLeft(60 - timePassed);
+                } else {
+                    setTimeLeft(0);
+                    clearInterval(interval);
+                }
+            } else {
+                setTimeLeft(0);
+                clearInterval(interval);
+            }
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, []);
+
+    const handleResendClick = () => {
+        localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
+        setTimeLeft(60);
+        onResend();
+    };
 
     useEffect(() => {
         setTimeout(() => {
@@ -117,14 +160,22 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </button>
 
-                <button
-                    type="button"
-                    onClick={onResend}
-                    className="text-[13px] font-bold text-gray-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors flex items-center justify-center gap-2 mx-auto"
-                >
-                    <RefreshCw className="w-4 h-4" />
-                    Resend Code
-                </button>
+                <div className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 flex items-center justify-center gap-1.5 mt-2">
+                    <span>Didn't receive the email?</span>
+                    {timeLeft > 0 ? (
+                        <span className="text-[#2e3d8e] dark:text-blue-400 font-bold">
+                            Resend in {timeLeft}s
+                        </span>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={handleResendClick}
+                            className="text-[#2e3d8e] dark:text-blue-400 hover:text-blue-500 transition-colors font-bold hover:underline"
+                        >
+                            Resend Code
+                        </button>
+                    )}
+                </div>
             </form>
         </div>
     );

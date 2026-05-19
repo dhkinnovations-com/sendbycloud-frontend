@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 const PrivacyBanner = () => {
     const [isVisible, setIsVisible] = useState(false);
@@ -27,62 +29,72 @@ const PrivacyBanner = () => {
     return (
         <AnimatePresence>
             {isVisible && (
-                <motion.div
-                    initial={{ y: 100, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 100, opacity: 0 }}
-                    transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                    className="fixed bottom-0 left-0 right-0 z-[1000] p-4 sm:p-6 flex justify-center pointer-events-none"
-                >
-                    <div className="bg-white dark:bg-zinc-900 w-full max-w-[1200px] rounded-[24px] shadow-[0_10px_40px_rgba(0,0,0,0.1)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)] p-6 sm:p-8 grid grid-cols-1 md:grid-cols-[1.4fr_1fr_200px] gap-6 md:gap-8 pointer-events-auto border border-gray-100 dark:border-zinc-800">
+                <>
+                    {/* Full-Screen Backdrop Blur Overlay */}
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.4 }}
+                        className="fixed inset-0 z-[999] bg-black/20 dark:bg-black/50 backdrop-blur-[6px] pointer-events-auto"
+                    />
+
+                    {/* Floating Banner */}
+                    <motion.div
+                        initial={{ y: 80, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: 80, opacity: 0 }}
+                        transition={{ type: "spring", damping: 28, stiffness: 220 }}
+                        className="fixed bottom-0 left-0 right-0 z-[1000] p-4 sm:p-6 md:p-8 flex justify-center pointer-events-none"
+                    >
+                    <div className="bg-white/95 dark:bg-[#121217]/95 backdrop-blur-xl w-full max-w-[1240px] rounded-[24px] sm:rounded-[32px] shadow-[0_12px_45px_rgba(0,0,0,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.4)] p-4 sm:p-5 md:p-6 flex flex-col lg:flex-row items-center justify-between gap-6 pointer-events-auto border border-gray-150/40 dark:border-white/5">
                         
-                        {/* Left Column */}
-                        <div className="flex flex-col">
-                            <h3 className="text-[15px] font-bold text-gray-900 dark:text-white mb-3">
-                                We Care About Your Privacy
-                            </h3>
-                            <p className="text-[12px] text-gray-700 dark:text-zinc-300 leading-[1.6]">
-                                We and our <span className="font-semibold">697</span> partners store and access personal data, like browsing data or unique identifiers, on your device. Selecting I Accept enables tracking technologies to support the purposes shown under we and our partners process data to provide. Selecting Reject All or withdrawing your consent will disable them. If trackers are disabled, some content and ads you see may not be as relevant to you. You can resurface this menu to change your choices or withdraw consent at any time by clicking the Manage Preferences link on the bottom of the webpage (or the floating icon on the bottom-left of the webpage, if applicable). Your choices will have effect within our Website. For more details, refer to our Privacy Policy.
-                            </p>
+                        {/* Left Side: Icon + Text Content */}
+                        <div className="flex items-center gap-4 flex-1 w-full lg:w-auto">
+                            {/* Shield Icon Capsule */}
+                            <div className="w-12 h-12 rounded-full bg-white dark:bg-zinc-900 border border-gray-100 dark:border-white/10 shadow-[0_4px_12px_rgba(0,0,0,0.04)] flex items-center justify-center shrink-0">
+                                <ShieldCheck className="w-6 h-6 text-blue-600 dark:text-blue-500" />
+                            </div>
+
+                            {/* Text Content */}
+                            <div className="flex flex-col gap-0.5 text-left min-w-0">
+                                <h3 className="text-[15px] sm:text-[16px] font-black text-gray-900 dark:text-white tracking-tight leading-tight">
+                                    We value your privacy
+                                </h3>
+                                <p className="text-[12px] sm:text-[13px] text-gray-500 dark:text-zinc-400 font-bold leading-relaxed">
+                                    We use cookies and similar technologies to enhance your experience, analyse site traffic, and support our services. Learn more in our{' '}
+                                    <Link to="/privacy-policy" className="text-blue-600 dark:text-blue-400 hover:underline font-extrabold cursor-pointer">
+                                        Privacy Policy.
+                                    </Link>
+                                </p>
+                            </div>
                         </div>
 
-                        {/* Middle Column */}
-                        <div className="flex flex-col">
-                            <h3 className="text-[15px] font-bold text-gray-900 dark:text-white mb-3">
-                                We and our partners process data to provide:
-                            </h3>
-                            <p className="text-[12px] text-gray-700 dark:text-zinc-300 leading-[1.6] mb-3">
-                                Use precise geolocation data. Actively scan device characteristics for identification. Store and/or access information on a device. Personalised advertising and content, advertising and content measurement, audience research and services development.
-                            </p>
-                            <button className="text-[12px] text-[#3b82f6] hover:text-[#2563eb] font-semibold hover:underline text-left mt-auto inline-block w-fit">
-                                List of Partners (vendors)
-                            </button>
-                        </div>
-
-                        {/* Right Column (Buttons) */}
-                        <div className="flex flex-col gap-3 justify-center">
+                        {/* Right Side: Action Buttons */}
+                        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 w-full lg:w-auto border-t lg:border-t-0 pt-4 lg:pt-0 border-gray-100 dark:border-white/5">
                             <button 
                                 onClick={handleAccept}
-                                className="w-full bg-[#3b82f6] hover:bg-[#2563eb] text-white rounded-[12px] py-2.5 px-4 text-[13px] font-bold transition-all active:scale-[0.98]"
+                                className="px-6 h-11 bg-blue-600 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10 hover:scale-[1.02] active:scale-95"
                             >
-                                I Accept
+                                Accept All
                             </button>
                             <button 
                                 onClick={handleReject}
-                                className="w-full bg-[#3b82f6] hover:bg-[#2563eb] text-white rounded-[12px] py-2.5 px-4 text-[13px] font-bold transition-all active:scale-[0.98]"
+                                className="px-6 h-11 border border-blue-500/25 hover:border-blue-500 text-blue-600 dark:text-blue-450 text-[13px] font-bold rounded-xl hover:bg-blue-50/50 dark:hover:bg-blue-950/15 transition-all active:scale-95"
                             >
                                 Reject All
                             </button>
                             <button 
                                 onClick={() => {}}
-                                className="w-full bg-white dark:bg-zinc-900 text-gray-900 dark:text-white border border-gray-300 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[12px] py-2.5 px-4 text-[13px] font-bold transition-all active:scale-[0.98]"
+                                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-[13px] font-bold px-3 transition-colors hover:underline"
                             >
-                                Show Purposes
+                                Manage Preferences
                             </button>
                         </div>
 
                     </div>
                 </motion.div>
+                </>
             )}
         </AnimatePresence>
     );

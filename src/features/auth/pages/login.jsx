@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, ArrowRight, CheckCircle2, Cloud, Shield, Zap, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, CheckCircle2, Cloud, Shield, Zap, ArrowLeft, RefreshCw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -30,6 +30,59 @@ const Login = () => {
 
     const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
     const [otp, setOtp] = useState('');
+    const [timeLeft, setTimeLeft] = useState(0);
+
+    useEffect(() => {
+        let interval;
+        if (isTwoFactorRequired) {
+            const sentAt = localStorage.getItem('sbc_otp_sent_at');
+            let initialTimeLeft = 60;
+            if (sentAt) {
+                const timePassed = Math.floor((Date.now() - Number(sentAt)) / 1000);
+                if (timePassed < 60) {
+                    initialTimeLeft = 60 - timePassed;
+                } else {
+                    localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
+                }
+            } else {
+                localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
+            }
+            
+            setTimeLeft(initialTimeLeft);
+
+            interval = setInterval(() => {
+                const currentSentAt = localStorage.getItem('sbc_otp_sent_at');
+                if (currentSentAt) {
+                    const timePassed = Math.floor((Date.now() - Number(currentSentAt)) / 1000);
+                    if (timePassed < 60) {
+                        setTimeLeft(60 - timePassed);
+                    } else {
+                        setTimeLeft(0);
+                        clearInterval(interval);
+                    }
+                } else {
+                    setTimeLeft(0);
+                    clearInterval(interval);
+                }
+            }, 1000);
+        }
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [isTwoFactorRequired]);
+
+    const handleResendOTP = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
+        setTimeLeft(60);
+        
+        try {
+            setErrorMsg('');
+            await login({ email, password }).unwrap();
+        } catch (err) {
+            setErrorMsg(err?.data?.message || err?.error || 'Failed to resend verification code.');
+        }
+    };
 
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
@@ -316,9 +369,22 @@ const Login = () => {
                                         {isVerifyLoading ? <FloatingLoader /> : 'Verify Code'}
                                     </button>
 
-                                    <p className="text-center text-[13px] text-gray-400 dark:text-zinc-500 font-medium">
-                                        Didn't receive the email? <span className="text-[#2e3d8e] dark:text-blue-400 font-bold cursor-pointer hover:underline" onClick={handleLogin}>Resend Code</span>
-                                    </p>
+                                    <div className="text-center text-[13px] text-gray-400 dark:text-zinc-500 font-medium flex items-center justify-center gap-1.5 mt-2">
+                                        <span>Didn't receive the email?</span>
+                                        {timeLeft > 0 ? (
+                                            <span className="text-[#2e3d8e] dark:text-blue-400 font-bold">
+                                                Resend in {timeLeft}s
+                                            </span>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={handleResendOTP}
+                                                className="text-[#2e3d8e] dark:text-blue-400 hover:text-blue-500 transition-colors font-bold hover:underline bg-transparent border-none outline-none cursor-pointer"
+                                            >
+                                                Resend Code
+                                            </button>
+                                        )}
+                                    </div>
                                 </form>
                             </motion.div>
                         )}
