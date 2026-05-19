@@ -107,29 +107,29 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
     const isComplete = otp.join('').length === 6;
 
     return (
-        <div className="flex flex-col items-center justify-center p-6 text-center h-full">
+        <div className="flex flex-col items-center justify-center px-1 sm:px-6 py-4 text-center h-full">
             <button 
                 onClick={onCancel}
-                className="absolute top-6 right-6 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-50"
+                className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-50 cursor-pointer"
             >
                 <X className="w-5 h-5" />
             </button>
 
             {/* Icon */}
-            <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-6">
-                <Mail className="w-8 h-8 text-[#2e3d8e] dark:text-blue-400" />
+            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-50 dark:bg-blue-900/20 rounded-2xl flex items-center justify-center mb-4 sm:mb-6">
+                <Mail className="w-6 h-6 sm:w-8 sm:h-8 text-[#2e3d8e] dark:text-blue-400" />
             </div>
 
-            <h2 className="text-[24px] font-black text-gray-900 dark:text-white mb-2">Verify your email</h2>
-            <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-1 px-4">
+            <h2 className="text-[20px] sm:text-[24px] font-black text-gray-900 dark:text-white mb-2">Verify your email</h2>
+            <p className="text-[13px] sm:text-[14px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-1 px-4">
                 A verification code has been sent to your email.
             </p>
-            <p className="text-[15px] font-bold text-[#2e3d8e] dark:text-blue-400 mb-8 break-all px-4">
+            <p className="text-[13px] sm:text-[15px] font-bold text-[#2e3d8e] dark:text-blue-400 mb-6 sm:mb-8 break-words px-2 max-w-full">
                 {email}
             </p>
 
-            <form onSubmit={handleSubmit} className="w-full max-w-[300px]">
-                <div className="flex justify-between gap-2 mb-8">
+            <form onSubmit={handleSubmit} className="w-full max-w-[280px] sm:max-w-[300px]">
+                <div className="flex justify-between gap-1 sm:gap-2 mb-6 sm:mb-8">
                     {otp.map((data, index) => (
                         <input
                             key={index}
@@ -140,7 +140,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                             onChange={(e) => handleChange(e.target, index)}
                             onKeyDown={(e) => handleKeyDown(e, index)}
                             onPaste={handlePaste}
-                            className="w-10 h-12 text-center text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
+                            className="w-8 h-10 sm:w-10 sm:h-12 text-center text-lg sm:text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
                         />
                     ))}
                 </div>
@@ -154,13 +154,13 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                 <button
                     type="submit"
                     disabled={!isComplete || isLoading}
-                    className="w-full bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3.5 font-bold text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-5"
+                    className="w-full bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3 sm:py-3.5 font-bold text-[14px] sm:text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-4 sm:mb-5 cursor-pointer"
                 >
                     Verify
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-4.5 h-4.5 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
                 </button>
 
-                <div className="text-[13px] font-bold text-gray-500 dark:text-zinc-400 flex items-center justify-center gap-1.5 mt-2">
+                <div className="text-[12px] sm:text-[13px] font-bold text-gray-500 dark:text-zinc-400 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 mt-2">
                     <span>Didn't receive the email?</span>
                     {timeLeft > 0 ? (
                         <span className="text-[#2e3d8e] dark:text-blue-400 font-bold">
@@ -170,7 +170,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                         <button
                             type="button"
                             onClick={handleResendClick}
-                            className="text-[#2e3d8e] dark:text-blue-400 hover:text-blue-500 transition-colors font-bold hover:underline"
+                            className="text-[#2e3d8e] dark:text-blue-400 hover:text-blue-500 transition-colors font-bold hover:underline cursor-pointer"
                         >
                             Resend Code
                         </button>

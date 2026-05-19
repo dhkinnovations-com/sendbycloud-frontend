@@ -158,7 +158,7 @@ const Navbar = ({ onMenuToggle }) => {
     };
 
     return (
-        <nav className="absolute top-0 left-0 w-full z-50 px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none transition-all duration-300">
+        <nav className="global-navbar absolute top-0 left-0 w-full z-50 px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none transition-all duration-300">
             <div className="flex items-center justify-between w-full relative">
                 {/* Mobile: Burger Toggle (Left) */}
                 <button

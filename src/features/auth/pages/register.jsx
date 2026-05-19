@@ -68,7 +68,7 @@ const Register = () => {
             if (result.user) {
                 // Get the Firebase ID Token
                 const idToken = await result.user.getIdToken();
-                
+
                 // Send idToken to backend
                 const userData = await signInWithGoogle({ idToken }).unwrap();
                 const profileImage = resolveProfileImageUrl(userData, result.user);
@@ -104,10 +104,11 @@ const Register = () => {
     const handleInitialSubmit = async (e) => {
         e.preventDefault();
         setErrorMsg('');
-        
+
         try {
             setOtpSending(true);
-            await sendOTP({ email }).unwrap();
+            const res = await sendOTP({ email }).unwrap();
+            console.log("res", res);
             setIsOTPModalOpen(true);
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Failed to send OTP. Please try again.');
@@ -121,7 +122,7 @@ const Register = () => {
             setOtpVerifying(true);
             setOtpError(null);
             await verifyOTP({ email, otp }).unwrap();
-            
+
             // OTP is verified, now register
             await handleRegister();
         } catch (err) {
@@ -144,7 +145,7 @@ const Register = () => {
 
     const handleRegister = async () => {
         setErrorMsg('');
-        
+
         try {
             const userData = await register({ name, email, password }).unwrap();
 
@@ -175,13 +176,13 @@ const Register = () => {
 
     return (
         <div className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white dark:bg-zinc-950 transition-colors duration-300">
-            
+
             {/* Left Side: Form */}
             <div className="w-full md:w-[45%] lg:w-[40%] flex flex-col justify-center px-6 py-12 md:px-12 lg:px-20 bg-[#f8faff] dark:bg-zinc-950 relative overflow-hidden pt-24 md:pt-32">
 
                 {/* Background Decoration */}
                 <div className="absolute top-[-10%] right-[-10%] w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
-                
+
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -190,7 +191,7 @@ const Register = () => {
                 >
                     {/* Header */}
                     <div className="mb-8 text-left">
-                     
+
                         <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
                             Sign up
                         </h1>
@@ -219,7 +220,7 @@ const Register = () => {
                                     <svg className="w-4 h-4" viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="9.5" height="9.5" fill="#F25022" /><rect x="1.5" y="12" width="9.5" height="9.5" fill="#00A4EF" /><rect x="12" y="1.5" width="9.5" height="9.5" fill="#7FBA00" /><rect x="12" y="12" width="9.5" height="9.5" fill="#FFB900" /></svg>
                                     <span className="text-[13px] font-bold text-gray-600 dark:text-zinc-300">Microsoft</span>
                                 </button>
-                                <button 
+                                <button
                                     type="button"
                                     onClick={handleGoogleSignIn}
                                     disabled={isSocialLoading || isGoogleLoading}
@@ -238,7 +239,7 @@ const Register = () => {
                             </div>
                             <form className="space-y-4" onSubmit={handleInitialSubmit}>
                                 {errorMsg && (
-                                    <motion.div 
+                                    <motion.div
                                         initial={{ opacity: 0, y: -10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
@@ -300,7 +301,7 @@ const Register = () => {
                                     className={`w-full h-14 rounded-xl bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white font-black text-[15px] transition-all shadow-md flex items-center justify-center gap-2 active:scale-[0.98] ${otpSending ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
                                     {otpSending ? (
-                                    <FloatingLoader />
+                                        <FloatingLoader />
                                     ) : 'Create Account'}
                                 </button>
                             </form>

@@ -131,6 +131,17 @@ const PreviewModal = ({
     const [isPreparing, setIsPreparing] = React.useState(false);
     const posterMapRef = React.useRef(new Map());
 
+    React.useEffect(() => {
+        if (activeVideo || activeImage) {
+            document.body.classList.add('video-overlay-open');
+        } else {
+            document.body.classList.remove('video-overlay-open');
+        }
+        return () => {
+            document.body.classList.remove('video-overlay-open');
+        };
+    }, [activeVideo, activeImage]);
+
     const recordPoster = React.useCallback((file, dataUrl) => {
         posterMapRef.current.set(file, dataUrl);
     }, []);
@@ -433,20 +444,22 @@ const PreviewModal = ({
                                 className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/95 backdrop-blur-2xl"
                                 onClick={() => { setActiveImage(null); setActiveVideo(null); }}
                             >
-                                {/* Floating logo top-left */}
-                                <div className="absolute top-20 left-6 z-[120] pointer-events-none">
-                                    <div className="bg-white/10 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/10 shadow-lg flex items-center justify-center">
-                                        <img src={logoBright} alt="Logo" className="h-7 w-auto object-contain dark:hidden" />
-                                        <img src={logoDark} alt="Logo" className="h-7 w-auto object-contain hidden dark:block" />
+                                {/* Top Navbar replacement inside overlay */}
+                                <div className="absolute top-0 left-0 w-full z-[120] px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 flex items-center justify-between pointer-events-none">
+                                    {/* Logo left */}
+                                    <div className="flex items-center h-9 bg-white/10 backdrop-blur-md rounded-full px-2.5 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] pointer-events-auto">
+                                        <img src={logoBright} alt="Logo" className="h-[22px] w-auto object-contain dark:hidden" />
+                                        <img src={logoDark} alt="Logo" className="h-[22px] w-auto object-contain hidden dark:block" />
                                     </div>
-                                </div>
 
-                                <motion.button
-                                    className="absolute top-20 right-6 w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-all z-[120]"
-                                    onClick={(e) => { e.stopPropagation(); setActiveImage(null); setActiveVideo(null); }}
-                                >
-                                    <X className="w-6 h-6" />
-                                </motion.button>
+                                    {/* Close Button right */}
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); setActiveImage(null); setActiveVideo(null); }}
+                                        className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all active:scale-95 shadow-lg border border-white/10 pointer-events-auto cursor-pointer"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
 
                                 <motion.div
                                     initial={{ scale: 0.9, opacity: 0 }}

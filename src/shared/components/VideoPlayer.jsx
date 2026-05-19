@@ -81,7 +81,7 @@ const makeNormalHlsConfig = (xhrSetup) => ({
     xhrSetup,
 });
 
-const VideoPlayer = ({ src, title, qualities = [], onClose, poster }) => {
+const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true }) => {
     const reduxToken = useSelector(selectCurrentToken);
     const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
 
@@ -752,14 +752,16 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster }) => {
             <div className={`absolute inset-0 z-20 transition-opacity duration-500 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none ${showControls ? 'opacity-100' : 'opacity-0'}`}>
 
                 {/* Top bar */}
-                <div className="absolute top-0 left-0 w-full p-6 flex items-center justify-between pointer-events-auto">
-                    <div className="flex flex-col">
-                        <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
-                        {actualRes && (
-                            <span className="mt-1 self-start px-2 py-0.5 bg-[#2e3d8e] text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">{actualRes}</span>
-                        )}
+                {showTopBar && (
+                    <div className="absolute top-0 left-0 w-full p-6 flex items-center justify-between pointer-events-auto">
+                        <div className="flex flex-col">
+                            <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
+                            {actualRes && (
+                                <span className="mt-1 self-start px-2 py-0.5 bg-[#2e3d8e] text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">{actualRes}</span>
+                            )}
+                        </div>
                     </div>
-                </div>
+                )}
 
                 {/* Bottom controls */}
                 <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 flex items-center gap-4 pointer-events-auto bg-gradient-to-t from-black/90 to-transparent">

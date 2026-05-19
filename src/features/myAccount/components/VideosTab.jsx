@@ -126,6 +126,7 @@ const InlinePlayer = ({ video }) => {
                     title={video.title}
                     qualities={video.qualities}
                     resolution={video.resolution}
+                    showTopBar={false}
                 />
             </div>
 
@@ -154,24 +155,25 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
             {/* Dark background */}
             <div className="absolute inset-0 bg-black/95 backdrop-blur-sm" onClick={onClose} />
 
-            {/* Floating logo top-left */}
-            <div className="absolute top-5 left-6 z-[300] pointer-events-none">
-                <div className="bg-white/10 backdrop-blur-md rounded-full px-4 pt-1 pb-2 border border-white/10 shadow-lg flex items-center justify-center">
-                    <img src={logoBright} alt="Logo" className="h-7 w-auto object-contain dark:hidden" />
-                    <img src={logoDark} alt="Logo" className="h-7 w-auto object-contain hidden dark:block" />
+            {/* Top Navbar replacement inside overlay */}
+            <div className="absolute top-0 left-0 w-full z-[300] px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 flex items-center justify-between pointer-events-none">
+                {/* Logo left */}
+                <div className="flex items-center h-9 bg-white/10 backdrop-blur-md rounded-full px-2.5 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] pointer-events-auto">
+                    <img src={logoBright} alt="Logo" className="h-[22px] w-auto object-contain dark:hidden" />
+                    <img src={logoDark} alt="Logo" className="h-[22px] w-auto object-contain hidden dark:block" />
                 </div>
+
+                {/* Close Button right */}
+                <button
+                    onClick={onClose}
+                    className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all active:scale-95 shadow-lg border border-white/10 pointer-events-auto cursor-pointer"
+                >
+                    <X className="w-5 h-5" />
+                </button>
             </div>
 
-            {/* Close Button top-right */}
-            <button
-                onClick={onClose}
-                className="fixed top-5 right-6 z-[400] w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all active:scale-95 shadow-lg border border-white/10"
-            >
-                <X className="w-5 h-5" />
-            </button>
-
             {/* Single Video Container */}
-            <div className="relative z-10 w-full max-w-5xl px-4">
+            <div className="relative z-10 w-full max-w-5xl px-4 mt-16 sm:mt-20">
                 <InlinePlayer video={video} />
             </div>
         </motion.div>
@@ -182,6 +184,17 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
 const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+    useEffect(() => {
+        if (selectedVideoIndex !== null) {
+            document.body.classList.add('video-overlay-open');
+        } else {
+            document.body.classList.remove('video-overlay-open');
+        }
+        return () => {
+            document.body.classList.remove('video-overlay-open');
+        };
+    }, [selectedVideoIndex]);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');

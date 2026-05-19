@@ -72,3 +72,8 @@ body {
   20% { opacity: 0.5; }
   100% { left: 100%; opacity: 0; }
 }
+
+/* Hide global navbar when video overlay or preview is active */
+body.video-overlay-open .global-navbar {
+  display: none !important;
+}
