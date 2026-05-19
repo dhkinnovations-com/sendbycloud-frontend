@@ -180,8 +180,8 @@ const Navbar = ({ onMenuToggle }) => {
                                h-12 bg-white dark:bg-zinc-900 rounded-full px-3 flex items-center justify-center
                                border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
                 >
-                    <img src={logoBright} alt="Logo" className="h-[34px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-[34px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-[32px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-[32px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
