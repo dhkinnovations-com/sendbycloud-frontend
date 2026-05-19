@@ -177,11 +177,11 @@ const Navbar = ({ onMenuToggle }) => {
                     style={{ transition: 'transform 1.5s ease-in-out' }}
                     className="flex items-center hover:scale-[1.02] active:scale-95 z-10 
                                absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
-                               h-12 bg-white dark:bg-zinc-900 rounded-full px-3.5 flex items-center justify-center
+                               h-12 bg-white dark:bg-zinc-900 rounded-full px-2 flex items-center justify-center
                                border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
                 >
-                    <img src={logoBright} alt="Logo" className="h-[26px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-[26px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-[32px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-[32px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
