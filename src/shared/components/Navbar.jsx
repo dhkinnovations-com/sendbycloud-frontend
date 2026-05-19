@@ -94,8 +94,7 @@ const Navbar = ({ onMenuToggle }) => {
             }
         }
     }, [profileImageUrl]);
-
-    // Hide "My Account" from the navbar when the persisted auth token is missing.
+    
     const navItems = hasTokenInLocalStorage ? [navItemMyAccount, ...navItemsPublic] : navItemsPublic;
 
     useEffect(() => {
