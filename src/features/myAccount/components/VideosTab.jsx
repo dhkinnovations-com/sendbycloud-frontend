@@ -1,8 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Trash2, HardDrive, Calendar, Video, Film, Eye, Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import logoDark from '../../../assets/sbc-logo-dark1.svg';
-import logoBright from '../../../assets/sbc-logo-bright.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
@@ -156,14 +154,8 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
             <div className="absolute inset-0 bg-black/95 backdrop-blur-sm" onClick={onClose} />
 
             {/* Top Navbar replacement inside overlay */}
-            <div className="absolute top-0 left-0 w-full z-[300] px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 flex items-center justify-between pointer-events-none">
-                {/* Logo left */}
-                <div className="flex items-center h-9 bg-white/10 backdrop-blur-md rounded-full px-2.5 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] pointer-events-auto">
-                    <img src={logoBright} alt="Logo" className="h-[22px] w-auto object-contain dark:hidden" />
-                    <img src={logoDark} alt="Logo" className="h-[22px] w-auto object-contain hidden dark:block" />
-                </div>
-
-                {/* Close Button right */}
+            <div className="absolute top-0 left-0 w-full z-[300] px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 flex items-center justify-end pointer-events-none">
+                {/* Close Button */}
                 <button
                     onClick={onClose}
                     className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all active:scale-95 shadow-lg border border-white/10 pointer-events-auto cursor-pointer"

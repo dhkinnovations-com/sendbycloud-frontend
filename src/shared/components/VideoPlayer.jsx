@@ -81,6 +81,37 @@ const makeNormalHlsConfig = (xhrSetup) => ({
     xhrSetup,
 });
 
+const isMobileViewport = () =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+
+const getFullscreenElement = () =>
+    document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
+
+const isNativeVideoFullscreen = (video) =>
+    Boolean(video?.webkitDisplayingFullscreen);
+
+const requestElementFullscreen = (el) => {
+    if (!el) return Promise.reject(new Error('No element'));
+    const method =
+        el.requestFullscreen ??
+        el.webkitRequestFullscreen ??
+        el.webkitRequestFullScreen ??
+        el.mozRequestFullScreen ??
+        el.msRequestFullscreen;
+    if (method) return method.call(el);
+    return Promise.reject(new Error('Fullscreen API unavailable'));
+};
+
+const exitDocumentFullscreen = () => {
+    const method =
+        document.exitFullscreen ??
+        document.webkitExitFullscreen ??
+        document.mozCancelFullScreen ??
+        document.msExitFullscreen;
+    if (method && getFullscreenElement()) return method.call(document);
+    return Promise.resolve();
+};
+
 const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true }) => {
     const reduxToken = useSelector(selectCurrentToken);
     const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
@@ -102,6 +133,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const [isMuted, setIsMuted] = useState(false);
     const [volume, setVolume] = useState(1);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [mobileViewportFullscreen, setMobileViewportFullscreen] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const [settingsView, setSettingsView] = useState('main');
     const [playbackRate, setPlaybackRate] = useState(1);
@@ -608,11 +640,74 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         if (!nm && volume === 0) { setVolume(0.5); v.volume = 0.5; }
     }, [getActiveVideo, isMuted, volume]);
 
+    const syncFullscreenState = useCallback(() => {
+        const video = getActiveVideo();
+        const active =
+            Boolean(getFullscreenElement()) ||
+            isNativeVideoFullscreen(video) ||
+            mobileViewportFullscreen;
+        setIsFullscreen(active);
+    }, [getActiveVideo, mobileViewportFullscreen]);
+
     const toggleFullscreen = useCallback((e) => {
         e?.stopPropagation();
-        if (!document.fullscreenElement) containerRef.current?.requestFullscreen().catch(() => { });
-        else document.exitFullscreen();
-    }, []);
+        e?.preventDefault();
+
+        const container = containerRef.current;
+        const video = getActiveVideo();
+        const mobile = isMobileViewport();
+
+        const inNativeFs =
+            Boolean(getFullscreenElement()) || isNativeVideoFullscreen(video);
+
+        if (inNativeFs || mobileViewportFullscreen) {
+            if (isNativeVideoFullscreen(video) && video.webkitExitFullscreen) {
+                try { video.webkitExitFullscreen(); } catch { /* ignore */ }
+            }
+            exitDocumentFullscreen().catch(() => { });
+            setMobileViewportFullscreen(false);
+            setIsFullscreen(false);
+            return;
+        }
+
+        const enterNativeVideoFullscreen = () => {
+            if (!video?.webkitEnterFullscreen) return false;
+            try {
+                video.webkitEnterFullscreen();
+                setIsFullscreen(true);
+                return true;
+            } catch {
+                return false;
+            }
+        };
+
+        if (mobile) {
+            if (enterNativeVideoFullscreen()) return;
+
+            requestElementFullscreen(container)
+                .then(() => {
+                    setMobileViewportFullscreen(false);
+                    setIsFullscreen(true);
+                })
+                .catch(() => {
+                    if (enterNativeVideoFullscreen()) return;
+                    requestElementFullscreen(video)
+                        .then(() => {
+                            setMobileViewportFullscreen(false);
+                            setIsFullscreen(true);
+                        })
+                        .catch(() => {
+                            setMobileViewportFullscreen(true);
+                            setIsFullscreen(true);
+                        });
+                });
+            return;
+        }
+
+        requestElementFullscreen(container)
+            .then(() => setIsFullscreen(true))
+            .catch(() => { });
+    }, [getActiveVideo, mobileViewportFullscreen]);
 
     const skip = useCallback((s) => {
         const v = getActiveVideo();
@@ -620,8 +715,28 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     }, [getActiveVideo]);
 
     useEffect(() => {
-        const onFull = () => setIsFullscreen(!!document.fullscreenElement);
+        const onFull = () => syncFullscreenState();
         document.addEventListener('fullscreenchange', onFull);
+        document.addEventListener('webkitfullscreenchange', onFull);
+
+        const attachVideoFullscreenEvents = (el) => {
+            if (!el) return () => { };
+            const onBegin = () => setIsFullscreen(true);
+            const onEnd = () => {
+                setIsFullscreen(false);
+                setMobileViewportFullscreen(false);
+            };
+            el.addEventListener('webkitbeginfullscreen', onBegin);
+            el.addEventListener('webkitendfullscreen', onEnd);
+            return () => {
+                el.removeEventListener('webkitbeginfullscreen', onBegin);
+                el.removeEventListener('webkitendfullscreen', onEnd);
+            };
+        };
+
+        const cleanup0 = attachVideoFullscreenEvents(videoSlot0Ref.current);
+        const cleanup1 = attachVideoFullscreenEvents(videoSlot1Ref.current);
+
         const onKey = (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
             switch (e.key.toLowerCase()) {
@@ -636,8 +751,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             }
         };
         window.addEventListener('keydown', onKey);
-        return () => { document.removeEventListener('fullscreenchange', onFull); window.removeEventListener('keydown', onKey); };
-    }, [togglePlay, toggleMute, toggleFullscreen, skip, getActiveVideo]);
+        return () => {
+            document.removeEventListener('fullscreenchange', onFull);
+            document.removeEventListener('webkitfullscreenchange', onFull);
+            cleanup0();
+            cleanup1();
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [togglePlay, toggleMute, toggleFullscreen, skip, getActiveVideo, syncFullscreenState, activeSlot]);
 
     const availableQualities = qualities
         .filter(q => q.label !== 'HLS_Master' && q.label !== 'Original')
@@ -658,9 +779,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     return (
         <div
             ref={containerRef}
-            className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden group shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 select-none"
+            className={`${mobileViewportFullscreen
+                ? 'fixed inset-0 z-[300] flex h-[100dvh] w-screen max-w-none flex-col justify-center rounded-none bg-black'
+                : 'relative w-full aspect-video'
+            } overflow-hidden group select-none bg-black shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 ${mobileViewportFullscreen ? 'border-0 shadow-none' : 'rounded-2xl'}`}
             onMouseMove={resetControlsTimeout}
-            onMouseLeave={() => isPlaying && setShowControls(false)}
+            onMouseLeave={() => isPlaying && !mobileViewportFullscreen && setShowControls(false)}
             onContextMenu={(e) => e.preventDefault()}
         >
             {[0, 1].map((slot) => (
@@ -737,11 +861,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                     <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
                         className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
                     >
-                        <div className="w-20 h-20 rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_40px_rgba(37,99,235,0.4)] border border-white/30" onClick={togglePlay}>
+                        <div className="w-16 h-16 rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_32px_rgba(37,99,235,0.35)] border border-white/30" onClick={togglePlay}>
                             {isEnding ? (
-                                <div className="flex flex-col items-center gap-1"><SkipBack className="w-8 h-8 text-white rotate-180" /><span className="text-[10px] font-bold text-white uppercase">Replay</span></div>
+                                <div className="flex flex-col items-center gap-0.5"><SkipBack className="w-5 h-5 text-white rotate-180" /><span className="text-[9px] font-bold text-white uppercase">Replay</span></div>
                             ) : (
-                                <Play className="w-8 h-8 text-white fill-white ml-1" />
+                                <Play className="w-6 h-6 text-white fill-white ml-0.5" />
                             )}
                         </div>
                     </motion.div>
@@ -886,7 +1010,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                             </AnimatePresence>
                         </div>
 
-                        <button onClick={toggleFullscreen} className="text-white hover:scale-110 transition-transform">
+                        <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            className="touch-manipulation p-1 text-white hover:scale-110 transition-transform"
+                            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                        >
                             {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
                         </button>
                     </div>

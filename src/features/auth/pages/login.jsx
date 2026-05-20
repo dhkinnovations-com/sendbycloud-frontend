@@ -1,12 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, ArrowRight, CheckCircle2, Cloud, Shield, Zap, ArrowLeft, RefreshCw } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Eye, EyeOff, Cloud, Shield, Zap, ArrowLeft } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
-import logoDark from '../../../assets/sbc-logo-dark1.svg';
-import logoBright from '../../../assets/sbc-logo-bright.svg';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
 import FloatingLoader from '../../../shared/components/floatingLoader';
@@ -193,27 +190,16 @@ const Login = () => {
     return (
         <div className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white dark:bg-zinc-950 transition-colors duration-300">
 
-            {/* Left Side: Form */}
-            <div className="w-full md:w-[45%] lg:w-[40%] flex flex-col justify-center px-6 py-12 md:px-12 lg:px-20 bg-[#f8faff] dark:bg-zinc-950 relative overflow-hidden pt-24 md:pt-32">
+            {/* Left Side: Form — flex-1 fills viewport below fixed navbar; content vertically centered on mobile */}
+            <div className="relative flex w-full min-h-[100dvh] flex-col overflow-hidden bg-[#f8faff] px-6 pb-10 pt-[4.5rem] dark:bg-zinc-950 md:min-h-screen md:w-[45%] md:px-12 md:pb-12 md:pt-32 lg:w-[40%] lg:px-20">
 
                 {/* Background Decoration for Mobile/Left */}
                 <div className="absolute top-[-10%] left-[-10%] w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[100px] pointer-events-none" />
 
-                <motion.div
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.6 }}
-                    className="relative z-10 w-full max-w-[400px] mx-auto md:mx-0"
-                >
-                    <AnimatePresence mode="wait">
+                <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-center md:block md:flex-none">
+                    <div className="mx-auto w-full max-w-[400px] md:mx-0">
                         {!isTwoFactorRequired ? (
-                            <motion.div
-                                key="login-form"
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
-                                transition={{ duration: 0.4 }}
-                            >
+                            <div key="login-form">
                                 {/* Header */}
                                 <div className="mb-8 text-left">
                                     <h1 className="text-[32px] font-black text-[#0a0e2e] dark:text-white tracking-tight leading-tight mb-2">
@@ -251,16 +237,12 @@ const Login = () => {
                                 {/* Form */}
                                 <form className="space-y-4" onSubmit={handleLogin}>
                                     {errorMsg && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: -10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
-                                        >
+                                        <div className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl">
                                             <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
                                                 <Shield className="w-4 h-4" />
                                                 {errorMsg}
                                             </p>
-                                        </motion.div>
+                                        </div>
                                     )}
                                     <div className="space-y-1.5">
                                         <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider ml-1">Email</label>
@@ -275,6 +257,10 @@ const Login = () => {
                                     </div>
 
                                     <div className="space-y-1.5">
+                                        <div className="flex justify-between items-center ml-1">
+                                            <label className="text-[12px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">Password</label>
+                                            <Link to="/forgot-password" className="text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 hover:underline shrink-0">Forgot password?</Link>
+                                        </div>
                                         <div className="relative">
                                             <input
                                                 type={showPass ? 'text' : 'password'}
@@ -300,15 +286,9 @@ const Login = () => {
                                         ) : 'Submit'}
                                     </button>
                                 </form>
-                            </motion.div>
+                            </div>
                         ) : (
-                            <motion.div
-                                key="otp-form"
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -10 }}
-                                transition={{ duration: 0.4 }}
-                            >
+                            <div key="otp-form">
                                 <button 
                                     onClick={() => setIsTwoFactorRequired(false)}
                                     className="inline-flex items-center gap-2 text-gray-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors mb-8 group"
@@ -329,16 +309,12 @@ const Login = () => {
 
                                 <form className="space-y-6" onSubmit={handleVerify2fa}>
                                     {errorMsg && (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: -10 }}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl"
-                                        >
+                                        <div className="p-3 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-xl">
                                             <p className="text-[13px] text-red-600 dark:text-red-400 font-bold flex items-center gap-2">
                                                 <Shield className="w-4 h-4" />
                                                 {errorMsg}
                                             </p>
-                                        </motion.div>
+                                        </div>
                                     )}
 
                                     <div className="space-y-2">
@@ -382,10 +358,8 @@ const Login = () => {
                                         )}
                                     </div>
                                 </form>
-                            </motion.div>
+                            </div>
                         )}
-                    </AnimatePresence>
-
 
                     <div className="mt-12 flex items-center justify-between text-[13px] font-medium">
                         <p className="text-gray-400">
@@ -393,7 +367,8 @@ const Login = () => {
                         </p>
                         <a href="#" className="text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300">Terms & Conditions</a>
                     </div>
-                </motion.div>
+                    </div>
+                </div>
             </div>
 
             {/* Right Side: Showcase */}
@@ -406,12 +381,7 @@ const Login = () => {
 
                 <div className="relative z-10 w-full h-full max-w-[800px] flex items-center justify-center">
                     {/* Main "100% Transferring" Card */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        transition={{ duration: 0.8, delay: 0.2 }}
-                        className="bg-white dark:bg-zinc-900 rounded-[24px] p-6 shadow-2xl z-30 w-60 flex flex-col items-center"
-                    >
+                    <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-6 shadow-2xl z-30 w-60 flex flex-col items-center">
                         <div className="relative w-32 h-32 mb-6 mt-1">
                             <svg className="w-full h-full transform -rotate-90">
                                 <circle
@@ -423,16 +393,14 @@ const Login = () => {
                                     fill="transparent"
                                     className="text-gray-100 dark:text-zinc-800"
                                 />
-                                <motion.circle
-                                    initial={{ strokeDashoffset: 364 }}
-                                    animate={{ strokeDashoffset: 0 }}
-                                    transition={{ duration: 2, ease: "easeOut" }}
+                                <circle
                                     cx="64"
                                     cy="64"
                                     r="58"
                                     stroke="currentColor"
                                     strokeWidth="10"
                                     strokeDasharray="364"
+                                    strokeDashoffset="0"
                                     fill="transparent"
                                     className="text-[#2e3d8e]"
                                 />
@@ -442,14 +410,10 @@ const Login = () => {
                             </div>
                         </div>
                         <h3 className="text-[18px] font-black text-gray-900 dark:text-white mb-1">Transferring</h3>
-                    </motion.div>
+                    </div>
 
                     {/* Floating Decorative Elements */}
-                    <motion.div
-                        animate={{ y: [0, -12, 0] }}
-                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                        className="absolute top-[12%] right-[12%] z-20"
-                    >
+                    <div className="absolute top-[12%] right-[12%] z-20">
                         <div className="bg-white/10 backdrop-blur-md rounded-2xl p-1 overflow-hidden shadow-xl border border-white/20">
                             <img
                                 src={secureDataImg}
@@ -457,13 +421,9 @@ const Login = () => {
                                 className="w-40 h-48 object-cover rounded-[14px]"
                             />
                         </div>
-                    </motion.div>
+                    </div>
 
-                    <motion.div
-                        animate={{ y: [0, 12, 0] }}
-                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-                        className="absolute bottom-[12%] right-[18%] z-20"
-                    >
+                    <div className="absolute bottom-[12%] right-[18%] z-20">
                         <div className="bg-white/10 backdrop-blur-md rounded-2xl p-1 overflow-hidden shadow-xl border border-white/20">
                             <img
                                 src={cloudTransferImg}
@@ -471,27 +431,19 @@ const Login = () => {
                                 className="w-48 h-40 object-cover rounded-[14px]"
                             />
                         </div>
-                    </motion.div>
+                    </div>
 
-                    <motion.div
-                        animate={{ x: [0, -8, 0] }}
-                        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
-                        className="absolute top-[28%] left-[8%] z-10 opacity-60"
-                    >
+                    <div className="absolute top-[28%] left-[8%] z-10 opacity-60">
                         <div className="bg-gradient-to-br from-indigo-500 to-blue-600 rounded-2xl p-3 w-32 aspect-square flex flex-col justify-end shadow-lg">
                             <div className="bg-white/20 p-1.5 rounded-lg w-fit mb-1.5">
                                 <Cloud className="text-white w-4 h-4" />
                             </div>
                             <span className="text-white font-bold text-[12px]">Cloud Ready</span>
                         </div>
-                    </motion.div>
+                    </div>
 
                     {/* Additional smaller cards to mimic the user's image */}
-                    <motion.div
-                        animate={{ y: [0, -20, 0] }}
-                        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
-                        className="absolute bottom-[20%] left-[12%] z-20"
-                    >
+                    <div className="absolute bottom-[20%] left-[12%] z-20">
                         <div className="bg-white/10 backdrop-blur-md border border-white/20 p-2 rounded-2xl flex items-center gap-3 pr-6">
                             <div className="w-10 h-10 bg-green-400 rounded-xl flex items-center justify-center">
                                 <Zap className="text-white w-5 h-5 fill-white" />
@@ -501,7 +453,7 @@ const Login = () => {
                                 <span className="text-white/50 text-[11px] font-bold uppercase tracking-tight">Ultra latency</span>
                             </div>
                         </div>
-                    </motion.div>
+                    </div>
                 </div>
             </div>
         </div>

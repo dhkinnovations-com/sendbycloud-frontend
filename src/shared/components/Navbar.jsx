@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { 
+    useState, 
+    useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -115,25 +117,15 @@ const Navbar = ({ onMenuToggle }) => {
 
     const handleLogout = async () => {
         try {
-            // 1. Clear Redux state first
-            
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());
-
-            // 2. Purge the persisted state from redux-persist
             if (persistor) {
                 await persistor.purge();
             }
-
-            // Save keys we want to keep
             const termsAgreed = window.localStorage.getItem('sbc_agreed_to_terms');
             const cookieConsent = window.localStorage.getItem('sbc_cookie_consent');
-
-            // 3. Strictly clear all browser storage
             window.localStorage.clear();
             window.sessionStorage.clear();
-
-            // 4. Force-remove any remaining items (as a fallback)
             const keys = Object.keys(localStorage);
             for (const key of keys) {
                 localStorage.removeItem(key);
@@ -147,7 +139,6 @@ const Navbar = ({ onMenuToggle }) => {
             console.error("Logout storage clearing error:", error);
         }
 
-        // 5. Navigate to login page
         navigate('/login');
     };
 
@@ -156,8 +147,15 @@ const Navbar = ({ onMenuToggle }) => {
         return location.pathname === path || location.pathname.startsWith(path + '/');
     };
 
+    const isHomePage = location.pathname === '/';
+    const isLoginPage = location.pathname === '/login';
+    /** Mobile top bar: on login → Sign up; on register (and elsewhere) → Sign in */
+    const mobileCornerAuth = isLoginPage
+        ? { to: '/register', label: 'Sign up' }
+        : { to: '/login', label: 'Sign in' };
+
     return (
-        <nav className="global-navbar absolute top-0 left-0 w-full z-50 px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none transition-all duration-300">
+        <nav className="global-navbar fixed top-0 left-0 right-0 w-full z-50 px-4 md:px-6 lg:px-5 py-2 md:py-2 lg:py-2.5 bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none transition-all duration-300">
             <div className="flex items-center justify-between w-full relative">
                 {/* Mobile: Burger Toggle (Left) */}
                 <button
@@ -175,13 +173,15 @@ const Navbar = ({ onMenuToggle }) => {
                 <Link
                     to="/"
                     style={{ transition: 'transform 1.5s ease-in-out' }}
-                    className="flex items-center hover:scale-[1.02] active:scale-95 z-10 
+                    className={`flex h-12 shrink-0 items-center justify-center rounded-full border border-transparent bg-transparent px-3 shadow-none hover:scale-[1.02] active:scale-95 z-10 
                                absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
-                               h-12 bg-white dark:bg-zinc-900 rounded-full px-3 flex items-center justify-center
-                               border border-gray-100 dark:border-zinc-800 shadow-[0_8px_32px_rgba(0,0,0,0.08)]"
+                               ${isHomePage
+                        ? 'md:border-gray-100 md:bg-white md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] md:dark:border-zinc-800 md:dark:bg-zinc-900'
+                        : ''
+                    }`}
                 >
-                    <img src={logoBright} alt="Logo" className="h-[32px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-[32px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-[26px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-[26px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
@@ -205,10 +205,10 @@ const Navbar = ({ onMenuToggle }) => {
                     {!hasTokenInLocalStorage ? (
                         <>
                             <Link
-                                to="/login"
+                                to={mobileCornerAuth.to}
                                 className="text-[14px] md:hidden md:text-[15px] font-bold text-zinc-900 dark:text-zinc-100 px-2 hover:opacity-70 transition-opacity"
                             >
-                                Sign in
+                                {mobileCornerAuth.label}
                             </Link>
 
                             <div className="hidden md:flex items-center h-12 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-1.5 border border-gray-100 dark:border-zinc-800 gap-1">
@@ -345,10 +345,10 @@ const Navbar = ({ onMenuToggle }) => {
                                 ))}
                                 {!hasTokenInLocalStorage ? (
                                     <Link
-                                        to="/login"
+                                        to={mobileCornerAuth.to}
                                         className="flex items-center px-6 py-5 text-zinc-800 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                                     >
-                                        <span className="text-[17px] font-semibold tracking-tight">Log in</span>
+                                        <span className="text-[17px] font-semibold tracking-tight">{mobileCornerAuth.label}</span>
                                     </Link>
                                 ) : (
                                     <div className="flex flex-col">
