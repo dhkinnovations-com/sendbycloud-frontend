@@ -103,36 +103,16 @@ const VideoMidThumbnail = ({ src, alt }) => {
 };
 
 
-const InlinePlayer = ({ video }) => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
-    return (
-        <div style={{
-            height: isMobile ? '50vh' : '65vh',
-            width: '100%',
-            flexShrink: 0,
-            scrollSnapAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: isMobile ? '0 16px' : '0 24px'
-        }}>
-            <div className="w-full max-w-4xl">
-                <VideoPlayer
-                    src={video.src}
-                    title={video.title}
-                    qualities={video.qualities}
-                    resolution={video.resolution}
-                    showTopBar={false}
-                />
-            </div>
-
-            {/* Title */}
-            <p className="mt-3 w-full max-w-4xl text-[14px] text-white/80 font-medium pl-1">{video.title}</p>
-        </div>
-    );
-};
+const InlinePlayer = ({ video }) => (
+    <VideoPlayer
+        src={video.src}
+        title={video.title}
+        qualities={video.qualities}
+        resolution={video.resolution}
+        showTopBar={false}
+        layout="theater"
+    />
+);
 
 
 const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
@@ -144,29 +124,29 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{
-                position: 'fixed', inset: 0, zIndex: 200,
-                display: 'flex', flexDirection: 'column',
-                alignItems: 'center', justifyContent: 'center'
-            }}
+            className="fixed inset-0 z-[200] flex flex-col overflow-y-auto bg-black"
         >
-            {/* Dark background */}
-            <div className="absolute inset-0 bg-black/95 backdrop-blur-sm" onClick={onClose} />
+            <div className="absolute inset-0 bg-black" onClick={onClose} aria-hidden />
 
-            {/* Top Navbar replacement inside overlay */}
-            <div className="absolute top-0 left-0 w-full z-[300] px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 flex items-center justify-end pointer-events-none">
-                {/* Close Button */}
+            <header className="relative z-[300] flex h-11 shrink-0 items-center justify-end bg-black px-3">
                 <button
+                    type="button"
                     onClick={onClose}
-                    className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/20 transition-all active:scale-95 shadow-lg border border-white/10 pointer-events-auto cursor-pointer"
+                    aria-label="Close video"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 active:scale-95"
                 >
-                    <X className="w-5 h-5" />
+                    <X className="h-6 w-6" />
                 </button>
+            </header>
+
+            <div className="relative z-10 w-full shrink-0 aspect-video bg-black">
+                <InlinePlayer video={video} />
             </div>
 
-            {/* Single Video Container */}
-            <div className="relative z-10 w-full max-w-5xl px-4 mt-16 sm:mt-20">
-                <InlinePlayer video={video} />
+            <div className="relative z-10 shrink-0 px-4 pb-6 pt-3">
+                <h1 className="text-[18px] font-semibold leading-snug text-white line-clamp-3">
+                    {video.title}
+                </h1>
             </div>
         </motion.div>
     );

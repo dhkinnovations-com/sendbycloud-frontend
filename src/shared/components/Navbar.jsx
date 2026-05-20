@@ -155,33 +155,33 @@ const Navbar = ({ onMenuToggle }) => {
         : { to: '/login', label: 'Sign in' };
 
     return (
-        <nav className="global-navbar fixed top-0 left-0 right-0 w-full z-50 px-4 md:px-6 lg:px-5 py-2 md:py-2 lg:py-2.5 bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none transition-all duration-300">
-            <div className="flex items-center justify-between w-full relative">
+        <nav className="global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 md:h-auto md:px-6 lg:px-5 md:py-2 lg:py-2.5 bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none transition-all duration-300">
+            <div className="flex h-12 w-full items-center justify-between relative md:h-auto">
                 {/* Mobile: Burger Toggle (Left) */}
                 <button
                     onClick={handleToggle}
-                    className="flex md:hidden items-center justify-center w-8 h-8 z-[100] transition-transform active:scale-90"
+                    className="flex md:hidden items-center justify-center w-9 h-9 z-[100] transition-transform active:scale-90"
                     aria-label="Toggle menu"
                 >
                     {isMenuOpen ? (
-                        <X className="w-6 h-6 text-black/70 dark:text-white/70" />
+                        <X className="w-5 h-5 text-black/70 dark:text-white/70" />
                     ) : (
-                        <Menu className="w-6 h-6 text-black/70 dark:text-white/70" />
+                        <Menu className="w-5 h-5 text-black/70 dark:text-white/70" />
                     )}
                 </button>
                 
                 <Link
                     to="/"
                     style={{ transition: 'transform 1.5s ease-in-out' }}
-                    className={`flex h-12 shrink-0 items-center justify-center rounded-full border border-transparent bg-transparent px-3 shadow-none hover:scale-[1.02] active:scale-95 z-10 
-                               absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0
+                    className={`flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 
+                               absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 md:h-12 md:rounded-full md:border md:px-3 md:shadow-none
                                ${isHomePage
                         ? 'md:border-gray-100 md:bg-white md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] md:dark:border-zinc-800 md:dark:bg-zinc-900'
-                        : ''
+                        : 'border-transparent bg-transparent'
                     }`}
                 >
-                    <img src={logoBright} alt="Logo" className="h-[26px] w-auto object-contain transition-all dark:hidden mb-0.5" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-[26px] w-auto object-contain transition-all hidden dark:block mb-0.5" title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-[22px] w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-[22px] w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
@@ -206,7 +206,7 @@ const Navbar = ({ onMenuToggle }) => {
                         <>
                             <Link
                                 to={mobileCornerAuth.to}
-                                className="text-[14px] md:hidden md:text-[15px] font-bold text-zinc-900 dark:text-zinc-100 px-2 hover:opacity-70 transition-opacity"
+                                className="flex h-12 items-center text-[15px] font-bold leading-none text-zinc-900 dark:text-zinc-100 md:hidden hover:opacity-70 transition-opacity"
                             >
                                 {mobileCornerAuth.label}
                             </Link>
@@ -240,9 +240,9 @@ const Navbar = ({ onMenuToggle }) => {
                             onMouseEnter={() => setIsUserDropdownOpen(true)}
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
                         >
-                            <div className="flex items-center h-12 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-2.5 lg:px-2.5 border border-gray-100 dark:border-zinc-800 gap-2 cursor-pointer group">
+                            <div className="flex cursor-pointer items-center md:h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
                                 <div 
-                                    className="w-8 h-8 rounded-full flex items-center justify-center text-white overflow-hidden shrink-0 shadow-sm relative bg-gray-100 dark:bg-zinc-800"
+                                    className="flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
                                     style={{ 
                                         backgroundColor: (!profileImageUrl && currentUser) ? (() => {
                                             const colors = [
@@ -271,7 +271,7 @@ const Navbar = ({ onMenuToggle }) => {
                                     ) : (!currentUser && hasTokenInLocalStorage) ? (
                                         <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse" />
                                     ) : (
-                                        <span className="text-[16px] font-black uppercase leading-none tracking-tighter relative z-10">
+                                        <span className="text-[14px] font-black uppercase leading-none tracking-tighter relative z-10 md:text-[16px]">
                                             {displayName?.charAt(0) || 'U'}
                                         </span>
                                     )}

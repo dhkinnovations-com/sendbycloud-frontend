@@ -81,8 +81,21 @@ const makeNormalHlsConfig = (xhrSetup) => ({
     xhrSetup,
 });
 
-const isMobileViewport = () =>
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+const COMPACT_CONTROLS_QUERY = '(max-width: 767px), (max-height: 520px)';
+
+const useCompactControls = () => {
+    const [compact, setCompact] = useState(() =>
+        typeof window !== 'undefined' && window.matchMedia(COMPACT_CONTROLS_QUERY).matches
+    );
+    useEffect(() => {
+        const mq = window.matchMedia(COMPACT_CONTROLS_QUERY);
+        const onChange = () => setCompact(mq.matches);
+        onChange();
+        mq.addEventListener('change', onChange);
+        return () => mq.removeEventListener('change', onChange);
+    }, []);
+    return compact;
+};
 
 const getFullscreenElement = () =>
     document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
@@ -112,7 +125,170 @@ const exitDocumentFullscreen = () => {
     return Promise.resolve();
 };
 
-const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true }) => {
+const YT_MENU_SHELL =
+    'overflow-hidden rounded-2xl bg-[#282828]/95 shadow-[0_8px_32px_rgba(0,0,0,0.55)] backdrop-blur-md';
+
+const YtSettingsOption = ({ selected, label, onClick, dense }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className={`flex w-full items-center text-left transition-colors hover:bg-white/10 active:bg-white/10 ${dense ? 'gap-2 px-2.5 py-1.5' : 'gap-4 px-4 py-3.5'}`}
+    >
+        <span className={`flex shrink-0 items-center justify-center ${dense ? 'h-4 w-4' : 'h-6 w-6'}`}>
+            {selected ? <Check className={dense ? 'h-3.5 w-3.5 text-white' : 'h-5 w-5 text-white'} strokeWidth={2.5} /> : null}
+        </span>
+        <span className={`${dense ? 'text-[11px] leading-tight' : 'text-[15px]'} ${selected ? 'font-medium text-white' : 'text-white/90'}`}>{label}</span>
+    </button>
+);
+
+const YtSettingsRow = ({ icon: Icon, label, value, onClick, dense }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className={`flex w-full items-center text-left transition-colors hover:bg-white/10 active:bg-white/10 ${dense ? 'gap-2 px-2.5 py-1.5' : 'gap-4 px-4 py-3.5'}`}
+    >
+        <Icon className={`shrink-0 text-white ${dense ? 'h-4 w-4' : 'h-6 w-6'}`} strokeWidth={1.5} />
+        <span className={`min-w-0 flex-1 text-white ${dense ? 'text-[11px] leading-tight' : 'text-[15px]'}`}>{label}</span>
+        {value ? <span className={`max-w-[42%] truncate text-white/55 ${dense ? 'text-[10px]' : 'text-sm'}`}>{value}</span> : null}
+        <ChevronRight className={`shrink-0 text-white/55 ${dense ? 'h-3.5 w-3.5' : 'h-5 w-5'}`} />
+    </button>
+);
+
+const YtPlayerSettings = ({
+    settingsView,
+    setSettingsView,
+    setShowSettings,
+    quality,
+    autoResolution,
+    qualityLabel,
+    playbackRate,
+    hasMultipleQualities,
+    hlsLevels,
+    availableQualities,
+    handleQualityChange,
+    getActiveVideo,
+    setPlaybackRate,
+    floatingOnVideo,
+}) => {
+    const dense = floatingOnVideo;
+    const qualitySummary =
+        quality === 'Auto' ? (autoResolution ? `Auto (${autoResolution})` : 'Auto') : qualityLabel(quality);
+    const speedSummary = playbackRate === 1 ? 'Normal' : `${playbackRate}x`;
+    const positionClass = floatingOnVideo
+        ? 'absolute bottom-[3.5rem] right-2 z-50 w-[min(11.5rem,calc(100vw-1rem))]'
+        : 'absolute bottom-full right-0 z-50 mb-3 w-72 max-w-[calc(100vw-2rem)]';
+
+    const subHeader = (title) => (
+        <div className={`flex items-center gap-0.5 border-b border-white/10 ${dense ? 'px-0.5 py-0.5' : 'px-1 py-1.5'}`}>
+            <button
+                type="button"
+                onClick={() => setSettingsView('main')}
+                className={`rounded-full text-white transition-colors hover:bg-white/10 ${dense ? 'p-1' : 'p-2'}`}
+                aria-label="Back"
+            >
+                <ChevronLeft className={dense ? 'h-4 w-4' : 'h-6 w-6'} />
+            </button>
+            <span className={`font-medium text-white ${dense ? 'text-[11px]' : 'text-base'}`}>{title}</span>
+        </div>
+    );
+
+    return (
+        <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: 0.18 }}
+            className={`${YT_MENU_SHELL} ${positionClass} ${dense ? 'rounded-xl' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+        >
+            {settingsView === 'main' && (
+                <div className={`flex flex-col ${dense ? 'py-0.5' : 'py-1'}`}>
+                    {hasMultipleQualities && (
+                        <YtSettingsRow
+                            dense={dense}
+                            icon={Layers}
+                            label="Quality"
+                            value={qualitySummary}
+                            onClick={() => setSettingsView('quality')}
+                        />
+                    )}
+                    <YtSettingsRow
+                        dense={dense}
+                        icon={Gauge}
+                        label="Speed"
+                        value={speedSummary}
+                        onClick={() => setSettingsView('speed')}
+                    />
+                </div>
+            )}
+
+            {settingsView === 'quality' && (
+                <div className={`flex flex-col ${dense ? 'max-h-[11rem]' : 'max-h-[min(55dvh,360px)]'}`}>
+                    {subHeader('Quality')}
+                    <div className="overflow-y-auto no-scrollbar">
+                        <YtSettingsOption
+                            dense={dense}
+                            selected={quality === 'Auto'}
+                            label="Auto"
+                            onClick={() => handleQualityChange('Auto')}
+                        />
+                        {hlsLevels.length > 0 &&
+                            [...hlsLevels].sort((a, b) => b.height - a.height).map((level, idx) => {
+                                const label = `${level.height}p`;
+                                const origIdx = hlsLevels.indexOf(level);
+                                return (
+                                    <YtSettingsOption
+                                        key={idx}
+                                        dense={dense}
+                                        selected={quality === label}
+                                        label={qualityLabel(label)}
+                                        onClick={() => handleQualityChange(label, origIdx)}
+                                    />
+                                );
+                            })}
+                        {hlsLevels.length === 0 &&
+                            availableQualities.map((q, idx) => (
+                                <YtSettingsOption
+                                    key={idx}
+                                    dense={dense}
+                                    selected={quality === q.label}
+                                    label={qualityLabel(q.label)}
+                                    onClick={() => handleQualityChange(q.label, undefined, q.url)}
+                                />
+                            ))}
+                    </div>
+                </div>
+            )}
+
+            {settingsView === 'speed' && (
+                <div className="flex flex-col">
+                    {subHeader('Speed')}
+                    <div className="overflow-y-auto no-scrollbar">
+                        {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                            <YtSettingsOption
+                                key={rate}
+                                dense={dense}
+                                selected={playbackRate === rate}
+                                label={rate === 1 ? 'Normal' : `${rate}x`}
+                                onClick={() => {
+                                    setPlaybackRate(rate);
+                                    const v = getActiveVideo();
+                                    if (v) v.playbackRate = rate;
+                                    setShowSettings(false);
+                                    setSettingsView('main');
+                                }}
+                            />
+                        ))}
+                    </div>
+                </div>
+            )}
+        </motion.div>
+    );
+};
+
+const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default' }) => {
+    const isTheaterLayout = layout === 'theater';
+    const isCompactUi = useCompactControls();
     const reduxToken = useSelector(selectCurrentToken);
     const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
 
@@ -573,6 +749,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     }, [getActiveVideo, resetControlsTimeout]);
 
     // ── Drag-to-seek progress bar ─────────────────────────────────────────────
+    const getPointerClientX = (e) =>
+        e?.touches?.[0]?.clientX ?? e?.changedTouches?.[0]?.clientX ?? e?.clientX ?? 0;
+
     const computeSeekPct = (clientX) => {
         const rect = progressBarRef.current?.getBoundingClientRect();
         if (!rect) return 0;
@@ -582,7 +761,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const handleSeekStart = (e) => {
         e?.stopPropagation();
         seekingRef.current = true; setIsSeeking(true);
-        const pct = computeSeekPct(e.clientX);
+        const pct = computeSeekPct(getPointerClientX(e));
         setProgress(pct * 100);
         const v = getActiveVideo();
         if (v?.duration) setCurrentTime(fmt(pct * v.duration));
@@ -592,7 +771,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         if (!isSeeking) return;
         const onMove = (e) => {
             if (!seekingRef.current) return;
-            const pct = computeSeekPct(e.clientX);
+            const pct = computeSeekPct(getPointerClientX(e));
             setProgress(pct * 100);
             const v = getActiveVideo();
             if (v?.duration) setCurrentTime(fmt(pct * v.duration));
@@ -600,12 +779,20 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         const onUp = (e) => {
             if (!seekingRef.current) return;
             seekingRef.current = false; setIsSeeking(false);
-            const pct = computeSeekPct(e.clientX);
+            const pct = computeSeekPct(getPointerClientX(e));
             const v = getActiveVideo();
             if (v?.duration) { v.currentTime = pct * v.duration; setProgress(pct * 100); }
         };
-        window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onUp);
-        return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp); };
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onUp);
+        return () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend', onUp);
+        };
     }, [isSeeking, getActiveVideo]);
 
     const handleVolumeChange = (e) => {
@@ -655,7 +842,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
         const container = containerRef.current;
         const video = getActiveVideo();
-        const mobile = isMobileViewport();
+        const mobile = window.matchMedia(COMPACT_CONTROLS_QUERY).matches;
 
         const inNativeFs =
             Boolean(getFullscreenElement()) || isNativeVideoFullscreen(video);
@@ -775,23 +962,35 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     };
     const actualRes = getActualResLabel();
     const qualityLabel = (l) => l === '2160p' ? '4K' : l;
+    const showTitleChrome = showTopBar && !mobileViewportFullscreen && !isTheaterLayout;
+    const controlIconClass = 'w-5 h-5';
+    const timeClass = 'text-[12px] sm:text-[13px]';
+    const useYtSettingsMenu = isCompactUi || isTheaterLayout;
+
+    useEffect(() => {
+        if (showSettings) setShowControls(true);
+    }, [showSettings]);
 
     return (
         <div
             ref={containerRef}
             className={`${mobileViewportFullscreen
-                ? 'fixed inset-0 z-[300] flex h-[100dvh] w-screen max-w-none flex-col justify-center rounded-none bg-black'
-                : 'relative w-full aspect-video'
-            } overflow-hidden group select-none bg-black shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 ${mobileViewportFullscreen ? 'border-0 shadow-none' : 'rounded-2xl'}`}
+                ? 'fixed inset-0 z-[300] h-[100dvh] w-screen max-w-none overflow-hidden rounded-none bg-black'
+                : isTheaterLayout
+                    ? 'relative h-full w-full overflow-hidden bg-black'
+                    : 'relative w-full aspect-video overflow-hidden'
+            } group select-none bg-black ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl'}`}
             onMouseMove={resetControlsTimeout}
-            onMouseLeave={() => isPlaying && !mobileViewportFullscreen && setShowControls(false)}
+            onMouseLeave={() => isPlaying && !mobileViewportFullscreen && !isCompactUi && setShowControls(false)}
+            onTouchStart={resetControlsTimeout}
             onContextMenu={(e) => e.preventDefault()}
         >
+            <div className={isTheaterLayout || mobileViewportFullscreen ? 'relative h-full w-full' : 'absolute inset-0'}>
             {[0, 1].map((slot) => (
                 <video
                     key={slot}
                     ref={slot === 0 ? videoSlot0Ref : videoSlot1Ref}
-                    className={`absolute inset-0 w-full h-full object-contain cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
+                    className={`absolute inset-0 h-full w-full object-contain cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
                     onContextMenu={(e) => e.preventDefault()}
                     onTimeUpdate={(e) => {
                         if (slot !== activeSlotRef.current || seekingRef.current) return;
@@ -861,54 +1060,103 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                     <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
                         className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
                     >
-                        <div className="w-16 h-16 rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_32px_rgba(37,99,235,0.35)] border border-white/30" onClick={togglePlay}>
+                        <div
+                            className={`${isCompactUi ? 'h-14 w-14' : 'h-16 w-16'} rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_32px_rgba(37,99,235,0.35)] border border-white/30`}
+                            onClick={togglePlay}
+                        >
                             {isEnding ? (
-                                <div className="flex flex-col items-center gap-0.5"><SkipBack className="w-5 h-5 text-white rotate-180" /><span className="text-[9px] font-bold text-white uppercase">Replay</span></div>
+                                <div className="flex flex-col items-center gap-0.5"><SkipBack className="h-5 w-5 text-white rotate-180" /><span className="text-[10px] font-bold text-white uppercase">Replay</span></div>
                             ) : (
-                                <Play className="w-6 h-6 text-white fill-white ml-0.5" />
+                                <Play className={`${isCompactUi ? 'h-6 w-6' : 'h-6 w-6'} fill-white text-white ml-0.5`} />
                             )}
                         </div>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* Controls overlay */}
-            <div className={`absolute inset-0 z-20 transition-opacity duration-500 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none ${showControls ? 'opacity-100' : 'opacity-0'}`}>
+            {/* Quality pill — theater (title shown in overlay header) */}
+            {isTheaterLayout && !showTitleChrome && actualRes && (
+                <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+                    <span className="rounded bg-black/50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/90">
+                        {actualRes}
+                    </span>
+                </div>
+            )}
 
-                {/* Top bar */}
-                {showTopBar && (
-                    <div className="absolute top-0 left-0 w-full p-6 flex items-center justify-between pointer-events-auto">
-                        <div className="flex flex-col">
-                            <h3 className="text-white font-bold text-lg drop-shadow-md truncate max-w-md">{title}</h3>
+            {showSettings && (
+                <button
+                    type="button"
+                    aria-label="Close settings"
+                    className="absolute inset-0 z-30 bg-black/40 pointer-events-auto"
+                    onClick={() => { setShowSettings(false); setSettingsView('main'); }}
+                />
+            )}
+
+            {/* Controls — pinned to bottom of video stage */}
+            <div className={`absolute inset-0 z-20 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}>
+
+                {showTitleChrome && (
+                    <div className="absolute top-0 left-0 w-full p-4 sm:p-6 flex items-center pointer-events-auto bg-gradient-to-b from-black/70 to-transparent">
+                        <div className="flex min-w-0 max-w-[90%] items-center gap-2">
+                            <h3 className="truncate text-base font-bold text-white drop-shadow-md sm:text-lg">{title}</h3>
                             {actualRes && (
-                                <span className="mt-1 self-start px-2 py-0.5 bg-[#2e3d8e] text-[10px] font-black text-white rounded uppercase tracking-tighter shadow-lg shadow-blue-500/30">{actualRes}</span>
+                                <span className="shrink-0 rounded bg-[#2e3d8e] px-2 py-0.5 text-[10px] font-black uppercase tracking-tighter text-white">{actualRes}</span>
                             )}
                         </div>
                     </div>
                 )}
 
-                {/* Bottom controls */}
-                <div className="absolute bottom-0 left-0 w-full p-4 sm:p-6 flex items-center gap-4 pointer-events-auto bg-gradient-to-t from-black/90 to-transparent">
+                {isCompactUi ? (
+                    <div className="pointer-events-auto w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-10 sm:px-4">
+                        <div className="flex items-center gap-2">
+                            <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1.5 text-white active:scale-95">
+                                {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current ml-0.5`} />}
+                            </button>
+                            <div
+                                ref={progressBarRef}
+                                className="relative flex h-8 min-w-0 flex-1 cursor-pointer items-center touch-manipulation"
+                                onMouseDown={handleSeekStart}
+                                onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
+                            >
+                                <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
+                                    <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
+                                    <div className="absolute inset-y-0 left-0 z-10 bg-[#2e3d8e]" style={{ width: `${progress}%` }} />
+                                </div>
+                            </div>
+                            <span className={`shrink-0 font-medium tabular-nums text-white/90 ${timeClass}`}>{currentTime}/{duration}</span>
+                            <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                className={`shrink-0 touch-manipulation rounded-lg p-1.5 text-white/90 ${showSettings ? 'bg-white/15 text-blue-300' : ''}`}
+                                aria-label="Settings"
+                            >
+                                <Settings className={controlIconClass} />
+                            </button>
+                            <button type="button" onClick={toggleFullscreen} className="shrink-0 touch-manipulation p-1.5 text-white/90" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
+                                {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                <div className="pointer-events-auto flex w-full items-center gap-4 bg-gradient-to-t from-black/90 to-transparent p-4 sm:p-6">
 
-                    <button onClick={togglePlay} className="text-white hover:scale-110 transition-transform active:scale-95 flex-shrink-0">
-                        {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current" />}
+                    <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1 text-white transition-transform hover:scale-110 active:scale-95">
+                        {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current`} />}
                     </button>
 
-                    {/* Drag-to-seek bar */}
-                    <div ref={progressBarRef} className="relative flex-grow group/slider cursor-pointer h-5 flex items-center" onMouseDown={handleSeekStart}>
-                        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden relative pointer-events-none">
+                    <div ref={progressBarRef} className="relative flex-grow group/slider cursor-pointer flex h-5 items-center" onMouseDown={handleSeekStart}>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10 relative pointer-events-none">
                             <div className="absolute top-0 left-0 h-full bg-white/40 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
                             <div className="absolute top-0 left-0 h-full bg-[#2e3d8e] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
                         </div>
-                        <div className="absolute w-3 h-3 bg-[#2e3d8e] rounded-full shadow-lg opacity-0 group-hover/slider:opacity-100 transition-opacity z-20"
+                        <div className="absolute h-3 w-3 rounded-full bg-[#2e3d8e] shadow-lg opacity-0 transition-opacity group-hover/slider:opacity-100 z-20"
                             style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
                     </div>
 
-                    <div className="text-white font-medium text-[13px] tabular-nums flex-shrink-0 whitespace-nowrap">{currentTime}/{duration}</div>
+                    <div className={`shrink-0 whitespace-nowrap font-semibold tabular-nums text-white ${timeClass}`}>{currentTime}/{duration}</div>
 
-                    <div className="flex items-center gap-4 flex-shrink-0">
+                    <div className="flex shrink-0 items-center gap-4">
 
-                        {/* Volume */}
                         <div className="relative" onMouseEnter={() => setShowVolumeSlider(true)} onMouseLeave={() => setShowVolumeSlider(false)}>
                             <AnimatePresence>
                                 {(showVolumeSlider || isDraggingVolume) && (
@@ -926,86 +1174,37 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                     </motion.div>
                                 )}
                             </AnimatePresence>
-                            <button onClick={toggleMute} className="text-white/90 hover:text-white transition-opacity p-1">
-                                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                            <button type="button" onClick={toggleMute} className="p-1 text-white/90 transition-opacity hover:text-white">
+                                {isMuted ? <VolumeX className={controlIconClass} /> : <Volume2 className={controlIconClass} />}
                             </button>
                         </div>
 
                         {/* Settings */}
                         <div className="relative">
-                            <button onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`p-1.5 rounded-lg transition-all ${showSettings ? 'text-blue-400 bg-white/5' : 'text-white/80 hover:text-white hover:bg-white/5'}`}>
-                                <Settings className="w-5 h-5" />
+                            <button type="button" onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                className={`touch-manipulation rounded-lg p-2 transition-all ${showSettings ? 'bg-white/5 text-blue-400' : 'text-white/80 hover:bg-white/5 hover:text-white'}`}>
+                                <Settings className={controlIconClass} />
                                 {isHD && <span className="absolute -top-1 -right-1 bg-red-600 text-[7px] font-black text-white px-1 rounded-[2px] shadow-sm leading-none flex items-center justify-center h-[9px] border border-black/20">HD</span>}
                             </button>
 
                             <AnimatePresence>
-                                {showSettings && (
-                                    <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        className="absolute bottom-full right-0 mb-6 bg-[#161618]/95 backdrop-blur-2xl rounded-2xl border border-white/10 w-64 overflow-hidden z-50 shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
-                                        onClick={e => e.stopPropagation()}
-                                    >
-                                        {settingsView === 'main' && (
-                                            <div className="p-2 flex flex-col divide-y divide-white/5">
-                                                <div className="px-4 py-3 text-xs font-bold text-white/40 uppercase tracking-widest">Settings</div>
-                                                {hasMultipleQualities && (
-                                                    <button className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white" onClick={() => setSettingsView('quality')}>
-                                                        <div className="flex items-center gap-3"><Layers className="w-4 h-4 text-white/60" /><span>Quality</span></div>
-                                                        <div className="flex items-center text-white/50 text-xs gap-1">
-                                                            {quality === 'Auto' ? (autoResolution ? `Auto (${autoResolution})` : 'Auto') : qualityLabel(quality)}
-                                                            <ChevronRight className="w-3.5 h-3.5 opacity-50" />
-                                                        </div>
-                                                    </button>
-                                                )}
-                                                <button className="w-full px-4 py-3.5 hover:bg-white/5 flex items-center justify-between text-sm transition-colors text-white" onClick={() => setSettingsView('speed')}>
-                                                    <div className="flex items-center gap-3"><Gauge className="w-4 h-4 text-white/60" /><span>Speed</span></div>
-                                                    <div className="flex items-center text-white/50 text-xs gap-1">{playbackRate === 1 ? 'Normal' : `${playbackRate}x`}<ChevronRight className="w-3.5 h-3.5 opacity-50" /></div>
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        {settingsView === 'quality' && (
-                                            <div className="p-2 flex flex-col">
-                                                <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}><ChevronLeft className="w-4 h-4" /> Qualities</button>
-                                                <div className="flex flex-col gap-1 max-h-64 overflow-y-auto no-scrollbar">
-                                                    <button className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === 'Auto' ? 'bg-[#2e3d8e] text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange('Auto')}>
-                                                        <div className="flex flex-col items-start leading-none"><span className="font-bold">Auto</span><span className="text-[10px] opacity-60 mt-1">Adjusts to your connection</span></div>
-                                                        {quality === 'Auto' && <Check className="w-4 h-4" />}
-                                                    </button>
-                                                    {hlsLevels.length > 0 && [...hlsLevels].sort((a, b) => b.height - a.height).map((level, idx) => {
-                                                        const label = `${level.height}p`, origIdx = hlsLevels.indexOf(level);
-                                                        return (
-                                                            <button key={idx} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === label ? 'bg-[#2e3d8e] text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange(label, origIdx)}>
-                                                                <div className="flex items-center gap-2"><span className="font-bold">{qualityLabel(label)}</span>{level.height >= 1080 && <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-bold">{level.height >= 2160 ? '4K' : 'HD'}</span>}</div>
-                                                                {quality === label && <Check className="w-4 h-4" />}
-                                                            </button>
-                                                        );
-                                                    })}
-                                                    {hlsLevels.length === 0 && availableQualities.map((q, idx) => (
-                                                        <button key={idx} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${quality === q.label ? 'bg-[#2e3d8e] text-white' : 'hover:bg-white/5 text-white/70'}`} onClick={() => handleQualityChange(q.label, undefined, q.url)}>
-                                                            <div className="flex items-center gap-2"><span className="font-bold">{qualityLabel(q.label)}</span>{parseInt(q.label) >= 1080 && <span className="text-[9px] bg-white/10 px-1.5 py-0.5 rounded font-bold">{parseInt(q.label) >= 2160 ? '4K' : 'HD'}</span>}</div>
-                                                            {quality === q.label && <Check className="w-4 h-4" />}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {settingsView === 'speed' && (
-                                            <div className="p-2 flex flex-col">
-                                                <button className="w-full px-4 py-3.5 flex items-center gap-3 text-sm font-bold text-white/40 hover:text-white transition-colors" onClick={() => setSettingsView('main')}><ChevronLeft className="w-4 h-4" /> Playback Speed</button>
-                                                <div className="flex flex-col gap-1">
-                                                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => (
-                                                        <button key={rate} className={`w-full px-4 py-3 rounded-xl flex items-center justify-between text-sm transition-all ${playbackRate === rate ? 'bg-emerald-600 text-white' : 'hover:bg-white/5 text-white/70'}`}
-                                                            onClick={() => { setPlaybackRate(rate); const v = getActiveVideo(); if (v) v.playbackRate = rate; setShowSettings(false); }}>
-                                                            <span className="font-bold">{rate === 1 ? 'Normal' : `${rate}x`}</span>
-                                                            {playbackRate === rate && <Check className="w-4 h-4" />}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </motion.div>
+                                {!useYtSettingsMenu && showSettings && (
+                                    <YtPlayerSettings
+                                        settingsView={settingsView}
+                                        setSettingsView={setSettingsView}
+                                        setShowSettings={setShowSettings}
+                                        quality={quality}
+                                        autoResolution={autoResolution}
+                                        qualityLabel={qualityLabel}
+                                        playbackRate={playbackRate}
+                                        hasMultipleQualities={hasMultipleQualities}
+                                        hlsLevels={hlsLevels}
+                                        availableQualities={availableQualities}
+                                        handleQualityChange={handleQualityChange}
+                                        getActiveVideo={getActiveVideo}
+                                        setPlaybackRate={setPlaybackRate}
+                                        floatingOnVideo={false}
+                                    />
                                 )}
                             </AnimatePresence>
                         </div>
@@ -1013,13 +1212,36 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         <button
                             type="button"
                             onClick={toggleFullscreen}
-                            className="touch-manipulation p-1 text-white hover:scale-110 transition-transform"
+                            className="touch-manipulation p-2 text-white transition-transform hover:scale-110"
                             aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                         >
-                            {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                            {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}
                         </button>
                     </div>
                 </div>
+                )}
+            </div>
+
+            <AnimatePresence>
+                {useYtSettingsMenu && showSettings && (
+                    <YtPlayerSettings
+                        settingsView={settingsView}
+                        setSettingsView={setSettingsView}
+                        setShowSettings={setShowSettings}
+                        quality={quality}
+                        autoResolution={autoResolution}
+                        qualityLabel={qualityLabel}
+                        playbackRate={playbackRate}
+                        hasMultipleQualities={hasMultipleQualities}
+                        hlsLevels={hlsLevels}
+                        availableQualities={availableQualities}
+                        handleQualityChange={handleQualityChange}
+                        getActiveVideo={getActiveVideo}
+                        setPlaybackRate={setPlaybackRate}
+                        floatingOnVideo={isTheaterLayout || isCompactUi}
+                    />
+                )}
+            </AnimatePresence>
             </div>
 
             <style jsx>{`
