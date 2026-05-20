@@ -174,14 +174,13 @@ const Register = () => {
     return (
         <div className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white dark:bg-zinc-950 transition-colors duration-300">
 
-            {/* Left Side: Form — vertically centered on mobile below navbar */}
-            <div className="relative flex w-full min-h-[100dvh] flex-col overflow-hidden bg-[#f8faff] px-6 pb-10 pt-12 dark:bg-zinc-950 md:min-h-screen md:w-[45%] md:px-12 md:pb-12 md:pt-32 lg:w-[40%] lg:px-20">
+            {/* Left Side: Form — centered on mobile and desktop */}
+            <div className="relative flex w-full min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#f8faff] px-6 pb-10 pt-12 dark:bg-zinc-950 md:min-h-screen md:w-[45%] md:px-12 md:pb-12 md:pt-12 lg:w-[40%] lg:px-16">
 
                 {/* Background Decoration */}
                 <div className="absolute top-[-10%] right-[-10%] w-[400px] h-[400px] bg-indigo-500/5 rounded-full blur-[100px] pointer-events-none" />
 
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-center md:block md:flex-none">
-                    <div className="mx-auto w-full max-w-[450px] md:mx-0">
+                <div className="relative z-10 w-full max-w-[450px]">
                     {/* Header */}
                     <div className="mb-8 text-left">
 
@@ -300,7 +299,6 @@ const Register = () => {
                             </div>
                         </>
                     )}
-                    </div>
                 </div>
             </div>
 

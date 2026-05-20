@@ -23,7 +23,6 @@ import { BASE_URL } from '../../../app/constant';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import {
     useGetTransferQuery,
-    useDownloadTransferMutation,
     useVerifyPasswordMutation
 } from '../api/homeApi';
 import {
