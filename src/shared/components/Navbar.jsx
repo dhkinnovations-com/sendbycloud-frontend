@@ -2,9 +2,20 @@ import {
     useState,
     useEffect
 } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    Link,
+    useLocation
+} from 'react-router-dom';
+import {
+    Menu,
+    X,
+    ChevronDown,
+    LogOut
+} from 'lucide-react';
+import {
+    motion,
+    AnimatePresence
+} from 'framer-motion';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
@@ -74,11 +85,9 @@ const Navbar = ({ onMenuToggle }) => {
             if (!raw) continue;
             try {
                 const parsed = JSON.parse(raw);
-                // Persisted shape is typically { auth: { ... } }
                 const authState = parsed?.auth ?? parsed;
                 if (authState && typeof authState === 'object') return authState;
             } catch {
-                // Ignore malformed JSON
             }
         }
         return null;
@@ -152,7 +161,6 @@ const Navbar = ({ onMenuToggle }) => {
     const isLoginPage = location.pathname === '/login';
     const isRegisterPage = location.pathname === '/register';
     const isAuthPage = isLoginPage || isRegisterPage;
-    /** Mobile top bar: on login → Sign up; on register (and elsewhere) → Sign in */
     const mobileCornerAuth = isLoginPage
         ? { to: '/register', label: 'Sign up' }
         : { to: '/login', label: 'Sign in' };
@@ -353,7 +361,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         </span>
                                     )}
                                 </div>
-                                <span className="hidden min-[480px]:block text-[13px] lg:text-[15px] font-bold leading-none text-[#1e2a6a] dark:text-white max-w-[120px] truncate">
+                                <span className="hidden lg:block text-[13px] lg:text-[15px] font-bold leading-none text-[#1e2a6a] dark:text-white max-w-[120px] truncate">
                                     {displayName}
                                 </span>
                                 <ChevronDown className={`hidden lg:block w-3.5 h-3.5 text-gray-400 transition-transform duration-300 ${isUserDropdownOpen ? 'rotate-180' : ''}`} />

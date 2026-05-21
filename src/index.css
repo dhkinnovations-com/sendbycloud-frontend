@@ -87,7 +87,6 @@ body {
   }
 }
 
-/* Hide global navbar when video overlay or preview is active */
 body.video-overlay-open .global-navbar {
   display: none !important;
 }

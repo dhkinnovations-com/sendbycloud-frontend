@@ -397,15 +397,7 @@ const SettingsTab = () => {
                             {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                         </span>
                     </div>
-                    <div className="hidden sm:block w-px h-10 bg-gray-100 dark:bg-zinc-800"></div>
-                    <button 
-                        onClick={() => document.querySelector('input[type="file"]')?.click()}
-                        disabled={isImageUploading}
-                        className="w-full sm:w-auto px-6 py-3 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-white dark:hover:bg-gray-100 text-white dark:text-zinc-900 text-[14px] font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#2e3d8e]/20 dark:shadow-white/10 active:scale-95 disabled:opacity-50"
-                    >
-                        <Camera className="w-4 h-4" />
-                        <span>{isImageUploading ? "Uploading..." : "Change Photo"}</span>
-                    </button>
+
                 </div>
             </motion.div>
 
@@ -434,7 +426,7 @@ const SettingsTab = () => {
                     />
                     <Field
                         label="Email address"
-                        value={user.email || ''}
+                        value={displayEmail || ''}
                         readOnly
                         hint="Locked field"
                     />
