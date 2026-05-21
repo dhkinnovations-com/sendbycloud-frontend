@@ -747,7 +747,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
-        const outgoingOpacity = fadeToIncoming ? 0 : 1;
+        // Do not fade out the outgoing layer, keep it at 1 so the incoming layer fades over it
+        const outgoingOpacity = 1;
         const incomingOpacity = fadeToIncoming ? 1 : 0;
         const showIncoming = Boolean(incomingBg?.url);
 

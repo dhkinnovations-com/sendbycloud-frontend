@@ -72,12 +72,42 @@ body {
 }
 
 @keyframes shine {
-  0% { left: -100%; opacity: 0; }
-  20% { opacity: 0.5; }
-  100% { left: 100%; opacity: 0; }
+  0% {
+    left: -100%;
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 0.5;
+  }
+
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
 }
 
 /* Hide global navbar when video overlay or preview is active */
 body.video-overlay-open .global-navbar {
   display: none !important;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+.animate-float-delayed {
+  animation: float 6s ease-in-out infinite;
+  animation-delay: 2s;
+}
+.animate-float-delayed-more {
+  animation: float 6s ease-in-out infinite;
+  animation-delay: 4s;
 }
