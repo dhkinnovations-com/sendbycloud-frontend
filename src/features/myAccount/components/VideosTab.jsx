@@ -103,14 +103,15 @@ const VideoMidThumbnail = ({ src, alt }) => {
 };
 
 
-const InlinePlayer = ({ video }) => (
+const InlinePlayer = ({ video, onClose }) => (
     <VideoPlayer
         src={video.src}
         title={video.title}
         qualities={video.qualities}
         resolution={video.resolution}
-        showTopBar={false}
-        layout="theater"
+        showTopBar={true}
+        layout="default"
+        onClose={onClose}
     />
 );
 
@@ -124,30 +125,31 @@ const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex flex-col overflow-y-auto bg-black"
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6"
         >
-            <div className="absolute inset-0 bg-black" onClick={onClose} aria-hidden />
+            <div className="absolute inset-0" onClick={onClose} aria-hidden />
 
-            <header className="relative z-[300] flex h-11 shrink-0 items-center justify-end bg-black px-3">
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close video"
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10 active:scale-95"
-                >
-                    <X className="h-6 w-6" />
-                </button>
-            </header>
+            <motion.div
+                initial={{ scale: 0.95, opacity: 0, y: 10 }}
+                animate={{ scale: 1, opacity: 1, y: 0 }}
+                exit={{ scale: 0.95, opacity: 0, y: 10 }}
+                className="relative z-10 w-full max-w-4xl bg-black rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 flex flex-col"
+            >
+                <header className="absolute top-2 right-2 z-[300] flex shrink-0 items-center justify-end">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close video"
+                        className="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-white/20 backdrop-blur-md active:scale-95"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </header>
 
-            <div className="relative z-10 w-full shrink-0 aspect-video bg-black">
-                <InlinePlayer video={video} />
-            </div>
-
-            <div className="relative z-10 shrink-0 px-4 pb-6 pt-3">
-                <h1 className="text-[18px] font-semibold leading-snug text-white line-clamp-3">
-                    {video.title}
-                </h1>
-            </div>
+                <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden">
+                    <InlinePlayer video={video} onClose={onClose} />
+                </div>
+            </motion.div>
         </motion.div>
     );
 };
@@ -321,7 +323,6 @@ const VideosTab = () => {
                                     <VideoMidThumbnail src={video.src} alt={video.title} />
                                 )}
                             </div>
-
                             <div className="flex flex-col gap-1 flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">{video.title}</h3>
@@ -337,6 +338,16 @@ const VideosTab = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {video.message && (
+                            <div className="w-full md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-auto flex justify-center z-10 pointer-events-none mt-2 md:mt-0">
+                                <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 dark:border-zinc-800 bg-gray-50/90 dark:bg-zinc-900/75 px-3 py-1.5 max-w-[300px] shadow-sm">
+                                    <p className="text-[12px] text-gray-700 dark:text-zinc-200 italic font-medium truncate">
+                                        {video.message}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">

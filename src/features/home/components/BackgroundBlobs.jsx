@@ -42,9 +42,9 @@ const isVideoLikeType = (raw) => {
 
 const PRELOAD_FALLBACK_MS = 15000;
 const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
-const CROSSFADE_MS_MOBILE = 2200;
-const CROSSFADE_MS_DESKTOP = 1400;
-const CROSSFADE_EASING = 'cubic-bezier(0.33, 0, 0.2, 1)';
+const CROSSFADE_MS_MOBILE = 2500;
+const CROSSFADE_MS_DESKTOP = 2000;
+const CROSSFADE_EASING = 'ease-in-out';
 
 const useIsMobileViewport = () => {
     const [mobile, setMobile] = useState(() =>
@@ -86,6 +86,7 @@ const BackgroundMedia = ({
                 playsInline
                 preload="auto"
                 disablePictureInPicture
+                onContextMenu={(e) => e.preventDefault()}
                 onLoadedData={onLoadedData}
                 onCanPlay={onCanPlay}
                 onTimeUpdate={onTimeUpdate}
@@ -103,6 +104,7 @@ const BackgroundMedia = ({
             draggable={false}
             fetchPriority="high"
             decoding="async"
+            onContextMenu={(e) => e.preventDefault()}
             onError={onError}
         />
     );
@@ -301,7 +303,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [displayCycle, setDisplayCycle] = useState(0);
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
-    const crossfadeCompleteRef = useRef(() => {});
+    const crossfadeCompleteRef = useRef(() => { });
 
     const finishCrossfade = useCallback(() => {
         setIncomingBg((inc) => {
@@ -747,17 +749,19 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
-        // Do not fade out the outgoing layer, keep it at 1 so the incoming layer fades over it
-        const outgoingOpacity = 1;
+        const outgoingOpacity = fadeToIncoming ? 0 : 1;
         const incomingOpacity = fadeToIncoming ? 1 : 0;
         const showIncoming = Boolean(incomingBg?.url);
 
+        const outgoingDelay = fadeToIncoming ? 0 : crossfadeMs;
+        const incomingDelay = fadeToIncoming ? crossfadeMs : 0;
+
         return (
-            <div className="absolute inset-0 h-full w-full overflow-hidden bg-black">
+            <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
                 {displayBg?.url && (
                     <div
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity }}
+                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity, transitionDelay: `${outgoingDelay}ms` }}
                         aria-hidden={fadeToIncoming}
                     >
                         <BackgroundMedia
@@ -775,7 +779,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 {showIncoming && (
                     <div
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: incomingOpacity }}
+                        style={{ ...layerTransitionStyle, opacity: incomingOpacity, transitionDelay: `${incomingDelay}ms` }}
                         onTransitionEnd={handleIncomingTransitionEnd}
                     >
                         <BackgroundMedia

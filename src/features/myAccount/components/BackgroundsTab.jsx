@@ -417,14 +417,6 @@ const BackgroundsTab = () => {
 
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                     <div className="flex flex-col gap-4 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-3">
-                            <span className="px-2.5 py-1 bg-amber-500/10 text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-md border border-amber-500/20 flex items-center gap-1.5 whitespace-nowrap">
-                                <Crown className="w-3.5 h-3.5 text-amber-400" /> Premium Trial
-                            </span>
-                            <span className="text-white/60 text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 whitespace-nowrap">
-                                <Clock className="w-3.5 h-3.5 text-blue-400" /> 24 Days Left
-                            </span>
-                        </div>
                         <div>
                             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight">Custom Backgrounds</h1>
                             <p className="text-white/60 text-[13px] sm:text-[14px] font-medium mt-2 leading-relaxed">
@@ -432,7 +424,7 @@ const BackgroundsTab = () => {
                             </p>
                         </div>
 
-                        {!isAdding && (
+                        {!isAdding && backgrounds.length < 1 && (
                             <button
                                 onClick={() => {
                                     setIsAdding(true);
