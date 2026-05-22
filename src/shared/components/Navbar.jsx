@@ -260,15 +260,10 @@ const Navbar = ({ onMenuToggle }) => {
                 <Link
                     to="/"
                     style={{ transition: 'transform 1.5s ease-in-out' }}
-                    className={`flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 
-                               absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 lg:h-12 lg:rounded-full lg:border lg:px-3 lg:shadow-none
-                               ${isHomePage
-                            ? 'lg:border-gray-100 lg:bg-white lg:shadow-[0_8px_32px_rgba(0,0,0,0.08)] lg:dark:border-zinc-800 lg:dark:bg-zinc-900'
-                            : 'border-transparent bg-transparent'
-                        }`}
+                    className="flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 lg:h-12 drop-shadow-[0_4px_12px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
                 >
-                    <img src={logoBright} alt="Logo" className={`h-[22px] w-auto object-contain transition-all ${isAuthPage ? 'hidden' : 'dark:hidden'}`} title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className={`h-[22px] w-auto object-contain transition-all ${isAuthPage ? 'block' : 'hidden dark:block'}`} title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className={`h-[28px] lg:h-[32px] w-auto object-contain transition-all ${isAuthPage ? 'hidden' : 'dark:hidden'}`} title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className={`h-[28px] lg:h-[32px] w-auto object-contain transition-all ${isAuthPage ? 'block' : 'hidden dark:block'}`} title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}

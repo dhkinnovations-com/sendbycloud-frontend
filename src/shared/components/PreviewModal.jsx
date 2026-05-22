@@ -450,9 +450,9 @@ const PreviewModal = ({
                                 {/* Top Navbar replacement inside overlay */}
                                 <div className="absolute top-0 left-0 w-full z-[120] px-4 md:px-6 lg:px-12 py-2 md:py-2 lg:py-2.5 flex items-center justify-between pointer-events-none">
                                     {/* Logo left */}
-                                    <div className="flex items-center h-9 bg-white/10 backdrop-blur-md rounded-full px-2.5 border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] pointer-events-auto">
-                                        <img src={logoBright} alt="Logo" className="h-[22px] w-auto object-contain dark:hidden" />
-                                        <img src={logoDark} alt="Logo" className="h-[22px] w-auto object-contain hidden dark:block" />
+                                    <div className="flex items-center h-12 pointer-events-auto drop-shadow-[0_4px_12px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+                                        <img src={logoBright} alt="Logo" className="h-[28px] lg:h-[32px] w-auto object-contain dark:hidden" />
+                                        <img src={logoDark} alt="Logo" className="h-[28px] lg:h-[32px] w-auto object-contain hidden dark:block" />
                                     </div>
 
                                     {/* Close Button right */}

@@ -13,9 +13,9 @@ const TermsCard = ({ onAgree }) => {
             className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-8 py-10 items-start justify-center"
         >
             {/* Logo Pill */}
-            <div className="h-11 bg-transparent flex items-center justify-center mb-8 shrink-0">
-                <img src={logoBright} alt="SBC Logo" className="h-[26px] w-auto object-contain dark:hidden mb-0.5" />
-                <img src={logoDark} alt="SBC Logo" className="h-[26px] w-auto object-contain hidden dark:block mb-0.5" />
+            <div className="h-14 bg-transparent flex items-center justify-center mb-8 shrink-0 drop-shadow-[0_4px_12px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
+                <img src={logoBright} alt="SBC Logo" className="h-[32px] sm:h-[36px] w-auto object-contain dark:hidden mb-0.5" />
+                <img src={logoDark} alt="SBC Logo" className="h-[32px] sm:h-[36px] w-auto object-contain hidden dark:block mb-0.5" />
             </div>
 
             <h2 className="text-[32px] sm:text-[36px] font-medium leading-[1.1] text-gray-900 dark:text-white mb-6 tracking-tight">
