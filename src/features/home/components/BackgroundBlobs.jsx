@@ -308,6 +308,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
+    const freezeTimeoutRef = useRef(null);
     const crossfadeCompleteRef = useRef(() => { });
 
     const finishCrossfade = useCallback(() => {
@@ -337,6 +338,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     useEffect(() => {
         isFrozenRef.current = false;
+        if (freezeTimeoutRef.current) {
+            window.clearTimeout(freezeTimeoutRef.current);
+            freezeTimeoutRef.current = null;
+        }
     }, [displayCycle, videoCycle, playbackIdentity]);
 
     const prevTransferBgRef = useRef(isTransferBg);
@@ -485,107 +490,100 @@ const BackgroundBlobs = ({ transferDetails }) => {
         transferDetails?.CTAText,
     ]);
 
+    const triggerAdvance = useCallback(() => {
+        if (isTransferBg) {
+            setVideoCycle((c) => c + 1);
+            return;
+        }
+
+        const pool = poolRef.current;
+        if (!pool?.length) return;
+
+        if (pool.length <= 1) {
+            setVideoCycle((c) => c + 1);
+            return;
+        }
+
+        setVideoCycle(0);
+        setPlaybackIdentity((prev) => advancePlaybackRandomly(pool, prev));
+    }, [isTransferBg]);
+
     useEffect(() => {
         if (!currentBg) return;
         if (displayUrl && bgUrl && displayUrl !== bgUrl) return;
 
         const slot = getSlotDurationSec(currentBg);
-
-        // If we're in transfer mode and no custom slot duration is set, we don't need a cycle timer
         if (isTransferBg && slot <= 0) return;
 
-        // Use slot duration or a sensible default for rotation
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
-        const timeoutMs = effectiveSlot * 1000;
+
+        if (isCurrentVideo) {
+            const fallbackTimer = window.setTimeout(() => {
+                triggerAdvance();
+            }, (effectiveSlot + 60) * 1000);
+            return () => window.clearTimeout(fallbackTimer);
+        }
 
         const timer = window.setTimeout(() => {
-            if (isTransferBg) {
-                // For transfer backgrounds, just restart the same video
-                setVideoCycle((c) => c + 1);
-                return;
-            }
-
-            const pool = poolRef.current;
-            if (!pool?.length) return;
-
-            if (pool.length <= 1) {
-                setVideoCycle((c) => c + 1);
-                return;
-            }
-
-            setVideoCycle(0);
-            setPlaybackIdentity((prev) => advancePlaybackRandomly(pool, prev));
-        }, timeoutMs);
+            triggerAdvance();
+        }, effectiveSlot * 1000);
 
         return () => window.clearTimeout(timer);
     }, [
         isTransferBg,
-        nPool,
         isCurrentVideo,
-        videoCycle,
         bgUrl,
-        playbackIdentity,
         displayUrl,
-        currentBg
+        currentBg,
+        triggerAdvance
     ]);
 
     const handleBgLoadError = useCallback(() => {
-        if (isTransferBg || poolRef.current.length <= 1) return;
-        setVideoCycle(0);
-        setPlaybackIdentity((prev) => advancePlaybackRandomly(poolRef.current, prev));
-    }, [isTransferBg]);
+        triggerAdvance();
+    }, [triggerAdvance]);
 
-    const handleVideoTimeUpdate = useCallback(
-        (e) => {
-            if (bridgeGapRef.current || isFrozenRef.current) return;
-            const v = e.target;
-            if (!v || v.readyState < 1) return;
+    const handleVideoFreezeAndAdvance = useCallback((v) => {
+        if (bridgeGapRef.current || isFrozenRef.current) return;
+        if (!v) return;
 
-            const slot = getSlotDurationSec(currentBg);
-            if (slot <= 0) return;
+        const slot = getSlotDurationSec(currentBg);
+        const effectiveSlot = slot > 0 ? slot : 15;
 
-            const vLen = v.duration;
-            const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
+        const vLen = v.duration;
+        const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
+        const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
 
-            // Use meta duration if it exists and is close to the actual video duration
-            const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
+        if (!Number.isFinite(actualLen) || actualLen <= 0) return;
 
-            if (!Number.isFinite(actualLen) || actualLen <= 0) return;
+        const cutoff = Math.min(actualLen, effectiveSlot);
 
-            // Freeze at the earlier of: video end or slot duration end
-            const cutoff = Math.min(actualLen, slot);
-
-            // If we are within a tiny margin of the cutoff, freeze it perfectly
-            if (v.currentTime >= cutoff - 0.05) {
-                isFrozenRef.current = true;
-                v.pause();
-                v.currentTime = cutoff;
-            }
-        },
-        [currentBg]
-    );
-
-    const handleVideoEnded = useCallback(
-        (e) => {
-            if (bridgeGapRef.current || isFrozenRef.current) return;
-            const v = e.target;
-            if (!v) return;
-
-            const slot = getSlotDurationSec(currentBg);
-            if (slot <= 0) return;
-
-            const vLen = v.duration;
-            const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
-            const actualLen = (metaLen > 0 && Math.abs(vLen - metaLen) < 2) ? metaLen : vLen;
-
-            const cutoff = Math.min(actualLen, slot);
-
+        if (v.currentTime >= cutoff - 0.05 || v.ended) {
             isFrozenRef.current = true;
             v.pause();
             v.currentTime = cutoff;
-        },
-        [currentBg]
-    );
+
+            const remainingSec = effectiveSlot - cutoff;
+            if (remainingSec <= 0.1) {
+                triggerAdvance();
+            } else {
+                freezeTimeoutRef.current = window.setTimeout(() => {
+                    triggerAdvance();
+                }, remainingSec * 1000);
+            }
+        }
+    }, [currentBg, triggerAdvance]);
+
+    const handleVideoTimeUpdate = useCallback((e) => {
+        const v = e.target;
+        if (!v || v.readyState < 1) return;
+        handleVideoFreezeAndAdvance(v);
+    }, [handleVideoFreezeAndAdvance]);
+
+    const handleVideoEnded = useCallback((e) => {
+        const v = e.target;
+        if (!v) return;
+        handleVideoFreezeAndAdvance(v);
+    }, [handleVideoFreezeAndAdvance]);
 
     const tryPlayBackgroundVideo = useCallback((e) => {
         const el = e?.target;
