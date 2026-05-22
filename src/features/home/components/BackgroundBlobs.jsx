@@ -366,8 +366,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         const pid = playbackIdentity;
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
-
-        // Force a new random background on initial mount, and any time the current bg becomes invalid
         if (!valid || !initialBgSetRef.current) {
             initialBgSetRef.current = true;
             setPlaybackIdentity(getInitialPlaybackId(playbackPool));
@@ -559,8 +557,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (v.currentTime >= cutoff - 0.05 || v.ended) {
             isFrozenRef.current = true;
-            v.pause();
-            v.currentTime = cutoff;
+            
+            // ❌ REMOVE OR COMMENT OUT THESE TWO LINES:
+            // v.pause();
+            // v.currentTime = cutoff;
 
             const remainingSec = effectiveSlot - cutoff;
             if (remainingSec <= 0.1) {
