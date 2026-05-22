@@ -722,15 +722,12 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const incomingOpacity = fadeToIncoming ? 1 : 0;
         const showIncoming = Boolean(incomingBg?.url);
 
-        const outgoingDelay = fadeToIncoming ? 0 : crossfadeMs;
-        const incomingDelay = fadeToIncoming ? crossfadeMs : 0;
-
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
                 {displayBg?.url && (
                     <div
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity, transitionDelay: `${outgoingDelay}ms` }}
+                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity }}
                         aria-hidden={fadeToIncoming}
                     >
                         <BackgroundMedia
@@ -748,7 +745,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 {showIncoming && (
                     <div
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: incomingOpacity, transitionDelay: `${incomingDelay}ms` }}
+                        style={{ ...layerTransitionStyle, opacity: incomingOpacity }}
                         onTransitionEnd={handleIncomingTransitionEnd}
                     >
                         <BackgroundMedia
