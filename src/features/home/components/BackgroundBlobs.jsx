@@ -233,16 +233,9 @@ const resolveBackgroundUrl = (bg) => {
     return rawUrl;
 };
 
-const getInitialPlaybackId = (playbackPool, userPool, globalPool, hasUserBgs) => {
+const getInitialPlaybackId = (playbackPool) => {
     if (!playbackPool.length) return '';
-
-    if (hasUserBgs && userPool.length) {
-        const next = pickRandomBackground(userPool, '');
-        return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(userPool[0]);
-    }
-
-    const poolToUse = globalPool.length ? globalPool : playbackPool;
-    const next = pickRandomBackground(poolToUse, '');
+    const next = pickRandomBackground(playbackPool, '');
     return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(playbackPool[0]);
 };
 
@@ -359,50 +352,22 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
     }, [isTransferBg]);
 
-    useEffect(() => {
-        if (isTransferBg) return;
-        const hadUser = prevHasUserBgsRef.current;
-        prevHasUserBgsRef.current = hasUserBgs;
-
-        if (hasUserBgs && !hadUser) {
-            setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool, globalPool, hasUserBgs));
-            return;
-        }
-
-        if (!hasUserBgs) {
-            if (hadUser && typeof window !== 'undefined') {
-                window.localStorage.removeItem(USER_BG_STORAGE_KEY);
-            }
-            if (!playbackPool.length) return;
-            const pid = playbackIdentity;
-            const isAdminId = pid && globalPool.some((b) => resolveBackgroundIdentity(b) === pid);
-            if (!pid || !isAdminId) {
-                setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool, globalPool, false));
-            }
-        }
-    }, [hasUserBgs, isTransferBg, playbackPool, userPool, globalPool, playbackIdentity]);
-
-    useEffect(() => {
-        if (isTransferBg || hasUserBgs) return;
-        if (!globalPool.length) return;
-
-        const pid = playbackIdentity;
-        const isAdminId = pid && globalPool.some((b) => resolveBackgroundIdentity(b) === pid);
-        if (isAdminId) return;
-
-        setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool, globalPool, false));
-    }, [isTransferBg, hasUserBgs, globalPool, playbackPool, userPool, playbackIdentity]);
+    const initialBgSetRef = useRef(false);
 
     useEffect(() => {
         if (isTransferBg) return;
+        if (isLoadingGlobalBgs || (hasToken && isLoadingUserBgs)) return;
         if (!playbackPool.length) return;
 
         const pid = playbackIdentity;
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
-        if (valid) return;
 
-        setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool, globalPool, hasUserBgs));
-    }, [isTransferBg, playbackPool, playbackIdentity, hasUserBgs, userPool, globalPool]);
+        // Force a new random background on initial mount, and any time the current bg becomes invalid
+        if (!valid || !initialBgSetRef.current) {
+            initialBgSetRef.current = true;
+            setPlaybackIdentity(getInitialPlaybackId(playbackPool));
+        }
+    }, [isTransferBg, playbackPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
 
     // Removed localStorage persistence to keep backgrounds completely random on every tab/device reload
     const currentBg = useMemo(() => {
