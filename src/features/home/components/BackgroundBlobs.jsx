@@ -12,8 +12,12 @@ import {
     useAllBgQuery,
     useGlobalBgQuery
 } from '../../myAccount/api/myBg';
-import { selectCurrentToken } from '../../../store/authSlice';
-import { useUpload } from '../../../shared/context/UploadContext';
+import {
+    selectCurrentToken
+} from '../../../store/authSlice';
+import {
+    useUpload
+} from '../../../shared/context/UploadContext';
 import {
     BASE_URL,
     bg_url as bg_url_api
@@ -42,8 +46,8 @@ const isVideoLikeType = (raw) => {
 
 const PRELOAD_FALLBACK_MS = 15000;
 const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
-const CROSSFADE_MS_MOBILE = 2500;
-const CROSSFADE_MS_DESKTOP = 2000;
+const CROSSFADE_MS_MOBILE = 1000;
+const CROSSFADE_MS_DESKTOP = 1000;
 const CROSSFADE_EASING = 'ease-in-out';
 
 const useIsMobileViewport = () => {
@@ -203,13 +207,12 @@ const buildPlaybackPool = (userList, globalList) => {
     return { pool, userPool: userActive, globalPool, hasUserBgs: true };
 };
 
-const advancePlaybackInOrder = (pool, prevIdentity) => {
+const advancePlaybackRandomly = (pool, prevIdentity) => {
     if (!pool?.length) return '';
     if (pool.length === 1) return resolveBackgroundIdentity(pool[0]);
     const prev = prevIdentity != null ? String(prevIdentity) : '';
-    const idx = pool.findIndex((b) => resolveBackgroundIdentity(b) === prev);
-    const nextIdx = idx >= 0 ? (idx + 1) % pool.length : 0;
-    return resolveBackgroundIdentity(pool[nextIdx]);
+    const next = pickRandomBackground(pool, prev);
+    return next ? resolveBackgroundIdentity(next) : '';
 };
 
 const resolveBackgroundUrl = (bg) => {
@@ -233,17 +236,13 @@ const resolveBackgroundUrl = (bg) => {
 const getInitialPlaybackId = (playbackPool, userPool, globalPool, hasUserBgs) => {
     if (!playbackPool.length) return '';
 
-    if (hasUserBgs) {
-        const savedUserId =
-            typeof window !== 'undefined' ? window.localStorage.getItem(USER_BG_STORAGE_KEY) : '';
-        if (savedUserId && userPool.some((b) => resolveBackgroundIdentity(b) === savedUserId)) {
-            return savedUserId;
-        }
-        return resolveBackgroundIdentity(userPool[0]);
+    if (hasUserBgs && userPool.length) {
+        const next = pickRandomBackground(userPool, '');
+        return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(userPool[0]);
     }
 
-    const lastPid = typeof window !== 'undefined' ? window.localStorage.getItem('last_bg_id') : '';
-    const next = pickRandomBackground(globalPool.length ? globalPool : playbackPool, lastPid || '');
+    const poolToUse = globalPool.length ? globalPool : playbackPool;
+    const next = pickRandomBackground(poolToUse, '');
     return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(playbackPool[0]);
 };
 
@@ -301,6 +300,19 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [incomingBg, setIncomingBg] = useState(null);
     const [fadeToIncoming, setFadeToIncoming] = useState(false);
     const [displayCycle, setDisplayCycle] = useState(0);
+
+    const firstBgFadedInRef = useRef(false);
+    const [readyToFadeIn, setReadyToFadeIn] = useState(false);
+
+    useEffect(() => {
+        if (displayBg?.url && !firstBgFadedInRef.current) {
+            firstBgFadedInRef.current = true;
+            const timer = setTimeout(() => setReadyToFadeIn(true), 50);
+            return () => clearTimeout(timer);
+        }
+    }, [displayBg?.url]);
+
+
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
     const crossfadeCompleteRef = useRef(() => { });
@@ -392,14 +404,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool, globalPool, hasUserBgs));
     }, [isTransferBg, playbackPool, playbackIdentity, hasUserBgs, userPool, globalPool]);
 
-    useEffect(() => {
-        if (!playbackIdentity || isTransferBg) return;
-        window.localStorage.setItem('last_bg_id', playbackIdentity);
-        if (hasUserBgs && userPool.some((b) => resolveBackgroundIdentity(b) === playbackIdentity)) {
-            window.localStorage.setItem(USER_BG_STORAGE_KEY, playbackIdentity);
-        }
-    }, [playbackIdentity, isTransferBg, hasUserBgs, userPool]);
-
+    // Removed localStorage persistence to keep backgrounds completely random on every tab/device reload
     const currentBg = useMemo(() => {
         if (transferDetails?.background) {
             return {
@@ -544,7 +549,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
             }
 
             setVideoCycle(0);
-            setPlaybackIdentity((prev) => advancePlaybackInOrder(pool, prev));
+            setPlaybackIdentity((prev) => advancePlaybackRandomly(pool, prev));
         }, timeoutMs);
 
         return () => window.clearTimeout(timer);
@@ -562,7 +567,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const handleBgLoadError = useCallback(() => {
         if (isTransferBg || poolRef.current.length <= 1) return;
         setVideoCycle(0);
-        setPlaybackIdentity((prev) => advancePlaybackInOrder(poolRef.current, prev));
+        setPlaybackIdentity((prev) => advancePlaybackRandomly(poolRef.current, prev));
     }, [isTransferBg]);
 
     const handleVideoTimeUpdate = useCallback(
@@ -749,7 +754,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
-        const outgoingOpacity = fadeToIncoming ? 0 : 1;
+        const isInitialFade = !readyToFadeIn;
+        const outgoingOpacity = isInitialFade ? 0 : (fadeToIncoming ? 0 : 1);
         const incomingOpacity = fadeToIncoming ? 1 : 0;
         const showIncoming = Boolean(incomingBg?.url);
 
