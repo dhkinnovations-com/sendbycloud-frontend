@@ -166,7 +166,7 @@ const Navbar = ({ onMenuToggle }) => {
         : { to: '/login', label: 'Sign in' };
 
     return (
-        <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 lg:h-auto lg:px-5 lg:py-2.5 transition-all duration-300 ${isAuthPage
+        <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 lg:h-auto lg:px-8 lg:py-2.5 transition-all duration-300 ${isAuthPage
             ? 'bg-transparent border-none'
             : 'bg-white dark:bg-zinc-950 lg:bg-transparent lg:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 lg:border-none'
             }`}>
@@ -260,10 +260,10 @@ const Navbar = ({ onMenuToggle }) => {
                 <Link
                     to="/"
                     style={{ transition: 'transform 1.5s ease-in-out' }}
-                    className="flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 lg:h-12 drop-shadow-[0_4px_12px_rgba(255,255,255,0.8)] dark:drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
+                    className="flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0 lg:h-12 logo-shadow-dynamic"
                 >
-                    <img src={logoBright} alt="Logo" className={`h-[28px] lg:h-[32px] w-auto object-contain transition-all ${isAuthPage ? 'hidden' : 'dark:hidden'}`} title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className={`h-[28px] lg:h-[32px] w-auto object-contain transition-all ${isAuthPage ? 'block' : 'hidden dark:block'}`} title="SendByCloud" />
+                    <img src={logoBright} alt="Logo" className="h-[28px] w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
+                    <img src={logoDark} alt="Logo" className="h-[28px] w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
                 </Link>
 
                 {/* Right Side Actions */}
