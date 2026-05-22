@@ -406,7 +406,7 @@ const Navbar = ({ onMenuToggle }) => {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.15 }}
-                        className="fixed inset-0 top-12 z-[105] bg-black/25 lg:hidden"
+                        className="fixed inset-0 top-12 z-[90] bg-black/25 lg:hidden"
                         onClick={handleToggle}
                         aria-hidden
                     />
