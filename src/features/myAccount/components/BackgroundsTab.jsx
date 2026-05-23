@@ -123,7 +123,8 @@ const BackgroundsTab = () => {
 
     const getSelectedDuration = () => {
         const parsed = Number(newBgDuration || defaultBgDuration || 30);
-        return Number.isFinite(parsed) && parsed > 0 ? parsed : Number(defaultBgDuration || 30) || 30;
+        const duration = Number.isFinite(parsed) && parsed > 0 ? parsed : Number(defaultBgDuration || 30) || 30;
+        return Math.min(duration, 30); // Hard cap at 30
     };
 
 
@@ -376,10 +377,14 @@ const BackgroundsTab = () => {
         try {
             setDefaultDurationMessage('');
 
-            const durationValue = Number(defaultBgDuration || 30);
+            let durationValue = Number(defaultBgDuration || 30);
             if (!Number.isFinite(durationValue) || durationValue <= 0) {
                 setDefaultDurationMessage('Please enter a valid duration.');
                 return;
+            }
+            if (durationValue > 30) {
+                durationValue = 30; // Enforce max 30
+                setDefaultBgDuration('30');
             }
 
             const response = await updateUserDefaultDuration({
@@ -452,6 +457,7 @@ const BackgroundsTab = () => {
                                 <Clock className="w-4 h-4" />
                             </div>
                         </div>
+                        {/* 
                         <label className="block text-white/50 text-[11px] font-semibold mb-2">
                             Apply this to every new video background
                         </label>
@@ -460,10 +466,12 @@ const BackgroundsTab = () => {
                                 type="text"
                                 inputMode="numeric"
                                 min="1"
+                                max="30"
                                 step="1"
                                 value={defaultBgDuration}
                                 onChange={(e) => {
-                                    const nextValue = e.target.value.replace(/[^\d]/g, '');
+                                    let nextValue = e.target.value.replace(/[^\d]/g, '');
+                                    if (Number(nextValue) > 30) nextValue = '30';
                                     setDefaultBgDuration(nextValue);
                                 }}
                                 className="w-full px-3 py-2 bg-white/5 text-white placeholder:text-white/30 border border-white/10 rounded-xl outline-none focus:ring-1 focus:ring-white/20 text-[13px] font-bold text-center"
@@ -481,7 +489,8 @@ const BackgroundsTab = () => {
                             <p className={`mt-2 text-[11px] font-bold ${defaultDurationMessage.includes('saved') ? 'text-emerald-400' : 'text-red-400'}`}>
                                 {defaultDurationMessage}
                             </p>
-                        )}
+                        )} 
+                        */}
                     </div>
                 </div>
             </div>
@@ -606,18 +615,21 @@ const BackgroundsTab = () => {
                                 <div className="relative group">
                                     <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
                                     <input
-                                        type="number"
+                                        type="text"
+                                        inputMode="numeric"
                                         min="1"
+                                        max="30"
                                         step="1"
                                         value={newBgDuration}
                                         onChange={(e) => {
-                                            const nextValue = e.target.value.replace(/[^\d]/g, '');
+                                            let nextValue = e.target.value.replace(/[^\d]/g, '');
+                                            if (Number(nextValue) > 30) nextValue = '30';
                                             setNewBgDuration(nextValue);
                                             if (newBgFile?.type?.startsWith('video/')) {
                                                 setVideoDuration(Number(nextValue || defaultBgDuration || 30));
                                             }
                                         }}
-                                        placeholder={`E.g. ${defaultBgDuration || 30}`}
+                                        placeholder={`E.g. ${defaultBgDuration || 30} (Max 30s)`}
                                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 dark:bg-white/[0.01] border border-gray-200/60 dark:border-white/5 rounded-xl text-[13px] text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-[#1a1a24] focus:border-[#2e3d8e] dark:focus:border-blue-500 transition-all font-semibold"
                                     />
                                 </div>
@@ -766,12 +778,15 @@ const BackgroundsTab = () => {
                                                 {editingDurationId === (bg._id || bg.id) ? (
                                                     <div className="flex items-center gap-1 bg-gray-50 dark:bg-zinc-900 border border-gray-250 dark:border-white/10 rounded-xl p-1 pr-2">
                                                         <input
-                                                            type="number"
+                                                            type="text"
+                                                            inputMode="numeric"
                                                             min="1"
+                                                            max="30"
                                                             step="1"
                                                             value={durationDrafts[bg._id || bg.id] ?? getDisplayDuration(bg) ?? defaultBgDuration}
                                                             onChange={(e) => {
-                                                                const nextValue = Number(e.target.value);
+                                                                let nextValue = Number(e.target.value.replace(/[^\d]/g, ''));
+                                                                if (nextValue > 30) nextValue = 30;
                                                                 setDurationDrafts((prev) => ({
                                                                     ...prev,
                                                                     [bg._id || bg.id]: Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1

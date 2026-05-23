@@ -121,7 +121,6 @@ const traverseDroppedEntry = async (entry, parentPath = '', shouldMarkRelativePa
     return [];
 };
 
-// Collection Dropped Files
 const collectDroppedFiles = async (dataTransfer) => {
     const items = Array.from(dataTransfer?.items || []);
 
@@ -145,19 +144,34 @@ const collectDroppedFiles = async (dataTransfer) => {
 
 const Home = ({ isNavOpen }) => {
     const {
-        transferType, setTransferType,
-        uploadedFiles, setUploadedFiles,
-        selectedMethod, setSelectedMethod,
-        selfDestruct, setSelfDestruct,
-        isDownloadAble, setIsDownloadAble,
-        expiresIn, setExpiresIn,
-        message, setMessage,
-        recipients, setRecipients,
-        senderEmail, setSenderEmail, isEmailPersisted,
-        password, setPassword,
-        price, setPrice,
-        isSellMode, setIsSellMode,
-        handleFiles, removeFile, removeRecipient,
+        transferType,
+        setTransferType,
+        uploadedFiles,
+        setUploadedFiles,
+        selectedMethod,
+        setSelectedMethod,
+        selfDestruct,
+        setSelfDestruct,
+        isDownloadAble,
+        setIsDownloadAble,
+        expiresIn,
+        setExpiresIn,
+        message,
+        setMessage,
+        recipients,
+        setRecipients,
+        senderEmail,
+        setSenderEmail,
+        isEmailPersisted,
+        password,
+        setPassword,
+        price,
+        setPrice,
+        isSellMode,
+        setIsSellMode,
+        handleFiles,
+        removeFile,
+        removeRecipient,
         hasFiles,
         isUploading,
         uploadProgress,
@@ -197,17 +211,14 @@ const Home = ({ isNavOpen }) => {
             setHasAgreed(false);
         }
     }, []);
-
     const handleAgreeTerms = () => {
         localStorage.setItem('sbc_agreed_to_terms', 'true');
         setHasAgreed(true);
     };
-
     // Show Test
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
     };
-
     // Refs
     const fileInputRef = useRef(null);
     const folderInputRef = useRef(null);
@@ -221,9 +232,7 @@ const Home = ({ isNavOpen }) => {
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
-
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
-
     const {
         data: transferData,
         isLoading: isFetchingTransfer,
@@ -232,7 +241,6 @@ const Home = ({ isNavOpen }) => {
         transferQueryArg,
         { skip: !transferId || isDownloadingRef.current }
     );
-
     const isRestrictedToDownload = isDownloadAbleFromQuery ||
         transferData?.isDownloadAble ||
         transferData?.transferDetails?.isDownloadAble ||
@@ -302,7 +310,6 @@ const Home = ({ isNavOpen }) => {
             handleTransfer();
         }
     };
-
     const handleVerifyOTP = async (otp) => {
         try {
             setOtpVerifying(true);
@@ -317,7 +324,6 @@ const Home = ({ isNavOpen }) => {
             setOtpVerifying(false);
         }
     };
-
     const handleResendOTP = async () => {
         try {
             setOtpSending(true);
@@ -329,7 +335,6 @@ const Home = ({ isNavOpen }) => {
             setOtpSending(false);
         }
     };
-
     const activeTransferId = transferId || newTransferId;
 
     useEffect(() => {
@@ -338,15 +343,11 @@ const Home = ({ isNavOpen }) => {
         }
     }, [activeTransferId]);
 
-    // Automatic trigger removed as per user request
-
     const {
         downloads,
         startDownload,
-        cancelDownload,
         isSupported: isStreamSupported
     } = useDownloadTransfer();
-
     const getDefaultDownloadKey = useCallback(() => {
         const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
         if (files.length !== 1) return null;
@@ -361,7 +362,6 @@ const Home = ({ isNavOpen }) => {
 
         return file?.key || file?.objectKey || null;
     }, [transferData]);
-
     const handleDownload = async (key) => {
         if (!transferId) return;
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -378,7 +378,6 @@ const Home = ({ isNavOpen }) => {
         if (!key) {
             const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
 
-            // Multiple items: always download a ZIP
             if (files.length > 1) {
                 const downloadUrl = buildZipDownloadUrl(transferId, verifiedPassword);
                 if (!downloadUrl) {
@@ -392,8 +391,6 @@ const Home = ({ isNavOpen }) => {
                 });
                 return;
             }
-
-            // Single item: download the original (or the only file) directly
             const defaultKey = getDefaultDownloadKey();
             if (!defaultKey) {
                 showToast("Unable to start download.");
@@ -518,7 +515,6 @@ const Home = ({ isNavOpen }) => {
             isDownloadingRef.current = false;
         }
     };
-
     const handleRecipientKeyDown = (e) => {
         if (['Enter', ' ', ',', 'Tab'].includes(e.key)) {
             if (e.key !== 'Tab' || recipientInput) e.preventDefault();
@@ -533,7 +529,6 @@ const Home = ({ isNavOpen }) => {
             removeRecipient(recipients.length - 1);
         }
     };
-
     const handleRecipientBlur = () => {
         const val = recipientInput.trim().replace(/,$/, '');
         if (val) {
@@ -543,8 +538,6 @@ const Home = ({ isNavOpen }) => {
             setRecipientInput('');
         }
     };
-
-    // Close Add Menu on Click Outside
     useEffect(() => {
         const handler = (e) => {
             if (addMenuRef.current && !addMenuRef.current.contains(e.target)) {
@@ -555,7 +548,6 @@ const Home = ({ isNavOpen }) => {
         return () => document.removeEventListener('mousedown', handler);
     }, []);
 
-    // Body Scroll Prevention (iOS/Safari)
     useEffect(() => {
         const originalStyle = window.getComputedStyle(document.body).overflow;
         document.body.style.overflow = 'hidden';
@@ -644,8 +636,7 @@ const Home = ({ isNavOpen }) => {
                 </div>
             )}
 
-            <main className="fixed inset-0 z-10 flex items-center justify-center md:justify-start px-4 md:pl-16 lg:pl-20 lg:pr-8 pointer-events-none">
-
+            <main className="fixed inset-0 z-10 flex items-center justify-center md:justify-start px-4 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none">
                 <motion.div
                     initial={isMobile ? false : { opacity: 0, y: 100 }}
                     animate={{ opacity: 1, y: 0 }}
