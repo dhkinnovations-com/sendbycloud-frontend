@@ -3,6 +3,14 @@ import { auth_url } from "../../../app/constant";
 
 const authApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
+         checkUser: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/checkUser`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
         register: builder.mutation({
             query: (body) => ({
                 url: `${auth_url}/register`,
@@ -164,6 +172,7 @@ const authApi = baseApi.injectEndpoints({
 });
 
 export const {
+    useCheckUserMutation,
     useRegisterMutation,
     useLoginMutation,
     useSignInWithGoogleMutation,

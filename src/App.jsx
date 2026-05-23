@@ -1,31 +1,35 @@
-import React,{useEffect} from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
 import Navbar from './shared/components/Navbar';
-import Home from './features/home/pages/home';
-import Login from './features/auth/pages/login';
-import Register from './features/auth/pages/register';
-import ForgotPassword from './features/auth/pages/ForgotPassword';
-import ResetPassword from './features/auth/pages/ResetPassword';
 import ProtectedRoute from './shared/components/ProtectedRoute';
-// Account Pages
-import Account from './features/myAccount/pages/account';
-import UploadsTab from './features/myAccount/components/UploadsTab';
-import ReceivedFilesTab from './features/myAccount/components/ReceivedFilesTab';
-import VideosTab from './features/myAccount/components/VideosTab';
-import BackgroundsTab from './features/myAccount/components/BackgroundsTab';
-import SubUsersTab from './features/myAccount/components/SubUsersTab';
-import PasswordTab from './features/myAccount/components/PasswordTab';
-import SettingsTab from './features/myAccount/components/SettingsTab';
-import EarningsTab from './features/myAccount/components/EarningsTab';
-import StatsPage from './features/myAccount/components/StatsPage';
-import NotificationSettings from './features/myAccount/components/NotificationSettings';
-// Info Pages
-import Terms from './features/info/pages/Terms';
-import About from './features/info/pages/About';
-import Contact from './features/info/pages/Contact';
 import PrivacyBanner from './shared/components/PrivacyBanner';
+import FloatingLoader from './shared/components/floatingLoader';
+
+const Home = lazy(() => import('./features/home/pages/home'));
+const Login = lazy(() => import('./features/auth/pages/login'));
+const Register = lazy(() => import('./features/auth/pages/register'));
+const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./features/auth/pages/ResetPassword'));
+
+// Account Pages
+const Account = lazy(() => import('./features/myAccount/pages/account'));
+const UploadsTab = lazy(() => import('./features/myAccount/components/UploadsTab'));
+const ReceivedFilesTab = lazy(() => import('./features/myAccount/components/ReceivedFilesTab'));
+const VideosTab = lazy(() => import('./features/myAccount/components/VideosTab'));
+const BackgroundsTab = lazy(() => import('./features/myAccount/components/BackgroundsTab'));
+const SubUsersTab = lazy(() => import('./features/myAccount/components/SubUsersTab'));
+const PasswordTab = lazy(() => import('./features/myAccount/components/PasswordTab'));
+const SettingsTab = lazy(() => import('./features/myAccount/components/SettingsTab'));
+const EarningsTab = lazy(() => import('./features/myAccount/components/EarningsTab'));
+const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
+const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
+
+// Info Pages
+const Terms = lazy(() => import('./features/info/pages/Terms'));
+const About = lazy(() => import('./features/info/pages/About'));
+const Contact = lazy(() => import('./features/info/pages/Contact'));
 
 const AppContent = () => {
   const location = useLocation();
@@ -53,41 +57,49 @@ useEffect(() => {
       clearTimeout(initialTimeout);
     };
   }, []);
+  const FallbackLoader = (
+    <div className="w-full h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
+      <FloatingLoader type="logo" />
+    </div>
+  );
+
   return (
     <div className="w-full min-h-screen relative font-sans transition-colors duration-300 dark:bg-zinc-950 bg-white">
       <Navbar onMenuToggle={setIsNavOpen} />
-      <Routes>
-        <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
-        <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route 
-          path="/my-account" 
-          element={
-            <ProtectedRoute>
-              <Account />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to="uploads" replace />} />
-          <Route path="uploads" element={<UploadsTab />} />
-          <Route path="received" element={<ReceivedFilesTab />} />
-          <Route path="videos" element={<VideosTab />} />
-          <Route path="backgrounds" element={<BackgroundsTab />} />
-          <Route path="sub-users" element={<SubUsersTab />} />
-          <Route path="password" element={<PasswordTab />} />
-          <Route path="notifications" element={<NotificationSettings />} />
-          <Route path="settings" element={<SettingsTab />} />
-          <Route path="earnings" element={<EarningsTab />} />
-          <Route path="stats/:id" element={<StatsPage />} />
-        </Route>
-        <Route path="/about" element={<About />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
-      </Routes>
+      <Suspense fallback={FallbackLoader}>
+        <Routes>
+          <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
+          <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route 
+            path="/my-account" 
+            element={
+              <ProtectedRoute>
+                <Account />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="uploads" replace />} />
+            <Route path="uploads" element={<UploadsTab />} />
+            <Route path="received" element={<ReceivedFilesTab />} />
+            <Route path="videos" element={<VideosTab />} />
+            <Route path="backgrounds" element={<BackgroundsTab />} />
+            <Route path="sub-users" element={<SubUsersTab />} />
+            <Route path="password" element={<PasswordTab />} />
+            <Route path="notifications" element={<NotificationSettings />} />
+            <Route path="settings" element={<SettingsTab />} />
+            <Route path="earnings" element={<EarningsTab />} />
+            <Route path="stats/:id" element={<StatsPage />} />
+          </Route>
+          <Route path="/about" element={<About />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
+        </Routes>
+      </Suspense>
       <PrivacyBanner />
     </div>
   );

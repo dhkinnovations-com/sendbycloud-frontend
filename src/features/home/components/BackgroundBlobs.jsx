@@ -235,7 +235,11 @@ const resolveBackgroundUrl = (bg) => {
 
 const getInitialPlaybackId = (playbackPool) => {
     if (!playbackPool.length) return '';
-    const next = pickRandomBackground(playbackPool, '');
+    let lastSeen = '';
+    if (typeof window !== 'undefined') {
+        lastSeen = window.localStorage.getItem('sbc_last_seen_bg') || '';
+    }
+    const next = pickRandomBackground(playbackPool, lastSeen);
     return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(playbackPool[0]);
 };
 
@@ -371,6 +375,12 @@ const BackgroundBlobs = ({ transferDetails }) => {
             setPlaybackIdentity(getInitialPlaybackId(playbackPool));
         }
     }, [isTransferBg, playbackPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
+
+    useEffect(() => {
+        if (playbackIdentity && typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_last_seen_bg', playbackIdentity);
+        }
+    }, [playbackIdentity]);
 
     // Removed localStorage persistence to keep backgrounds completely random on every tab/device reload
     const currentBg = useMemo(() => {

@@ -189,8 +189,6 @@ const Login = () => {
 
     return (
         <div className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white dark:bg-zinc-950 transition-colors duration-300">
-
-            {/* Left Side: Form — centered on mobile and desktop */}
             <div className="relative flex w-full min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#f8faff] px-6 pb-10 pt-12 dark:bg-zinc-950 md:min-h-screen md:w-[45%] md:px-12 md:pb-12 md:pt-12 lg:w-[40%] lg:px-16">
 
                 <div className="relative z-10 w-full max-w-[400px]">

@@ -7,7 +7,7 @@ import { setCredentials } from '../../../store/authSlice';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
-import { useRegisterMutation, useSignInWithGoogleMutation } from '../api/auth';
+import { useRegisterMutation, useSignInWithGoogleMutation, useCheckUserMutation } from '../api/auth';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
 import { useSendOTPMutation, useVerifyOTPMutation } from '../../home/api/OTP';
@@ -29,6 +29,7 @@ const Register = () => {
 
 
     const [register, { isLoading: isRegisterLoading }] = useRegisterMutation();
+    const [checkUser, { isLoading: isCheckUserLoading }] = useCheckUserMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
     const [sendOTP] = useSendOTPMutation();
     const [verifyOTP] = useVerifyOTPMutation();
@@ -101,6 +102,20 @@ const Register = () => {
     const handleInitialSubmit = async (e) => {
         e.preventDefault();
         setErrorMsg('');
+
+        try {
+            // Check if user exists first
+            await checkUser({ email }).unwrap();
+            // If unwrap succeeds, it means the user exists
+            setErrorMsg('Account already exists. Please sign in.');
+            return;
+        } catch (err) {
+            // 404 means user does not exist, which is the expected case for registration
+            if (err?.status !== 404) {
+                setErrorMsg('Failed to verify account availability. Please try again.');
+                return;
+            }
+        }
 
         try {
             setOtpSending(true);
@@ -278,10 +293,10 @@ const Register = () => {
 
                                 <button
                                     type="submit"
-                                    disabled={otpSending}
-                                    className={`w-full h-12 md:h-14 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-[15px] md:text-[16px] transition-all shadow-[0_8px_20px_rgba(37,99,235,0.25)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_rgba(37,99,235,0.35)] flex items-center justify-center gap-2 active:scale-[0.98] mt-4 ${otpSending ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    disabled={otpSending || isCheckUserLoading}
+                                    className={`w-full h-12 md:h-14 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-[15px] md:text-[16px] transition-all shadow-[0_8px_20px_rgba(37,99,235,0.25)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_rgba(37,99,235,0.35)] flex items-center justify-center gap-2 active:scale-[0.98] mt-4 ${(otpSending || isCheckUserLoading) ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
-                                    {otpSending ? (
+                                    {(otpSending || isCheckUserLoading) ? (
                                         <FloatingLoader />
                                     ) : 'Create Account'}
                                 </button>
