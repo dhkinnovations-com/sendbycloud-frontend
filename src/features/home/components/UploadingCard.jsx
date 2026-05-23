@@ -38,100 +38,94 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="flex flex-col items-center justify-center relative z-10 bg-white dark:bg-[#12141c] rounded-[inherit] w-full max-w-[320px] sm:max-w-[330px] min-h-[520px] lg:min-h-[560px] flex-1 px-8 py-10 text-center shadow-2xl dark:shadow-none"
+            className="flex flex-col items-center justify-center relative z-10 bg-transparent rounded-[inherit] w-full h-full min-h-[400px] flex-1 px-6 py-8 text-center"
         >
-
-
             {/* Circular Progress Section */}
-            <div className="relative w-56 h-56 flex items-center justify-center mb-6 shrink-0">
-                {/* Inner Shadow/Glow Background */}
-                <div className="absolute inset-4 rounded-full bg-blue-500/5 blur-2xl" />
+            <div className="relative w-44 h-44 flex items-center justify-center mb-8 shrink-0">
+                {/* Subtle Inner Glow */}
+                <div className="absolute inset-4 rounded-full bg-blue-500/10 blur-xl" />
                 
                 {/* SVG Ring */}
-                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 224 224">
-                    {/* Track Ring */}
+                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
                     <circle
-                        cx="112"
-                        cy="112"
-                        r={radius}
+                        cx="100"
+                        cy="100"
+                        r={88}
                         stroke="currentColor"
-                        className="text-gray-100 dark:text-[#2a2d3d]"
-                        strokeWidth="12"
+                        className="text-gray-100 dark:text-zinc-800/80"
+                        strokeWidth="6"
                         fill="transparent"
                     />
-                    {/* Progress Ring */}
                     <motion.circle
-                        cx="112"
-                        cy="112"
-                        r={radius}
+                        cx="100"
+                        cy="100"
+                        r={88}
                         stroke="#3b82f6"
-                        strokeWidth="12"
-                        strokeDasharray={circumference}
-                        initial={{ strokeDashoffset: circumference }}
-                        animate={{ strokeDashoffset: offset }}
-                        transition={{ duration: 0.2, ease: "linear" }}
+                        strokeWidth="8"
+                        strokeDasharray={2 * Math.PI * 88}
+                        initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
+                        animate={{ strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100) }}
+                        transition={{ duration: 0.3, ease: "easeOut" }}
                         strokeLinecap="round"
                         fill="transparent"
                     />
                 </svg>
                 
-                {/* Percentage Text */}
                 <div className="absolute flex flex-col items-center">
-                    <span className="text-[52px] font-black text-gray-900 dark:text-white tracking-tighter leading-none">
+                    <span className="text-[44px] font-black text-gray-900 dark:text-white tracking-tight leading-none">
                         {Math.round(uploadProgress)}%
                     </span>
                 </div>
             </div>
 
             {/* Text Content */}
-            <div className="space-y-4 mb-6 w-full px-2">
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Transferring files</h2>
-                
-                <div className="space-y-1">
-                    <p className="text-[15px] font-medium text-gray-700 dark:text-white opacity-90">
-                        {formatBytes(uploadedBytes)} uploaded of {formatBytes(totalBytes)}
-                    </p>
-                    <p className="text-[15px] font-medium text-gray-700 dark:text-white opacity-90">
-                        ({formatSpeed(uploadSpeed)})
-                    </p>
-                    {remainingTime && (
-                        <p className="text-[14px] font-medium text-gray-500 dark:text-zinc-500">
-                            {remainingTime}
-                        </p>
-                    )}
+            <div className="flex flex-col items-center justify-center space-y-1.5 mb-8 w-full">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
+                    Transferring files
+                </h2>
+                <div className="flex items-center gap-2 text-[14px] font-medium text-gray-500 dark:text-zinc-400">
+                    <span>{formatBytes(uploadedBytes)} of {formatBytes(totalBytes)}</span>
+                    <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-zinc-600"></span>
+                    <span>{formatSpeed(uploadSpeed)}</span>
                 </div>
+                {remainingTime && (
+                    <p className="text-[13px] font-medium text-blue-500 dark:text-blue-400 mt-1">
+                        {remainingTime}
+                    </p>
+                )}
             </div>
 
-            {onCancel && (
-                <button
-                    type="button"
-                    disabled={isCancelling}
-                    onClick={async () => {
-                        if (isCancelling) return;
-                        setIsCancelling(true);
-                        try {
-                            await onCancel();
-                        } finally {
-                            setIsCancelling(false);
-                        }
-                    }}
-                    className="mb-4 flex items-center justify-center gap-2 w-full max-w-[220px] py-3.5 rounded-2xl border border-red-200/80 dark:border-red-900/50 bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-400 text-[14px] font-bold transition-all hover:bg-red-100 dark:hover:bg-red-950/50 disabled:opacity-50 active:scale-[0.99]"
-                >
-                    <X className="w-4 h-4 shrink-0" />
-                    {isCancelling ? 'Stopping…' : 'Cancel upload'}
-                </button>
-            )}
+            {/* Footer & Actions */}
+            <div className="mt-auto flex flex-col items-center gap-4">
+                {onCancel && (
+                    <button
+                        type="button"
+                        disabled={isCancelling}
+                        onClick={async () => {
+                            if (isCancelling) return;
+                            setIsCancelling(true);
+                            try {
+                                await onCancel();
+                            } finally {
+                                setIsCancelling(false);
+                            }
+                        }}
+                        className="group flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-600 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400 transition-all disabled:opacity-50 active:scale-95"
+                        title="Cancel upload"
+                    >
+                        <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
+                    </button>
+                )}
+                
+                <p className="text-[13px] text-gray-400 dark:text-zinc-500 font-medium tracking-tight">
+                    Please keep this window open
+                </p>
+            </div>
 
-            {/* Footer Warning */}
-            <p className="text-[13px] font-medium text-gray-400 dark:text-zinc-600 max-w-[200px] leading-relaxed mt-auto">
-                Please keep this window open until the upload finishes.
-            </p>
-
-            {/* Background glowing orb */}
             <motion.div
                 animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-gradient-to-tr from-[#3b82f6]/5 to-transparent blur-3xl -z-10 pointer-events-none"
+                transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
+                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full bg-gradient-to-tr from-[#3b82f6]/5 to-transparent blur-3xl -z-10 pointer-events-none"
             />
         </motion.div>
     );

@@ -335,7 +335,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     useEffect(() => {
         if (!fadeToIncoming || !incomingBg) return;
-        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs + 150);
+        // Total time is 2x crossfade (outgoing fades out, then incoming fades in)
+        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs * 2 + 150);
         return () => window.clearTimeout(t);
     }, [fadeToIncoming, incomingBg, crossfadeMs]);
 
@@ -512,8 +513,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
 
         setVideoCycle(0);
-        setPlaybackIdentity((prev) => advancePlaybackRandomly(pool, prev));
-    }, [isTransferBg]);
+        setPlaybackIdentity((prev) => {
+            const nextPool = (globalPool && globalPool.length > 0) ? globalPool : pool;
+            return advancePlaybackRandomly(nextPool, prev);
+        });
+    }, [isTransferBg, globalPool]);
 
     useEffect(() => {
         if (!currentBg) return;
@@ -731,45 +735,51 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
-        const outgoingOpacity = fadeToIncoming ? 0 : 1;
-        const incomingOpacity = fadeToIncoming ? 1 : 0;
+        
+        const activeLayers = [];
+        if (displayBg?.url) {
+            activeLayers.push({
+                bg: displayBg,
+                key: displayBg.url,
+                opacity: fadeToIncoming ? 0 : 1,
+                delay: 0,
+                isHidden: fadeToIncoming,
+                isIncoming: false
+            });
+        }
+        if (incomingBg?.url) {
+            activeLayers.push({
+                bg: incomingBg,
+                key: incomingBg.url,
+                opacity: fadeToIncoming ? 1 : 0,
+                delay: fadeToIncoming ? crossfadeMs : 0,
+                isHidden: false,
+                isIncoming: true
+            });
+        }
 
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
-                {displayBg?.url && (
+                {activeLayers.map((layer) => (
                     <div
+                        key={layer.key}
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity, transitionDelay: '0ms' }}
-                        aria-hidden={fadeToIncoming}
+                        style={{ ...layerTransitionStyle, opacity: layer.opacity, transitionDelay: `${layer.delay}ms` }}
+                        aria-hidden={layer.isHidden}
+                        onTransitionEnd={layer.isIncoming ? handleIncomingTransitionEnd : undefined}
                     >
                         <BackgroundMedia
-                            bg={displayBg}
-                            slot={slot}
+                            bg={layer.bg}
+                            slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={isTransferBg}
                             onLoadedData={tryPlayBackgroundVideo}
                             onCanPlay={tryPlayBackgroundVideo}
-                            onTimeUpdate={slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
-                            onEnded={slot > 0 && !fadeToIncoming ? handleVideoEnded : undefined}
+                            onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
+                            onEnded={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoEnded : undefined}
                             onError={handleBgLoadError}
                         />
                     </div>
-                )}
-                {Boolean(incomingBg?.url) && (
-                    <div
-                        className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: incomingOpacity, transitionDelay: '0ms' }}
-                        onTransitionEnd={handleIncomingTransitionEnd}
-                    >
-                        <BackgroundMedia
-                            bg={incomingBg}
-                            slot={getSlotDurationSec(incomingBg)}
-                            isTransferBg={isTransferBg}
-                            onLoadedData={tryPlayBackgroundVideo}
-                            onCanPlay={tryPlayBackgroundVideo}
-                            onError={handleBgLoadError}
-                        />
-                    </div>
-                )}
+                ))}
             </div>
         );
     };

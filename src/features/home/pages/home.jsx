@@ -644,13 +644,13 @@ const Home = ({ isNavOpen }) => {
                 </div>
             )}
 
-            <main className="fixed inset-0 z-10 flex items-center justify-center lg:justify-start px-4 lg:pl-20 lg:pr-8 pointer-events-none">
+            <main className="fixed inset-0 z-10 flex items-center justify-center md:justify-start px-4 md:pl-16 lg:pl-20 lg:pr-8 pointer-events-none">
 
                 <motion.div
                     initial={isMobile ? false : { opacity: 0, y: 100 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, type: "spring", bounce: 0.2 }}
-                    className="w-full max-w-[320px] sm:max-w-[330px] relative z-20 pointer-events-auto"
+                    className="w-full max-w-[300px] sm:max-w-[310px] relative z-20 pointer-events-auto"
                 >
                     <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'}`}>
                         <input

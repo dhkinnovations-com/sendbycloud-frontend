@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Copy, Check, MessageSquare } from 'lucide-react';
+import { Check, Copy, CheckCircle2, MessageSquare, FileText } from 'lucide-react';
 
 const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) => {
     const [copied, setCopied] = useState(false);
@@ -14,30 +14,34 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, message }) =
     return (
         <div className="flex flex-col items-center justify-center p-8 text-center h-full">
             {/* Celebration Icon */}
-            <div className="relative mb-8">
-                <div className="absolute inset-0 bg-blue-100/50 dark:bg-blue-900/20 rounded-full blur-2xl transform scale-150 opacity-50" />
-                <div className="relative">
-                    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        {/* Confetti / Party Popper Style */}
-                        <path d="M45 75L35 85M45 75L70 50" stroke="currentColor" className="text-blue-900 dark:text-blue-400" strokeWidth="4" strokeLinecap="round"/>
-                        <circle cx="85" cy="35" r="5" fill="#f43f5e" />
-                        <rect x="25" y="45" width="8" height="8" rx="2" transform="rotate(25 25 45)" fill="currentColor" className="text-blue-800 dark:text-blue-500" />
-                        <path d="M100 65C100 65 105 70 110 65" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round"/>
-                        <path d="M20 20L30 30" stroke="currentColor" className="text-blue-700 dark:text-[#2e3d8e]" strokeWidth="3" strokeLinecap="round"/>
-                        {/* Simple Success/Link Icon focus */}
-                        <path d="M40 80L80 40" stroke="currentColor" className="text-blue-900 dark:text-blue-400" strokeWidth="5" strokeLinecap="round"/>
-                        <path d="M65 85C65 85 75 95 85 85" stroke="#f43f5e" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M25 60C25 60 35 55 40 65" stroke="currentColor" className="text-blue-800 dark:text-blue-500" strokeWidth="3" strokeLinecap="round"/>
-                    </svg>
-                    {/* Floating Success Check */}
-                    <motion.div 
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        className="absolute bottom-0 right-0 bg-green-500 text-white p-2 rounded-full shadow-lg"
+            <div className="relative mb-8 flex justify-center">
+                <motion.div
+                    initial={{ scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 20 }}
+                    className="relative w-28 h-28 rounded-full bg-[#2e3d8e]/10 flex items-center justify-center"
+                >
+                    <div className="absolute inset-0 rounded-full bg-[#2e3d8e]/20 blur-xl" />
+                    
+                    <motion.div
+                        initial={{ scale: 0, y: 10 }}
+                        animate={{ scale: 1, y: 0 }}
+                        transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 20 }}
+                        className="w-20 h-20 bg-gradient-to-tr from-[#2e3d8e] to-[#4a5cd0] shadow-[0_0_30px_rgba(46,61,142,0.4)] rounded-2xl flex items-center justify-center relative z-10 rotate-3"
                     >
-                        <CheckCircle2 className="w-6 h-6" />
+                        <FileText className="w-10 h-10 text-white" strokeWidth={2} />
+                        
+                        {/* Orange Checkmark Badge */}
+                        <motion.div 
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            transition={{ delay: 0.5, type: "spring", stiffness: 300, damping: 15 }}
+                            className="absolute -bottom-2 -right-2 w-8 h-8 bg-gradient-to-br from-orange-400 to-orange-500 rounded-full border-[3px] border-white dark:border-zinc-800 flex items-center justify-center shadow-lg"
+                        >
+                            <Check className="w-4 h-4 text-white" strokeWidth={4} />
+                        </motion.div>
                     </motion.div>
-                </div>
+                </motion.div>
             </div>
 
             <h2 className="text-[32px] font-black text-[#111827] dark:text-gray-100 mb-2">Success!</h2>
