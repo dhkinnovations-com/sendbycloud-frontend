@@ -1,11 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Trash2, HardDrive, Calendar, Video, Film, Eye, Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { 
+    Search,
+     Trash2, 
+     HardDrive, 
+     Calendar, 
+     Video, 
+     Film, 
+     Eye, 
+     Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import { useAllVideosQuery, useDeleteVideoMutation } from '../api/myVideos';
-import VideoPlayer from '../../../shared/components/VideoPlayer';
+import PreviewModal from '../../../shared/components/PreviewModal';
 import { BASE_URL, home_url } from '../../../app/constant';
 
 const isHlsSource = (url) => {
@@ -103,72 +111,13 @@ const VideoMidThumbnail = ({ src, alt }) => {
 };
 
 
-const InlinePlayer = ({ video, onClose }) => (
-    <VideoPlayer
-        src={video.src}
-        title={video.title}
-        qualities={video.qualities}
-        resolution={video.resolution}
-        showTopBar={true}
-        layout="default"
-        onClose={onClose}
-    />
-);
-
-
-const VideoFeedOverlay = ({ videos, startIndex, onClose }) => {
-    const video = videos[startIndex];
-    if (!video) return null;
-
-    return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6"
-        >
-            <div className="absolute inset-0" onClick={onClose} aria-hidden />
-
-            <motion.div
-                initial={{ scale: 0.95, opacity: 0, y: 10 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.95, opacity: 0, y: 10 }}
-                className="relative z-10 w-full max-w-4xl bg-black rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 flex flex-col"
-            >
-                <header className="absolute top-2 right-2 z-[300] flex shrink-0 items-center justify-end">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close video"
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-white/20 backdrop-blur-md active:scale-95"
-                    >
-                        <X className="h-5 w-5" />
-                    </button>
-                </header>
-
-                <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden">
-                    <InlinePlayer video={video} onClose={onClose} />
-                </div>
-            </motion.div>
-        </motion.div>
-    );
-};
 
 
 const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
-    useEffect(() => {
-        if (selectedVideoIndex !== null) {
-            document.body.classList.add('video-overlay-open');
-        } else {
-            document.body.classList.remove('video-overlay-open');
-        }
-        return () => {
-            document.body.classList.remove('video-overlay-open');
-        };
-    }, [selectedVideoIndex]);
+    // Removed overlay body class since PreviewModal handles its own overlay classes
     const [itemToDelete, setItemToDelete] = useState(null);
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
@@ -455,19 +404,51 @@ const VideosTab = () => {
                 </div>
             )}
 
-            {/* Fullscreen Video Feed Overlay */}
-            {createPortal(
-                <AnimatePresence>
-                    {selectedVideoIndex !== null && (
-                        <VideoFeedOverlay
-                            videos={displayVideos}
-                            startIndex={selectedVideoIndex}
-                            onClose={() => setSelectedVideoIndex(null)}
-                        />
-                    )}
-                </AnimatePresence>,
-                document.body
-            )}
+            {selectedVideoIndex !== null && (() => {
+                const files = displayVideos.map((video) => {
+                    const fileName = (video.title || 'video').includes('.') ? video.title : `${video.title}.mp4`;
+                    return {
+                        name: fileName,
+                        type: 'video/mp4',
+                        size: video.totalSize || 0,
+                        url: video.src,
+                        qualities: video.qualities,
+                        resolution: video.resolution,
+                        _originalSrc: video.src, // to use in download fallback
+                        key: video.id
+                    };
+                });
+
+                const handleDownload = (key) => {
+                    let videoToDownload = null;
+                    if (key) {
+                        videoToDownload = displayVideos.find(v => v.id === key);
+                    }
+                    if (!videoToDownload) {
+                        videoToDownload = displayVideos[selectedVideoIndex];
+                    }
+                    if (!videoToDownload) return;
+
+                    const a = document.createElement('a');
+                    a.href = videoToDownload.src;
+                    a.download = (videoToDownload.title || 'video').includes('.') 
+                        ? videoToDownload.title 
+                        : `${videoToDownload.title}.mp4`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+
+                return (
+                    <PreviewModal
+                        isOpen={true}
+                        onClose={() => setSelectedVideoIndex(null)}
+                        files={files}
+                        onDownload={handleDownload}
+                        isDownloadAble={false} 
+                    />
+                );
+            })()}
 
             <ConfirmationModal
                 isOpen={isDeleteModalOpen}
