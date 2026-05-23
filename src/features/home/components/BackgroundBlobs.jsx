@@ -233,7 +233,17 @@ const resolveBackgroundUrl = (bg) => {
     return rawUrl;
 };
 
-const getInitialPlaybackId = (playbackPool) => {
+const getInitialPlaybackId = (playbackPool, userPool = []) => {
+    // If the user has explicitly set their own backgrounds and they are active, prioritize them initially
+    if (userPool && userPool.length > 0) {
+        let lastSeen = '';
+        if (typeof window !== 'undefined') {
+            lastSeen = window.localStorage.getItem('sbc_last_seen_bg') || '';
+        }
+        const next = pickRandomBackground(userPool, lastSeen);
+        return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(userPool[0]);
+    }
+
     if (!playbackPool.length) return '';
     let lastSeen = '';
     if (typeof window !== 'undefined') {
@@ -298,17 +308,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [fadeToIncoming, setFadeToIncoming] = useState(false);
     const [displayCycle, setDisplayCycle] = useState(0);
 
-    const firstBgFadedInRef = useRef(false);
-    const [readyToFadeIn, setReadyToFadeIn] = useState(false);
-
-    useEffect(() => {
-        if (displayBg?.url && !firstBgFadedInRef.current) {
-            firstBgFadedInRef.current = true;
-            const timer = setTimeout(() => setReadyToFadeIn(true), 50);
-            return () => clearTimeout(timer);
-        }
-    }, [displayBg?.url]);
-
 
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
@@ -372,9 +371,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (!valid || !initialBgSetRef.current) {
             initialBgSetRef.current = true;
-            setPlaybackIdentity(getInitialPlaybackId(playbackPool));
+            setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool));
         }
-    }, [isTransferBg, playbackPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
+    }, [isTransferBg, playbackPool, userPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
 
     useEffect(() => {
         if (playbackIdentity && typeof window !== 'undefined') {
@@ -567,11 +566,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (v.currentTime >= cutoff - 0.05 || v.ended) {
             isFrozenRef.current = true;
-            
-            // ❌ REMOVE OR COMMENT OUT THESE TWO LINES:
-            // v.pause();
-            // v.currentTime = cutoff;
-
             const remainingSec = effectiveSlot - cutoff;
             if (remainingSec <= 0.1) {
                 triggerAdvance();
@@ -600,6 +594,16 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!el?.play) return;
         el.play().catch(() => { });
     }, []);
+
+    useEffect(() => {
+        const bg = currentBg;
+        if (!bg) return;
+        
+        if (displayBg && displayBg.url === bg.url) return;
+        if (incomingBg && incomingBg.url === bg.url) return;
+        
+        setIncomingBg(bg);
+    }, [currentBg, displayBg, incomingBg]);
 
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
@@ -727,20 +731,15 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
-        const isInitialFade = !readyToFadeIn;
-        const outgoingOpacity = isInitialFade ? 0 : (fadeToIncoming ? 0 : 1);
+        const outgoingOpacity = fadeToIncoming ? 0 : 1;
         const incomingOpacity = fadeToIncoming ? 1 : 0;
-        const showIncoming = Boolean(incomingBg?.url);
-
-        const outgoingDelay = fadeToIncoming ? 0 : crossfadeMs;
-        const incomingDelay = fadeToIncoming ? crossfadeMs : 0;
 
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
                 {displayBg?.url && (
                     <div
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity, transitionDelay: `${outgoingDelay}ms` }}
+                        style={{ ...layerTransitionStyle, opacity: outgoingOpacity, transitionDelay: '0ms' }}
                         aria-hidden={fadeToIncoming}
                     >
                         <BackgroundMedia
@@ -755,10 +754,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         />
                     </div>
                 )}
-                {showIncoming && (
+                {Boolean(incomingBg?.url) && (
                     <div
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: incomingOpacity, transitionDelay: `${incomingDelay}ms` }}
+                        style={{ ...layerTransitionStyle, opacity: incomingOpacity, transitionDelay: '0ms' }}
                         onTransitionEnd={handleIncomingTransitionEnd}
                     >
                         <BackgroundMedia
