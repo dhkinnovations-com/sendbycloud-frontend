@@ -23,6 +23,7 @@ body {
   .logo-shadow-dynamic {
     filter: drop-shadow(0px 0px 4px rgba(255, 255, 255, 1)) drop-shadow(0px 0px 16px rgba(255, 255, 255, 1));
   }
+
   .dark .logo-shadow-dynamic {
     filter: drop-shadow(0px 2px 8px rgba(0, 0, 0, 0.6));
   }
@@ -101,21 +102,46 @@ body.video-overlay-open .global-navbar {
 }
 
 @keyframes float {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-10px);
   }
 }
+
 .animate-float {
   animation: float 6s ease-in-out infinite;
 }
+
 .animate-float-delayed {
   animation: float 6s ease-in-out infinite;
   animation-delay: 2s;
 }
+
 .animate-float-delayed-more {
   animation: float 6s ease-in-out infinite;
   animation-delay: 4s;
+}
+
+/* ─── Safari: hide native video play button overlay ─── */
+video::-webkit-media-controls,
+video::-webkit-media-controls-enclosure,
+video::-webkit-media-controls-panel,
+video::-webkit-media-controls-overlay-play-button,
+video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Disable interaction on background videos so Safari doesn't show controls */
+video.object-cover {
+  pointer-events: none !important;
+  -webkit-user-select: none;
+  user-select: none;
 }

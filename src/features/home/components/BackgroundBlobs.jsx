@@ -90,12 +90,18 @@ const BackgroundMedia = ({
                 playsInline
                 preload="auto"
                 disablePictureInPicture
+                x-webkit-airplay="deny"
                 onContextMenu={(e) => e.preventDefault()}
                 onLoadedData={onLoadedData}
                 onCanPlay={onCanPlay}
                 onTimeUpdate={onTimeUpdate}
                 onEnded={onEnded}
                 onError={onError}
+                style={{
+                    WebkitMediaControlsPanel: 'none',
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                }}
             />
         );
     }

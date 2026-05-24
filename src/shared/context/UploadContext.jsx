@@ -79,7 +79,7 @@ export const UploadProvider = ({ children }) => {
             backgroundLink: String(linkRaw || '').trim(),
         };
     }, []);
- 
+
     // Transfer hook integrated into context for persistence across navigation
     const {
         isUploading,
@@ -128,7 +128,7 @@ export const UploadProvider = ({ children }) => {
             // Only clear when transitioning from logged-in to logged-out
             setSenderEmail('');
             localStorage.removeItem('senderEmail');
-            
+
             setUploadedFiles([]);
             setRecipients([]);
             setMessage('');
@@ -150,6 +150,7 @@ export const UploadProvider = ({ children }) => {
         const newFiles = Array.from(files);
         const folderMap = {};
         const standaloneFiles = [];
+        let duplicatesSkipped = 0;
 
         // Track existing files to prevent duplicates
         const seenFiles = new Set();
@@ -164,6 +165,7 @@ export const UploadProvider = ({ children }) => {
         newFiles.forEach((file) => {
             const fileKey = `${file.name}-${file.size}`;
             if (seenFiles.has(fileKey)) {
+                duplicatesSkipped++;
                 return; // Skip duplicate
             }
             seenFiles.add(fileKey);
@@ -194,7 +196,7 @@ export const UploadProvider = ({ children }) => {
             }));
 
         if (folderEntries.length === 0 && standaloneFiles.length === 0) {
-            return; // Nothing new to add
+            return { duplicatesSkipped }; // Nothing new to add
         }
 
         if (folderEntries.length > 0) {
@@ -210,7 +212,7 @@ export const UploadProvider = ({ children }) => {
 
         setUploadedFiles((prev) => {
             const result = [...prev];
-            
+
             // Merge folderEntries into existing folders if they share the same name
             folderEntries.forEach(newFolder => {
                 const existingIdx = result.findIndex(f => f._isFolder && f.name === newFolder.name);
@@ -226,13 +228,14 @@ export const UploadProvider = ({ children }) => {
                     result.push(newFolder);
                 }
             });
-            
+
             // Add standalone files
             result.push(...standaloneFiles);
             return result;
         });
 
         if (!selectedMethod) setSelectedMethod('email');
+        return { duplicatesSkipped };
     };
 
     const removeRecipient = (idx) => {

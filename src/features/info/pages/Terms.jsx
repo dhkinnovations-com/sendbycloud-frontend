@@ -5,9 +5,9 @@ import { CheckCircle2, ChevronRight, FileText } from 'lucide-react';
 const Terms = () => {
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] pb-32 px-6 lg:px-12 relative overflow-hidden font-sans transition-colors duration-300">
-            {/* Ambient Background Lights */}
-            <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-100/50 dark:bg-blue-900/10 rounded-full blur-[120px] dark:blur-[150px] pointer-events-none" />
-            <div className="absolute bottom-10 left-0 w-[500px] h-[500px] bg-indigo-100/50 dark:bg-indigo-900/10 rounded-full blur-[100px] dark:blur-[130px] pointer-events-none" />
+            {/* Ambient Background Lights - using radial-gradient instead of blur() for Safari perf */}
+            <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)'}} />
+            <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)'}} />
 
             <div className="max-w-4xl mx-auto w-full relative z-10">
 
@@ -38,7 +38,7 @@ const Terms = () => {
                     className="bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.02)] dark:shadow-none relative overflow-hidden"
                 >
                     {/* Soft interior card accent */}
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-[#2e3d8e]/5 dark:from-[#2e3d8e]/10 to-transparent blur-[80px] pointer-events-none" />
+                    <div className="absolute top-0 right-0 w-64 h-64 pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(46,61,142,0.07) 0%, transparent 70%)'}} />
 
                     <div className="space-y-10 relative z-10 text-[14.5px] sm:text-[15px] leading-relaxed">
 
@@ -100,9 +100,9 @@ const Terms = () => {
                 </motion.div>
 
                 <p className="text-center text-slate-400 dark:text-zinc-500 mt-12 text-[13px] font-bold">
-                    Have questions regarding these terms? 
+                    Have questions regarding these terms?
                     <a href="/contact" className="text-[#2e3d8e] dark:text-blue-400 hover:underline transition-colors font-bold group inline-flex items-center gap-1 ml-1.5">
-                        Contact Support 
+                        Contact Support
                         <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </a>
                 </p>

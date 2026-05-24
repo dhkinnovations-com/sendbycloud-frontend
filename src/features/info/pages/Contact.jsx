@@ -5,9 +5,9 @@ import { Mail, Send } from 'lucide-react';
 const Contact = () => {
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] pb-24 px-6 lg:px-12 relative overflow-hidden font-sans transition-colors duration-300">
-            {/* Ambient Background Glows */}
-            <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-blue-100/50 dark:bg-blue-900/10 rounded-full blur-[120px] dark:blur-[150px] pointer-events-none" />
-            <div className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] bg-indigo-100/50 dark:bg-indigo-900/10 rounded-full blur-[100px] dark:blur-[130px] pointer-events-none" />
+            {/* Ambient Background Glows - radial-gradient instead of blur() for Safari */}
+            <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)'}} />
+            <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)'}} />
 
             <div className="max-w-7xl mx-auto w-full relative z-10 flex flex-col lg:flex-row gap-12 lg:gap-20 items-center justify-between">
 
@@ -51,42 +51,42 @@ const Contact = () => {
                 >
                     <div className="bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.02)] dark:shadow-none relative overflow-hidden">
                         {/* Soft interior card accent */}
-                        <div className="absolute top-0 right-0 w-full h-[500px] bg-gradient-to-br from-[#2e3d8e]/5 dark:from-[#2e3d8e]/10 to-transparent blur-[80px] pointer-events-none" />
+                        <div className="absolute top-0 right-0 w-full h-[500px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(46,61,142,0.06) 0%, transparent 60%)'}} />
 
                         <form className="flex flex-col gap-6 relative z-10" onSubmit={(e) => e.preventDefault()}>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                                 <div className="flex flex-col gap-2">
                                     <label className="text-[12px] font-bold text-slate-500 dark:text-zinc-400 tracking-wider uppercase ml-1">First name</label>
-                                    <input 
-                                        type="text" 
-                                        placeholder="John" 
-                                        className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500" 
+                                    <input
+                                        type="text"
+                                        placeholder="John"
+                                        className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
                                     />
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <label className="text-[12px] font-bold text-slate-500 dark:text-zinc-400 tracking-wider uppercase ml-1">Last name</label>
-                                    <input 
-                                        type="text" 
-                                        placeholder="Doe" 
-                                        className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500" 
+                                    <input
+                                        type="text"
+                                        placeholder="Doe"
+                                        className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
                                     />
                                 </div>
                             </div>
 
                             <div className="flex flex-col gap-2">
                                 <label className="text-[12px] font-bold text-slate-500 dark:text-zinc-400 tracking-wider uppercase ml-1">Email address</label>
-                                <input 
-                                    type="email" 
-                                    placeholder="john@company.com" 
-                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500" 
+                                <input
+                                    type="email"
+                                    placeholder="john@company.com"
+                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
                                 />
                             </div>
 
                             <div className="flex flex-col gap-2">
                                 <label className="text-[12px] font-bold text-slate-500 dark:text-zinc-400 tracking-wider uppercase ml-1">How can we help?</label>
-                                <textarea 
-                                    placeholder="Tell us about your project or issue..." 
-                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-none h-[140px]" 
+                                <textarea
+                                    placeholder="Tell us about your project or issue..."
+                                    className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-none h-[140px]"
                                 />
                             </div>
 

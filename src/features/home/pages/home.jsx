@@ -601,7 +601,13 @@ const Home = ({ isNavOpen }) => {
 
             const droppedFiles = await collectDroppedFiles(event.dataTransfer);
             if (droppedFiles.length) {
-                handleFiles(droppedFiles);
+                const result = handleFiles(droppedFiles);
+                if (result?.duplicatesSkipped > 0) {
+                    showToast(
+                        `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
+                        'info'
+                    );
+                }
             }
         };
 
@@ -651,7 +657,15 @@ const Home = ({ isNavOpen }) => {
                             accept={transferType === 'video' ? 'video/*' : undefined}
                             className="hidden"
                             onClick={(e) => { e.target.value = ''; }}
-                            onChange={(e) => handleFiles(e.target.files)}
+                            onChange={(e) => {
+                                const result = handleFiles(e.target.files);
+                                if (result?.duplicatesSkipped > 0) {
+                                    showToast(
+                                        `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
+                                        'info'
+                                    );
+                                }
+                            }}
                         />
                         <input
                             ref={folderInputRef}
@@ -661,7 +675,15 @@ const Home = ({ isNavOpen }) => {
                             directory=""
                             className="hidden"
                             onClick={(e) => { e.target.value = ''; }}
-                            onChange={(e) => handleFiles(e.target.files)}
+                            onChange={(e) => {
+                                const result = handleFiles(e.target.files);
+                                if (result?.duplicatesSkipped > 0) {
+                                    showToast(
+                                        `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
+                                        'info'
+                                    );
+                                }
+                            }}
                         />
 
                         <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />

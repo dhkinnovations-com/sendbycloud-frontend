@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 const Toast = ({ message, type = 'error', onClose, duration = 4000 }) => {
     useEffect(() => {
@@ -13,16 +13,19 @@ const Toast = ({ message, type = 'error', onClose, duration = 4000 }) => {
     const icons = {
         error: <AlertCircle className="w-5 h-5 text-red-500" />,
         success: <CheckCircle2 className="w-5 h-5 text-green-500" />,
+        info: <Info className="w-5 h-5 text-blue-500" />,
     };
 
     const colors = {
         error: 'bg-red-50 border-red-100 dark:bg-red-950/30 dark:border-red-900/50',
         success: 'bg-green-50 border-green-100 dark:bg-green-950/30 dark:border-green-900/50',
+        info: 'bg-blue-50 border-blue-100 dark:bg-blue-950/30 dark:border-blue-900/50',
     };
 
     const textColors = {
         error: 'text-red-800 dark:text-red-200',
         success: 'text-green-800 dark:text-green-200',
+        info: 'text-blue-800 dark:text-blue-200',
     };
 
     return (

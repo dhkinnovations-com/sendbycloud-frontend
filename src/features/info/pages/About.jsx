@@ -31,10 +31,10 @@ const About = () => {
 
     return (
         <div className="min-h-screen bg-white text-black dark:bg-[#060813] dark:text-white pt-[140px] pb-32 px-6 lg:px-16 relative overflow-hidden font-sans transition-colors duration-500">
-            {/* High-End Ambient Lighting */}
-            <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-blue-400/10 dark:bg-[#1e2a5f]/15 rounded-full blur-[140px] pointer-events-none" />
-            <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-purple-400/10 dark:bg-purple-900/10 rounded-full blur-[120px] pointer-events-none" />
-            <div className="absolute top-[30%] left-[50%] -translate-x-1/2 w-[800px] h-[300px] bg-indigo-400/5 dark:bg-indigo-500/5 blur-[160px] pointer-events-none" />
+            {/* Ambient Lighting - radial-gradient instead of blur() for Safari performance */}
+            <div className="absolute top-0 left-0 w-[800px] h-[800px] pointer-events-none" style={{background: 'radial-gradient(circle at top left, rgba(96,130,230,0.12) 0%, transparent 60%)'}} />
+            <div className="absolute bottom-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{background: 'radial-gradient(circle at bottom right, rgba(168,85,247,0.08) 0%, transparent 60%)'}} />
+            <div className="absolute top-[30%] left-[50%] -translate-x-1/2 w-[800px] h-[300px] pointer-events-none" style={{background: 'radial-gradient(ellipse at center, rgba(99,102,241,0.06) 0%, transparent 70%)'}} />
 
             <div className="max-w-6xl mx-auto relative z-10">
                 {/* Hero Section */}
@@ -47,18 +47,18 @@ const About = () => {
                     >
                         <Sparkles className="w-3.5 h-3.5 text-blue-500 dark:text-blue-450" /> Who we are
                     </motion.div>
-                    
-                    <motion.h1 
+
+                    <motion.h1
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.8, delay: 0.1 }}
                         className="text-4xl md:text-6xl font-black mb-8 tracking-tight leading-[1.15] text-gray-900 dark:text-white"
                     >
-                        Redefining how the <br/>
+                        Redefining how the <br />
                         world <span className="font-extralight italic bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-500 dark:from-blue-400 dark:to-indigo-300 text-transparent">shares.</span>
                     </motion.h1>
-                    
-                    <motion.p 
+
+                    <motion.p
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.8, delay: 0.2 }}
@@ -66,7 +66,7 @@ const About = () => {
                     >
                         We're on a mission to completely revolutionize the way creative professionals and businesses transfer their most important assets securely across the globe.
                     </motion.p>
-                    
+
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -75,7 +75,7 @@ const About = () => {
                         <button
                             className="h-12 border-2 border-gray-900 text-gray-900 hover:bg-gray-900 hover:text-white dark:border-white/90 dark:text-white/90 dark:hover:bg-white dark:hover:text-black px-8 rounded-full font-bold text-[13.5px] transition-all flex items-center justify-center gap-1.5 mx-auto shadow-sm active:scale-[0.98]"
                         >
-                            Meet the team 
+                            Meet the team
                             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                         </button>
                     </motion.div>
@@ -163,15 +163,15 @@ const About = () => {
 
                 {/* High-End Stripe-like Interactive Showcase */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center bg-[#f8faff]/40 dark:bg-[#0c0f1d]/20 border border-gray-150/40 dark:border-white/[0.04] p-8 md:p-12 rounded-[32px] relative overflow-hidden backdrop-blur-3xl shadow-sm">
-                    <div className="absolute top-0 left-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl pointer-events-none" />
-                    
+                    <div className="absolute top-0 left-0 w-24 h-24 pointer-events-none" style={{background: 'radial-gradient(circle at top left, rgba(59,130,246,0.08) 0%, transparent 70%)'}} />
+
                     <div className="lg:col-span-5 text-left relative z-10">
                         <span className="text-[10px] font-black tracking-[0.25em] text-blue-500 uppercase block mb-3">Our Infrastructure</span>
                         <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight mb-6">
-                            The pillars of our <br/>
+                            The pillars of our <br />
                             global network.
                         </h2>
-                        
+
                         {/* Selector Tabs */}
                         <div className="space-y-3">
                             {pillars.map((pillar, idx) => {
@@ -180,15 +180,13 @@ const About = () => {
                                     <button
                                         key={idx}
                                         onClick={() => setActivePillar(idx)}
-                                        className={`w-full flex items-center gap-3.5 p-3 rounded-2xl transition-all text-left group border ${
-                                            activePillar === idx
+                                        className={`w-full flex items-center gap-3.5 p-3 rounded-2xl transition-all text-left group border ${activePillar === idx
                                                 ? 'bg-[#2e3d8e] text-white border-transparent shadow-md'
                                                 : 'bg-transparent text-gray-500 hover:text-gray-800 dark:text-zinc-400 dark:hover:text-white border-transparent'
-                                        }`}
+                                            }`}
                                     >
-                                        <div className={`p-2 rounded-xl transition-all ${
-                                            activePillar === idx ? 'bg-white/10 text-white' : 'bg-gray-100 dark:bg-white/[0.03] text-gray-400 dark:text-zinc-500 group-hover:scale-105'
-                                        }`}>
+                                        <div className={`p-2 rounded-xl transition-all ${activePillar === idx ? 'bg-white/10 text-white' : 'bg-gray-100 dark:bg-white/[0.03] text-gray-400 dark:text-zinc-500 group-hover:scale-105'
+                                            }`}>
                                             <Icon className="w-4 h-4" />
                                         </div>
                                         <div className="flex flex-col">
@@ -224,9 +222,9 @@ const About = () => {
                                         {pillars[activePillar].desc}
                                     </p>
                                 </div>
-                                
+
                                 <div className="flex items-center gap-1 text-[11px] font-black text-gray-900 dark:text-white tracking-widest uppercase hover:underline cursor-pointer group mt-4">
-                                    Read Architecture Docs 
+                                    Read Architecture Docs
                                     <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                                 </div>
                             </motion.div>
