@@ -1181,7 +1181,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 )}
 
                 {/* Controls — pinned to bottom of video stage */}
-                <div className={`absolute inset-0 z-20 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}>
+                <div className={`absolute inset-0 z-40 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}>
 
                     {showTitleChrome && (
                         <div className="absolute top-0 left-0 w-full p-4 sm:p-6 flex items-center pointer-events-auto bg-gradient-to-b from-black/70 to-transparent">
@@ -1292,7 +1292,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                                 getActiveVideo={getActiveVideo}
                                                 setPlaybackRate={setPlaybackRate}
                                                 floatingOnVideo={false}
-                                                isExpanded={true}
+                                                isExpanded={false}
                                             />
                                         )}
                                     </AnimatePresence>

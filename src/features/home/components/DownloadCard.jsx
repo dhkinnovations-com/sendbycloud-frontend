@@ -75,7 +75,7 @@ const DownloadCard = ({
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center justify-center h-full bg-[#0a0b10] rounded-[inherit] p-8 text-center relative overflow-hidden"
+                className="flex flex-col items-center justify-center h-full bg-white dark:bg-[#0a0b10] rounded-[inherit] p-8 text-center relative overflow-hidden shadow-2xl border border-gray-100 dark:border-none"
             >
                 <div className="absolute inset-0 bg-red-600/5 blur-[100px]" />
 
@@ -88,8 +88,8 @@ const DownloadCard = ({
                         transition={{ duration: 4, repeat: Infinity }}
                         className="absolute inset-x-[-40px] inset-y-[-40px] bg-red-600 rounded-full blur-[50px]"
                     />
-                    <div className="relative bg-zinc-900/40 w-24 h-24 rounded-3xl flex items-center justify-center border border-white/5 backdrop-blur-xl shadow-2xl">
-                        <Wind className="w-12 h-12 text-zinc-700" />
+                    <div className="relative bg-zinc-50 dark:bg-zinc-900/40 w-24 h-24 rounded-3xl flex items-center justify-center border border-gray-100 dark:border-white/5 backdrop-blur-xl shadow-2xl">
+                        <Wind className="w-12 h-12 text-zinc-300 dark:text-zinc-700" />
                         <motion.div
                             initial={{ opacity: 0, scale: 0 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -102,15 +102,15 @@ const DownloadCard = ({
                 </div>
 
                 <div className="flex flex-col items-center space-y-4 max-w-[320px] relative z-10">
-                    <h2 className="text-3xl font-black text-white tracking-tight">Gone Forever</h2>
-                    <p className="text-zinc-400 text-[15px] font-medium leading-relaxed">
+                    <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Gone Forever</h2>
+                    <p className="text-zinc-500 dark:text-zinc-400 text-[15px] font-medium leading-relaxed">
                         This transfer has either expired or was deleted after its first download. Privacy first! <span className="text-xl">✨</span>
                     </p>
                 </div>
 
                 <button
                     onClick={() => navigate('/')}
-                    className="mt-12 w-full h-14 bg-white/5 hover:bg-white/10 text-white rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-3 border border-white/10 active:scale-95 group relative z-10"
+                    className="mt-12 w-full h-14 bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 text-gray-900 dark:text-white rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-3 border border-gray-200 dark:border-white/10 active:scale-95 group relative z-10"
                 >
                     <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
                     New Transfer

@@ -642,7 +642,7 @@ const Home = ({ isNavOpen }) => {
                 </div>
             )}
 
-            <main className="fixed inset-0 z-10 flex items-center justify-center md:justify-start px-4 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none">
+            <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none">
                 <motion.div
                     initial={isMobile ? false : { opacity: 0, y: 100 }}
                     animate={{ opacity: 1, y: 0 }}

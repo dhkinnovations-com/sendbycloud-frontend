@@ -46,8 +46,8 @@ const isVideoLikeType = (raw) => {
 
 const PRELOAD_FALLBACK_MS = 15000;
 const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
-const CROSSFADE_MS_MOBILE = 1000;
-const CROSSFADE_MS_DESKTOP = 1000;
+const CROSSFADE_MS_MOBILE = 600;
+const CROSSFADE_MS_DESKTOP = 900;
 const CROSSFADE_EASING = 'ease-in-out';
 
 const useIsMobileViewport = () => {
@@ -90,6 +90,7 @@ const BackgroundMedia = ({
                 playsInline
                 preload="auto"
                 disablePictureInPicture
+                disableRemotePlayback
                 x-webkit-airplay="deny"
                 onContextMenu={(e) => e.preventDefault()}
                 onLoadedData={onLoadedData}
@@ -98,9 +99,14 @@ const BackgroundMedia = ({
                 onEnded={onEnded}
                 onError={onError}
                 style={{
-                    WebkitMediaControlsPanel: 'none',
                     pointerEvents: 'none',
                     userSelect: 'none',
+                    // Force GPU compositing for smooth decode/paint
+                    transform: 'translateZ(0)',
+                    WebkitTransform: 'translateZ(0)',
+                    willChange: 'transform',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
                 }}
             />
         );
@@ -720,8 +726,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
             transitionTimingFunction: CROSSFADE_EASING,
             willChange: 'opacity',
             transform: 'translateZ(0)',
+            WebkitTransform: 'translateZ(0)',
             WebkitBackfaceVisibility: 'hidden',
             backfaceVisibility: 'hidden',
+            isolation: 'isolate',
+            contain: 'strict',
         }),
         [crossfadeMs]
     );
@@ -794,7 +803,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const href = isValidCtaLink(rawHref) ? ensureAbsoluteUrl(rawHref) : null;
 
     return (
-        <div className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}>
+        <div
+            className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
+            style={{ isolation: 'isolate', transform: 'translateZ(0)', WebkitTransform: 'translateZ(0)' }}
+        >
             {href ? (
                 <a href={href} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                     {renderBackground()}
