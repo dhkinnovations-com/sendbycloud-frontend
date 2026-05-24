@@ -151,7 +151,23 @@ export const UploadProvider = ({ children }) => {
         const folderMap = {};
         const standaloneFiles = [];
 
+        // Track existing files to prevent duplicates
+        const seenFiles = new Set();
+        uploadedFiles.forEach(existingFile => {
+            if (existingFile._isFolder) {
+                existingFile.files.forEach(f => seenFiles.add(`${f.name}-${f.size}`));
+            } else {
+                seenFiles.add(`${existingFile.name}-${existingFile.size}`);
+            }
+        });
+
         newFiles.forEach((file) => {
+            const fileKey = `${file.name}-${file.size}`;
+            if (seenFiles.has(fileKey)) {
+                return; // Skip duplicate
+            }
+            seenFiles.add(fileKey);
+
             const relPath = file.webkitRelativePath || (file.name.includes('/') ? file.name : '');
             const parts = relPath.split('/');
 
@@ -167,13 +183,19 @@ export const UploadProvider = ({ children }) => {
             }
         });
 
-        const folderEntries = Object.entries(folderMap).map(([name, data]) => ({
-            _isFolder: true,
-            name,
-            size: data.totalSize,
-            files: data.files,
-            fileCount: data.files.length,
-        }));
+        const folderEntries = Object.entries(folderMap)
+            .filter(([_, data]) => data.files.length > 0)
+            .map(([name, data]) => ({
+                _isFolder: true,
+                name,
+                size: data.totalSize,
+                files: data.files,
+                fileCount: data.files.length,
+            }));
+
+        if (folderEntries.length === 0 && standaloneFiles.length === 0) {
+            return; // Nothing new to add
+        }
 
         if (folderEntries.length > 0) {
             setTransferType('folders');
@@ -186,7 +208,30 @@ export const UploadProvider = ({ children }) => {
             }
         }
 
-        setUploadedFiles((prev) => [...prev, ...standaloneFiles, ...folderEntries]);
+        setUploadedFiles((prev) => {
+            const result = [...prev];
+            
+            // Merge folderEntries into existing folders if they share the same name
+            folderEntries.forEach(newFolder => {
+                const existingIdx = result.findIndex(f => f._isFolder && f.name === newFolder.name);
+                if (existingIdx !== -1) {
+                    const ef = result[existingIdx];
+                    result[existingIdx] = {
+                        ...ef,
+                        size: ef.size + newFolder.size,
+                        files: [...ef.files, ...newFolder.files],
+                        fileCount: ef.fileCount + newFolder.fileCount
+                    };
+                } else {
+                    result.push(newFolder);
+                }
+            });
+            
+            // Add standalone files
+            result.push(...standaloneFiles);
+            return result;
+        });
+
         if (!selectedMethod) setSelectedMethod('email');
     };
 

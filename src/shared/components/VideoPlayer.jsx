@@ -169,6 +169,7 @@ const YtPlayerSettings = ({
     getActiveVideo,
     setPlaybackRate,
     floatingOnVideo,
+    isExpanded,
 }) => {
     const dense = floatingOnVideo;
     const qualitySummary =
@@ -201,7 +202,7 @@ const YtPlayerSettings = ({
             className={`${YT_MENU_SHELL} ${positionClass} ${dense ? 'rounded-xl' : ''}`}
             onClick={(e) => e.stopPropagation()}
         >
-            {settingsView === 'main' && (
+            {settingsView === 'main' && !isExpanded && (
                 <div className={`flex flex-col ${dense ? 'py-0.5' : 'py-1'}`}>
                     {hasMultipleQualities && (
                         <YtSettingsRow
@@ -219,6 +220,71 @@ const YtPlayerSettings = ({
                         value={speedSummary}
                         onClick={() => setSettingsView('speed')}
                     />
+                </div>
+            )}
+
+            {(settingsView === 'main' && isExpanded) && (
+                <div className={`flex flex-col max-h-[min(65dvh,450px)] py-1 overflow-y-auto no-scrollbar`}>
+                    {hasMultipleQualities && (
+                        <>
+                            <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1">
+                                <Layers className="h-4 w-4 text-white/70" />
+                                <span className="text-[12px] font-bold text-white/70 uppercase tracking-wider">Quality</span>
+                            </div>
+                            <YtSettingsOption
+                                dense={dense}
+                                selected={quality === 'Auto'}
+                                label="Auto"
+                                onClick={() => handleQualityChange('Auto')}
+                            />
+                            {hlsLevels.length > 0 &&
+                                [...hlsLevels].sort((a, b) => b.height - a.height).map((level, idx) => {
+                                    const label = `${level.height}p`;
+                                    const origIdx = hlsLevels.indexOf(level);
+                                    return (
+                                        <YtSettingsOption
+                                            key={idx}
+                                            dense={dense}
+                                            selected={quality === label}
+                                            label={qualityLabel(label)}
+                                            onClick={() => handleQualityChange(label, origIdx)}
+                                        />
+                                    );
+                                })}
+                            {hlsLevels.length === 0 &&
+                                availableQualities.map((q, idx) => (
+                                    <YtSettingsOption
+                                        key={idx}
+                                        dense={dense}
+                                        selected={quality === q.label}
+                                        label={qualityLabel(q.label)}
+                                        onClick={() => handleQualityChange(q.label, undefined, q.url)}
+                                    />
+                                ))}
+                            <div className="h-px bg-white/5 my-2 w-full mx-auto" />
+                        </>
+                    )}
+                    
+                    <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1">
+                        <Gauge className="h-4 w-4 text-white/70" />
+                        <span className="text-[12px] font-bold text-white/70 uppercase tracking-wider">Speed</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1 px-3 pb-2">
+                        {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                            <button
+                                key={rate}
+                                onClick={() => {
+                                    setPlaybackRate(rate);
+                                    const v = getActiveVideo();
+                                    if (v) v.playbackRate = rate;
+                                    setShowSettings(false);
+                                }}
+                                className={`px-2.5 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${playbackRate === rate ? 'bg-white text-black' : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white'}`}
+                            >
+                                {rate === 1 ? 'Normal' : `${rate}x`}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             )}
 
@@ -1204,6 +1270,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                         getActiveVideo={getActiveVideo}
                                         setPlaybackRate={setPlaybackRate}
                                         floatingOnVideo={false}
+                                        isExpanded={true}
                                     />
                                 )}
                             </AnimatePresence>

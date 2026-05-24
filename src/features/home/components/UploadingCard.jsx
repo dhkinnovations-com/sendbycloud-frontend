@@ -43,7 +43,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             {/* Circular Progress Section */}
             <div className="relative w-44 h-44 flex items-center justify-center mb-8 shrink-0">
                 {/* Subtle Inner Glow */}
-                <div className="absolute inset-4 rounded-full bg-blue-500/10 blur-xl" />
+                <div className="absolute inset-4 rounded-full bg-[#2e3d8e]/10 blur-xl" />
                 
                 {/* SVG Ring */}
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
@@ -60,7 +60,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         cx="100"
                         cy="100"
                         r={88}
-                        stroke="#3b82f6"
+                        stroke="#2e3d8e"
                         strokeWidth="8"
                         strokeDasharray={2 * Math.PI * 88}
                         initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
@@ -89,7 +89,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                     <span>{formatSpeed(uploadSpeed)}</span>
                 </div>
                 {remainingTime && (
-                    <p className="text-[13px] font-medium text-blue-500 dark:text-blue-400 mt-1">
+                    <p className="text-[13px] font-bold text-[#2e3d8e] dark:text-blue-400 mt-1">
                         {remainingTime}
                     </p>
                 )}
