@@ -1,12 +1,34 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import {
+    useState,
+    useRef,
+    useEffect,
+    useCallback
+} from 'react';
 import { useSelector } from 'react-redux';
 import {
-    Play, Pause, Volume2, VolumeX, Maximize, Minimize,
-    Settings, ChevronLeft, ChevronRight, Check, SkipBack, X, Gauge, Layers
+    Play,
+    Pause,
+    Volume2,
+    VolumeX,
+    Maximize,
+    Minimize,
+    Settings,
+    ChevronLeft,
+    ChevronRight,
+    Check,
+    SkipBack,
+    X,
+    Gauge,
+    Layers
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    motion,
+    AnimatePresence
+} from 'framer-motion';
 import Hls from 'hls.js';
-import { selectCurrentToken } from '../../store/authSlice';
+import {
+    selectCurrentToken
+} from '../../store/authSlice';
 
 const isHlsSource = (url) => {
     if (!url) return false;
@@ -19,7 +41,7 @@ const isHlsSource = (url) => {
 };
 
 const makeStartupHlsConfig = (xhrSetup) => ({
-    capLevelToPlayerSize: true, 
+    capLevelToPlayerSize: true,
     capLevelOnFPSDrop: true,
     startLevel: 0,
     abrEwmaDefaultEstimate: 500000,
@@ -264,7 +286,7 @@ const YtPlayerSettings = ({
                             <div className="h-px bg-white/5 my-2 w-full mx-auto" />
                         </>
                     )}
-                    
+
                     <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1">
                         <Gauge className="h-4 w-4 text-white/70" />
                         <span className="text-[12px] font-bold text-white/70 uppercase tracking-wider">Speed</span>
@@ -1045,270 +1067,270 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 : isTheaterLayout
                     ? 'relative h-full w-full overflow-hidden bg-black'
                     : 'relative w-full aspect-video overflow-hidden'
-            } group select-none bg-black ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl'}`}
+                } group select-none bg-black ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl'}`}
             onMouseMove={resetControlsTimeout}
             onMouseLeave={() => isPlaying && !mobileViewportFullscreen && !isCompactUi && setShowControls(false)}
             onTouchStart={resetControlsTimeout}
             onContextMenu={(e) => e.preventDefault()}
         >
             <div className={isTheaterLayout || mobileViewportFullscreen ? 'relative h-full w-full' : 'absolute inset-0'}>
-            {[0, 1].map((slot) => (
-                <video
-                    key={slot}
-                    ref={slot === 0 ? videoSlot0Ref : videoSlot1Ref}
-                    className={`absolute inset-0 h-full w-full object-contain cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
-                    onContextMenu={(e) => e.preventDefault()}
-                    onTimeUpdate={(e) => {
-                        if (slot !== activeSlotRef.current || seekingRef.current) return;
-                        const c = e.target;
-                        if (c) { setCurrentTime(fmt(c.currentTime)); if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100); }
-                        if (c?.buffered.length > 0 && c.duration > 0) setBufferedProgress((c.buffered.end(c.buffered.length - 1) / c.duration) * 100);
-                    }}
-                    onLoadedMetadata={(e) => {
-                        if (slot !== activeSlotRef.current) return;
-                        const c = e.target;
-                        if (c) { setDuration(fmt(c.duration)); setDurationSec(c.duration); }
-                    }}
-                    onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
-                    onPause={() => setIsPlaying(false)}
-                    onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
-                    onClick={(e) => { if (!seekingRef.current) { e.stopPropagation(); togglePlay(e); } }}
-                    poster={slot === 0 ? poster : undefined}
-                    playsInline preload="auto" crossOrigin="anonymous" autoPlay={false}
-                />
-            ))}
+                {[0, 1].map((slot) => (
+                    <video
+                        key={slot}
+                        ref={slot === 0 ? videoSlot0Ref : videoSlot1Ref}
+                        className={`absolute inset-0 h-full w-full object-contain cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
+                        onContextMenu={(e) => e.preventDefault()}
+                        onTimeUpdate={(e) => {
+                            if (slot !== activeSlotRef.current || seekingRef.current) return;
+                            const c = e.target;
+                            if (c) { setCurrentTime(fmt(c.currentTime)); if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100); }
+                            if (c?.buffered.length > 0 && c.duration > 0) setBufferedProgress((c.buffered.end(c.buffered.length - 1) / c.duration) * 100);
+                        }}
+                        onLoadedMetadata={(e) => {
+                            if (slot !== activeSlotRef.current) return;
+                            const c = e.target;
+                            if (c) { setDuration(fmt(c.duration)); setDurationSec(c.duration); }
+                        }}
+                        onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
+                        onPause={() => setIsPlaying(false)}
+                        onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
+                        onClick={(e) => { if (!seekingRef.current) { e.stopPropagation(); togglePlay(e); } }}
+                        poster={slot === 0 ? poster : undefined}
+                        playsInline preload="auto" crossOrigin="anonymous" autoPlay={false}
+                    />
+                ))}
 
-            {/* Spinner — only for initial load and genuine buffering stalls.
+                {/* Spinner — only for initial load and genuine buffering stalls.
                 Quality switching is invisible (handled by dual-slot + snapshot).
                 When a poster is present we show a small unobtrusive indicator instead
                 of a full-screen overlay, so the thumbnail acts as the visible state. */}
-            {(isLoading || shouldShowSpinner) && !error && (
-                poster ? (
-                    <div className="pointer-events-none absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-1.5 bg-black/50 backdrop-blur-md rounded-full border border-white/10">
-                        <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span className="text-white text-[10px] font-semibold tracking-wider uppercase">Loading</span>
-                    </div>
-                ) : (
-                    <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
-                        <div className="flex flex-col items-center gap-3">
-                            <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
-                            <span className="text-white text-xs font-medium tracking-wider uppercase">Loading Stream...</span>
+                {(isLoading || shouldShowSpinner) && !error && (
+                    poster ? (
+                        <div className="pointer-events-none absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-1.5 bg-black/50 backdrop-blur-md rounded-full border border-white/10">
+                            <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            <span className="text-white text-[10px] font-semibold tracking-wider uppercase">Loading</span>
                         </div>
-                    </div>
-                )
-            )}
-
-            {/* Error */}
-            {error && (
-                <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-900/90 p-6 text-center">
-                    <div className="flex flex-col items-center gap-4 max-w-sm">
-                        <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center"><X className="w-6 h-6 text-red-500" /></div>
-                        <div><h3 className="text-white font-bold">Playback Failed</h3><p className="text-zinc-400 text-sm mt-1">{error}</p></div>
-                        <button onClick={() => window.location.reload()} className="px-4 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors">Retry Player</button>
-                    </div>
-                </div>
-            )}
-
-            {/* Snapshot bridge — hides the sub-frame gap during quality swap */}
-            <AnimatePresence>
-                {snapshotUrl && (
-                    <motion.img src={snapshotUrl} alt=""
-                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute inset-0 w-full h-full object-contain z-[25] pointer-events-none"
-                    />
-                )}
-            </AnimatePresence>
-
-            {/* Big play button */}
-            <AnimatePresence>
-                {!isPlaying && !isLoading && !isChangingQuality && !error && (
-                    <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                        className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
-                    >
-                        <div
-                            className={`${isCompactUi ? 'h-14 w-14' : 'h-16 w-16'} rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_32px_rgba(37,99,235,0.35)] border border-white/30`}
-                            onClick={togglePlay}
-                        >
-                            {isEnding ? (
-                                <div className="flex flex-col items-center gap-0.5"><SkipBack className="h-5 w-5 text-white rotate-180" /><span className="text-[10px] font-bold text-white uppercase">Replay</span></div>
-                            ) : (
-                                <Play className={`${isCompactUi ? 'h-6 w-6' : 'h-6 w-6'} fill-white text-white ml-0.5`} />
-                            )}
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Quality pill — theater (title shown in overlay header) */}
-            {isTheaterLayout && !showTitleChrome && actualRes && (
-                <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
-                    <span className="rounded bg-black/50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/90">
-                        {actualRes}
-                    </span>
-                </div>
-            )}
-
-            {showSettings && (
-                <button
-                    type="button"
-                    aria-label="Close settings"
-                    className="absolute inset-0 z-30 bg-black/40 pointer-events-auto"
-                    onClick={() => { setShowSettings(false); setSettingsView('main'); }}
-                />
-            )}
-
-            {/* Controls — pinned to bottom of video stage */}
-            <div className={`absolute inset-0 z-20 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}>
-
-                {showTitleChrome && (
-                    <div className="absolute top-0 left-0 w-full p-4 sm:p-6 flex items-center pointer-events-auto bg-gradient-to-b from-black/70 to-transparent">
-                        <div className="flex min-w-0 max-w-[90%] items-center gap-2">
-                            <h3 className="truncate text-base font-bold text-white drop-shadow-md sm:text-lg">{title}</h3>
-                            {actualRes && (
-                                <span className="shrink-0 rounded bg-[#2e3d8e] px-2 py-0.5 text-[10px] font-black uppercase tracking-tighter text-white">{actualRes}</span>
-                            )}
-                        </div>
-                    </div>
-                )}
-
-                {isCompactUi ? (
-                    <div className="pointer-events-auto w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-10 sm:px-4">
-                        <div className="flex items-center gap-2">
-                            <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1.5 text-white active:scale-95">
-                                {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current ml-0.5`} />}
-                            </button>
-                            <div
-                                ref={progressBarRef}
-                                className="relative flex h-8 min-w-0 flex-1 cursor-pointer items-center touch-manipulation"
-                                onMouseDown={handleSeekStart}
-                                onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
-                            >
-                                <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
-                                    <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                                    <div className="absolute inset-y-0 left-0 z-10 bg-[#2e3d8e]" style={{ width: `${progress}%` }} />
-                                </div>
+                    ) : (
+                        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
+                            <div className="flex flex-col items-center gap-3">
+                                <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
+                                <span className="text-white text-xs font-medium tracking-wider uppercase">Loading Stream...</span>
                             </div>
-                            <span className={`shrink-0 font-medium tabular-nums text-white/90 ${timeClass}`}>{currentTime}/{duration}</span>
-                            <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`shrink-0 touch-manipulation rounded-lg p-1.5 text-white/90 ${showSettings ? 'bg-white/15 text-blue-300' : ''}`}
-                                aria-label="Settings"
-                            >
-                                <Settings className={controlIconClass} />
-                            </button>
-                            <button type="button" onClick={toggleFullscreen} className="shrink-0 touch-manipulation p-1.5 text-white/90" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
-                                {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}
-                            </button>
                         </div>
-                    </div>
-                ) : (
-                <div className="pointer-events-auto flex w-full items-center gap-4 bg-gradient-to-t from-black/90 to-transparent p-4 sm:p-6">
-
-                    <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1 text-white transition-transform hover:scale-110 active:scale-95">
-                        {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current`} />}
-                    </button>
-
-                    <div ref={progressBarRef} className="relative flex-grow group/slider cursor-pointer flex h-5 items-center" onMouseDown={handleSeekStart}>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10 relative pointer-events-none">
-                            <div className="absolute top-0 left-0 h-full bg-white/40 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                            <div className="absolute top-0 left-0 h-full bg-[#2e3d8e] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
-                        </div>
-                        <div className="absolute h-3 w-3 rounded-full bg-[#2e3d8e] shadow-lg opacity-0 transition-opacity group-hover/slider:opacity-100 z-20"
-                            style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
-                    </div>
-
-                    <div className={`shrink-0 whitespace-nowrap font-semibold tabular-nums text-white ${timeClass}`}>{currentTime}/{duration}</div>
-
-                    <div className="flex shrink-0 items-center gap-4">
-
-                        <div className="relative" onMouseEnter={() => setShowVolumeSlider(true)} onMouseLeave={() => setShowVolumeSlider(false)}>
-                            <AnimatePresence>
-                                {(showVolumeSlider || isDraggingVolume) && (
-                                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-                                        className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 p-2 bg-zinc-900/95 backdrop-blur-md rounded-xl border border-white/10 flex flex-col items-center z-50 shadow-2xl select-none"
-                                        onMouseDown={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="w-8 h-32 flex items-center justify-center cursor-pointer volume-slider-bar"
-                                            onMouseDown={(e) => { setIsDraggingVolume(true); handleVolumeChange(e); }}>
-                                            <div className="w-1.5 h-24 bg-white/10 rounded-full relative overflow-hidden pointer-events-none">
-                                                <div className="absolute bottom-0 left-0 w-full bg-blue-500 transition-all duration-75" style={{ height: `${isMuted ? 0 : volume * 100}%` }} />
-                                            </div>
-                                        </div>
-                                        <span className="text-[10px] font-bold text-white tabular-nums mb-2">{isMuted ? 0 : Math.round(volume * 100)}%</span>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                            <button type="button" onClick={toggleMute} className="p-1 text-white/90 transition-opacity hover:text-white">
-                                {isMuted ? <VolumeX className={controlIconClass} /> : <Volume2 className={controlIconClass} />}
-                            </button>
-                        </div>
-
-                        {/* Settings */}
-                        <div className="relative">
-                            <button type="button" onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`touch-manipulation rounded-lg p-2 transition-all ${showSettings ? 'bg-white/5 text-blue-400' : 'text-white/80 hover:bg-white/5 hover:text-white'}`}>
-                                <Settings className={controlIconClass} />
-                                {isHD && <span className="absolute -top-1 -right-1 bg-red-600 text-[7px] font-black text-white px-1 rounded-[2px] shadow-sm leading-none flex items-center justify-center h-[9px] border border-black/20">HD</span>}
-                            </button>
-
-                            <AnimatePresence>
-                                {!useYtSettingsMenu && showSettings && (
-                                    <YtPlayerSettings
-                                        settingsView={settingsView}
-                                        setSettingsView={setSettingsView}
-                                        setShowSettings={setShowSettings}
-                                        quality={quality}
-                                        autoResolution={autoResolution}
-                                        qualityLabel={qualityLabel}
-                                        playbackRate={playbackRate}
-                                        hasMultipleQualities={hasMultipleQualities}
-                                        hlsLevels={hlsLevels}
-                                        availableQualities={availableQualities}
-                                        handleQualityChange={handleQualityChange}
-                                        getActiveVideo={getActiveVideo}
-                                        setPlaybackRate={setPlaybackRate}
-                                        floatingOnVideo={false}
-                                        isExpanded={true}
-                                    />
-                                )}
-                            </AnimatePresence>
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={toggleFullscreen}
-                            className="touch-manipulation p-2 text-white transition-transform hover:scale-110"
-                            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                        >
-                            {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}
-                        </button>
-                    </div>
-                </div>
+                    )
                 )}
-            </div>
 
-            <AnimatePresence>
-                {useYtSettingsMenu && showSettings && (
-                    <YtPlayerSettings
-                        settingsView={settingsView}
-                        setSettingsView={setSettingsView}
-                        setShowSettings={setShowSettings}
-                        quality={quality}
-                        autoResolution={autoResolution}
-                        qualityLabel={qualityLabel}
-                        playbackRate={playbackRate}
-                        hasMultipleQualities={hasMultipleQualities}
-                        hlsLevels={hlsLevels}
-                        availableQualities={availableQualities}
-                        handleQualityChange={handleQualityChange}
-                        getActiveVideo={getActiveVideo}
-                        setPlaybackRate={setPlaybackRate}
-                        floatingOnVideo={isTheaterLayout || isCompactUi}
+                {/* Error */}
+                {error && (
+                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-900/90 p-6 text-center">
+                        <div className="flex flex-col items-center gap-4 max-w-sm">
+                            <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center"><X className="w-6 h-6 text-red-500" /></div>
+                            <div><h3 className="text-white font-bold">Playback Failed</h3><p className="text-zinc-400 text-sm mt-1">{error}</p></div>
+                            <button onClick={() => window.location.reload()} className="px-4 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors">Retry Player</button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Snapshot bridge — hides the sub-frame gap during quality swap */}
+                <AnimatePresence>
+                    {snapshotUrl && (
+                        <motion.img src={snapshotUrl} alt=""
+                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                            transition={{ duration: 0.15 }}
+                            className="absolute inset-0 w-full h-full object-contain z-[25] pointer-events-none"
+                        />
+                    )}
+                </AnimatePresence>
+
+                {/* Big play button */}
+                <AnimatePresence>
+                    {!isPlaying && !isLoading && !isChangingQuality && !error && (
+                        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+                            className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
+                        >
+                            <div
+                                className={`${isCompactUi ? 'h-14 w-14' : 'h-16 w-16'} rounded-full bg-[#2e3d8e]/90 backdrop-blur-md flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-[0_0_32px_rgba(37,99,235,0.35)] border border-white/30`}
+                                onClick={togglePlay}
+                            >
+                                {isEnding ? (
+                                    <div className="flex flex-col items-center gap-0.5"><SkipBack className="h-5 w-5 text-white rotate-180" /><span className="text-[10px] font-bold text-white uppercase">Replay</span></div>
+                                ) : (
+                                    <Play className={`${isCompactUi ? 'h-6 w-6' : 'h-6 w-6'} fill-white text-white ml-0.5`} />
+                                )}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Quality pill — theater (title shown in overlay header) */}
+                {isTheaterLayout && !showTitleChrome && actualRes && (
+                    <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+                        <span className="rounded bg-black/50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/90">
+                            {actualRes}
+                        </span>
+                    </div>
+                )}
+
+                {showSettings && (
+                    <button
+                        type="button"
+                        aria-label="Close settings"
+                        className="absolute inset-0 z-30 bg-black/40 pointer-events-auto"
+                        onClick={() => { setShowSettings(false); setSettingsView('main'); }}
                     />
                 )}
-            </AnimatePresence>
+
+                {/* Controls — pinned to bottom of video stage */}
+                <div className={`absolute inset-0 z-20 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}>
+
+                    {showTitleChrome && (
+                        <div className="absolute top-0 left-0 w-full p-4 sm:p-6 flex items-center pointer-events-auto bg-gradient-to-b from-black/70 to-transparent">
+                            <div className="flex min-w-0 max-w-[90%] items-center gap-2">
+                                <h3 className="truncate text-base font-bold text-white drop-shadow-md sm:text-lg">{title}</h3>
+                                {actualRes && (
+                                    <span className="shrink-0 rounded bg-[#2e3d8e] px-2 py-0.5 text-[10px] font-black uppercase tracking-tighter text-white">{actualRes}</span>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {isCompactUi ? (
+                        <div className="pointer-events-auto w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-10 sm:px-4">
+                            <div className="flex items-center gap-2">
+                                <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1.5 text-white active:scale-95">
+                                    {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current ml-0.5`} />}
+                                </button>
+                                <div
+                                    ref={progressBarRef}
+                                    className="relative flex h-8 min-w-0 flex-1 cursor-pointer items-center touch-manipulation"
+                                    onMouseDown={handleSeekStart}
+                                    onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
+                                >
+                                    <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
+                                        <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
+                                        <div className="absolute inset-y-0 left-0 z-10 bg-[#2e3d8e]" style={{ width: `${progress}%` }} />
+                                    </div>
+                                </div>
+                                <span className={`shrink-0 font-medium tabular-nums text-white/90 ${timeClass}`}>{currentTime}/{duration}</span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                    className={`shrink-0 touch-manipulation rounded-lg p-1.5 text-white/90 ${showSettings ? 'bg-white/15 text-blue-300' : ''}`}
+                                    aria-label="Settings"
+                                >
+                                    <Settings className={controlIconClass} />
+                                </button>
+                                <button type="button" onClick={toggleFullscreen} className="shrink-0 touch-manipulation p-1.5 text-white/90" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
+                                    {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="pointer-events-auto flex w-full items-center gap-4 bg-gradient-to-t from-black/90 to-transparent p-4 sm:p-6">
+
+                            <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1 text-white transition-transform hover:scale-110 active:scale-95">
+                                {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current`} />}
+                            </button>
+
+                            <div ref={progressBarRef} className="relative flex-grow group/slider cursor-pointer flex h-5 items-center" onMouseDown={handleSeekStart}>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10 relative pointer-events-none">
+                                    <div className="absolute top-0 left-0 h-full bg-white/40 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
+                                    <div className="absolute top-0 left-0 h-full bg-[#2e3d8e] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
+                                </div>
+                                <div className="absolute h-3 w-3 rounded-full bg-[#2e3d8e] shadow-lg opacity-0 transition-opacity group-hover/slider:opacity-100 z-20"
+                                    style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
+                            </div>
+
+                            <div className={`shrink-0 whitespace-nowrap font-semibold tabular-nums text-white ${timeClass}`}>{currentTime}/{duration}</div>
+
+                            <div className="flex shrink-0 items-center gap-4">
+
+                                <div className="relative" onMouseEnter={() => setShowVolumeSlider(true)} onMouseLeave={() => setShowVolumeSlider(false)}>
+                                    <AnimatePresence>
+                                        {(showVolumeSlider || isDraggingVolume) && (
+                                            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
+                                                className="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 p-2 bg-zinc-900/95 backdrop-blur-md rounded-xl border border-white/10 flex flex-col items-center z-50 shadow-2xl select-none"
+                                                onMouseDown={(e) => e.stopPropagation()}
+                                            >
+                                                <div className="w-8 h-32 flex items-center justify-center cursor-pointer volume-slider-bar"
+                                                    onMouseDown={(e) => { setIsDraggingVolume(true); handleVolumeChange(e); }}>
+                                                    <div className="w-1.5 h-24 bg-white/10 rounded-full relative overflow-hidden pointer-events-none">
+                                                        <div className="absolute bottom-0 left-0 w-full bg-blue-500 transition-all duration-75" style={{ height: `${isMuted ? 0 : volume * 100}%` }} />
+                                                    </div>
+                                                </div>
+                                                <span className="text-[10px] font-bold text-white tabular-nums mb-2">{isMuted ? 0 : Math.round(volume * 100)}%</span>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                    <button type="button" onClick={toggleMute} className="p-1 text-white/90 transition-opacity hover:text-white">
+                                        {isMuted ? <VolumeX className={controlIconClass} /> : <Volume2 className={controlIconClass} />}
+                                    </button>
+                                </div>
+
+                                {/* Settings */}
+                                <div className="relative">
+                                    <button type="button" onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                        className={`touch-manipulation rounded-lg p-2 transition-all ${showSettings ? 'bg-white/5 text-blue-400' : 'text-white/80 hover:bg-white/5 hover:text-white'}`}>
+                                        <Settings className={controlIconClass} />
+                                        {isHD && <span className="absolute -top-1 -right-1 bg-red-600 text-[7px] font-black text-white px-1 rounded-[2px] shadow-sm leading-none flex items-center justify-center h-[9px] border border-black/20">HD</span>}
+                                    </button>
+
+                                    <AnimatePresence>
+                                        {!useYtSettingsMenu && showSettings && (
+                                            <YtPlayerSettings
+                                                settingsView={settingsView}
+                                                setSettingsView={setSettingsView}
+                                                setShowSettings={setShowSettings}
+                                                quality={quality}
+                                                autoResolution={autoResolution}
+                                                qualityLabel={qualityLabel}
+                                                playbackRate={playbackRate}
+                                                hasMultipleQualities={hasMultipleQualities}
+                                                hlsLevels={hlsLevels}
+                                                availableQualities={availableQualities}
+                                                handleQualityChange={handleQualityChange}
+                                                getActiveVideo={getActiveVideo}
+                                                setPlaybackRate={setPlaybackRate}
+                                                floatingOnVideo={false}
+                                                isExpanded={true}
+                                            />
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={toggleFullscreen}
+                                    className="touch-manipulation p-2 text-white transition-transform hover:scale-110"
+                                    aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                                >
+                                    {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <AnimatePresence>
+                    {useYtSettingsMenu && showSettings && (
+                        <YtPlayerSettings
+                            settingsView={settingsView}
+                            setSettingsView={setSettingsView}
+                            setShowSettings={setShowSettings}
+                            quality={quality}
+                            autoResolution={autoResolution}
+                            qualityLabel={qualityLabel}
+                            playbackRate={playbackRate}
+                            hasMultipleQualities={hasMultipleQualities}
+                            hlsLevels={hlsLevels}
+                            availableQualities={availableQualities}
+                            handleQualityChange={handleQualityChange}
+                            getActiveVideo={getActiveVideo}
+                            setPlaybackRate={setPlaybackRate}
+                            floatingOnVideo={isTheaterLayout || isCompactUi}
+                        />
+                    )}
+                </AnimatePresence>
             </div>
 
             <style jsx>{`

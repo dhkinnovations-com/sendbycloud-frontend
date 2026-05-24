@@ -1,16 +1,31 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Lock, Eye, EyeOff, Shield, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useResetPasswordMutation } from '../api/auth';
+import {
+    Link,
+    useSearchParams
+} from 'react-router-dom';
+import {
+    Lock,
+    Eye,
+    EyeOff,
+    Shield,
+    CheckCircle2,
+    Loader2
+} from 'lucide-react';
+import {
+    motion,
+    AnimatePresence
+} from 'framer-motion';
+import {
+    useResetPasswordMutation
+} from '../api/auth';
 
 const ResetPassword = () => {
-    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const token = searchParams.get('token');
-    
-    const [resetPassword, { isLoading: isApiLoading }] = useResetPasswordMutation();
-    
+    const [
+        resetPassword,
+        { isLoading: isApiLoading }
+    ] = useResetPasswordMutation();
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPass, setShowPass] = useState(false);
@@ -21,41 +36,40 @@ const ResetPassword = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setErrorMsg('');
-
         if (!token) {
             setErrorMsg('Invalid or missing reset token. Please request a new link.');
             return;
         }
-
         if (password !== confirmPassword) {
             setErrorMsg('Passwords do not match.');
             return;
         }
-
         if (password.length < 8) {
             setErrorMsg('Password must be at least 8 characters long.');
             return;
         }
-
         try {
-            await resetPassword({ 
-                token, 
-                newPassword: password, 
-                confirmPassword 
+            await resetPassword({
+                token,
+                newPassword: password,
+                confirmPassword
             }).unwrap();
             setIsSuccess(true);
         } catch (err) {
-            setErrorMsg(err?.data?.message || err?.data?.msg || 'Failed to reset password. The link may be expired or invalid.');
+            setErrorMsg(err?.data?.message
+                || err?.data?.msg
+                || 'Failed to reset password. The link may be expired or invalid.'
+            );
         }
     };
 
     return (
         <div className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white dark:bg-zinc-950 transition-colors duration-300">
-            
+
             {/* Left Side: Form */}
             <div className="w-full md:w-[45%] lg:w-[40%] flex flex-col justify-center px-6 py-12 md:px-12 lg:px-20 bg-[#f8faff] dark:bg-zinc-950 relative overflow-hidden pt-24 md:pt-32">
-                
-                <div className="absolute top-[-10%] left-[-10%] w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[100px] pointer-events-none" />
+
+                <div className="absolute top-[-10%] left-[-10%] w-[400px] h-[400px] pointer-events-none" style={{ background: 'radial-gradient(circle at top left, rgba(59,130,246,0.08) 0%, transparent 65%)' }} />
 
                 <motion.div
                     initial={{ opacity: 0, x: -20 }}
@@ -179,7 +193,7 @@ const ResetPassword = () => {
             {/* Right Side: Showcase */}
             <div className="hidden md:flex flex-1 bg-[#1a2b6d] relative overflow-hidden items-center justify-center p-12">
                 <div className="absolute top-0 right-0 w-full h-full opacity-30">
-                    <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-blue-400/20 rounded-full blur-[120px]" />
+                    <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px]" style={{ background: 'radial-gradient(circle at top right, rgba(96,165,250,0.28) 0%, transparent 60%)' }} />
                 </div>
                 <div className="relative z-10 w-full h-full max-w-[800px] flex items-center justify-center text-center">
                     <motion.div
