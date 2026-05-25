@@ -44,10 +44,10 @@ const isVideoLikeType = (raw) => {
     return s === 'video' || s.startsWith('video/');
 };
 
-const PRELOAD_FALLBACK_MS = 15000;
+const PRELOAD_FALLBACK_MS = 12000;
 const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
-const CROSSFADE_MS_MOBILE = 600;
-const CROSSFADE_MS_DESKTOP = 900;
+const CROSSFADE_MS_MOBILE = 700;
+const CROSSFADE_MS_DESKTOP = 1000;
 const CROSSFADE_EASING = 'ease-in-out';
 
 const useIsMobileViewport = () => {
@@ -347,8 +347,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     useEffect(() => {
         if (!fadeToIncoming || !incomingBg) return;
-        // Total time is 2x crossfade (outgoing fades out, then incoming fades in)
-        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs * 2 + 150);
+        // Incoming fades in over crossfadeMs — once done, promote it to display
+        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs + 50);
         return () => window.clearTimeout(t);
     }, [fadeToIncoming, incomingBg, crossfadeMs]);
 
@@ -729,8 +729,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
             WebkitTransform: 'translateZ(0)',
             WebkitBackfaceVisibility: 'hidden',
             backfaceVisibility: 'hidden',
-            isolation: 'isolate',
-            contain: 'strict',
         }),
         [crossfadeMs]
     );
@@ -775,26 +773,52 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
-                {activeLayers.map((layer) => (
+                {/* Display layer — always underneath, no transition needed once settled */}
+                {displayBg?.url && (
                     <div
-                        key={layer.key}
+                        key={displayBg.url}
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: layer.opacity, transitionDelay: `${layer.delay}ms` }}
-                        aria-hidden={layer.isHidden}
-                        onTransitionEnd={layer.isIncoming ? handleIncomingTransitionEnd : undefined}
+                        style={{
+                            ...layerTransitionStyle,
+                            opacity: 1,
+                            zIndex: 1,
+                        }}
+                        aria-hidden={!!incomingBg}
                     >
                         <BackgroundMedia
-                            bg={layer.bg}
-                            slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
+                            bg={displayBg}
+                            slot={slot}
                             isTransferBg={isTransferBg}
                             onLoadedData={tryPlayBackgroundVideo}
                             onCanPlay={tryPlayBackgroundVideo}
-                            onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
-                            onEnded={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoEnded : undefined}
+                            onTimeUpdate={!incomingBg && slot > 0 ? handleVideoTimeUpdate : undefined}
+                            onEnded={!incomingBg && slot > 0 ? handleVideoEnded : undefined}
                             onError={handleBgLoadError}
                         />
                     </div>
-                ))}
+                )}
+                {/* Incoming layer — fades in on top */}
+                {incomingBg?.url && (
+                    <div
+                        key={incomingBg.url}
+                        className="absolute inset-0 h-full w-full"
+                        style={{
+                            ...layerTransitionStyle,
+                            opacity: fadeToIncoming ? 1 : 0,
+                            zIndex: 2,
+                        }}
+                        onTransitionEnd={handleIncomingTransitionEnd}
+                    >
+                        <BackgroundMedia
+                            bg={incomingBg}
+                            slot={getSlotDurationSec(incomingBg)}
+                            isTransferBg={isTransferBg}
+                            onLoadedData={tryPlayBackgroundVideo}
+                            onCanPlay={tryPlayBackgroundVideo}
+                            onError={handleBgLoadError}
+                        />
+                    </div>
+                )}
             </div>
         );
     };
