@@ -44,21 +44,11 @@ const isVideoLikeType = (raw) => {
     return s === 'video' || s.startsWith('video/');
 };
 
-// Mobile: commit as soon as metadata arrives (no full decode wait).
-// Desktop: wait for canplay so the first frame is ready to paint.
+const PRELOAD_FALLBACK_MS = 15000;
 const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
-const CROSSFADE_MS_MOBILE = 400;      // was 600 — snappier on mobile
+const CROSSFADE_MS_MOBILE = 600;
 const CROSSFADE_MS_DESKTOP = 900;
 const CROSSFADE_EASING = 'ease-in-out';
-
-// Separate fallback timeouts — mobile gets a much shorter rope
-const PRELOAD_FALLBACK_MS_MOBILE = 4000;   // was 15000
-const PRELOAD_FALLBACK_MS_DESKTOP = 10000; // was 15000
-
-// On mobile we accept the video as "ready" on metadata alone.
-// This avoids waiting for the browser to decode/buffer the first frame.
-const VIDEO_READY_EVENTS_MOBILE = ['loadedmetadata'];
-const VIDEO_READY_EVENTS_DESKTOP = ['loadeddata', 'canplay', 'canplaythrough'];
 
 const useIsMobileViewport = () => {
     const [mobile, setMobile] = useState(() =>
@@ -206,6 +196,7 @@ const pickRandomBackground = (pool, excludeIdentity = '') => {
     return candidates[Math.floor(Math.random() * candidates.length)];
 };
 
+/** No user backgrounds → admin/global only. With user bgs → user first, then admin. */
 const buildPlaybackPool = (userList, globalList) => {
     const userActive = (userList || []).filter(isBackgroundMarkedActive);
     const globalActive = (globalList || []).filter(isBackgroundMarkedActive);
@@ -275,17 +266,6 @@ const getInitialPlaybackId = (playbackPool, userPool = []) => {
 const BackgroundBlobs = ({ transferDetails }) => {
     const isMobileViewport = useIsMobileViewport();
     const crossfadeMs = isMobileViewport ? CROSSFADE_MS_MOBILE : CROSSFADE_MS_DESKTOP;
-
-    // Pick the right preload timeout and video-ready events for this device
-    const preloadFallbackMs = isMobileViewport ? PRELOAD_FALLBACK_MS_MOBILE : PRELOAD_FALLBACK_MS_DESKTOP;
-    const videoReadyEvents = isMobileViewport ? VIDEO_READY_EVENTS_MOBILE : VIDEO_READY_EVENTS_DESKTOP;
-    // Keep refs so the preload effect always reads the latest values without
-    // being re-triggered (these only change on viewport resize, which is rare)
-    const preloadFallbackMsRef = useRef(preloadFallbackMs);
-    preloadFallbackMsRef.current = preloadFallbackMs;
-    const videoReadyEventsRef = useRef(videoReadyEvents);
-    videoReadyEventsRef.current = videoReadyEvents;
-
     const reduxToken = useSelector(selectCurrentToken);
     const hasToken =
         Boolean(reduxToken) ||
@@ -333,6 +313,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const poolRef = useRef(playbackPool);
     poolRef.current = playbackPool;
 
+    // Keep stable refs to user/global pools so triggerAdvance can read
+    // the latest values without them being stale closure captures.
     const userPoolRef = useRef(userPool);
     userPoolRef.current = userPool;
     const globalPoolRef = useRef(globalPool);
@@ -347,6 +329,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const isFrozenRef = useRef(false);
     const freezeTimeoutRef = useRef(null);
     const crossfadeCompleteRef = useRef(() => { });
+
+    // Guard: prevents finishCrossfade from firing twice (onTransitionEnd + safety timeout)
     const crossfadeDoneRef = useRef(false);
 
     const finishCrossfade = useCallback(() => {
@@ -366,6 +350,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     crossfadeCompleteRef.current = finishCrossfade;
 
     const startCrossfade = useCallback(() => {
+        // Reset the guard so this new crossfade can complete
         crossfadeDoneRef.current = false;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => setFadeToIncoming(true));
@@ -374,8 +359,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     useEffect(() => {
         if (!fadeToIncoming || !incomingBg) return;
-        // Safety timeout: crossfadeMs (out) + crossfadeMs (in) + small buffer
-        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs * 2 + 100);
+        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs * 2 + 150);
         return () => window.clearTimeout(t);
     }, [fadeToIncoming, incomingBg, crossfadeMs]);
 
@@ -392,6 +376,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     useEffect(() => {
         const wasTransferBg = prevTransferBgRef.current;
         prevTransferBgRef.current = isTransferBg;
+
         if (isTransferBg && !wasTransferBg) {
             setVideoCycle(0);
             setPlaybackIdentity('');
@@ -547,6 +532,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         setVideoCycle(0);
         setPlaybackIdentity((prev) => {
+            // Use the passed-in identity if provided, otherwise fall back to
+            // the state value. This avoids stale closure reads.
             const currentId = currentIdentity ?? prev;
             const uPool = userPoolRef.current;
             const gPool = globalPoolRef.current;
@@ -555,9 +542,12 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 uPool.some((b) => resolveBackgroundIdentity(b) === currentId);
 
             if (isCurrentUserBg && uPool.length > 1) {
+                // Still have more user bgs — pick another user bg (not the current one)
                 return advancePlaybackRandomly(uPool, currentId);
             }
 
+            // Either we're on the last user bg, or it's already an admin bg —
+            // advance within the full combined pool so admin bgs follow naturally.
             const nextPool = (gPool && gPool.length > 0) ? gPool : pool;
             return advancePlaybackRandomly(nextPool, currentId);
         });
@@ -571,6 +561,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (isTransferBg && slot <= 0) return;
 
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
+        // Capture the identity of the bg whose timer we are starting.
+        // Pass it to triggerAdvance so the pool decision is based on the
+        // correct bg, not a potentially stale playbackIdentity closure.
         const identityAtStart = resolveBackgroundIdentity(currentBg);
 
         if (isCurrentVideo) {
@@ -585,7 +578,14 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }, effectiveSlot * 1000);
 
         return () => window.clearTimeout(timer);
-    }, [isTransferBg, isCurrentVideo, bgUrl, displayUrl, currentBg, triggerAdvance]);
+    }, [
+        isTransferBg,
+        isCurrentVideo,
+        bgUrl,
+        displayUrl,
+        currentBg,
+        triggerAdvance
+    ]);
 
     const handleBgLoadError = useCallback(() => {
         triggerAdvance(undefined);
@@ -638,12 +638,13 @@ const BackgroundBlobs = ({ transferDetails }) => {
         el.play().catch(() => { });
     }, []);
 
-    // Seek incoming video to 0 before it becomes visible, so it always
-    // starts from the beginning regardless of how long preload took.
+    // FIX: When a video becomes the active display layer it may have already
+    // buffered a couple of seconds during preload/crossfade. Seek it back to
+    // the beginning so it always visually starts from 0 when it appears.
     const handleIncomingVideoReady = useCallback((e) => {
         const el = e?.target;
         if (!el) return;
-        if (el.tagName === 'VIDEO') {
+        if (isVideoLikeType(String(el.tagName || '')) || el.tagName === 'VIDEO') {
             try { el.currentTime = 0; } catch { /* ignore */ }
         }
         if (el?.play) el.play().catch(() => { });
@@ -660,6 +661,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (displayBg?.url === bgUrl) return;
 
+        // Bump token immediately to cancel any in-flight preload for the previous bg
         const token = preloadTokenRef.current + 1;
         preloadTokenRef.current = token;
 
@@ -667,12 +669,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const isVideo = isVideoLikeType(bgType);
 
         let fallbackTimerId;
-        let committed = false;
 
         const commitDisplay = () => {
-            if (committed) return;
+            // Stale-preload guard
             if (preloadTokenRef.current !== token) return;
-            committed = true;
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
 
             if (!displayBg?.url || displayBg.url === nextBg.url) {
@@ -683,6 +683,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 return;
             }
 
+            // Only place incomingBg is ever set — after preload completes
             setIncomingBg(nextBg);
             setFadeToIncoming(false);
             startCrossfade();
@@ -692,44 +693,21 @@ const BackgroundBlobs = ({ transferDetails }) => {
             const img = new Image();
             img.onload = () => commitDisplay();
             img.onerror = () => {
+                console.error('[BackgroundBlobs] Image failed to load:', bgUrl);
                 if (preloadTokenRef.current !== token) return;
                 if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
                 handleBgLoadError();
             };
-            // Image fallback: 4s mobile, 10s desktop
-            fallbackTimerId = window.setTimeout(commitDisplay, preloadFallbackMsRef.current);
+            fallbackTimerId = window.setTimeout(() => {
+                console.warn('[BackgroundBlobs] Image preload timeout, falling back:', bgUrl);
+                commitDisplay();
+            }, PRELOAD_FALLBACK_MS);
             img.src = bgUrl;
             return () => {
                 if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
             };
         }
 
-        // ── Video preload ─────────────────────────────────────────────────────
-        // On mobile we do NOT create a hidden preload element because mobile
-        // Safari/Chrome throttle or outright suspend detached video elements,
-        // making canplay fire only after the full fallback timeout.
-        //
-        // Instead on mobile we rely on the <video> element that BackgroundMedia
-        // will render — it fires loadedmetadata quickly even on slow connections
-        // because metadata is just a few KB (duration, dimensions).
-        // We schedule the fallback and let the rendered element's onLoadedData /
-        // onCanPlay callbacks (wired to handleIncomingVideoReady) do the rest.
-        //
-        // On desktop we keep the hidden preload element so the first frame is
-        // decoded before we start the crossfade.
-
-        if (isMobileViewport) {
-            // Mobile: commit immediately (show the element; it will autoPlay)
-            // and rely on a short fallback in case even metadata is slow.
-            fallbackTimerId = window.setTimeout(commitDisplay, preloadFallbackMsRef.current);
-            // Kick off commit after a microtask so state updates batch cleanly
-            Promise.resolve().then(commitDisplay);
-            return () => {
-                if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
-            };
-        }
-
-        // Desktop: full hidden-element preload
         const video = document.createElement('video');
         video.preload = 'auto';
         video.muted = true;
@@ -741,31 +719,35 @@ const BackgroundBlobs = ({ transferDetails }) => {
             commitDisplay();
         };
         const onError = () => {
+            console.error('[BackgroundBlobs] Video failed to load:', bgUrl);
             if (preloadTokenRef.current !== token) return;
             cleanup();
             handleBgLoadError();
         };
         const cleanup = () => {
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
-            for (const ev of VIDEO_READY_EVENTS_DESKTOP) {
-                video.removeEventListener(ev, onReady);
-            }
+            video.removeEventListener('loadeddata', onReady);
+            video.removeEventListener('loadedmetadata', onReady);
+            video.removeEventListener('canplay', onReady);
+            video.removeEventListener('canplaythrough', onReady);
             video.removeEventListener('error', onError);
             try { video.src = ''; } catch { /* ignore */ }
         };
 
-        for (const ev of VIDEO_READY_EVENTS_DESKTOP) {
-            video.addEventListener(ev, onReady, { once: true });
-        }
+        video.addEventListener('loadeddata', onReady, { once: true });
+        video.addEventListener('loadedmetadata', onReady, { once: true });
+        video.addEventListener('canplay', onReady, { once: true });
+        video.addEventListener('canplaythrough', onReady, { once: true });
         video.addEventListener('error', onError, { once: true });
         fallbackTimerId = window.setTimeout(() => {
+            console.warn('[BackgroundBlobs] Video preload timeout, falling back:', bgUrl);
             cleanup();
             commitDisplay();
-        }, preloadFallbackMsRef.current);
+        }, PRELOAD_FALLBACK_MS);
         video.src = bgUrl;
 
         return () => cleanup();
-    }, [bgUrl, bgType, currentBg, displayBg?.url, isTransferBg, isMobileViewport, handleBgLoadError, startCrossfade]);
+    }, [bgUrl, bgType, currentBg, displayBg?.url, isTransferBg, handleBgLoadError, startCrossfade]);
 
     const layerTransitionStyle = useMemo(
         () => ({
@@ -794,6 +776,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const renderBackground = () => {
         if (!isTransferBg && isLoadingBgs) return null;
         if (!isTransferBg && !isLoadingBgs && backgrounds.length === 0) return null;
+
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
@@ -806,7 +789,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 opacity: fadeToIncoming ? 0 : 1,
                 delay: 0,
                 isHidden: fadeToIncoming,
-                isIncoming: false,
+                isIncoming: false
             });
         }
         if (incomingBg?.url) {
@@ -816,7 +799,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 opacity: fadeToIncoming ? 1 : 0,
                 delay: fadeToIncoming ? crossfadeMs : 0,
                 isHidden: false,
-                isIncoming: true,
+                isIncoming: true
             });
         }
 
@@ -826,11 +809,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                     <div
                         key={layer.key}
                         className="absolute inset-0 h-full w-full"
-                        style={{
-                            ...layerTransitionStyle,
-                            opacity: layer.opacity,
-                            transitionDelay: `${layer.delay}ms`,
-                        }}
+                        style={{ ...layerTransitionStyle, opacity: layer.opacity, transitionDelay: `${layer.delay}ms` }}
                         aria-hidden={layer.isHidden}
                         onTransitionEnd={layer.isIncoming ? handleIncomingTransitionEnd : undefined}
                     >
@@ -838,6 +817,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             bg={layer.bg}
                             slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={isTransferBg}
+                            // FIX: use handleIncomingVideoReady for the incoming layer
+                            // so its video is seeked to 0 before it starts playing visibly
                             onLoadedData={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onCanPlay={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
