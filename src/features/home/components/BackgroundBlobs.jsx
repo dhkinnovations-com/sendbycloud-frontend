@@ -313,6 +313,13 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const poolRef = useRef(playbackPool);
     poolRef.current = playbackPool;
 
+    // Keep stable refs to user/global pools so triggerAdvance can read
+    // the latest values without them being stale closure captures.
+    const userPoolRef = useRef(userPool);
+    userPoolRef.current = userPool;
+    const globalPoolRef = useRef(globalPool);
+    globalPoolRef.current = globalPool;
+
     const [displayBg, setDisplayBg] = useState(null);
     const [incomingBg, setIncomingBg] = useState(null);
     const [fadeToIncoming, setFadeToIncoming] = useState(false);
@@ -323,12 +330,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const freezeTimeoutRef = useRef(null);
     const crossfadeCompleteRef = useRef(() => { });
 
-    // FIX 2: ref flag to prevent finishCrossfade from firing twice
-    // (once from onTransitionEnd and once from the safety timeout)
+    // Guard: prevents finishCrossfade from firing twice (onTransitionEnd + safety timeout)
     const crossfadeDoneRef = useRef(false);
 
     const finishCrossfade = useCallback(() => {
-        // FIX 2: guard — only the first caller wins, second is ignored
         if (crossfadeDoneRef.current) return;
         crossfadeDoneRef.current = true;
 
@@ -345,7 +350,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     crossfadeCompleteRef.current = finishCrossfade;
 
     const startCrossfade = useCallback(() => {
-        // FIX 2: reset the done-flag so the next crossfade can complete
+        // Reset the guard so this new crossfade can complete
         crossfadeDoneRef.current = false;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => setFadeToIncoming(true));
@@ -443,8 +448,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [hasUserBgs, userPool, currentBg]);
 
     const bgType = String(currentBg?.type || '').toLowerCase();
-    const nPool = playbackPool.length;
-    const slotSecForCurrent = getSlotDurationSec(currentBg);
     const isCurrentVideo = isVideoLikeType(bgType);
 
     const displayUrl = displayBg?.url || '';
@@ -513,7 +516,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         transferDetails?.CTAText,
     ]);
 
-    const triggerAdvance = useCallback(() => {
+    const triggerAdvance = useCallback((currentIdentity) => {
         if (isTransferBg) {
             setVideoCycle((c) => c + 1);
             return;
@@ -529,10 +532,30 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         setVideoCycle(0);
         setPlaybackIdentity((prev) => {
-            const nextPool = (globalPool && globalPool.length > 0) ? globalPool : pool;
-            return advancePlaybackRandomly(nextPool, prev);
+            // Use the passed-in identity if provided, otherwise fall back to
+            // the state value. This avoids stale closure reads.
+            const currentId = currentIdentity ?? prev;
+            const uPool = userPoolRef.current;
+            const gPool = globalPoolRef.current;
+
+            // FIX: determine whether the bg that just finished is a user bg.
+            // If it is, check if there are other user bgs to play first before
+            // falling through to the global/admin pool.
+            const isCurrentUserBg =
+                uPool.length > 0 &&
+                uPool.some((b) => resolveBackgroundIdentity(b) === currentId);
+
+            if (isCurrentUserBg && uPool.length > 1) {
+                // Still have more user bgs — pick another user bg (not the current one)
+                return advancePlaybackRandomly(uPool, currentId);
+            }
+
+            // Either we're on the last user bg, or it's already an admin bg —
+            // advance within the full combined pool so admin bgs follow naturally.
+            const nextPool = (gPool && gPool.length > 0) ? gPool : pool;
+            return advancePlaybackRandomly(nextPool, currentId);
         });
-    }, [isTransferBg, globalPool]);
+    }, [isTransferBg]);
 
     useEffect(() => {
         if (!currentBg) return;
@@ -542,16 +565,20 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (isTransferBg && slot <= 0) return;
 
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
+        // Capture the identity of the bg whose timer we are starting.
+        // Pass it to triggerAdvance so the pool decision is based on the
+        // correct bg, not a potentially stale playbackIdentity closure.
+        const identityAtStart = resolveBackgroundIdentity(currentBg);
 
         if (isCurrentVideo) {
             const fallbackTimer = window.setTimeout(() => {
-                triggerAdvance();
+                triggerAdvance(identityAtStart);
             }, (effectiveSlot + 60) * 1000);
             return () => window.clearTimeout(fallbackTimer);
         }
 
         const timer = window.setTimeout(() => {
-            triggerAdvance();
+            triggerAdvance(identityAtStart);
         }, effectiveSlot * 1000);
 
         return () => window.clearTimeout(timer);
@@ -565,7 +592,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     ]);
 
     const handleBgLoadError = useCallback(() => {
-        triggerAdvance();
+        triggerAdvance(undefined);
     }, [triggerAdvance]);
 
     const handleVideoFreezeAndAdvance = useCallback((v) => {
@@ -585,12 +612,13 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (v.currentTime >= cutoff - 0.05 || v.ended) {
             isFrozenRef.current = true;
+            const identityAtEnd = resolveBackgroundIdentity(currentBg);
             const remainingSec = effectiveSlot - cutoff;
             if (remainingSec <= 0.1) {
-                triggerAdvance();
+                triggerAdvance(identityAtEnd);
             } else {
                 freezeTimeoutRef.current = window.setTimeout(() => {
-                    triggerAdvance();
+                    triggerAdvance(identityAtEnd);
                 }, remainingSec * 1000);
             }
         }
@@ -614,9 +642,17 @@ const BackgroundBlobs = ({ transferDetails }) => {
         el.play().catch(() => { });
     }, []);
 
-    // FIX 1: Removed the early incomingBg setter useEffect that used to race
-    // against the preload effect below. Now incomingBg is set ONLY inside
-    // commitDisplay (after preload completes), so there is a single writer.
+    // FIX: When a video becomes the active display layer it may have already
+    // buffered a couple of seconds during preload/crossfade. Seek it back to
+    // the beginning so it always visually starts from 0 when it appears.
+    const handleIncomingVideoReady = useCallback((e) => {
+        const el = e?.target;
+        if (!el) return;
+        if (isVideoLikeType(String(el.tagName || '')) || el.tagName === 'VIDEO') {
+            try { el.currentTime = 0; } catch { /* ignore */ }
+        }
+        if (el?.play) el.play().catch(() => { });
+    }, []);
 
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
@@ -629,8 +665,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (displayBg?.url === bgUrl) return;
 
-        // FIX 3: bump the token immediately so any in-flight preload for the
-        // previous bg is cancelled before we start the new one
+        // Bump token immediately to cancel any in-flight preload for the previous bg
         const token = preloadTokenRef.current + 1;
         preloadTokenRef.current = token;
 
@@ -640,8 +675,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         let fallbackTimerId;
 
         const commitDisplay = () => {
-            // FIX 3: stale-preload guard — if triggerAdvance has already moved
-            // to a newer bg, this callback is a no-op
+            // Stale-preload guard
             if (preloadTokenRef.current !== token) return;
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
 
@@ -653,7 +687,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 return;
             }
 
-            // FIX 1: this is now the ONLY place incomingBg is set
+            // Only place incomingBg is ever set — after preload completes
             setIncomingBg(nextBg);
             setFadeToIncoming(false);
             startCrossfade();
@@ -787,8 +821,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             bg={layer.bg}
                             slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={isTransferBg}
-                            onLoadedData={tryPlayBackgroundVideo}
-                            onCanPlay={tryPlayBackgroundVideo}
+                            // FIX: use handleIncomingVideoReady for the incoming layer
+                            // so its video is seeked to 0 before it starts playing visibly
+                            onLoadedData={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
+                            onCanPlay={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
                             onEnded={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoEnded : undefined}
                             onError={handleBgLoadError}

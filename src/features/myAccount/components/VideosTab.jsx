@@ -1,20 +1,30 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
-import { 
+import {
+    useState,
+    useRef,
+    useEffect
+} from 'react';
+import {
     Search,
-     Trash2, 
-     HardDrive, 
-     Calendar, 
-     Video, 
-     Film, 
-     Eye, 
-     Copy, X, Clock, Volume2, VolumeX, Maximize, Minimize, ChevronLeft, ChevronRight, Check } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+    Trash2,
+    HardDrive,
+    Calendar,
+    Video,
+    Film,
+    Eye,
+    Copy,
+    Clock
+} from 'lucide-react';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
-import { useAllVideosQuery, useDeleteVideoMutation } from '../api/myVideos';
+import {
+    useAllVideosQuery,
+    useDeleteVideoMutation
+} from '../api/myVideos';
 import PreviewModal from '../../../shared/components/PreviewModal';
-import { BASE_URL, home_url } from '../../../app/constant';
+import {
+    BASE_URL,
+    home_url
+} from '../../../app/constant';
 
 const isHlsSource = (url) => {
     if (!url) return false;
@@ -111,13 +121,9 @@ const VideoMidThumbnail = ({ src, alt }) => {
 };
 
 
-
-
 const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-
-    // Removed overlay body class since PreviewModal handles its own overlay classes
     const [itemToDelete, setItemToDelete] = useState(null);
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
@@ -125,13 +131,11 @@ const VideosTab = () => {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(3);
-
     const { data: videosData, isLoading } = useAllVideosQuery({
         search: appliedSearch,
         page,
         limit
     });
-
     const [deleteVideo, { isLoading: isDeleting }] = useDeleteVideoMutation();
 
     useEffect(() => {
@@ -192,7 +196,6 @@ const VideosTab = () => {
     const totalVideosCount = videosData?.totalVideos || 0;
     const totalPages = Math.ceil(totalVideosCount / limit) || 1;
 
-    // Transform raw server videos to the UI shape
     const displayVideos = rawVideos.map((v) => {
         const file = v.files && v.files[0];
         const shortId = v.shortId || v._id;
@@ -298,7 +301,7 @@ const VideosTab = () => {
 
                         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
-                                
+
                                 <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-1 rounded-md border border-indigo-100/50 dark:border-indigo-500/20" title="Duration">
                                     <Clock className="w-3.5 h-3.5" />
                                     <span>{video.duration}</span>
@@ -414,26 +417,20 @@ const VideosTab = () => {
                         url: video.src,
                         qualities: video.qualities,
                         resolution: video.resolution,
-                        _originalSrc: video.src, // to use in download fallback
-                        key: video.id
+                        _originalSrc: video.src // to use in download fallback
                     };
                 });
 
-                const handleDownload = (key) => {
-                    let videoToDownload = null;
-                    if (key) {
-                        videoToDownload = displayVideos.find(v => v.id === key);
-                    }
-                    if (!videoToDownload) {
-                        videoToDownload = displayVideos[selectedVideoIndex];
-                    }
-                    if (!videoToDownload) return;
-
+                const handleDownload = () => {
+                    // For now, if they click download all, we could just download the first one or alert.
+                    // Or if they click a specific file download, we can use the file url.
+                    // PreviewModal passes the 'key' to onDownload if it's a specific file, but we don't use keys here.
+                    // We'll just provide a simple fallback that opens all of them or just the first.
                     const a = document.createElement('a');
-                    a.href = videoToDownload.src;
-                    a.download = (videoToDownload.title || 'video').includes('.') 
-                        ? videoToDownload.title 
-                        : `${videoToDownload.title}.mp4`;
+                    a.href = displayVideos[selectedVideoIndex].src;
+                    a.download = (displayVideos[selectedVideoIndex].title || 'video').includes('.')
+                        ? displayVideos[selectedVideoIndex].title
+                        : `${displayVideos[selectedVideoIndex].title}.mp4`;
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
@@ -445,7 +442,7 @@ const VideosTab = () => {
                         onClose={() => setSelectedVideoIndex(null)}
                         files={files}
                         onDownload={handleDownload}
-                        isDownloadAble={false} 
+                        isDownloadAble={false}
                     />
                 );
             })()}
