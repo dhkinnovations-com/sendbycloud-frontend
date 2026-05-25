@@ -325,12 +325,13 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [fadeToIncoming, setFadeToIncoming] = useState(false);
     const [displayCycle, setDisplayCycle] = useState(0);
 
+    const [floorBg, setFloorBg] = useState(null);
+
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
     const freezeTimeoutRef = useRef(null);
     const crossfadeCompleteRef = useRef(() => { });
 
-    // Guard: prevents finishCrossfade from firing twice (onTransitionEnd + safety timeout)
     const crossfadeDoneRef = useRef(false);
 
     const finishCrossfade = useCallback(() => {
@@ -339,6 +340,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         setIncomingBg((inc) => {
             if (inc) {
+                setFloorBg(inc);
                 setDisplayBg(inc);
                 setDisplayCycle((c) => c + 1);
             }
@@ -350,7 +352,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     crossfadeCompleteRef.current = finishCrossfade;
 
     const startCrossfade = useCallback(() => {
-        // Reset the guard so this new crossfade can complete
         crossfadeDoneRef.current = false;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => setFadeToIncoming(true));
@@ -676,6 +677,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
 
             if (!displayBg?.url || displayBg.url === nextBg.url) {
+                // First bg ever shown — skip crossfade and also set as floor
+                // so subsequent transitions have something to fall back on.
+                setFloorBg(nextBg);
                 setIncomingBg(null);
                 setFadeToIncoming(false);
                 setDisplayBg(nextBg);
@@ -803,13 +807,48 @@ const BackgroundBlobs = ({ transferDetails }) => {
             });
         }
 
+        // The floor layer is always the last fully-committed bg at opacity 1.
+        // It sits below both crossfade layers so there is never a transparent
+        // gap while the display layer fades out and the incoming layer paints
+        // its first frame.  Only render it when it differs from displayBg
+        // (i.e. during a crossfade) to avoid unnecessary DOM nodes at rest.
+        const showFloor = floorBg?.url && floorBg.url !== displayBg?.url;
+
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
-                {activeLayers.map((layer) => (
+                {/* ── Floor layer: permanent opaque backdrop, never animated ── */}
+                {showFloor && (
+                    <div
+                        key={`floor-${floorBg.url}`}
+                        className="absolute inset-0 h-full w-full"
+                        style={{
+                            opacity: 1,
+                            zIndex: 0,
+                            transform: 'translateZ(0)',
+                            WebkitTransform: 'translateZ(0)',
+                        }}
+                        aria-hidden
+                    >
+                        <BackgroundMedia
+                            bg={floorBg}
+                            slot={0}
+                            isTransferBg={isTransferBg}
+                            onError={handleBgLoadError}
+                        />
+                    </div>
+                )}
+
+                {/* ── Crossfade layers sit above the floor ── */}
+                {activeLayers.map((layer, i) => (
                     <div
                         key={layer.key}
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: layer.opacity, transitionDelay: `${layer.delay}ms` }}
+                        style={{
+                            ...layerTransitionStyle,
+                            opacity: layer.opacity,
+                            transitionDelay: `${layer.delay}ms`,
+                            zIndex: i + 1,
+                        }}
                         aria-hidden={layer.isHidden}
                         onTransitionEnd={layer.isIncoming ? handleIncomingTransitionEnd : undefined}
                     >
@@ -817,8 +856,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             bg={layer.bg}
                             slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={isTransferBg}
-                            // FIX: use handleIncomingVideoReady for the incoming layer
-                            // so its video is seeked to 0 before it starts playing visibly
                             onLoadedData={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onCanPlay={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
