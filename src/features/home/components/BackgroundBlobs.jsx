@@ -196,7 +196,6 @@ const pickRandomBackground = (pool, excludeIdentity = '') => {
     return candidates[Math.floor(Math.random() * candidates.length)];
 };
 
-/** No user backgrounds → admin/global only. With user bgs → user first, then admin. */
 const buildPlaybackPool = (userList, globalList) => {
     const userActive = (userList || []).filter(isBackgroundMarkedActive);
     const globalActive = (globalList || []).filter(isBackgroundMarkedActive);
@@ -313,8 +312,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const poolRef = useRef(playbackPool);
     poolRef.current = playbackPool;
 
-    // Keep stable refs to user/global pools so triggerAdvance can read
-    // the latest values without them being stale closure captures.
     const userPoolRef = useRef(userPool);
     userPoolRef.current = userPool;
     const globalPoolRef = useRef(globalPool);
@@ -325,12 +322,19 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [fadeToIncoming, setFadeToIncoming] = useState(false);
     const [displayCycle, setDisplayCycle] = useState(0);
 
+    // ─── FLICKER FIX ────────────────────────────────────────────────────────
+    // Always keep the last successfully shown bg in a ref. We render it as a
+    // permanent bottom layer (opacity: 1, no transition) so there is NEVER a
+    // transparent gap between the outgoing layer fading out and the incoming
+    // layer fading in. It is invisible during normal playback (covered by the
+    // display layer) and only becomes visible during the brief crossfade window.
+    const lastCommittedBgRef = useRef(null);
+    // ────────────────────────────────────────────────────────────────────────
+
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
     const freezeTimeoutRef = useRef(null);
     const crossfadeCompleteRef = useRef(() => { });
-
-    // Guard: prevents finishCrossfade from firing twice (onTransitionEnd + safety timeout)
     const crossfadeDoneRef = useRef(false);
 
     const finishCrossfade = useCallback(() => {
@@ -339,6 +343,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         setIncomingBg((inc) => {
             if (inc) {
+                // Update the bottom-layer ref before swapping display so the
+                // floor is always at least as fresh as what we're about to show.
+                lastCommittedBgRef.current = inc;
                 setDisplayBg(inc);
                 setDisplayCycle((c) => c + 1);
             }
@@ -350,7 +357,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     crossfadeCompleteRef.current = finishCrossfade;
 
     const startCrossfade = useCallback(() => {
-        // Reset the guard so this new crossfade can complete
         crossfadeDoneRef.current = false;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => setFadeToIncoming(true));
@@ -376,7 +382,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
     useEffect(() => {
         const wasTransferBg = prevTransferBgRef.current;
         prevTransferBgRef.current = isTransferBg;
-
         if (isTransferBg && !wasTransferBg) {
             setVideoCycle(0);
             setPlaybackIdentity('');
@@ -501,13 +506,15 @@ const BackgroundBlobs = ({ transferDetails }) => {
     useLayoutEffect(() => {
         if (!transferDetails?.background) return;
         const t = String(transferDetails.backgroundType || '').toLowerCase();
-        setDisplayBg({
+        const bg = {
             url: transferDetails.background,
             type: t.includes('video') ? 'video' : 'image',
             link: transferDetails.backgroundLink,
             CTAText: transferDetails.CTAText,
             ctaNewTab: true,
-        });
+        };
+        lastCommittedBgRef.current = bg;
+        setDisplayBg(bg);
         setDisplayCycle((c) => c + 1);
     }, [
         transferDetails?.background,
@@ -532,8 +539,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         setVideoCycle(0);
         setPlaybackIdentity((prev) => {
-            // Use the passed-in identity if provided, otherwise fall back to
-            // the state value. This avoids stale closure reads.
             const currentId = currentIdentity ?? prev;
             const uPool = userPoolRef.current;
             const gPool = globalPoolRef.current;
@@ -542,12 +547,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 uPool.some((b) => resolveBackgroundIdentity(b) === currentId);
 
             if (isCurrentUserBg && uPool.length > 1) {
-                // Still have more user bgs — pick another user bg (not the current one)
                 return advancePlaybackRandomly(uPool, currentId);
             }
 
-            // Either we're on the last user bg, or it's already an admin bg —
-            // advance within the full combined pool so admin bgs follow naturally.
             const nextPool = (gPool && gPool.length > 0) ? gPool : pool;
             return advancePlaybackRandomly(nextPool, currentId);
         });
@@ -561,9 +563,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (isTransferBg && slot <= 0) return;
 
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
-        // Capture the identity of the bg whose timer we are starting.
-        // Pass it to triggerAdvance so the pool decision is based on the
-        // correct bg, not a potentially stale playbackIdentity closure.
         const identityAtStart = resolveBackgroundIdentity(currentBg);
 
         if (isCurrentVideo) {
@@ -578,14 +577,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }, effectiveSlot * 1000);
 
         return () => window.clearTimeout(timer);
-    }, [
-        isTransferBg,
-        isCurrentVideo,
-        bgUrl,
-        displayUrl,
-        currentBg,
-        triggerAdvance
-    ]);
+    }, [isTransferBg, isCurrentVideo, bgUrl, displayUrl, currentBg, triggerAdvance]);
 
     const handleBgLoadError = useCallback(() => {
         triggerAdvance(undefined);
@@ -638,13 +630,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
         el.play().catch(() => { });
     }, []);
 
-    // FIX: When a video becomes the active display layer it may have already
-    // buffered a couple of seconds during preload/crossfade. Seek it back to
-    // the beginning so it always visually starts from 0 when it appears.
     const handleIncomingVideoReady = useCallback((e) => {
         const el = e?.target;
         if (!el) return;
-        if (isVideoLikeType(String(el.tagName || '')) || el.tagName === 'VIDEO') {
+        if (el.tagName === 'VIDEO') {
             try { el.currentTime = 0; } catch { /* ignore */ }
         }
         if (el?.play) el.play().catch(() => { });
@@ -654,6 +643,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!currentBg || !bgUrl) return;
 
         if (isTransferBg) {
+            lastCommittedBgRef.current = currentBg;
             setDisplayBg(currentBg);
             setDisplayCycle((c) => c + 1);
             return;
@@ -661,7 +651,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (displayBg?.url === bgUrl) return;
 
-        // Bump token immediately to cancel any in-flight preload for the previous bg
         const token = preloadTokenRef.current + 1;
         preloadTokenRef.current = token;
 
@@ -669,13 +658,17 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const isVideo = isVideoLikeType(bgType);
 
         let fallbackTimerId;
+        let committed = false;
 
         const commitDisplay = () => {
-            // Stale-preload guard
+            if (committed) return;
             if (preloadTokenRef.current !== token) return;
+            committed = true;
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
 
             if (!displayBg?.url || displayBg.url === nextBg.url) {
+                // First bg ever — set it as the floor too
+                lastCommittedBgRef.current = nextBg;
                 setIncomingBg(null);
                 setFadeToIncoming(false);
                 setDisplayBg(nextBg);
@@ -683,7 +676,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 return;
             }
 
-            // Only place incomingBg is ever set — after preload completes
+            // Start crossfade: incoming arrives, THEN we begin fading.
+            // The floor layer (lastCommittedBgRef) stays fully visible at
+            // opacity 1 underneath both layers, so even if both transition
+            // layers are mid-fade there is no transparent gap.
             setIncomingBg(nextBg);
             setFadeToIncoming(false);
             startCrossfade();
@@ -693,15 +689,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
             const img = new Image();
             img.onload = () => commitDisplay();
             img.onerror = () => {
-                console.error('[BackgroundBlobs] Image failed to load:', bgUrl);
                 if (preloadTokenRef.current !== token) return;
                 if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
                 handleBgLoadError();
             };
-            fallbackTimerId = window.setTimeout(() => {
-                console.warn('[BackgroundBlobs] Image preload timeout, falling back:', bgUrl);
-                commitDisplay();
-            }, PRELOAD_FALLBACK_MS);
+            fallbackTimerId = window.setTimeout(commitDisplay, PRELOAD_FALLBACK_MS);
             img.src = bgUrl;
             return () => {
                 if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
@@ -719,7 +711,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
             commitDisplay();
         };
         const onError = () => {
-            console.error('[BackgroundBlobs] Video failed to load:', bgUrl);
             if (preloadTokenRef.current !== token) return;
             cleanup();
             handleBgLoadError();
@@ -740,7 +731,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         video.addEventListener('canplaythrough', onReady, { once: true });
         video.addEventListener('error', onError, { once: true });
         fallbackTimerId = window.setTimeout(() => {
-            console.warn('[BackgroundBlobs] Video preload timeout, falling back:', bgUrl);
             cleanup();
             commitDisplay();
         }, PRELOAD_FALLBACK_MS);
@@ -765,6 +755,22 @@ const BackgroundBlobs = ({ transferDetails }) => {
         [crossfadeMs]
     );
 
+    // Bottom floor layer style: always fully opaque, no transition, sits
+    // beneath everything. Painted first so it is lowest in z-order.
+    const floorLayerStyle = useMemo(
+        () => ({
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            opacity: 1,
+            // No transition — this is the static safety net
+            transform: 'translateZ(0)',
+            WebkitTransform: 'translateZ(0)',
+        }),
+        []
+    );
+
     const handleIncomingTransitionEnd = useCallback(
         (e) => {
             if (e.propertyName !== 'opacity' || !fadeToIncoming) return;
@@ -776,40 +782,71 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const renderBackground = () => {
         if (!isTransferBg && isLoadingBgs) return null;
         if (!isTransferBg && !isLoadingBgs && backgrounds.length === 0) return null;
-
         if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
+
+        // The floor bg — last thing that was successfully committed to screen.
+        // Rendered at the very bottom (first in DOM = lowest z-order within the
+        // stacking context) so that during any gap between outgoing fading out
+        // and incoming fading in, this layer is always fully visible.
+        const floorBg = lastCommittedBgRef.current;
 
         const activeLayers = [];
         if (displayBg?.url) {
             activeLayers.push({
                 bg: displayBg,
-                key: displayBg.url,
+                key: `display-${displayBg.url}`,
                 opacity: fadeToIncoming ? 0 : 1,
                 delay: 0,
                 isHidden: fadeToIncoming,
-                isIncoming: false
+                isIncoming: false,
             });
         }
         if (incomingBg?.url) {
             activeLayers.push({
                 bg: incomingBg,
-                key: incomingBg.url,
+                key: `incoming-${incomingBg.url}`,
                 opacity: fadeToIncoming ? 1 : 0,
                 delay: fadeToIncoming ? crossfadeMs : 0,
                 isHidden: false,
-                isIncoming: true
+                isIncoming: true,
             });
         }
 
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
+
+                {/* ── Floor layer ─────────────────────────────────────────────
+                    Always opaque. Sits beneath all crossfade layers.
+                    Eliminates the white flicker during the gap between the
+                    outgoing layer reaching opacity 0 and the incoming layer
+                    reaching opacity 1.                                       */}
+                {floorBg?.url && (
+                    <div style={floorLayerStyle} aria-hidden>
+                        <BackgroundMedia
+                            bg={floorBg}
+                            slot={0}
+                            isTransferBg={isTransferBg}
+                            onLoadedData={undefined}
+                            onCanPlay={undefined}
+                            onTimeUpdate={undefined}
+                            onEnded={undefined}
+                            onError={undefined}
+                        />
+                    </div>
+                )}
+
+                {/* ── Crossfade layers ────────────────────────────────────── */}
                 {activeLayers.map((layer) => (
                     <div
                         key={layer.key}
                         className="absolute inset-0 h-full w-full"
-                        style={{ ...layerTransitionStyle, opacity: layer.opacity, transitionDelay: `${layer.delay}ms` }}
+                        style={{
+                            ...layerTransitionStyle,
+                            opacity: layer.opacity,
+                            transitionDelay: `${layer.delay}ms`,
+                        }}
                         aria-hidden={layer.isHidden}
                         onTransitionEnd={layer.isIncoming ? handleIncomingTransitionEnd : undefined}
                     >
@@ -817,8 +854,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             bg={layer.bg}
                             slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={isTransferBg}
-                            // FIX: use handleIncomingVideoReady for the incoming layer
-                            // so its video is seeked to 0 before it starts playing visibly
                             onLoadedData={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onCanPlay={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
