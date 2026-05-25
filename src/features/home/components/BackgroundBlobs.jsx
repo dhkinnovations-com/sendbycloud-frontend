@@ -196,7 +196,6 @@ const pickRandomBackground = (pool, excludeIdentity = '') => {
     return candidates[Math.floor(Math.random() * candidates.length)];
 };
 
-/** No user backgrounds → admin/global only. With user bgs → user first, then admin. */
 const buildPlaybackPool = (userList, globalList) => {
     const userActive = (userList || []).filter(isBackgroundMarkedActive);
     const globalActive = (globalList || []).filter(isBackgroundMarkedActive);
@@ -312,9 +311,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [videoCycle, setVideoCycle] = useState(0);
     const poolRef = useRef(playbackPool);
     poolRef.current = playbackPool;
-
-    // Keep stable refs to user/global pools so triggerAdvance can read
-    // the latest values without them being stale closure captures.
+    
     const userPoolRef = useRef(userPool);
     userPoolRef.current = userPool;
     const globalPoolRef = useRef(globalPool);
@@ -326,6 +323,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const [displayCycle, setDisplayCycle] = useState(0);
 
     const [floorBg, setFloorBg] = useState(null);
+
+    // Track whether the very first bg has dissolved in yet.
+    // Starts true (invisible). Flipped to false after the first bg preloads,
+    // which triggers the CSS transition from opacity 0 → 1 (the dissolve-in).
+    const [isInitialFadeIn, setIsInitialFadeIn] = useState(true);
 
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
@@ -533,8 +535,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         setVideoCycle(0);
         setPlaybackIdentity((prev) => {
-            // Use the passed-in identity if provided, otherwise fall back to
-            // the state value. This avoids stale closure reads.
             const currentId = currentIdentity ?? prev;
             const uPool = userPoolRef.current;
             const gPool = globalPoolRef.current;
@@ -543,12 +543,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 uPool.some((b) => resolveBackgroundIdentity(b) === currentId);
 
             if (isCurrentUserBg && uPool.length > 1) {
-                // Still have more user bgs — pick another user bg (not the current one)
                 return advancePlaybackRandomly(uPool, currentId);
             }
 
-            // Either we're on the last user bg, or it's already an admin bg —
-            // advance within the full combined pool so admin bgs follow naturally.
             const nextPool = (gPool && gPool.length > 0) ? gPool : pool;
             return advancePlaybackRandomly(nextPool, currentId);
         });
@@ -562,9 +559,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (isTransferBg && slot <= 0) return;
 
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
-        // Capture the identity of the bg whose timer we are starting.
-        // Pass it to triggerAdvance so the pool decision is based on the
-        // correct bg, not a potentially stale playbackIdentity closure.
         const identityAtStart = resolveBackgroundIdentity(currentBg);
 
         if (isCurrentVideo) {
@@ -639,9 +633,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         el.play().catch(() => { });
     }, []);
 
-    // FIX: When a video becomes the active display layer it may have already
-    // buffered a couple of seconds during preload/crossfade. Seek it back to
-    // the beginning so it always visually starts from 0 when it appears.
     const handleIncomingVideoReady = useCallback((e) => {
         const el = e?.target;
         if (!el) return;
@@ -662,7 +653,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         if (displayBg?.url === bgUrl) return;
 
-        // Bump token immediately to cancel any in-flight preload for the previous bg
         const token = preloadTokenRef.current + 1;
         preloadTokenRef.current = token;
 
@@ -672,22 +662,24 @@ const BackgroundBlobs = ({ transferDetails }) => {
         let fallbackTimerId;
 
         const commitDisplay = () => {
-            // Stale-preload guard
             if (preloadTokenRef.current !== token) return;
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
 
             if (!displayBg?.url || displayBg.url === nextBg.url) {
-                // First bg ever shown — skip crossfade and also set as floor
-                // so subsequent transitions have something to fall back on.
+                // First bg ever shown — set it, then dissolve it in via
+                // two rAFs so the browser paints one frame at opacity:0
+                // before the CSS transition kicks in (opacity 0 → 1).
                 setFloorBg(nextBg);
                 setIncomingBg(null);
                 setFadeToIncoming(false);
                 setDisplayBg(nextBg);
                 setDisplayCycle((c) => c + 1);
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => setIsInitialFadeIn(false));
+                });
                 return;
             }
 
-            // Only place incomingBg is ever set — after preload completes
             setIncomingBg(nextBg);
             setFadeToIncoming(false);
             startCrossfade();
@@ -807,16 +799,22 @@ const BackgroundBlobs = ({ transferDetails }) => {
             });
         }
 
-        // The floor layer is always the last fully-committed bg at opacity 1.
-        // It sits below both crossfade layers so there is never a transparent
-        // gap while the display layer fades out and the incoming layer paints
-        // its first frame.  Only render it when it differs from displayBg
-        // (i.e. during a crossfade) to avoid unnecessary DOM nodes at rest.
         const showFloor = floorBg?.url && floorBg.url !== displayBg?.url;
 
+        // Outermost div fades the entire background stack in on first load.
+        // While isInitialFadeIn=true  → opacity:0, no transition (invisible instantly).
+        // Once flipped to false       → transition kicks in, dissolves from 0→1
+        // using ease-out so it feels like it's materialising from the white page.
         return (
-            <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
-                {/* ── Floor layer: permanent opaque backdrop, never animated ── */}
+            <div
+                className="absolute inset-0 h-full w-full overflow-hidden bg-transparent"
+                style={{
+                    opacity: isInitialFadeIn ? 0 : 1,
+                    transition: isInitialFadeIn
+                        ? 'none'
+                        : `opacity ${crossfadeMs}ms ease-out`,
+                }}
+            >
                 {showFloor && (
                     <div
                         key={`floor-${floorBg.url}`}
@@ -838,7 +836,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
                     </div>
                 )}
 
-                {/* ── Crossfade layers sit above the floor ── */}
                 {activeLayers.map((layer, i) => (
                     <div
                         key={layer.key}
