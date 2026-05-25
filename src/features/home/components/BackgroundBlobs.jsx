@@ -44,10 +44,10 @@ const isVideoLikeType = (raw) => {
     return s === 'video' || s.startsWith('video/');
 };
 
-const PRELOAD_FALLBACK_MS = 12000;
+const PRELOAD_FALLBACK_MS = 15000;
 const MOBILE_VIEWPORT_QUERY = '(max-width: 767px)';
-const CROSSFADE_MS_MOBILE = 700;
-const CROSSFADE_MS_DESKTOP = 1000;
+const CROSSFADE_MS_MOBILE = 600;
+const CROSSFADE_MS_DESKTOP = 900;
 const CROSSFADE_EASING = 'ease-in-out';
 
 const useIsMobileViewport = () => {
@@ -101,7 +101,6 @@ const BackgroundMedia = ({
                 style={{
                     pointerEvents: 'none',
                     userSelect: 'none',
-                    // Force GPU compositing for smooth decode/paint
                     transform: 'translateZ(0)',
                     WebkitTransform: 'translateZ(0)',
                     willChange: 'transform',
@@ -246,7 +245,6 @@ const resolveBackgroundUrl = (bg) => {
 };
 
 const getInitialPlaybackId = (playbackPool, userPool = []) => {
-    // If the user has explicitly set their own backgrounds and they are active, prioritize them initially
     if (userPool && userPool.length > 0) {
         let lastSeen = '';
         if (typeof window !== 'undefined') {
@@ -315,63 +313,50 @@ const BackgroundBlobs = ({ transferDetails }) => {
     const poolRef = useRef(playbackPool);
     poolRef.current = playbackPool;
 
-    // --- A/B stable slot system ---
-    // slotA and slotB are permanently mounted. We alternate which one
-    // is "active" (opacity 1) and which is "waiting" (opacity 0).
-    // Neither ever unmounts, so no video element is destroyed mid-play.
-    const [slotA, setSlotA] = useState(null);  // { bg }
-    const [slotB, setSlotB] = useState(null);  // { bg }
-    const [activeSlot, setActiveSlot] = useState('A'); // 'A' | 'B'
-    const [isCrossfading, setIsCrossfading] = useState(false);
-    const crossfadeTimerRef = useRef(null);
-
-    // Expose finishCrossfade via ref so the timer can call the latest version
-    const finishCrossfadeRef = useRef(() => {});
-    const finishCrossfade = useCallback(() => {
-        setIsCrossfading(false);
-        setDisplayCycle((c) => c + 1);
-    }, []);
-    finishCrossfadeRef.current = finishCrossfade;
-
-    // Called when a new bg is ready to be shown
-    const commitNewBg = useCallback((nextBg) => {
-        if (crossfadeTimerRef.current) window.clearTimeout(crossfadeTimerRef.current);
-
-        // Load next bg into the INACTIVE slot, then crossfade
-        setActiveSlot((prev) => {
-            const nextSlot = prev === 'A' ? 'B' : 'A';
-            if (nextSlot === 'B') setSlotB(nextBg);
-            else setSlotA(nextBg);
-            return nextSlot;
-        });
-        // Small rAF delay so the browser can paint the new slot before we fade
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                setIsCrossfading(true);
-                crossfadeTimerRef.current = window.setTimeout(
-                    () => finishCrossfadeRef.current(),
-                    crossfadeMs + 80
-                );
-            });
-        });
-    }, [crossfadeMs]);
-
-    // Compatibility shims so the rest of the code keeps working
-    const displayBg = activeSlot === 'A' ? slotA : slotB;
-    const displayUrl = displayBg?.url || '';
-    const setDisplayBg = useCallback((bg) => {
-        setActiveSlot((prev) => {
-            if (prev === 'A') setSlotA(bg);
-            else setSlotB(bg);
-            return prev;
-        });
-    }, []);
-    const setDisplayCycle = useCallback(() => {}, []);
+    const [displayBg, setDisplayBg] = useState(null);
+    const [incomingBg, setIncomingBg] = useState(null);
+    const [fadeToIncoming, setFadeToIncoming] = useState(false);
+    const [displayCycle, setDisplayCycle] = useState(0);
 
     const preloadTokenRef = useRef(0);
     const isFrozenRef = useRef(false);
     const freezeTimeoutRef = useRef(null);
+    const crossfadeCompleteRef = useRef(() => { });
 
+    // FIX 2: ref flag to prevent finishCrossfade from firing twice
+    // (once from onTransitionEnd and once from the safety timeout)
+    const crossfadeDoneRef = useRef(false);
+
+    const finishCrossfade = useCallback(() => {
+        // FIX 2: guard — only the first caller wins, second is ignored
+        if (crossfadeDoneRef.current) return;
+        crossfadeDoneRef.current = true;
+
+        setIncomingBg((inc) => {
+            if (inc) {
+                setDisplayBg(inc);
+                setDisplayCycle((c) => c + 1);
+            }
+            return null;
+        });
+        setFadeToIncoming(false);
+    }, []);
+
+    crossfadeCompleteRef.current = finishCrossfade;
+
+    const startCrossfade = useCallback(() => {
+        // FIX 2: reset the done-flag so the next crossfade can complete
+        crossfadeDoneRef.current = false;
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => setFadeToIncoming(true));
+        });
+    }, []);
+
+    useEffect(() => {
+        if (!fadeToIncoming || !incomingBg) return;
+        const t = window.setTimeout(() => crossfadeCompleteRef.current(), crossfadeMs * 2 + 150);
+        return () => window.clearTimeout(t);
+    }, [fadeToIncoming, incomingBg, crossfadeMs]);
 
     useEffect(() => {
         isFrozenRef.current = false;
@@ -379,10 +364,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
             window.clearTimeout(freezeTimeoutRef.current);
             freezeTimeoutRef.current = null;
         }
-    }, [isCrossfading, videoCycle, playbackIdentity]);
+    }, [displayCycle, videoCycle, playbackIdentity]);
 
     const prevTransferBgRef = useRef(isTransferBg);
-    const prevHasUserBgsRef = useRef(false);
 
     useEffect(() => {
         const wasTransferBg = prevTransferBgRef.current;
@@ -415,7 +399,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
     }, [playbackIdentity]);
 
-    // Removed localStorage persistence to keep backgrounds completely random on every tab/device reload
     const currentBg = useMemo(() => {
         if (transferDetails?.background) {
             return {
@@ -460,10 +443,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [hasUserBgs, userPool, currentBg]);
 
     const bgType = String(currentBg?.type || '').toLowerCase();
-    const useNativeVideoLoop = isTransferBg;
     const nPool = playbackPool.length;
     const slotSecForCurrent = getSlotDurationSec(currentBg);
     const isCurrentVideo = isVideoLikeType(bgType);
+
+    const displayUrl = displayBg?.url || '';
 
     const bridgePlaybackGap = !isTransferBg && Boolean(displayUrl && bgUrl && displayUrl !== bgUrl);
     const bridgeGapRef = useRef(false);
@@ -514,19 +498,19 @@ const BackgroundBlobs = ({ transferDetails }) => {
     useLayoutEffect(() => {
         if (!transferDetails?.background) return;
         const t = String(transferDetails.backgroundType || '').toLowerCase();
-        commitNewBg({
+        setDisplayBg({
             url: transferDetails.background,
             type: t.includes('video') ? 'video' : 'image',
             link: transferDetails.backgroundLink,
             CTAText: transferDetails.CTAText,
             ctaNewTab: true,
         });
+        setDisplayCycle((c) => c + 1);
     }, [
         transferDetails?.background,
         transferDetails?.backgroundType,
         transferDetails?.backgroundLink,
         transferDetails?.CTAText,
-        commitNewBg,
     ]);
 
     const triggerAdvance = useCallback(() => {
@@ -630,17 +614,23 @@ const BackgroundBlobs = ({ transferDetails }) => {
         el.play().catch(() => { });
     }, []);
 
+    // FIX 1: Removed the early incomingBg setter useEffect that used to race
+    // against the preload effect below. Now incomingBg is set ONLY inside
+    // commitDisplay (after preload completes), so there is a single writer.
 
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
 
         if (isTransferBg) {
-            commitNewBg({ ...currentBg, url: bgUrl, type: bgType });
+            setDisplayBg(currentBg);
+            setDisplayCycle((c) => c + 1);
             return;
         }
 
-        if (displayUrl === bgUrl) return;
+        if (displayBg?.url === bgUrl) return;
 
+        // FIX 3: bump the token immediately so any in-flight preload for the
+        // previous bg is cancelled before we start the new one
         const token = preloadTokenRef.current + 1;
         preloadTokenRef.current = token;
 
@@ -650,25 +640,44 @@ const BackgroundBlobs = ({ transferDetails }) => {
         let fallbackTimerId;
 
         const commitDisplay = () => {
+            // FIX 3: stale-preload guard — if triggerAdvance has already moved
+            // to a newer bg, this callback is a no-op
             if (preloadTokenRef.current !== token) return;
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
-            commitNewBg(nextBg);
+
+            if (!displayBg?.url || displayBg.url === nextBg.url) {
+                setIncomingBg(null);
+                setFadeToIncoming(false);
+                setDisplayBg(nextBg);
+                setDisplayCycle((c) => c + 1);
+                return;
+            }
+
+            // FIX 1: this is now the ONLY place incomingBg is set
+            setIncomingBg(nextBg);
+            setFadeToIncoming(false);
+            startCrossfade();
         };
 
         if (!isVideo) {
             const img = new Image();
             img.onload = () => commitDisplay();
             img.onerror = () => {
+                console.error('[BackgroundBlobs] Image failed to load:', bgUrl);
                 if (preloadTokenRef.current !== token) return;
                 if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
                 handleBgLoadError();
             };
-            fallbackTimerId = window.setTimeout(() => commitDisplay(), PRELOAD_FALLBACK_MS);
+            fallbackTimerId = window.setTimeout(() => {
+                console.warn('[BackgroundBlobs] Image preload timeout, falling back:', bgUrl);
+                commitDisplay();
+            }, PRELOAD_FALLBACK_MS);
             img.src = bgUrl;
-            return () => { if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId); };
+            return () => {
+                if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
+            };
         }
 
-        // Video preload: use a hidden video element to warm the buffer
         const video = document.createElement('video');
         video.preload = 'auto';
         video.muted = true;
@@ -680,33 +689,37 @@ const BackgroundBlobs = ({ transferDetails }) => {
             commitDisplay();
         };
         const onError = () => {
+            console.error('[BackgroundBlobs] Video failed to load:', bgUrl);
             if (preloadTokenRef.current !== token) return;
             cleanup();
             handleBgLoadError();
         };
         const cleanup = () => {
             if (fallbackTimerId != null) window.clearTimeout(fallbackTimerId);
-            video.removeEventListener('canplay', onReady);
+            video.removeEventListener('loadeddata', onReady);
             video.removeEventListener('loadedmetadata', onReady);
+            video.removeEventListener('canplay', onReady);
+            video.removeEventListener('canplaythrough', onReady);
             video.removeEventListener('error', onError);
             try { video.src = ''; } catch { /* ignore */ }
         };
 
+        video.addEventListener('loadeddata', onReady, { once: true });
         video.addEventListener('loadedmetadata', onReady, { once: true });
         video.addEventListener('canplay', onReady, { once: true });
+        video.addEventListener('canplaythrough', onReady, { once: true });
         video.addEventListener('error', onError, { once: true });
         fallbackTimerId = window.setTimeout(() => {
+            console.warn('[BackgroundBlobs] Video preload timeout, falling back:', bgUrl);
             cleanup();
             commitDisplay();
         }, PRELOAD_FALLBACK_MS);
         video.src = bgUrl;
 
         return () => cleanup();
-    }, [bgUrl, bgType, currentBg, displayUrl, isTransferBg, handleBgLoadError, commitNewBg]);
+    }, [bgUrl, bgType, currentBg, displayBg?.url, isTransferBg, handleBgLoadError, startCrossfade]);
 
-    // Persistence removed
-
-    const layerStyle = useMemo(
+    const layerTransitionStyle = useMemo(
         () => ({
             transitionProperty: 'opacity',
             transitionDuration: `${crossfadeMs}ms`,
@@ -716,70 +729,72 @@ const BackgroundBlobs = ({ transferDetails }) => {
             WebkitTransform: 'translateZ(0)',
             WebkitBackfaceVisibility: 'hidden',
             backfaceVisibility: 'hidden',
+            isolation: 'isolate',
+            contain: 'strict',
         }),
         [crossfadeMs]
     );
 
     const handleIncomingTransitionEnd = useCallback(
         (e) => {
-            if (e.propertyName !== 'opacity') return;
-            // No-op in new system; timer handles promotion
+            if (e.propertyName !== 'opacity' || !fadeToIncoming) return;
+            finishCrossfade();
         },
-        []
+        [fadeToIncoming, finishCrossfade]
     );
 
     const renderBackground = () => {
         if (!isTransferBg && isLoadingBgs) return null;
         if (!isTransferBg && !isLoadingBgs && backgrounds.length === 0) return null;
-        if (!slotA?.url && !slotB?.url) return null;
+
+        if (!displayUrl && !incomingBg?.url) return null;
 
         const slot = getSlotDurationSec(currentBg);
-        // slotA is active when activeSlot === 'A', slotB when activeSlot === 'B'
-        const slotAOpacity = activeSlot === 'A' ? 1 : 0;
-        const slotBOpacity = activeSlot === 'B' ? 1 : 0;
 
-        // During crossfade the outgoing drops from 1→0 as incoming rises 0→1
-        // Both transitions run simultaneously for a true cross-dissolve
+        const activeLayers = [];
+        if (displayBg?.url) {
+            activeLayers.push({
+                bg: displayBg,
+                key: displayBg.url,
+                opacity: fadeToIncoming ? 0 : 1,
+                delay: 0,
+                isHidden: fadeToIncoming,
+                isIncoming: false
+            });
+        }
+        if (incomingBg?.url) {
+            activeLayers.push({
+                bg: incomingBg,
+                key: incomingBg.url,
+                opacity: fadeToIncoming ? 1 : 0,
+                delay: fadeToIncoming ? crossfadeMs : 0,
+                isHidden: false,
+                isIncoming: true
+            });
+        }
+
         return (
             <div className="absolute inset-0 h-full w-full overflow-hidden bg-transparent">
-                {/* Slot A — permanently mounted, never unmounts */}
-                <div
-                    className="absolute inset-0 h-full w-full"
-                    style={{ ...layerStyle, opacity: slotAOpacity }}
-                    aria-hidden={activeSlot !== 'A'}
-                >
-                    {slotA?.url && (
+                {activeLayers.map((layer) => (
+                    <div
+                        key={layer.key}
+                        className="absolute inset-0 h-full w-full"
+                        style={{ ...layerTransitionStyle, opacity: layer.opacity, transitionDelay: `${layer.delay}ms` }}
+                        aria-hidden={layer.isHidden}
+                        onTransitionEnd={layer.isIncoming ? handleIncomingTransitionEnd : undefined}
+                    >
                         <BackgroundMedia
-                            bg={slotA}
-                            slot={slot}
+                            bg={layer.bg}
+                            slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={isTransferBg}
                             onLoadedData={tryPlayBackgroundVideo}
                             onCanPlay={tryPlayBackgroundVideo}
-                            onTimeUpdate={activeSlot === 'A' && slot > 0 && !isCrossfading ? handleVideoTimeUpdate : undefined}
-                            onEnded={activeSlot === 'A' && slot > 0 && !isCrossfading ? handleVideoEnded : undefined}
+                            onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
+                            onEnded={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoEnded : undefined}
                             onError={handleBgLoadError}
                         />
-                    )}
-                </div>
-                {/* Slot B — permanently mounted, never unmounts */}
-                <div
-                    className="absolute inset-0 h-full w-full"
-                    style={{ ...layerStyle, opacity: slotBOpacity }}
-                    aria-hidden={activeSlot !== 'B'}
-                >
-                    {slotB?.url && (
-                        <BackgroundMedia
-                            bg={slotB}
-                            slot={slot}
-                            isTransferBg={isTransferBg}
-                            onLoadedData={tryPlayBackgroundVideo}
-                            onCanPlay={tryPlayBackgroundVideo}
-                            onTimeUpdate={activeSlot === 'B' && slot > 0 && !isCrossfading ? handleVideoTimeUpdate : undefined}
-                            onEnded={activeSlot === 'B' && slot > 0 && !isCrossfading ? handleVideoEnded : undefined}
-                            onError={handleBgLoadError}
-                        />
-                    )}
-                </div>
+                    </div>
+                ))}
             </div>
         );
     };
