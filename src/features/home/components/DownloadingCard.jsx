@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 
 const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, totalBytes, formatBytes, fileName }) => {
@@ -15,7 +14,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
     const formatSpeed = (bytesPerSecond) => {
         if (!bytesPerSecond || bytesPerSecond <= 0) return '0 Mbps';
         const bitsPerSecond = bytesPerSecond * 8;
-        
+         
         if (bitsPerSecond >= 1000000) {
             return `${((bitsPerSecond / 1000000)).toFixed(1)} Mbps`;
         } else if (bitsPerSecond >= 1000) {
@@ -26,7 +25,6 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
 
     const remainingTime = calculateRemainingTime();
 
-    // SVG Circle properties
     const radius = 90;
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (downloadProgress / 100) * circumference;

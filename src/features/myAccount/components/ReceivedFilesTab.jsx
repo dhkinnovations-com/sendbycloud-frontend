@@ -21,7 +21,7 @@ const ReceivedFilesTab = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(10);
 
     const { data: receivedData, isLoading, isError } = useAllReceivedQuery(
         { search: appliedSearch, page, limit },

@@ -47,7 +47,7 @@ const UploadsTab = () => {
     const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(10);
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
