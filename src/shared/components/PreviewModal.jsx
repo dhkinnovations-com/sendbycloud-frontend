@@ -477,27 +477,44 @@ const PreviewModal = ({
                             </div>
                             
                             <div className="flex gap-3">
-                                {onDownload && (
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDownloadClick(null)}
-                                        disabled={isPreparing || isDownloadAble}
-                                        className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-6 text-[14px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                        {isPreparing ? (
-                                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                        ) : (
-                                            <DownloadCloud className="h-4 w-4" />
-                                        )}
-                                        {isDownloadAble ? 'Restricted' : 'Download All'}
-                                    </button>
-                                )}
                                 <button
                                     type="button"
-                                    onClick={handleClose}
-                                    className="h-10 shrink-0 rounded-xl bg-[#3b82f6] hover:bg-blue-500 px-8 text-[14px] font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98]"
+                                    onClick={async () => {
+                                        if (onDownload) {
+                                            handleDownloadClick(null);
+                                        } else {
+                                            setIsPreparing(true);
+                                            try {
+                                                for (const file of displayFiles) {
+                                                    const url = getPreviewUrl(file);
+                                                    if (!url) continue;
+                                                    const response = await fetch(url);
+                                                    const blob = await response.blob();
+                                                    const blobUrl = window.URL.createObjectURL(blob);
+                                                    const a = document.createElement('a');
+                                                    a.href = blobUrl;
+                                                    a.download = file?.name || file?.fileName || 'download';
+                                                    document.body.appendChild(a);
+                                                    a.click();
+                                                    document.body.removeChild(a);
+                                                    window.URL.revokeObjectURL(blobUrl);
+                                                }
+                                            } catch (err) {
+                                                console.error("Failed to download all natively", err);
+                                            } finally {
+                                                setIsPreparing(false);
+                                            }
+                                        }
+                                    }}
+                                    disabled={isPreparing || isDownloadAble}
+                                    className="flex h-10 items-center justify-center gap-2 shrink-0 rounded-xl bg-[#3b82f6] hover:bg-blue-500 px-8 text-[14px] font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
-                                    Done
+                                    {isPreparing ? (
+                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                    ) : (
+                                        <DownloadCloud className="h-4 w-4" />
+                                    )}
+                                    {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
                                 </button>
                             </div>
                         </div>
