@@ -234,7 +234,7 @@ const UploadsTab = () => {
                     </div>
                     <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
 
-                    <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1 rounded-xl w-fit border border-gray-100 dark:border-zinc-800/50 mt-2">
+                    {/* <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1 rounded-xl w-fit border border-gray-100 dark:border-zinc-800/50 mt-2">
                         {[
                             { id: 'all', label: 'All Links' },
                             { id: 'paid', label: 'Paid Links' }
@@ -247,7 +247,7 @@ const UploadsTab = () => {
                                 {tab.label}
                             </button>
                         ))}
-                    </div>
+                    </div> */}
                 </div>
 
 

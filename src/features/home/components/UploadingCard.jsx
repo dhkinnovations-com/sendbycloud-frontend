@@ -28,6 +28,9 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
 
     const remainingTime = calculateRemainingTime();
 
+    const mbps = uploadSpeed ? (uploadSpeed * 8) / 1000000 : 0;
+    const rotationDuration = Math.max(0.4, Math.min(6, 10 / Math.max(mbps, 0.5)));
+
     // SVG Circle properties
     const radius = 90;
     const circumference = 2 * Math.PI * radius;
@@ -63,9 +66,16 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         stroke="#2e3d8e"
                         strokeWidth="8"
                         strokeDasharray={2 * Math.PI * 88}
-                        initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
-                        animate={{ strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100) }}
-                        transition={{ duration: 0.3, ease: "easeOut" }}
+                        initial={{ strokeDashoffset: 2 * Math.PI * 88, rotate: 0 }}
+                        animate={{ 
+                            strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100),
+                            rotate: 360 
+                        }}
+                        transition={{ 
+                            strokeDashoffset: { duration: 0.3, ease: "easeOut" },
+                            rotate: { repeat: Infinity, duration: rotationDuration, ease: "linear" }
+                        }}
+                        style={{ transformOrigin: "50% 50%" }}
                         strokeLinecap="round"
                         fill="transparent"
                     />
