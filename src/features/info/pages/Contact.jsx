@@ -1,15 +1,16 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Send } from 'lucide-react';
+import {
+    Mail,
+    Send
+} from 'lucide-react';
 
 const Contact = () => {
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] pb-24 px-6 lg:px-12 relative overflow-hidden font-sans transition-colors duration-300">
-            <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)'}} />
-            <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)'}} />
+            <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{ background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)' }} />
+            <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{ background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)' }} />
 
             <div className="max-w-7xl mx-auto w-full relative z-10 flex flex-col lg:flex-row gap-12 lg:gap-20 items-center justify-between">
-
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -49,7 +50,7 @@ const Contact = () => {
                 >
                     <div className="bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.02)] dark:shadow-none relative overflow-hidden">
                         {/* Soft interior card accent */}
-                        <div className="absolute top-0 right-0 w-full h-[500px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(46,61,142,0.06) 0%, transparent 60%)'}} />
+                        <div className="absolute top-0 right-0 w-full h-[500px] pointer-events-none" style={{ background: 'radial-gradient(circle at top right, rgba(46,61,142,0.06) 0%, transparent 60%)' }} />
 
                         <form className="flex flex-col gap-6 relative z-10" onSubmit={(e) => e.preventDefault()}>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

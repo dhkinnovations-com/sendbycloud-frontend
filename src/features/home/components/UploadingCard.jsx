@@ -1,9 +1,32 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { X, MessageSquare } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { motion, useAnimationFrame } from 'framer-motion';
+import { X } from 'lucide-react';
 
 const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel }) => {
     const [isCancelling, setIsCancelling] = useState(false);
+    const circleRef = useRef(null);
+    const rotationRef = useRef(0);
+
+    // Throttle logging
+    const lastLogRef = useRef(0);
+
+    useAnimationFrame((time, delta) => {
+        if (!uploadSpeed || uploadSpeed <= 0) return;
+        const mbps = (uploadSpeed * 8) / 1000000;
+
+        const speedMultiplier = Math.max(0.2, Math.min(10, Math.log10(1 + mbps) * 2.5)); 
+        const degreesPerMs = (360 / 3000) * speedMultiplier; 
+        
+        if (time - lastLogRef.current > 1000) {
+            console.log(`[Uploader Speed Test] Mbps: ${mbps.toFixed(2)}, Speed Multiplier: ${speedMultiplier.toFixed(2)}x`);
+            lastLogRef.current = time;
+        }
+
+        rotationRef.current = (rotationRef.current + degreesPerMs * delta) % 360;
+        if (circleRef.current) {
+            circleRef.current.style.transform = `rotate(${rotationRef.current}deg)`;
+        }
+    });
     const calculateRemainingTime = () => {
         if (uploadSpeed <= 0) return null;
         const remainingBytes = totalBytes - uploadedBytes;
@@ -60,20 +83,19 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         fill="transparent"
                     />
                     <motion.circle
+                        ref={circleRef}
                         cx="100"
                         cy="100"
                         r={88}
                         stroke="#2e3d8e"
                         strokeWidth="8"
                         strokeDasharray={2 * Math.PI * 88}
-                        initial={{ strokeDashoffset: 2 * Math.PI * 88, rotate: 0 }}
+                        initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
                         animate={{ 
-                            strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100),
-                            rotate: 360 
+                            strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100)
                         }}
                         transition={{ 
-                            strokeDashoffset: { duration: 0.3, ease: "easeOut" },
-                            rotate: { repeat: Infinity, duration: rotationDuration, ease: "linear" }
+                            strokeDashoffset: { duration: 0.3, ease: "easeOut" }
                         }}
                         style={{ transformOrigin: "50% 50%" }}
                         strokeLinecap="round"

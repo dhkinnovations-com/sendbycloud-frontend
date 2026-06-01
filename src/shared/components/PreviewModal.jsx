@@ -373,23 +373,21 @@ const PreviewModal = ({
                                             if (onDownload) {
                                                 handleDownloadClick(activeFile?.key);
                                             } else {
-                                                const url = getPreviewUrl(activeFile);
-                                                if (!url) return;
                                                 setIsPreparing(true);
                                                 try {
-                                                    const response = await fetch(url);
-                                                    const blob = await response.blob();
-                                                    const blobUrl = window.URL.createObjectURL(blob);
-                                                    const a = document.createElement('a');
-                                                    a.href = blobUrl;
-                                                    a.download = activeFile?.name || activeFile?.fileName || 'download';
-                                                    document.body.appendChild(a);
-                                                    a.click();
-                                                    document.body.removeChild(a);
-                                                    window.URL.revokeObjectURL(blobUrl);
+                                                    // Fetch the download URL from backend which has Content-Disposition: attachment
+                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}`);
+                                                    const data = await response.json();
+                                                    
+                                                    if (data.status) {
+                                                        const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                        const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
+                                                        if (targetFile?.url) {
+                                                            await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
+                                                        }
+                                                    }
                                                 } catch (err) {
-                                                    console.error("Native download failed, opening in new tab", err);
-                                                    window.open(url, '_blank');
+                                                    console.error("Native download failed:", err);
                                                 } finally {
                                                     setIsPreparing(false);
                                                 }
@@ -481,26 +479,40 @@ const PreviewModal = ({
                                     type="button"
                                     onClick={async () => {
                                         if (onDownload) {
-                                            handleDownloadClick(null);
+                                            handleDownloadClick(activeFile?.key);
                                         } else {
                                             setIsPreparing(true);
                                             try {
-                                                for (const file of displayFiles) {
-                                                    const url = getPreviewUrl(file);
-                                                    if (!url) continue;
-                                                    const response = await fetch(url);
-                                                    const blob = await response.blob();
-                                                    const blobUrl = window.URL.createObjectURL(blob);
-                                                    const a = document.createElement('a');
-                                                    a.href = blobUrl;
-                                                    a.download = file?.name || file?.fileName || 'download';
-                                                    document.body.appendChild(a);
-                                                    a.click();
-                                                    document.body.removeChild(a);
-                                                    window.URL.revokeObjectURL(blobUrl);
+                                                // Fetch the download URL from backend which has Content-Disposition: attachment
+                                                const response = await fetch(`${BASE_URL}/api/download/download/${transferId}`);
+                                                const data = await response.json();
+                                                
+                                                if (data.status) {
+                                                    const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                    
+                                                    // Download single file
+                                                    if (displayFiles.length === 1) {
+                                                        const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
+                                                        if (targetFile?.url) {
+                                                            await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
+                                                        }
+                                                    } 
+                                                    // Download all (ZIP)
+                                                    else {
+                                                        if (data.zipUrl) {
+                                                            await downloadToDisk({ url: data.zipUrl, fileName: `SendByCloud-${transferId}.zip` });
+                                                        } else {
+                                                            // Fallback to downloading each file individually
+                                                            for (const f of data.files || []) {
+                                                                if (f.url) {
+                                                                    await downloadToDisk({ url: f.url, fileName: f.fileName });
+                                                                }
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             } catch (err) {
-                                                console.error("Failed to download all natively", err);
+                                                console.error("Failed to download native file:", err);
                                             } finally {
                                                 setIsPreparing(false);
                                             }
