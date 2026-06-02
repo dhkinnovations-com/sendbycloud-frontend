@@ -17,25 +17,25 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
         <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center justify-center h-full bg-white dark:bg-zinc-900 rounded-[inherit] p-8 text-center shadow-xl border border-gray-100 dark:border-zinc-800"
+            className="flex flex-col items-center justify-center h-full bg-white dark:bg-zinc-900 rounded-[inherit] p-6 sm:p-8 text-center"
         >
-            <div className="relative mb-6">
-                <div className="w-24 h-24 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center mb-4">
-                    <DownloadCloud className="w-12 h-12 text-[#2e3d8e] dark:text-blue-400" />
+            <div className="relative mb-4">
+                <div className="w-20 h-20 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+                    <DownloadCloud className="w-10 h-10 text-[#2e3d8e] dark:text-blue-400" />
                 </div>
             </div>
 
             <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2 tracking-tight">Your download is ready</h2>
             {expireDate && (
-                <p className="text-zinc-500 text-sm font-medium mb-8">
+                <p className="text-zinc-500 text-sm font-medium mb-5">
                     It will expire on {new Date(expireDate).toLocaleString()}
                 </p>
             )}
 
-            <div className="w-full max-w-[320px] space-y-6">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gray-50 dark:bg-zinc-800 flex items-center justify-center border border-gray-100 dark:border-zinc-700">
-                        <Lock className="w-6 h-6 text-gray-400" />
+            <div className="w-full max-w-[320px] space-y-5">
+                <div className="flex flex-col items-center gap-2.5">
+                    <div className="w-11 h-11 rounded-2xl bg-gray-50 dark:bg-zinc-800 flex items-center justify-center border border-gray-100 dark:border-zinc-700">
+                        <Lock className="w-5 h-5 text-gray-400" />
                     </div>
                     <p className="text-gray-700 dark:text-zinc-300 font-bold text-base">Please fill in the password below</p>
                 </div>
@@ -49,7 +49,7 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                             placeholder="Password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full h-14 px-6 bg-gray-50 dark:bg-zinc-800 border-2 border-transparent focus:border-[#2e3d8e] dark:focus:border-blue-500 rounded-2xl text-[15px] font-bold outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500 text-gray-900 dark:text-white pr-14"
+                            className="w-full h-12 px-5 bg-gray-50 dark:bg-zinc-800 border-2 border-transparent focus:border-[#2e3d8e] dark:focus:border-blue-500 rounded-2xl text-[15px] font-bold outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500 text-gray-900 dark:text-white pr-12"
                         />
                         {password && (
                             <button
@@ -76,7 +76,7 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                     <button
                         type="submit"
                         disabled={isVerifying || !password.trim()}
-                        className="w-full h-14 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] disabled:bg-gray-200 dark:disabled:bg-zinc-800 disabled:cursor-not-allowed text-white rounded-full font-black text-[15px] transition-all shadow-lg shadow-[#2e3d8e]/20 hover:shadow-xl hover:-translate-y-0.5 flex items-center justify-center gap-2 active:scale-95"
+                        className="w-full h-12 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] disabled:bg-gray-200 dark:disabled:bg-zinc-800 disabled:cursor-not-allowed text-white rounded-full font-black text-[15px] transition-all shadow-lg shadow-[#2e3d8e]/20 hover:shadow-xl flex items-center justify-center gap-2 active:scale-95"
                     >
                         {isVerifying ? (
                             <Loader2 className="w-5 h-5 animate-spin" />

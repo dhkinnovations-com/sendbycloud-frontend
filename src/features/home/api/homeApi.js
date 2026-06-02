@@ -147,6 +147,27 @@ const homeApi = baseApi.injectEndpoints({
                 body: { password }
             }),
         }),
+        /**
+         * POST /api/transfer/import-from-link
+         * Enqueues a background Drive/Dropbox → R2 import job.
+         * Returns { jobId } immediately.
+         */
+        importFromLink: builder.mutation({
+            query: (body) => ({
+                url: `${home_url}/import-from-link`,
+                method: "POST",
+                body,
+            }),
+        }),
+        /**
+         * GET /api/transfer/import-job/:jobId
+         * Poll for job progress. Returns { jobStatus, progress, shareLink, ... }
+         */
+        getImportJobStatus: builder.query({
+            query: (jobId) => ({
+                url: `${home_url}/import-job/${jobId}`,
+            }),
+        }),
     }),
 });
 
@@ -162,4 +183,6 @@ export const {
     useSpeedTestMutation,
     useVerifyPasswordMutation,
     useAbortMultipartMutation,
+    useImportFromLinkMutation,
+    useLazyGetImportJobStatusQuery,
 } = homeApi;

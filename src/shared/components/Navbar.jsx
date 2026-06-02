@@ -157,18 +157,27 @@ const Navbar = ({ onMenuToggle }) => {
         return location.pathname === path || location.pathname.startsWith(path + '/');
     };
 
+    const pathSegments = location.pathname.split('/').filter(Boolean);
+    const firstSegment = pathSegments[0] || '';
+
     const isHomePage = location.pathname === '/';
+    const isTransferDownloadPage = location.pathname.startsWith('/transfer/');
+    const isShortIdDownloadPage =
+        pathSegments.length === 1 &&
+        !['login', 'register', 'my-account', 'about', 'terms', 'contact'].includes(firstSegment);
+
     const isLoginPage = location.pathname === '/login';
     const isRegisterPage = location.pathname === '/register';
     const isAuthPage = isLoginPage || isRegisterPage;
+    const isTransparentNavbar = isAuthPage || isHomePage || isTransferDownloadPage || isShortIdDownloadPage;
     const mobileCornerAuth = isLoginPage
         ? { to: '/register', label: 'Sign up' }
         : { to: '/login', label: 'Sign in' };
 
     return (
-        <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isAuthPage
+        <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isTransparentNavbar
             ? 'bg-transparent border-none'
-            : 'bg-white dark:bg-zinc-950 md:bg-transparent md:dark:bg-transparent border-b border-gray-100 dark:border-zinc-900 md:border-none'
+            : 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900' // <-- FIXED: Removed transparent desktop classes
             }`}>
             <div className="flex h-12 w-full items-center justify-between relative md:h-auto">
                 {/* Mobile + tablet: hamburger + compact left dropdown */}

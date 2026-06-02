@@ -177,25 +177,24 @@ const ReceivedFilesTab = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
-                            <div className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-6 border border-transparent group-hover:border-blue-500/10 overflow-hidden"
-                                style={{ background: 'linear-gradient(135deg, rgba(43, 58, 140, 0.08), rgba(43, 58, 140, 0.04))' }}
-                            >
-                                <div className="absolute inset-x-0 top-0 h-px bg-white/20 dark:bg-white/5 rounded-t-md pointer-events-none z-20" />
-                                <DownloadCloud className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400 transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.15} />
+                            <div className="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border border-sky-200 dark:border-sky-500/20 bg-sky-50 dark:bg-sky-500/10 overflow-hidden">
+                                <FileText className="w-4 h-4 text-sky-600 dark:text-sky-300 transition-transform group-hover:scale-110 relative z-10" strokeWidth={2.15} />
                             </div>
 
                             <div className="flex flex-col gap-1 flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">{file.message || file.shortId}</h3>
-                                    {isNew(file._id || file.id) && (
-                                        <span className="bg-[#2e3d8e] text-white text-[9px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tighter animate-pulse shadow-sm shadow-blue-500/20">
-                                            New
-                                        </span>
+                                    <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">
+                                        {file.shortId || file.message || 'Untitled'}
+                                    </h3>
+                                    {isNew(file._id || file.id) ? (
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-500/20 hidden sm:inline-block">New</span>
+                                    ) : (
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
                                     )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
                                     <div className="text-indigo-600 dark:text-blue-400 max-w-[180px] truncate">
-                                        {file.senderEmail}
+                                        {file.senderEmail || 'Link Transfer'}
                                     </div>
                                     <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
                                     <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
@@ -206,17 +205,32 @@ const ReceivedFilesTab = () => {
                             </div>
                         </div>
 
+                        {file.message && file.message !== file.shortId && (
+                            <div className="w-full md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-auto flex justify-center z-10 pointer-events-none">
+                                <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 dark:border-zinc-800 bg-gray-50/90 dark:bg-zinc-900/75 px-3 py-1.5 max-w-[300px] shadow-sm">
+                                    <p className="text-[12px] text-gray-700 dark:text-zinc-200 italic font-medium truncate">
+                                        {file.message}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
 
-                                <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Received On">
-                                    <Calendar className="w-3.5 h-3.5" />
-                                    <span>{formatDate(file.createdAt)}</span>
+                                <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Downloads">
+                                    <DownloadCloud className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
+                                    <span>0</span>
                                 </div>
 
-                                <div className="flex items-center gap-1.5 text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-500/10 px-2 py-1 rounded-md border border-orange-100/50 dark:border-orange-500/20" title="Expires">
-                                    <Clock className="w-3.5 h-3.5" />
+                                <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Expire In">
+                                    <Clock className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
                                     <span>{file.expireIn || '7d'}</span>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Received On">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>{new Date(file.createdAt).toLocaleDateString()}</span>
                                 </div>
                             </div>
 

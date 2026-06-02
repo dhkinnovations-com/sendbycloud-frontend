@@ -39,10 +39,10 @@ const DownloadCard = ({
 
     if (isFetchingTransfer) {
         return (
-            <div className="flex flex-col items-center justify-center p-12 space-y-4 h-full bg-[#0a0b10] rounded-[inherit] relative overflow-hidden">
+            <div className="flex flex-col items-center justify-center p-12 space-y-4 h-full bg-white dark:bg-[#0a0b10] rounded-[inherit] relative overflow-hidden">
                 <div className="absolute inset-0 bg-[#2e3d8e]/5 blur-[80px]" />
                 <Loader2 className="w-10 h-10 text-blue-500 animate-spin relative z-10" />
-                <p className="text-sm font-semibold text-zinc-400 animate-pulse relative z-10">Retrieving secure transfer...</p>
+                <p className="text-sm font-semibold text-gray-400 dark:text-zinc-400 animate-pulse relative z-10">Retrieving secure transfer...</p>
             </div>
         );
     }

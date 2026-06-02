@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, File, Folder, Video, Link, Loader2, X } from 'lucide-react';
+import { Plus, File, Folder, Video, Link, Loader2, X, Check } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import {
+    useImportFromLinkMutation,
+    useLazyGetImportJobStatusQuery,
+} from '../api/homeApi';
 
 const DropZone = ({
     transferType,
@@ -11,93 +15,56 @@ const DropZone = ({
     fileInputRef,
     folderInputRef,
     handleFiles,
-    storage
+    storage,
+    // import-from-link settings
+    senderEmail = '',
+    recipients = [],
+    expiresIn = '7',
+    password = '',
+    selfDestruct = false,
+    // import callbacks (driven by home.jsx so it can show UploadingCard)
+    onImportStart,
+    onImportProgress,
+    onImportDone,
+    onImportCancelRef,
 }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
     const [plusClicked, setPlusClicked] = useState(false);
     const [linkInput, setLinkInput] = useState('');
-    const [isFetchingLink, setIsFetchingLink] = useState(false);
-    const [linkProgress, setLinkProgress] = useState(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [previousTransferType, setPreviousTransferType] = useState('files');
 
-    const handleLinkSubmit = async () => {
+    const [importFromLink] = useImportFromLinkMutation();
+    const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
+
+    const handleLinkSubmit = () => {
         const urlString = linkInput.trim();
         if (!urlString) {
-            alert("Please enter a link.");
+            alert('Please enter a link.');
             return;
         }
-        
-        const isGoogleDrive = urlString.includes("drive.google.com");
-        const isDropbox = urlString.includes("dropbox.com");
-        
+
+        const isGoogleDrive = urlString.includes('drive.google.com') || urlString.includes('docs.google.com');
+        const isDropbox = urlString.includes('dropbox.com') || urlString.includes('dl.dropboxusercontent.com');
+
         if (!isGoogleDrive && !isDropbox) {
-            alert("Only Google Drive and Dropbox links are supported.");
+            alert('Only Google Drive and Dropbox links are supported.');
             return;
         }
 
-        setIsFetchingLink(true);
-        setLinkProgress(0);
-        try {
-            const { BASE_URL } = await import('../../../app/constant');
-            const url = `${BASE_URL}/api/transfer/download-from-publiclink?link=${encodeURIComponent(linkInput)}`;
-            const res = await fetch(url);
-            
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                throw new Error(data.msg || "Failed to fetch file from link");
-            }
-            
-            // Extract filename from Content-Disposition if present
-            let filename = "downloaded_file";
-            const disposition = res.headers.get('content-disposition');
-            if (disposition && disposition.includes('filename=')) {
-                const parts = disposition.split('filename=');
-                if (parts.length > 1) {
-                    filename = parts[1].replace(/["']/g, '').trim();
-                }
-            } else {
-                // Try to extract from URL
-                try {
-                    const parsedUrl = new URL(linkInput);
-                    const lastSegment = parsedUrl.pathname.split('/').pop();
-                    if (lastSegment && lastSegment.length > 0) {
-                        filename = lastSegment;
-                    }
-                } catch (e) {
-                    // Ignore URL parsing errors
-                }
-            }
-            
-            const contentLength = res.headers.get('content-length');
-            const total = contentLength ? parseInt(contentLength, 10) : 0;
-            let loaded = 0;
-            const chunks = [];
-            const reader = res.body.getReader();
+        // Add the link to the file list so the user can configure transfer options
+        const mockFile = {
+            name: isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link',
+            size: 0,
+            type: 'application/octet-stream',
+            isRemote: true,
+            url: urlString
+        };
 
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                chunks.push(value);
-                loaded += value.length;
-                if (total) {
-                    setLinkProgress(Math.round((loaded / total) * 100));
-                }
-            }
-            
-            const blob = new window.Blob(chunks, { type: res.headers.get('content-type') || 'application/octet-stream' });
-            const file = new window.File([blob], filename, { type: blob.type });
-            
-            handleFiles([file]);
-            setLinkInput('');
-            setTransferType(previousTransferType);
-        } catch (err) {
-            console.error("Error fetching link:", err);
-            alert(err.message || "Could not fetch file from link");
-        } finally {
-            setIsFetchingLink(false);
-            setLinkProgress(null);
-        }
+        handleFiles([mockFile]);
+        setLinkInput('');
+        setTransferType(previousTransferType);
     };
 
     const UPLOAD_TYPES = [
@@ -180,38 +147,32 @@ const DropZone = ({
                                             placeholder="https://drive.google.com/..."
                                             value={linkInput}
                                             onChange={(e) => setLinkInput(e.target.value)}
-                                            onKeyDown={(e) => e.key === 'Enter' && handleLinkSubmit()}
-                                            disabled={isFetchingLink}
+                                            onKeyDown={(e) => e.key === 'Enter' && !isSubmitting && handleLinkSubmit()}
+                                            disabled={isSubmitting}
                                             className="flex-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl px-3 py-1.5 text-[12px] text-gray-800 dark:text-zinc-200 outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
                                         />
                                         <button
                                             onClick={handleLinkSubmit}
-                                            disabled={isFetchingLink || !linkInput.trim()}
-                                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 py-1.5 text-[12px] font-bold transition-colors disabled:opacity-50 flex items-center justify-center min-w-[60px]"
+                                            disabled={isSubmitting || !linkInput.trim()}
+                                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl flex-shrink-0 w-9 h-9 flex items-center justify-center transition-colors disabled:opacity-50"
+                                            title="Import"
                                         >
-                                            {isFetchingLink ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Add'}
+                                            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.5} />}
                                         </button>
                                     </div>
-                                    {isFetchingLink && linkProgress !== null ? (
-                                        <div className="w-full mt-3 px-2">
-                                            <div className="flex justify-between text-[10px] text-gray-500 font-medium mb-1.5">
-                                                <span>Fetching file...</span>
-                                                <span>{linkProgress}%</span>
-                                            </div>
-                                            <div className="w-full bg-gray-200 dark:bg-zinc-700 rounded-full h-1.5 overflow-hidden">
-                                                <motion.div
-                                                    className="bg-blue-600 h-1.5 rounded-full"
-                                                    initial={{ width: 0 }}
-                                                    animate={{ width: `${linkProgress}%` }}
-                                                    transition={{ duration: 0.1 }}
-                                                />
-                                            </div>
-                                        </div>
+                                    {/* Email hint */}
+                                    {senderEmail ? (
+                                        <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1.5">
+                                            Confirmation to <span className="font-semibold text-gray-500 dark:text-zinc-400">{senderEmail}</span>
+                                        </p>
                                     ) : (
-                                        <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4 mt-2">
-                                            Supports Google Drive & Dropbox
-                                        </span>
+                                        <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1.5 font-medium">
+                                            ⚠ Enter your email in the form below first
+                                        </p>
                                     )}
+                                    <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4 mt-1">
+                                        Supports Google Drive &amp; Dropbox
+                                    </span>
                                 </motion.div>
                             ) : (
                                 <motion.div

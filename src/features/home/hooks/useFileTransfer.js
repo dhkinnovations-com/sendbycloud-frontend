@@ -5,7 +5,9 @@ import {
     useCompleteMultipartMutation,
     useFinalizeTransferMutation,
     useSpeedTestMutation,
-    useAbortMultipartMutation
+    useAbortMultipartMutation,
+    useImportFromLinkMutation,
+    useLazyGetImportJobStatusQuery
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
@@ -44,6 +46,8 @@ export const useFileTransfer = ({
     const [finalizeTransfer] = useFinalizeTransferMutation();
     const [speedTest] = useSpeedTestMutation();
     const [abortMultipart] = useAbortMultipartMutation();
+    const [importFromLink] = useImportFromLinkMutation();
+    const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
 
     const uploadAbortRef = useRef(false);
     const activeXhrsRef = useRef(new Set());
@@ -353,11 +357,14 @@ export const useFileTransfer = ({
         return results;
     };
 
+    const [remoteTotalBytes, setRemoteTotalBytes] = useState(0);
+
     const resetUploadingUi = () => {
         setIsUploading(false);
         setUploadProgress(0);
         setUploadSpeed(0);
         setUploadedBytes(0);
+        setRemoteTotalBytes(0);
         uploadedBytesRef.current = 0;
         emaSpeedRef.current = 0;
         speedSamplesRef.current = [];
@@ -390,6 +397,7 @@ export const useFileTransfer = ({
         setUploadProgress(0);
         setUploadSpeed(0);
         setUploadedBytes(0);
+        setRemoteTotalBytes(0);
 
         uploadedBytesRef.current = 0;
         startTimeRef.current = performance.now();
@@ -418,6 +426,105 @@ export const useFileTransfer = ({
             console.log('[UPLOAD] Files:', localFiles.map(f => ({ name: f.webkitRelativePath || f.name, size: f.size })));
             console.log('[UPLOAD] Remote Links:', remoteFiles.map(f => f.url));
 
+            if (remoteFiles.length === 1 && localFiles.length === 0) {
+                // ─── CLOUD IMPORT FLOW ───
+                const urlString = remoteFiles[0].url;
+                const { jobId } = await importFromLink({
+                    sourceUrl: urlString,
+                    senderEmail,
+                    recevierEmails: recipients,
+                    expireIn: expiresIn,
+                    password,
+                    selfDestruct,
+                    message,
+                    getShareableLink: selectedMethod === 'link',
+                }).unwrap();
+
+                let cancelled = false;
+                // Hook into cancelUpload
+                const checkCancelInterval = setInterval(() => {
+                    if (isUploadCancelled()) {
+                        cancelled = true;
+                        clearInterval(checkCancelInterval);
+                    }
+                }, 500);
+
+                const INTERVAL_MS = 500;
+                let lastBytes = 0;
+                let lastTime = Date.now();
+
+                return new Promise((resolve, reject) => {
+                    const poll = async () => {
+                        if (cancelled) {
+                            setIsUploading(false);
+                            return reject(new Error('UPLOAD_CANCELLED'));
+                        }
+
+                        try {
+                            const result = await getImportJobStatus(jobId).unwrap();
+
+                            const bytes = result.bytesTransferred ?? 0;
+                            const total = result.totalBytes ?? 0;
+                            
+                            setUploadedBytes(bytes);
+                            if (total > 0) {
+                                setRemoteTotalBytes(total); 
+                            }
+                            setUploadProgress(result.progress ?? 0);
+
+                            const now = Date.now();
+                            const deltaSec = (now - lastTime) / 1000;
+                            if (deltaSec > 0 && bytes > lastBytes) {
+                                setUploadSpeed((bytes - lastBytes) / deltaSec);
+                            }
+                            lastBytes = bytes;
+                            lastTime = now;
+
+                            if (result.jobStatus === 'done') {
+                                clearInterval(checkCancelInterval);
+                                setUploadProgress(100);
+                                if (total > 0) setUploadedBytes(total);
+
+                                // Add a short delay so the user can see it hit 100% instead of a sudden flicker
+                                setTimeout(() => {
+                                    if (selectedMethod === 'link' && result.shareLink) {
+                                        setGeneratedLink(result.shareLink);
+                                    } else if (selectedMethod === 'email') {
+                                        setIsEmailSuccess(true);
+                                    } else {
+                                        alert('Transfer successful!');
+                                    }
+
+                                    setUploadedFiles([]);
+                                    setRecipients([]);
+                                    setMessage('');
+                                    setIsUploading(false);
+                                    resolve();
+                                }, 1000);
+                                return;
+                            }
+
+                            if (result.jobStatus === 'failed' || result.jobStatus === 'canceled') {
+                                clearInterval(checkCancelInterval);
+                                setIsUploading(false);
+                                alert(result.errorMessage || 'Import failed on the server');
+                                return resolve();
+                            }
+
+                            setTimeout(poll, INTERVAL_MS);
+                        } catch (err) {
+                            console.error('Import poll error:', err);
+                            clearInterval(checkCancelInterval);
+                            setIsUploading(false);
+                            return reject(err);
+                        }
+                    };
+
+                    poll();
+                });
+            }
+
+            // ─── STANDARD MULTIPART UPLOAD FLOW ───
             await measureUploadSpeed();
 
             if (isUploadCancelled()) {
@@ -587,7 +694,7 @@ export const useFileTransfer = ({
         uploadProgress,
         uploadSpeed,
         uploadedBytes,
-        totalBytes: uploadedFiles.reduce((acc, item) => {
+        totalBytes: remoteTotalBytes > 0 ? remoteTotalBytes : uploadedFiles.reduce((acc, item) => {
             if (item.isRemote) return acc;
             return acc + (item._isFolder ? item.files.reduce((a, b) => a + b.size, 0) : (item.size || 0));
         }, 0),

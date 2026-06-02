@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { motion, useAnimationFrame } from 'framer-motion';
 import { X } from 'lucide-react';
 
-const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel }) => {
+const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel, label }) => {
     const [isCancelling, setIsCancelling] = useState(false);
     const circleRef = useRef(null);
     const rotationRef = useRef(0);
@@ -78,7 +78,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         cy="100"
                         r={88}
                         stroke="currentColor"
-                        className="text-gray-100 dark:text-zinc-800/80"
+                        className="text-gray-300 dark:text-zinc-700/80"
                         strokeWidth="6"
                         fill="transparent"
                     />
@@ -113,7 +113,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             {/* Text Content */}
             <div className="flex flex-col items-center justify-center space-y-1.5 mb-8 w-full">
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
-                    Transferring files
+                    {label || 'Transferring files'}
                 </h2>
                 <div className="flex items-center gap-2 text-[14px] font-medium text-gray-500 dark:text-zinc-400">
                     <span>{formatBytes(uploadedBytes)} of {formatBytes(totalBytes)}</span>

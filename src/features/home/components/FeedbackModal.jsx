@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { X, Send, User, Mail, MessageSquare, CheckCircle2, Loader2, Heart, Sparkles } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';

@@ -205,6 +205,12 @@ const Home = ({ isNavOpen }) => {
     const hasShownFeedback = useRef(false);
     const [hasAgreed, setHasAgreed] = useState(true);
 
+    // Import handlers for DropZone
+    const handleImportStart = () => {};
+    const handleImportProgress = () => {};
+    const handleImportDone = () => {};
+    const handleImportCancelRef = useRef(null);
+
     useEffect(() => {
         const agreed = localStorage.getItem('sbc_agreed_to_terms');
         if (!agreed) {
@@ -649,7 +655,7 @@ const Home = ({ isNavOpen }) => {
                     transition={{ duration: 0.6, type: "spring", bounce: 0.2 }}
                     className="w-full max-w-[300px] sm:max-w-[310px] relative z-20 pointer-events-auto"
                 >
-                    <div className={`w-full bg-white dark:bg-[#12141a] shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'}`}>
+                    <div className={`w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'}`}>
                         <input
                             ref={fileInputRef}
                             type="file"
@@ -758,6 +764,7 @@ const Home = ({ isNavOpen }) => {
                                 uploadedBytes={uploadedBytes}
                                 totalBytes={currentTransferTotalBytes}
                                 formatBytes={formatBytes}
+                                label={uploadedFiles[0]?.isRemote ? "Importing from cloud…" : undefined}
                                 onCancel={async () => {
                                     const { serverCleanupOk } = await cancelUpload();
                                     if (serverCleanupOk) {
@@ -787,6 +794,15 @@ const Home = ({ isNavOpen }) => {
                                         folderInputRef={folderInputRef}
                                         handleFiles={handleFiles}
                                         storage={storage}
+                                        senderEmail={senderEmail}
+                                        recipients={recipients}
+                                        expiresIn={expiresIn}
+                                        password={password}
+                                        selfDestruct={selfDestruct}
+                                        onImportStart={handleImportStart}
+                                        onImportProgress={handleImportProgress}
+                                        onImportDone={handleImportDone}
+                                        onImportCancelRef={handleImportCancelRef}
                                     />
 
                                     {hasFiles && (

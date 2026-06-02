@@ -479,7 +479,11 @@ const PreviewModal = ({
                                     type="button"
                                     onClick={async () => {
                                         if (onDownload) {
-                                            handleDownloadClick(activeFile?.key);
+                                            if (displayFiles.length > 1) {
+                                                handleDownloadClick(null);
+                                            } else {
+                                                handleDownloadClick(activeFile?.key);
+                                            }
                                         } else {
                                             setIsPreparing(true);
                                             try {
