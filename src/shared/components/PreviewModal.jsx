@@ -290,7 +290,7 @@ const PreviewModal = ({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 8 }}
                         transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-                        className="relative z-10 flex w-full flex-col overflow-hidden rounded-2xl bg-[#24262b] shadow-2xl sm:rounded-[20px] max-w-5xl border border-white/5"
+                        className="relative z-10 flex w-[75vw] max-w-[1600px] flex-col overflow-hidden rounded-2xl bg-[#24262b] shadow-2xl sm:rounded-[20px] border border-white/5"
                         style={{ maxHeight: '90dvh', height: '80dvh' }}
                     >
                         {/* Header */}
@@ -439,7 +439,7 @@ const PreviewModal = ({
                                                 className="w-full h-full max-w-4xl rounded-xl bg-white border border-white/10 shadow-2xl"
                                             />
                                         ) : activeVideoData ? (
-                                            <div className="w-full max-w-3xl max-h-[90%] flex items-center justify-center">
+                                            <div className="w-full max-w-5xl max-h-[95%] flex items-center justify-center">
                                                 <VideoPlayer
                                                     src={activeVideoData.url}
                                                     title={activeVideoData.title}
