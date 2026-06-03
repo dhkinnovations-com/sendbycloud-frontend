@@ -262,10 +262,9 @@ const Home = ({ isNavOpen }) => {
     }, []);
 
     const totalSize = uploadedFiles.reduce((acc, file) => {
-        if (file.isRemote) return acc;
-        return acc + file.size;
+        return acc + (file._isFolder ? file.files.reduce((sum, f) => sum + f.size, 0) : (file.size || 0));
     }, 0);
-
+    
     const handleVerifyPassword = async (password) => {
         try {
             setPasswordError('');

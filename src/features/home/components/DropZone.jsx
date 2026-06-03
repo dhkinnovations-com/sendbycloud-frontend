@@ -38,7 +38,7 @@ const DropZone = ({
     const [importFromLink] = useImportFromLinkMutation();
     const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
 
-    const handleLinkSubmit = () => {
+    const handleLinkSubmit = async () => {
         const urlString = linkInput.trim();
         if (!urlString) {
             alert('Please enter a link.');
@@ -53,18 +53,71 @@ const DropZone = ({
             return;
         }
 
-        // Add the link to the file list so the user can configure transfer options
-        const mockFile = {
-            name: isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link',
-            size: 0,
-            type: 'application/octet-stream',
-            isRemote: true,
-            url: urlString
-        };
+        setIsSubmitting(true);
+        try {
+            const { BASE_URL } = await import('../../../app/constant');
+            const controller = new AbortController();
+            
+            // Abort after 5 seconds just in case it hangs
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-        handleFiles([mockFile]);
-        setLinkInput('');
-        setTransferType(previousTransferType);
+            // Call the existing public link endpoint
+            const url = `${BASE_URL}/api/transfer/download-from-publiclink?link=${encodeURIComponent(urlString)}`;
+            const res = await fetch(url, { signal: controller.signal }).catch(e => {
+                return null;
+            });
+
+            clearTimeout(timeoutId);
+
+            let fileName = isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link';
+            let fileSize = 0;
+
+            if (res && res.ok) {
+                const lengthStr = res.headers.get('Content-Length');
+                if (lengthStr) fileSize = parseInt(lengthStr, 10);
+                
+                const disposition = res.headers.get('Content-Disposition') || '';
+                const nameMatch = disposition.match(/filename[^;=\n]*=(['"]?)([^\n;]+)\1/i);
+                const starMatch = disposition.match(/filename\*=utf-8''([^;\n]+)/i);
+
+                if (starMatch && starMatch[1]) {
+                    fileName = decodeURIComponent(starMatch[1].trim());
+                } else if (nameMatch && nameMatch[2]) {
+                    fileName = nameMatch[2].trim();
+                }
+
+                // Abort the download immediately since we only needed the headers
+                controller.abort();
+            }
+
+            // Add the link to the file list so the user can configure transfer options
+            const mockFile = {
+                name: fileName,
+                size: fileSize,
+                type: 'application/octet-stream',
+                isRemote: true,
+                url: urlString
+            };
+
+            handleFiles([mockFile]);
+            setLinkInput('');
+            setTransferType(previousTransferType);
+        } catch (error) {
+            console.error("Link metadata fetch failed:", error);
+            // Fallback
+            const mockFile = {
+                name: isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link',
+                size: 0,
+                type: 'application/octet-stream',
+                isRemote: true,
+                url: urlString
+            };
+            handleFiles([mockFile]);
+            setLinkInput('');
+            setTransferType(previousTransferType);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const UPLOAD_TYPES = [

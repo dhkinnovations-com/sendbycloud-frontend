@@ -413,7 +413,7 @@ export const useFileTransfer = ({
             const localFiles = allFiles.filter(f => !f.isRemote);
             const remoteFiles = allFiles.filter(f => f.isRemote);
 
-            const totalBytes = localFiles.reduce((acc, f) => acc + f.size, 0);
+            const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
 
             // ✅ Storage limit check
             if (totalBytes > remainingBytes) {
@@ -428,6 +428,9 @@ export const useFileTransfer = ({
 
             if (remoteFiles.length === 1 && localFiles.length === 0) {
                 // ─── CLOUD IMPORT FLOW ───
+                // NOTE: setIsUploading(true) was already called above — the circular
+                // progress card is already visible before we even hit the API.
+
                 const urlString = remoteFiles[0].url;
                 const { jobId } = await importFromLink({
                     sourceUrl: urlString,
@@ -441,19 +444,22 @@ export const useFileTransfer = ({
                 }).unwrap();
 
                 let cancelled = false;
-                // Hook into cancelUpload
                 const checkCancelInterval = setInterval(() => {
                     if (isUploadCancelled()) {
                         cancelled = true;
                         clearInterval(checkCancelInterval);
                     }
-                }, 500);
+                }, 300);
 
-                const INTERVAL_MS = 500;
-                let lastBytes = 0;
-                let lastTime = Date.now();
+                // Sliding-window speed samples — same approach as local multipart uploads
+                const importSpeedSamples = [];   // [{ time, bytes }]
+                let importEmaSpeed = 0;
+                const IMPORT_EMA_ALPHA = 0.2;    // slightly more reactive than local (0.15)
 
-                return new Promise((resolve, reject) => {
+                // Poll every 300 ms — backend writes every 150 ms so we never miss an update
+                const INTERVAL_MS = 300;
+
+                await new Promise((resolve, reject) => {
                     const poll = async () => {
                         if (cancelled) {
                             setIsUploading(false);
@@ -465,27 +471,42 @@ export const useFileTransfer = ({
 
                             const bytes = result.bytesTransferred ?? 0;
                             const total = result.totalBytes ?? 0;
-                            
+
+                            // Update displayed bytes & total
                             setUploadedBytes(bytes);
-                            if (total > 0) {
-                                setRemoteTotalBytes(total); 
-                            }
+                            if (total > 0) setRemoteTotalBytes(total);
+
+                            // Use server-reported percentage (already 0–99 until done)
                             setUploadProgress(result.progress ?? 0);
 
-                            const now = Date.now();
-                            const deltaSec = (now - lastTime) / 1000;
-                            if (deltaSec > 0 && bytes > lastBytes) {
-                                setUploadSpeed((bytes - lastBytes) / deltaSec);
+                            // ── Speed: sliding 6-second window + EMA smoothing ──
+                            const nowMs = Date.now();
+                            importSpeedSamples.push({ time: nowMs, bytes });
+
+                            // Prune samples older than 6 s
+                            while (importSpeedSamples.length > 2 && nowMs - importSpeedSamples[0].time > 6000) {
+                                importSpeedSamples.shift();
                             }
-                            lastBytes = bytes;
-                            lastTime = now;
+
+                            if (importSpeedSamples.length >= 2) {
+                                const first = importSpeedSamples[0];
+                                const last  = importSpeedSamples[importSpeedSamples.length - 1];
+                                const dt = (last.time - first.time) / 1000;
+                                if (dt > 0.1 && last.bytes > first.bytes) {
+                                    const rawSpeed = (last.bytes - first.bytes) / dt;
+                                    importEmaSpeed = importEmaSpeed === 0
+                                        ? rawSpeed
+                                        : IMPORT_EMA_ALPHA * rawSpeed + (1 - IMPORT_EMA_ALPHA) * importEmaSpeed;
+                                    setUploadSpeed(importEmaSpeed);
+                                }
+                            }
 
                             if (result.jobStatus === 'done') {
                                 clearInterval(checkCancelInterval);
                                 setUploadProgress(100);
                                 if (total > 0) setUploadedBytes(total);
 
-                                // Add a short delay so the user can see it hit 100% instead of a sudden flicker
+                                // Short pause so user sees 100% before card switches
                                 setTimeout(() => {
                                     if (selectedMethod === 'link' && result.shareLink) {
                                         setGeneratedLink(result.shareLink);
@@ -494,7 +515,6 @@ export const useFileTransfer = ({
                                     } else {
                                         alert('Transfer successful!');
                                     }
-
                                     setUploadedFiles([]);
                                     setRecipients([]);
                                     setMessage('');
@@ -522,6 +542,8 @@ export const useFileTransfer = ({
 
                     poll();
                 });
+
+                return; // cloud import handled everything
             }
 
             // ─── STANDARD MULTIPART UPLOAD FLOW ───
@@ -695,7 +717,6 @@ export const useFileTransfer = ({
         uploadSpeed,
         uploadedBytes,
         totalBytes: remoteTotalBytes > 0 ? remoteTotalBytes : uploadedFiles.reduce((acc, item) => {
-            if (item.isRemote) return acc;
             return acc + (item._isFolder ? item.files.reduce((a, b) => a + b.size, 0) : (item.size || 0));
         }, 0),
         generatedLink,

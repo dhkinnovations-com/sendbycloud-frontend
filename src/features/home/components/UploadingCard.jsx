@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { motion, useAnimationFrame } from 'framer-motion';
+import { useState, useRef, useEffect } from 'react';
+import { motion, useAnimationFrame, useSpring, useTransform } from 'framer-motion';
 import { X } from 'lucide-react';
 
 const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel, label }) => {
@@ -54,6 +54,18 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     const mbps = uploadSpeed ? (uploadSpeed * 8) / 1000000 : 0;
     const rotationDuration = Math.max(0.4, Math.min(6, 10 / Math.max(mbps, 0.5)));
 
+    // Animated values for smooth incrementing (soft spring for steady visual progress)
+    const animatedProgress = useSpring(uploadProgress || 0, { stiffness: 30, damping: 20, mass: 1 });
+    const animatedBytes = useSpring(uploadedBytes || 0, { stiffness: 30, damping: 20, mass: 1 });
+
+    useEffect(() => {
+        animatedProgress.set(uploadProgress || 0);
+        animatedBytes.set(uploadedBytes || 0);
+    }, [uploadProgress, uploadedBytes, animatedProgress, animatedBytes]);
+
+    const progressText = useTransform(animatedProgress, (v) => `${Math.min(100, Math.max(0, Math.round(v)))}%`);
+    const bytesText = useTransform(animatedBytes, (v) => `${formatBytes(Math.max(0, v))} of ${formatBytes(totalBytes)}`);
+
     // SVG Circle properties
     const radius = 90;
     const circumference = 2 * Math.PI * radius;
@@ -104,9 +116,9 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 </svg>
                 
                 <div className="absolute flex flex-col items-center">
-                    <span className="text-[44px] font-black text-gray-900 dark:text-white tracking-tight leading-none">
-                        {Math.round(uploadProgress)}%
-                    </span>
+                    <motion.span className="text-[44px] font-black text-gray-900 dark:text-white tracking-tight leading-none">
+                        {progressText}
+                    </motion.span>
                 </div>
             </div>
 
@@ -116,7 +128,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                     {label || 'Transferring files'}
                 </h2>
                 <div className="flex items-center gap-2 text-[14px] font-medium text-gray-500 dark:text-zinc-400">
-                    <span>{formatBytes(uploadedBytes)} of {formatBytes(totalBytes)}</span>
+                    <motion.span>{bytesText}</motion.span>
                     <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-zinc-600"></span>
                     <span>{formatSpeed(uploadSpeed)}</span>
                 </div>
