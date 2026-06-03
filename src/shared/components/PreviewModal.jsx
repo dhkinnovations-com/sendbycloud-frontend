@@ -122,7 +122,8 @@ const PreviewModal = ({
     transferId,
     totalSizeOverride,
     onDownload,
-    isDownloadAble
+    isDownloadAble,
+    password
 }) => {
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isPreparing, setIsPreparing] = React.useState(false);
@@ -217,7 +218,7 @@ const PreviewModal = ({
 
     const getPreviewUrl = (file) => {
         if (!file) return null;
-        const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
+        const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
         return file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
@@ -239,7 +240,7 @@ const PreviewModal = ({
         } else if (isPdf(activeFile)) {
             activePdfData = url;
         } else if (isVideo(activeFile)) {
-            const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}` : null;
+            const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
             const hlsMaster = activeFile?.qualities?.find(q => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || activeFile.key;
             const activeUrl = activeFile.hlsStreamUrl ||
@@ -366,7 +367,7 @@ const PreviewModal = ({
                             {/* Main Content */}
                             <div className="flex-1 bg-[#2a2c33] rounded-2xl relative overflow-hidden flex items-center justify-center border border-white/5 shadow-inner">
                                 {/* Download Active File Button */}
-                                {!isDownloadAble && (
+                                {!isDownloadAble && transferId && (
                                     <button
                                         type="button"
                                         onClick={async () => {
@@ -376,7 +377,7 @@ const PreviewModal = ({
                                                 setIsPreparing(true);
                                                 try {
                                                     // Fetch the download URL from backend which has Content-Disposition: attachment
-                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}`);
+                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
                                                     const data = await response.json();
                                                     
                                                     if (data.status) {
@@ -475,63 +476,65 @@ const PreviewModal = ({
                             </div>
                             
                             <div className="flex gap-3">
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        if (onDownload) {
-                                            if (displayFiles.length > 1) {
-                                                handleDownloadClick(null);
+                                {transferId && (
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            if (onDownload) {
+                                                if (displayFiles.length > 1) {
+                                                    handleDownloadClick(null);
+                                                } else {
+                                                    handleDownloadClick(activeFile?.key);
+                                                }
                                             } else {
-                                                handleDownloadClick(activeFile?.key);
-                                            }
-                                        } else {
-                                            setIsPreparing(true);
-                                            try {
-                                                // Fetch the download URL from backend which has Content-Disposition: attachment
-                                                const response = await fetch(`${BASE_URL}/api/download/download/${transferId}`);
-                                                const data = await response.json();
-                                                
-                                                if (data.status) {
-                                                    const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                setIsPreparing(true);
+                                                try {
+                                                    // Fetch the download URL from backend which has Content-Disposition: attachment
+                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                    const data = await response.json();
                                                     
-                                                    // Download single file
-                                                    if (displayFiles.length === 1) {
-                                                        const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
-                                                        if (targetFile?.url) {
-                                                            await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
-                                                        }
-                                                    } 
-                                                    // Download all (ZIP)
-                                                    else {
-                                                        if (data.zipUrl) {
-                                                            await downloadToDisk({ url: data.zipUrl, fileName: `SendByCloud-${transferId}.zip` });
-                                                        } else {
-                                                            // Fallback to downloading each file individually
-                                                            for (const f of data.files || []) {
-                                                                if (f.url) {
-                                                                    await downloadToDisk({ url: f.url, fileName: f.fileName });
+                                                    if (data.status) {
+                                                        const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                        
+                                                        // Download single file
+                                                        if (displayFiles.length === 1) {
+                                                            const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
+                                                            if (targetFile?.url) {
+                                                                await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
+                                                            }
+                                                        } 
+                                                        // Download all (ZIP)
+                                                        else {
+                                                            if (data.zipUrl) {
+                                                                await downloadToDisk({ url: data.zipUrl, fileName: `SendByCloud-${transferId}.zip` });
+                                                            } else {
+                                                                // Fallback to downloading each file individually
+                                                                for (const f of data.files || []) {
+                                                                    if (f.url) {
+                                                                        await downloadToDisk({ url: f.url, fileName: f.fileName });
+                                                                    }
                                                                 }
                                                             }
                                                         }
                                                     }
+                                                } catch (err) {
+                                                    console.error("Failed to download native file:", err);
+                                                } finally {
+                                                    setIsPreparing(false);
                                                 }
-                                            } catch (err) {
-                                                console.error("Failed to download native file:", err);
-                                            } finally {
-                                                setIsPreparing(false);
                                             }
-                                        }
-                                    }}
-                                    disabled={isPreparing || isDownloadAble}
-                                    className="flex h-10 items-center justify-center gap-2 shrink-0 rounded-xl bg-[#3b82f6] hover:bg-blue-500 px-8 text-[14px] font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    {isPreparing ? (
-                                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                    ) : (
-                                        <DownloadCloud className="h-4 w-4" />
-                                    )}
-                                    {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
-                                </button>
+                                        }}
+                                        disabled={isPreparing || isDownloadAble}
+                                        className="flex h-10 items-center justify-center gap-2 shrink-0 rounded-xl bg-[#3b82f6] hover:bg-blue-500 px-8 text-[14px] font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {isPreparing ? (
+                                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                        ) : (
+                                            <DownloadCloud className="h-4 w-4" />
+                                        )}
+                                        {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </motion.div>

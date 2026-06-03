@@ -176,8 +176,8 @@ const Navbar = ({ onMenuToggle }) => {
 
     return (
         <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isTransparentNavbar
-            ? 'bg-transparent border-none'
-            : 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900' // <-- FIXED: Removed transparent desktop classes
+            ? 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900 md:bg-transparent md:border-none md:dark:bg-transparent md:dark:border-transparent'
+            : 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900'
             }`}>
             <div className="flex h-12 w-full items-center justify-between relative md:h-auto">
                 {/* Mobile + tablet: hamburger + compact left dropdown */}
@@ -189,9 +189,9 @@ const Navbar = ({ onMenuToggle }) => {
                         aria-expanded={isMenuOpen}
                     >
                         {isMenuOpen ? (
-                            <X className={`w-5 h-5 ${isAuthPage ? 'text-white/70' : 'text-black/70 dark:text-white/70'}`} />
+                            <X className="w-5 h-5 text-black/70 dark:text-white/70" />
                         ) : (
-                            <Menu className={`w-5 h-5 ${isAuthPage ? 'text-white/70' : 'text-black/70 dark:text-white/70'}`} />
+                            <Menu className="w-5 h-5 text-black/70 dark:text-white/70" />
                         )}
                     </button>
 

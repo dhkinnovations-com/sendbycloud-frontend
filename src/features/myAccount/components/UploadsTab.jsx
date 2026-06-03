@@ -11,6 +11,8 @@ import {
     Share2,
     DownloadCloud,
     Eye,
+    EyeOff,
+    Lock,
     DollarSign,
     Edit2,
     BarChart2,
@@ -48,6 +50,7 @@ const UploadsTab = () => {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
+    const [revealedPasswords, setRevealedPasswords] = useState(new Set());
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
@@ -172,6 +175,16 @@ const UploadsTab = () => {
                 setIsCopyModalOpen(true);
             })
             .catch(err => console.error('Failed to copy:', err));
+    };
+
+    const togglePassword = (e, id) => {
+        e.stopPropagation();
+        setRevealedPasswords(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
     };
 
     const parseStorageString = (str) => {
@@ -312,6 +325,17 @@ const UploadsTab = () => {
                                         <span className="text-[9px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
                                     ) : (
                                         <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
+                                    )}
+                                    {upload.password && (
+                                        <div 
+                                            className="flex items-center gap-1.5 text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                                            onClick={(e) => togglePassword(e, upload._id)}
+                                            title="Click to reveal/hide password"
+                                        >
+                                            <Lock className="w-3 h-3" />
+                                            <span className="tracking-wider">{revealedPasswords.has(upload._id) ? upload.password : '••••••'}</span>
+                                            {revealedPasswords.has(upload._id) ? <EyeOff className="w-3 h-3 ml-0.5 opacity-50" /> : <Eye className="w-3 h-3 ml-0.5 opacity-50" />}
+                                        </div>
                                     )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
@@ -480,12 +504,12 @@ const UploadsTab = () => {
                     )}
                 </div>
             )}
-
             <PreviewModal
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
+                password={selectedUpload?.password}
             />
             <AnimatePresence>
                 {isDeleteModalOpen && (
