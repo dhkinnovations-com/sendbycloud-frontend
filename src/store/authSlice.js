@@ -6,6 +6,7 @@ const authSlice = createSlice({
         user: null,
         token: null,
         isAuthenticated: false,
+        loginTimestamp: null,
     },
     reducers: {
         setCredentials: (state, action) => {
@@ -13,11 +14,13 @@ const authSlice = createSlice({
             state.user = user;
             state.token = token;
             state.isAuthenticated = true;
+            state.loginTimestamp = Date.now();
         },
         logOut: (state) => {
             state.user = null;
             state.token = null;
             state.isAuthenticated = false;
+            state.loginTimestamp = null;
         },
         updateCurrentUser: (state, action) => {
             if (!state.user) return;
@@ -33,3 +36,4 @@ export default authSlice.reducer;
 export const selectCurrentUser = (state) => state.auth.user;
 export const selectCurrentToken = (state) => state.auth.token;
 export const selectIsAuthenticated = (state) => state.auth.isAuthenticated;
+export const selectLoginTimestamp = (state) => state.auth.loginTimestamp;

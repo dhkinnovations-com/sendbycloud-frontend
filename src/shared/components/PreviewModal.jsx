@@ -505,16 +505,10 @@ const PreviewModal = ({
                                                         } 
                                                         // Download all (ZIP)
                                                         else {
-                                                            if (data.zipUrl) {
-                                                                await downloadToDisk({ url: data.zipUrl, fileName: `SendByCloud-${transferId}.zip` });
-                                                            } else {
-                                                                // Fallback to downloading each file individually
-                                                                for (const f of data.files || []) {
-                                                                    if (f.url) {
-                                                                        await downloadToDisk({ url: f.url, fileName: f.fileName });
-                                                                    }
-                                                                }
-                                                            }
+                                                            const zipDownloadUrl = password
+                                                                ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
+                                                                : `${BASE_URL}/api/download/download-zip/${transferId}`;
+                                                            await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
                                                         }
                                                     }
                                                 } catch (err) {

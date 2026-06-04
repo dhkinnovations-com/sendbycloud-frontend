@@ -56,38 +56,37 @@ const DropZone = ({
         setIsSubmitting(true);
         try {
             const { BASE_URL } = await import('../../../app/constant');
-            const controller = new AbortController();
             
-            // Abort after 5 seconds just in case it hangs
-            const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-            // Call the existing public link endpoint
-            const url = `${BASE_URL}/api/transfer/download-from-publiclink?link=${encodeURIComponent(urlString)}`;
-            const res = await fetch(url, { signal: controller.signal }).catch(e => {
-                return null;
-            });
-
-            clearTimeout(timeoutId);
-
-            let fileName = isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link';
+            const isGoogleFolder = isGoogleDrive && urlString.includes('/folders/');
+            let fileName = isGoogleFolder ? 'Google Drive Folder' : (isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link');
             let fileSize = 0;
 
-            if (res && res.ok) {
-                const lengthStr = res.headers.get('Content-Length');
-                if (lengthStr) fileSize = parseInt(lengthStr, 10);
-                
-                const disposition = res.headers.get('Content-Disposition') || '';
-                const nameMatch = disposition.match(/filename[^;=\n]*=(['"]?)([^\n;]+)\1/i);
-                const starMatch = disposition.match(/filename\*=utf-8''([^;\n]+)/i);
+            // Only fetch metadata if it's NOT a Google Drive folder (folders can't be previewed)
+            if (!isGoogleFolder) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-                if (starMatch && starMatch[1]) {
-                    fileName = decodeURIComponent(starMatch[1].trim());
-                } else if (nameMatch && nameMatch[2]) {
-                    fileName = nameMatch[2].trim();
+                const url = `${BASE_URL}/api/transfer/download-from-publiclink?link=${encodeURIComponent(urlString)}`;
+                const res = await fetch(url, { signal: controller.signal }).catch(e => null);
+
+                clearTimeout(timeoutId);
+
+                if (res && res.ok) {
+                    const lengthStr = res.headers.get('Content-Length');
+                    if (lengthStr) fileSize = parseInt(lengthStr, 10);
+                    
+                    const disposition = res.headers.get('Content-Disposition') || '';
+                    const nameMatch = disposition.match(/filename[^;=\n]*=(['"]?)([^\n;]+)\1/i);
+                    const starMatch = disposition.match(/filename\*=utf-8''([^;\n]+)/i);
+
+                    if (starMatch && starMatch[1]) {
+                        fileName = decodeURIComponent(starMatch[1].trim());
+                    } else if (nameMatch && nameMatch[2]) {
+                        fileName = nameMatch[2].trim();
+                    }
+
+                    controller.abort();
                 }
-
-                // Abort the download immediately since we only needed the headers
-                controller.abort();
             }
 
             // Add the link to the file list so the user can configure transfer options
@@ -247,7 +246,7 @@ const DropZone = ({
 
                                     {/* Link Icon at Top Right */}
                                     <div 
-                                        className="absolute top-2.5 right-2.5 p-1 rounded-md hover:bg-white/50 dark:hover:bg-zinc-800/50 transition-colors z-20 text-gray-400 hover:text-[#2e3d8e] dark:hover:text-blue-400"
+                                        className="absolute top-3 right-3 w-[26px] h-[26px] rounded-full bg-[#18181b] hover:bg-black transition-colors z-20 flex items-center justify-center text-white shadow-md cursor-pointer"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             setPreviousTransferType(transferType);

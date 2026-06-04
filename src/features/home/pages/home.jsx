@@ -183,6 +183,8 @@ const Home = ({ isNavOpen }) => {
         newTransferId,
         isEmailSuccess,
         setIsEmailSuccess,
+        isBackgroundImportSuccess,
+        setIsBackgroundImportSuccess,
         handleTransfer,
         cancelUpload,
         storage
@@ -713,6 +715,18 @@ const Home = ({ isNavOpen }) => {
                                 isEmail={true}
                                 onReset={() => {
                                     setIsEmailSuccess(false);
+                                    setUploadedFiles([]);
+                                    setRecipients([]);
+                                    setMessage('');
+                                    setSelfDestruct(false);
+                                    setIsDownloadAble(false);
+                                }}
+                            />
+                        ) : isBackgroundImportSuccess ? (
+                            <SuccessCard
+                                isBackgroundImport={true}
+                                onReset={() => {
+                                    setIsBackgroundImportSuccess(false);
                                     setUploadedFiles([]);
                                     setRecipients([]);
                                     setMessage('');

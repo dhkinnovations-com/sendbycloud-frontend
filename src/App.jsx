@@ -1,11 +1,13 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
 import Navbar from './shared/components/Navbar';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import PrivacyBanner from './shared/components/PrivacyBanner';
 import FloatingLoader from './shared/components/floatingLoader';
+import { logOut, selectLoginTimestamp } from './store/authSlice';
 
 const Home = lazy(() => import('./features/home/pages/home'));
 const Login = lazy(() => import('./features/auth/pages/login'));
@@ -34,6 +36,24 @@ const Contact = lazy(() => import('./features/info/pages/Contact'));
 const AppContent = () => {
   const location = useLocation();
   const [isNavOpen, setIsNavOpen] = React.useState(false);
+  const dispatch = useDispatch();
+  const loginTimestamp = useSelector(selectLoginTimestamp);
+
+  useEffect(() => {
+    if (!loginTimestamp) return;
+
+    const checkLogout = () => {
+      const SIX_HOURS = 6 * 60 * 60 * 1000;
+      if (Date.now() - loginTimestamp > SIX_HOURS) {
+        dispatch(logOut());
+        // Optionally redirect to login or clear other states here
+      }
+    };
+
+    checkLogout();
+    const interval = setInterval(checkLogout, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, [loginTimestamp, dispatch]);
 
 useEffect(() => {
     let scrollTimeout;

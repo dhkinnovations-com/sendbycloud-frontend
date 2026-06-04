@@ -19,6 +19,7 @@ export const useFileTransfer = ({
     recipients,
     setRecipients,
     transferType,
+    setTransferType,
     expiresIn,
     selectedMethod,
     selfDestruct,
@@ -39,6 +40,7 @@ export const useFileTransfer = ({
     const [newTransferId, setNewTransferId] = useState(null);
     const [generatedLink, setGeneratedLink] = useState(null);
     const [isEmailSuccess, setIsEmailSuccess] = useState(false);
+    const [isBackgroundImportSuccess, setIsBackgroundImportSuccess] = useState(false);
 
     const [initiateMultipart] = useInitiateMultipartMutation();
     const [getAllPartUrls] = useGetAllPartUrlsMutation();
@@ -443,106 +445,10 @@ export const useFileTransfer = ({
                     getShareableLink: selectedMethod === 'link',
                 }).unwrap();
 
-                let cancelled = false;
-                const checkCancelInterval = setInterval(() => {
-                    if (isUploadCancelled()) {
-                        cancelled = true;
-                        clearInterval(checkCancelInterval);
-                    }
-                }, 300);
-
-                // Sliding-window speed samples — same approach as local multipart uploads
-                const importSpeedSamples = [];   // [{ time, bytes }]
-                let importEmaSpeed = 0;
-                const IMPORT_EMA_ALPHA = 0.2;    // slightly more reactive than local (0.15)
-
-                // Poll every 300 ms — backend writes every 150 ms so we never miss an update
-                const INTERVAL_MS = 300;
-
-                await new Promise((resolve, reject) => {
-                    const poll = async () => {
-                        if (cancelled) {
-                            setIsUploading(false);
-                            return reject(new Error('UPLOAD_CANCELLED'));
-                        }
-
-                        try {
-                            const result = await getImportJobStatus(jobId).unwrap();
-
-                            const bytes = result.bytesTransferred ?? 0;
-                            const total = result.totalBytes ?? 0;
-
-                            // Update displayed bytes & total
-                            setUploadedBytes(bytes);
-                            if (total > 0) setRemoteTotalBytes(total);
-
-                            // Use server-reported percentage (already 0–99 until done)
-                            setUploadProgress(result.progress ?? 0);
-
-                            // ── Speed: sliding 6-second window + EMA smoothing ──
-                            const nowMs = Date.now();
-                            importSpeedSamples.push({ time: nowMs, bytes });
-
-                            // Prune samples older than 6 s
-                            while (importSpeedSamples.length > 2 && nowMs - importSpeedSamples[0].time > 6000) {
-                                importSpeedSamples.shift();
-                            }
-
-                            if (importSpeedSamples.length >= 2) {
-                                const first = importSpeedSamples[0];
-                                const last  = importSpeedSamples[importSpeedSamples.length - 1];
-                                const dt = (last.time - first.time) / 1000;
-                                if (dt > 0.1 && last.bytes > first.bytes) {
-                                    const rawSpeed = (last.bytes - first.bytes) / dt;
-                                    importEmaSpeed = importEmaSpeed === 0
-                                        ? rawSpeed
-                                        : IMPORT_EMA_ALPHA * rawSpeed + (1 - IMPORT_EMA_ALPHA) * importEmaSpeed;
-                                    setUploadSpeed(importEmaSpeed);
-                                }
-                            }
-
-                            if (result.jobStatus === 'done') {
-                                clearInterval(checkCancelInterval);
-                                setUploadProgress(100);
-                                if (total > 0) setUploadedBytes(total);
-
-                                // Short pause so user sees 100% before card switches
-                                setTimeout(() => {
-                                    if (selectedMethod === 'link' && result.shareLink) {
-                                        setGeneratedLink(result.shareLink);
-                                    } else if (selectedMethod === 'email') {
-                                        setIsEmailSuccess(true);
-                                    } else {
-                                        alert('Transfer successful!');
-                                    }
-                                    setUploadedFiles([]);
-                                    setRecipients([]);
-                                    setMessage('');
-                                    setIsUploading(false);
-                                    resolve();
-                                }, 1000);
-                                return;
-                            }
-
-                            if (result.jobStatus === 'failed' || result.jobStatus === 'canceled') {
-                                clearInterval(checkCancelInterval);
-                                setIsUploading(false);
-                                alert(result.errorMessage || 'Import failed on the server');
-                                return resolve();
-                            }
-
-                            setTimeout(poll, INTERVAL_MS);
-                        } catch (err) {
-                            console.error('Import poll error:', err);
-                            clearInterval(checkCancelInterval);
-                            setIsUploading(false);
-                            return reject(err);
-                        }
-                    };
-
-                    poll();
-                });
-
+                setIsUploading(false);
+                setUploadedFiles([]);
+                setTransferType("files");
+                setIsBackgroundImportSuccess(true);
                 return; // cloud import handled everything
             }
 
@@ -723,6 +629,8 @@ export const useFileTransfer = ({
         newTransferId,
         isEmailSuccess,
         setIsEmailSuccess,
+        isBackgroundImportSuccess,
+        setIsBackgroundImportSuccess,
         setGeneratedLink,
         handleTransfer,
         cancelUpload,
