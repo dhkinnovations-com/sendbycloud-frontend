@@ -22,7 +22,6 @@ const DropZone = ({
     expiresIn = '7',
     password = '',
     selfDestruct = false,
-    // import callbacks (driven by home.jsx so it can show UploadingCard)
     onImportStart,
     onImportProgress,
     onImportDone,
@@ -177,7 +176,7 @@ const DropZone = ({
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-5 flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
                                     {/* Close Link View Icon */}
@@ -201,7 +200,7 @@ const DropZone = ({
                                             onChange={(e) => setLinkInput(e.target.value)}
                                             onKeyDown={(e) => e.key === 'Enter' && !isSubmitting && handleLinkSubmit()}
                                             disabled={isSubmitting}
-                                            className="flex-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl px-3 py-1.5 text-[12px] text-gray-800 dark:text-zinc-200 outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
+                                            className="flex-1 min-w-0 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl px-3 py-1.5 text-[12px] text-gray-800 dark:text-zinc-200 outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
                                         />
                                         <button
                                             onClick={handleLinkSubmit}
@@ -214,11 +213,11 @@ const DropZone = ({
                                     </div>
                                     {/* Email hint */}
                                     {senderEmail ? (
-                                        <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1.5">
+                                        <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1.5 w-full truncate px-1">
                                             Confirmation to <span className="font-semibold text-gray-500 dark:text-zinc-400">{senderEmail}</span>
                                         </p>
                                     ) : (
-                                        <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1.5 font-medium">
+                                        <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1.5 font-medium w-full truncate px-1">
                                             ⚠ Enter your email in the form below first
                                         </p>
                                     )}
