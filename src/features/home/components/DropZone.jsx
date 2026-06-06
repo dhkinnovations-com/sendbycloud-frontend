@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { Plus, File, Folder, Video, Link, Loader2, X, Check } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -33,6 +34,8 @@ const DropZone = ({
     const [linkInput, setLinkInput] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [previousTransferType, setPreviousTransferType] = useState('files');
+    const [showLoginModal, setShowLoginModal] = useState(false);
+    const navigate = useNavigate();
 
     const [importFromLink] = useImportFromLinkMutation();
     const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
@@ -172,7 +175,36 @@ const DropZone = ({
                         className="overflow-visible relative mb-3"
                     >
                         <div className="relative">
-                            {transferType === 'link' ? (
+                            {showLoginModal ? (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                        border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
+                                >
+                                    <div className="mb-2 flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 mx-auto text-blue-600 dark:text-blue-400">
+                                        <Link className="w-4 h-4" strokeWidth={2.5} />
+                                    </div>
+                                    <h3 className="text-[13px] font-bold text-gray-900 dark:text-white mb-1">Login Required</h3>
+                                    <p className="text-[11px] text-gray-500 dark:text-zinc-400 mb-4 px-2">
+                                        Sign in to import files directly from Google Drive or Dropbox.
+                                    </p>
+                                    <div className="flex w-full gap-2">
+                                        <button
+                                            onClick={() => setShowLoginModal(false)}
+                                            className="flex-1 rounded-xl bg-gray-100 dark:bg-zinc-800 py-2 text-[12px] font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            onClick={() => navigate('/login')}
+                                            className="flex-1 rounded-xl bg-[#2e3d8e] py-2 text-[12px] font-bold text-white hover:bg-blue-700 transition-colors shadow-sm"
+                                        >
+                                            Sign In
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            ) : transferType === 'link' ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
@@ -248,6 +280,10 @@ const DropZone = ({
                                         className="absolute top-3 right-3 w-[26px] h-[26px] rounded-full bg-[#18181b] hover:bg-black transition-colors z-20 flex items-center justify-center text-white shadow-md cursor-pointer"
                                         onClick={(e) => {
                                             e.stopPropagation();
+                                            if (!isLoggedIn) {
+                                                setShowLoginModal(true);
+                                                return;
+                                            }
                                             setPreviousTransferType(transferType);
                                             setTransferType('link');
                                         }}

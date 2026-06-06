@@ -46,7 +46,12 @@ const AppContent = () => {
       const SIX_HOURS = 6 * 60 * 60 * 1000;
       if (Date.now() - loginTimestamp > SIX_HOURS) {
         dispatch(logOut());
-        // Optionally redirect to login or clear other states here
+        if (typeof window !== 'undefined') {
+          window.localStorage.removeItem('token');
+          window.localStorage.removeItem('name');
+          window.localStorage.removeItem('profileImage');
+          window.sessionStorage.clear();
+        }
       }
     };
 

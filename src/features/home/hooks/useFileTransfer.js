@@ -428,6 +428,18 @@ export const useFileTransfer = ({
             console.log('[UPLOAD] Files:', localFiles.map(f => ({ name: f.webkitRelativePath || f.name, size: f.size })));
             console.log('[UPLOAD] Remote Links:', remoteFiles.map(f => f.url));
 
+            let importedFrom = "";
+            if (remoteFiles.length > 0) {
+                const urlStr = remoteFiles[0].url || "";
+                if (urlStr.includes("drive.google.com") || urlStr.includes("docs.google.com")) {
+                    importedFrom = "Google Drive";
+                } else if (urlStr.includes("dropbox.com") || urlStr.includes("dl.dropboxusercontent.com")) {
+                    importedFrom = "Dropbox";
+                } else {
+                    importedFrom = "Public Link";
+                }
+            }
+
             if (remoteFiles.length === 1 && localFiles.length === 0) {
                 // ─── CLOUD IMPORT FLOW ───
                 // NOTE: setIsUploading(true) was already called above — the circular
@@ -438,11 +450,12 @@ export const useFileTransfer = ({
                     sourceUrl: urlString,
                     senderEmail,
                     recevierEmails: recipients,
-                    expireIn: expiresIn,
+                    expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password,
                     selfDestruct,
                     message,
                     getShareableLink: selectedMethod === 'link',
+                    importedFrom,
                 }).unwrap();
 
                 setIsUploading(false);
@@ -575,6 +588,7 @@ export const useFileTransfer = ({
                     background: bgSnap.background || '',
                     backgroundType: bgSnap.backgroundType || '',
                     backgroundLink: bgSnap.backgroundLink || '',
+                    importedFrom,
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',

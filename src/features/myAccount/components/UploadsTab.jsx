@@ -51,14 +51,25 @@ const UploadsTab = () => {
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [revealedPasswords, setRevealedPasswords] = useState(new Set());
+    const [isPolling, setIsPolling] = useState(false);
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
         limit
+    }, {
+        pollingInterval: isPolling ? 3000 : 0
     });
     const { data: storageData } = useUserStorageQuery();
     const { data: globalSettings } = useSettingsApiQuery();
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
+
+    useEffect(() => {
+        if (uploadsData?.activeImports?.length > 0) {
+            setIsPolling(true);
+        } else {
+            setIsPolling(false);
+        }
+    }, [uploadsData?.activeImports?.length]);
 
     // Debounce search
     useEffect(() => {
@@ -280,6 +291,72 @@ const UploadsTab = () => {
 
             {/* Cards Container */}
             <div className="grid grid-cols-1 gap-4">
+                {/* Active Cloud Imports */}
+                {uploadsData?.activeImports?.length > 0 && uploadsData.activeImports.map((job) => (
+                    <div
+                        key={job._id}
+                        className="group bg-blue-50/30 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 rounded-2xl p-4 shadow-sm relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                    >
+                        <div className="flex items-center gap-4 w-full md:w-auto z-10">
+                            <div className="w-10 h-10 rounded-xl bg-white dark:bg-zinc-800 flex items-center justify-center flex-shrink-0 border border-blue-100 dark:border-zinc-700 shadow-sm relative">
+                                <CloudUpload className="w-5 h-5 text-blue-500" />
+                                <div className="absolute inset-0 rounded-xl border border-blue-400 animate-ping opacity-20"></div>
+                            </div>
+                            <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate">
+                                        Importing from {job.sourceType === 'gdrive' ? 'Google Drive' : job.sourceType === 'dropbox' ? 'Dropbox' : 'Cloud'}...
+                                    </h3>
+                                    <span className="text-[9px] uppercase font-black tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-500/20 hidden sm:inline-block">Processing</span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
+                                    <div className={`${job.recevierEmails?.length > 0 ? 'text-indigo-600 dark:text-blue-400 max-w-[180px] truncate' : 'text-gray-400 dark:text-zinc-500 italic'}`}>
+                                        {job.recevierEmails?.length > 0 ? job.recevierEmails.join(', ') : 'Link Transfer'}
+                                    </div>
+                                    {job.totalBytes > 0 && (
+                                        <>
+                                            <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
+                                            <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
+                                                <HardDrive className="w-3 h-3 text-gray-400" />
+                                                <span>{formatBytes(job.totalBytes)}</span>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-blue-100/50 dark:border-blue-900/30">
+                            <div className="w-full md:w-48 mb-2 md:mb-0 md:mr-2">
+                                <div className="flex items-center justify-between mb-1">
+                                    <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">{job.status === 'pending' ? 'Starting up' : 'Processing'}</span>
+                                    <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">{job.progress || 0}%</span>
+                                </div>
+                                <div className="h-1.5 w-full bg-blue-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                                    <div 
+                                        className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full transition-all duration-500 ease-out relative"
+                                        style={{ width: `${Math.max(job.progress || 0, 5)}%` }}
+                                    >
+                                        <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite]"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
+                                <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-900/20 px-2 py-1 rounded-md border border-blue-100/50 dark:border-blue-800/30" title="Expire In">
+                                    <Clock className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400" />
+                                    <span>{getExpireInLabel(job)}</span>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 text-blue-500 dark:text-blue-400 bg-blue-50/80 dark:bg-blue-900/20 px-2 py-1 rounded-md border border-blue-100/50 dark:border-blue-800/30" title="Started On">
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>{new Date(job.createdAt).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+
                 {isLoading ? (
                     <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4">
                         <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
