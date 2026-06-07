@@ -385,26 +385,16 @@ const Home = ({ isNavOpen }) => {
         if (!key) {
             const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
 
-            if (files.length > 1) {
-                const downloadUrl = buildZipDownloadUrl(transferId, verifiedPassword);
-                if (!downloadUrl) {
-                    showToast("Unable to start ZIP download.");
+            if (files.length === 1) {
+                const defaultKey = getDefaultDownloadKey();
+                if (!defaultKey) {
+                    showToast("Unable to start download.");
                     return;
                 }
-
-                await downloadToDisk({
-                    url: downloadUrl,
-                    fileName: `${transferId || 'transfer'}.zip`
-                });
+                await handleDownload(defaultKey);
                 return;
             }
-            const defaultKey = getDefaultDownloadKey();
-            if (!defaultKey) {
-                showToast("Unable to start download.");
-                return;
-            }
-            await handleDownload(defaultKey);
-            return;
+            // Let files.length > 1 fall through to the ZIP polling stream below
         }
 
         isDownloadingRef.current = true;
@@ -417,7 +407,7 @@ const Home = ({ isNavOpen }) => {
                     const downloadSessionId = response.downloadSessionId;
                     setZipProgress(response.zipProgress || response.progress || 0);
 
-                    if (response.files && response.files.length > 1 && !key) {
+                    if (response.zipUrl && !key) {
                         if (response.zipStatus === 'processing') {
                             return false;
                         } else if (response.zipStatus === 'ready' && response.zipUrl) {

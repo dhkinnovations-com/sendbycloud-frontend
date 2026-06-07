@@ -1,6 +1,6 @@
 import React,{useEffect} from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud } from 'lucide-react';
+import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud, Folder } from 'lucide-react';
 
 import VideoPlayer from './VideoPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
@@ -161,7 +161,7 @@ const PreviewModal = ({
         }
     };
 
-    const displayFiles = (files || []).flatMap((f) => (f._isFolder ? f.files : [f]));
+    const displayFiles = files || [];
     const totalDisplayFiles = displayFiles.length;
 
     // Calculate total size
@@ -470,12 +470,21 @@ const PreviewModal = ({
                                         ) : (
                                             <div className="flex flex-col items-center justify-center">
                                                 <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] bg-[#1a1c23] sm:bg-[#323642] flex items-center justify-center mb-6 shadow-xl border border-white/5">
-                                                    <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className="w-10 h-10 sm:w-12 sm:h-12" />
+                                                    {activeFile?._isFolder ? (
+                                                        <Folder className="w-12 h-12 sm:w-14 sm:h-14 text-blue-400 opacity-80" />
+                                                    ) : (
+                                                        <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className="w-10 h-10 sm:w-12 sm:h-12" />
+                                                    )}
                                                 </div>
                                                 <h2 className="text-lg sm:text-xl font-bold text-white mb-2 text-center max-w-[200px] sm:max-w-md truncate">
-                                                    {activeFile?.name || activeFile?.fileName || 'Unknown File'}
+                                                    {activeFile?.name || activeFile?.fileName || 'Unknown Item'}
                                                 </h2>
-                                                <p className="text-zinc-500 font-medium text-sm sm:text-base">Preview unavailable for this file type</p>
+                                                <p className="text-zinc-500 font-medium text-sm sm:text-base mt-1">
+                                                    {activeFile?._isFolder ? 
+                                                        `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}` 
+                                                        : 'Preview unavailable for this file type'
+                                                    }
+                                                </p>
                                             </div>
                                         )}
                                     </motion.div>
@@ -528,7 +537,7 @@ const PreviewModal = ({
                                                         </div>
                                                     ) : (
                                                         <div className="mb-1.5 relative z-10">
-                                                            {isPdf(file) ? <FileText className="w-5 h-5" /> : <LucideFile className="w-5 h-5" />}
+                                                            {file._isFolder ? <Folder className="w-6 h-6 text-blue-400 opacity-80" /> : isPdf(file) ? <FileText className="w-5 h-5" /> : <LucideFile className="w-5 h-5" />}
                                                         </div>
                                                     )}
                                                     
@@ -538,7 +547,7 @@ const PreviewModal = ({
                                                         </span>
                                                     ) : (
                                                         <span className="text-[10px] font-bold tracking-wider relative z-10">
-                                                            {extension.substring(0, 4)}
+                                                            {file._isFolder ? "FOLDER" : extension.substring(0, 4)}
                                                         </span>
                                                     )}
                                                 </button>
@@ -581,7 +590,7 @@ const PreviewModal = ({
                                                         const { downloadToDisk } = await import('../services/downloadToDisk');
                                                         
                                                         // Download single file
-                                                        if (displayFiles.length === 1) {
+                                                        if (displayFiles.length === 1 && !activeFile?._isFolder) {
                                                             const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
                                                             if (targetFile?.url) {
                                                                 await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });

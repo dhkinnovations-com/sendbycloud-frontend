@@ -409,13 +409,27 @@ export const useFileTransfer = ({
 
         try {
             const allFiles = [];
-            uploadedFiles.forEach(item =>
-                item._isFolder ? allFiles.push(...item.files) : allFiles.push(item)
-            );
-            const localFiles = allFiles.filter(f => !f.isRemote);
+            uploadedFiles.forEach(item => {
+                if (item._isFolder) {
+                    if (item.files && item.files.length > 0) {
+                        allFiles.push(...item.files);
+                    } else {
+                        // Empty folder
+                        allFiles.push({
+                            name: item.name,
+                            _isEmptyFolder: true,
+                            size: 0
+                        });
+                    }
+                } else {
+                    allFiles.push(item);
+                }
+            });
+
+            const localFiles = allFiles.filter(f => !f.isRemote && !f._isEmptyFolder);
             const remoteFiles = allFiles.filter(f => f.isRemote);
 
-            const totalBytes = allFiles.reduce((acc, f) => acc + f.size, 0);
+            const totalBytes = allFiles.reduce((acc, f) => acc + (f.size || 0), 0);
 
             // ✅ Storage limit check
             if (totalBytes > remainingBytes) {
@@ -555,7 +569,8 @@ export const useFileTransfer = ({
             // Combine local and remote for finalization
             const allCompleted = [
                 ...completedFiles.map(f => ({ name: f.fileName, key: f.key, size: f.size })),
-                ...remoteFiles.map(f => ({ name: f.name, url: f.url, size: 0, isRemote: true }))
+                ...remoteFiles.map(f => ({ name: f.name, url: f.url, size: 0, isRemote: true })),
+                ...allFiles.filter(f => f._isEmptyFolder).map(f => ({ name: f.name, isFolder: true, key: null, size: 0 }))
             ];
 
             setUploadedBytes(totalBytes);
