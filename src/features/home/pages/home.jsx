@@ -895,7 +895,7 @@ const Home = ({ isNavOpen }) => {
             </main>
 
             {/* Chatbot-style Feedback Widget */}
-            <div className="fixed bottom-6 right-6 z-[200] flex flex-col items-end pointer-events-none">
+            <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
                 <AnimatePresence>
                     {isFeedbackModalOpen && (
                         <motion.div

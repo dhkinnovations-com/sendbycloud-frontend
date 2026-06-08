@@ -20,7 +20,6 @@ const FileIcon = ({ type, name, className = '' }) => {
     if (['pdf', 'doc', 'docx', 'txt'].includes(extension)) {
         return <FileText className={`w-6 h-6 sm:w-7 sm:h-7 text-blue-500 ${className}`} />;
     }
-
     return <LucideFile className={`w-6 h-6 sm:w-7 sm:h-7 text-gray-500 ${className}`} />;
 };
 
@@ -272,6 +271,31 @@ const PreviewModal = ({
         if (activeFileIndex > 0) setActiveFileIndex(activeFileIndex - 1);
     };
 
+    const touchStartX = React.useRef(null);
+    const touchEndX = React.useRef(null);
+
+    const onTouchStart = (e) => {
+        touchEndX.current = null;
+        touchStartX.current = e.targetTouches[0].clientX;
+    };
+
+    const onTouchMove = (e) => {
+        touchEndX.current = e.targetTouches[0].clientX;
+    };
+
+    const onTouchEnd = () => {
+        if (!touchStartX.current || !touchEndX.current) return;
+        const distance = touchStartX.current - touchEndX.current;
+        const isLeftSwipe = distance > 50;
+        const isRightSwipe = distance < -50;
+
+        if (isLeftSwipe) {
+            handleNext();
+        } else if (isRightSwipe) {
+            handlePrev();
+        }
+    };
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -317,7 +341,7 @@ const PreviewModal = ({
                         </div>
 
                         {/* Mobile Header */}
-                        <div className="flex sm:hidden shrink-0 items-center justify-between px-4 py-4 z-20 bg-[#14161c] border-b border-white/5">
+                        <div className="flex sm:hidden shrink-0 items-center justify-between px-4 pt-8 pb-4 z-20 bg-[#14161c] border-b border-white/5">
                             <button
                                 type="button"
                                 onClick={handleClose}
@@ -336,7 +360,12 @@ const PreviewModal = ({
                         </div>
 
                         {/* Body Container */}
-                        <div className="flex flex-1 flex-col sm:flex-row overflow-hidden sm:px-4 sm:pb-4 gap-0 sm:gap-4">
+                        <div 
+                            className="flex flex-1 flex-col sm:flex-row overflow-hidden sm:px-4 sm:pb-4 gap-0 sm:gap-4"
+                            onTouchStart={onTouchStart}
+                            onTouchMove={onTouchMove}
+                            onTouchEnd={onTouchEnd}
+                        >
                             
                             {/* Desktop Sidebar */}
                             {displayFiles.length > 1 && (
@@ -559,11 +588,11 @@ const PreviewModal = ({
                         </div>
 
                         {/* Footer */}
-                        <div className="shrink-0 sm:border-t border-white/5 bg-[#101217] sm:bg-[#212329] px-6 py-4 sm:py-4 pb-8 sm:pb-4 flex items-center justify-between z-20">
-                            <div className="flex items-center gap-2 text-zinc-400">
-                                <Cloud className="w-5 h-5 hidden sm:block opacity-70" />
-                                <svg className="w-5 h-5 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-                                <span className="text-[14px] font-semibold text-zinc-400 tracking-wide">
+                        <div className="shrink-0 sm:border-t border-white/5 bg-[#101217] sm:bg-[#212329] px-4 pt-3 pb-10 sm:py-3 sm:pb-3 flex items-center justify-between z-20">
+                            <div className="flex items-center gap-1.5 text-zinc-400">
+                                <Cloud className="w-4 h-4 hidden sm:block opacity-70" />
+                                <svg className="w-4 h-4 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                                <span className="text-[12px] sm:text-[13px] font-semibold text-zinc-400 tracking-wide">
                                     Total: <span className="text-white">{formatBytes(finalSize)}</span>
                                 </span>
                             </div>
@@ -612,12 +641,12 @@ const PreviewModal = ({
                                             }
                                         }}
                                         disabled={isPreparing || isDownloadAble}
-                                        className="flex h-11 sm:h-10 items-center justify-center gap-2 shrink-0 rounded-[14px] sm:rounded-xl bg-[#3b82f6] hover:bg-blue-500 px-6 sm:px-8 text-[14px] sm:text-[14px] font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="flex h-9 sm:h-9 items-center justify-center gap-1.5 shrink-0 rounded-lg sm:rounded-[10px] bg-[#3b82f6] hover:bg-blue-500 px-4 sm:px-5 text-[12px] sm:text-[13px] font-bold text-white shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         {isPreparing ? (
-                                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                            <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                                         ) : (
-                                            <DownloadCloud className="h-4 w-4" />
+                                            <DownloadCloud className="h-3.5 w-3.5" />
                                         )}
                                         {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
                                     </button>

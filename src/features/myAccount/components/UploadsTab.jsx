@@ -333,7 +333,7 @@ const UploadsTab = () => {
                                     <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">{job.progress || 0}%</span>
                                 </div>
                                 <div className="h-1.5 w-full bg-blue-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                                    <div 
+                                    <div
                                         className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full transition-all duration-500 ease-out relative"
                                         style={{ width: `${Math.max(job.progress || 0, 5)}%` }}
                                     >
@@ -403,8 +403,41 @@ const UploadsTab = () => {
                                     ) : (
                                         <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
                                     )}
-                                    {upload.password && (
+                                    {upload.importedFrom === 'Google Drive' && (
                                         <div 
+                                            className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                                            title="Imported from Google Drive"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className="w-3.5 h-3.5">
+                                                <path fill="#FFC107" d="M17 6l-6 10.5 15.5 26.5h12L23 16.5z"/>
+                                                <path fill="#1976D2" d="M38.5 43l-15.5-26.5-6 10.5L32.5 43z"/>
+                                                <path fill="#4CAF50" d="M17 6h24l-6 10.5H11z"/>
+                                            </svg>
+                                            <span className="tracking-wider">Drive</span>
+                                        </div>
+                                    )}
+                                    {upload.importedFrom === 'Dropbox' && (
+                                        <div 
+                                            className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                                            title="Imported from Dropbox"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="#0061FF">
+                                                <path d="M12 0L3.6 5.5l5.4 4.3L17.4 5.5 12 0zm0 11.2L3.6 16.7l5.4 4.3 8.4-6.5-5.4-3.3zm0-1.4l8.4-5.5-5.4-4.3L6.6 4.3 12 9.8zm0 1.4l5.4 3.3-8.4 6.5-5.4-4.3L12 9.8zm0 11.5l5.4-4.3H6.6l5.4 4.3z"/>
+                                            </svg>
+                                            <span className="tracking-wider">Dropbox</span>
+                                        </div>
+                                    )}
+                                    {upload.importedFrom && upload.importedFrom !== 'Google Drive' && upload.importedFrom !== 'Dropbox' && (
+                                        <div 
+                                            className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
+                                            title={`Imported from ${upload.importedFrom}`}
+                                        >
+                                            <CloudUpload className="w-3.5 h-3.5 text-sky-500" />
+                                            <span className="tracking-wider">{upload.importedFrom}</span>
+                                        </div>
+                                    )}
+                                    {upload.password && (
+                                        <div
                                             className="flex items-center gap-1.5 text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700"
                                             onClick={(e) => togglePassword(e, upload._id)}
                                             title="Click to reveal/hide password"

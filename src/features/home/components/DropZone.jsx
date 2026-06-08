@@ -89,6 +89,20 @@ const DropZone = ({
 
                     controller.abort();
                 }
+            } else {
+                try {
+                    const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
+                    const res = await fetch(url);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.status) {
+                            fileName = data.folderName || 'Google Drive Folder';
+                            fileSize = data.totalBytes || 0;
+                        }
+                    }
+                } catch (err) {
+                    console.error("Folder metadata fetch failed:", err);
+                }
             }
 
             // Add the link to the file list so the user can configure transfer options
