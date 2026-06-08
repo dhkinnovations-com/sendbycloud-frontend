@@ -218,6 +218,12 @@ const PreviewModal = ({
     const getPreviewUrl = (file) => {
         if (!file) return null;
         const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
+        const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=1200${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
+        
+        if (isImage(file) && transferId && file.key) {
+             return getStreamImageUrl(file.key);
+        }
+
         return file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
@@ -389,7 +395,7 @@ const PreviewModal = ({
                                                     title={fileName}
                                                 >
                                                     {fileIsImage ? (
-                                                        <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-90 hover:opacity-100 transition-opacity" />
+                                                        <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-90 hover:opacity-100 transition-opacity" loading="lazy" decoding="async" />
                                                     ) : fileIsVideo ? (
                                                         <div className="w-full h-full opacity-90 hover:opacity-100 transition-opacity">
                                                             <VideoThumbnail
@@ -552,7 +558,7 @@ const PreviewModal = ({
                                                 >
                                                     {fileIsImage ? (
                                                         <div className="absolute inset-0 w-full h-full">
-                                                            <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-80" />
+                                                            <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-80" loading="lazy" decoding="async" />
                                                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                                                         </div>
                                                     ) : fileIsVideo ? (

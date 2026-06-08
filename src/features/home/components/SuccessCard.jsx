@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Copy, CheckCircle2, MessageSquare, FileText, Cloud, Hourglass, Sparkles } from 'lucide-react';
+import { Check, Copy, CheckCircle2, MessageSquare, FileText, Sparkles, X, Link2, ChevronRight } from 'lucide-react';
 
 const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, isBackgroundImport, message }) => {
     const [copied, setCopied] = useState(false);
@@ -12,79 +12,64 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, isBackground
     };
 
     return (
-        <div className="flex flex-col items-center justify-center p-8 text-center h-full">
-            {/* Celebration Icon */}
-            <div className="relative mb-8 flex justify-center">
-                <motion.div
-                    initial={{ scale: 0.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                    className="relative w-28 h-28 rounded-full bg-[#2e3d8e]/10 flex items-center justify-center"
-                >
-                    <div className="absolute inset-0 rounded-full bg-[#2e3d8e]/20 blur-xl animate-pulse" />
-                    
-                    <motion.div
-                        initial={{ scale: 0, y: 10 }}
-                        animate={{ scale: 1, y: 0 }}
-                        transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 20 }}
-                        className="w-20 h-20 bg-gradient-to-tr from-[#2e3d8e] to-[#4a5cd0] shadow-[0_0_30px_rgba(46,61,142,0.4)] rounded-2xl flex items-center justify-center relative z-10 rotate-3"
-                    >
-                        {isBackgroundImport ? (
-                            <Cloud className="w-10 h-10 text-white animate-pulse" strokeWidth={2} />
-                        ) : (
-                            <FileText className="w-10 h-10 text-white" strokeWidth={2} />
-                        )}
-                        
-                        {/* Orange Badge */}
-                        <motion.div 
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ delay: 0.5, type: "spring", stiffness: 300, damping: 15 }}
-                            className="absolute -bottom-2 -right-2 w-8 h-8 bg-gradient-to-br from-orange-400 to-orange-500 rounded-full border-[3px] border-white dark:border-zinc-800 flex items-center justify-center shadow-lg"
-                        >
-                            {isBackgroundImport ? (
-                                <Hourglass className="w-4 h-4 text-white animate-[spin_6s_linear_infinite]" strokeWidth={3} />
-                            ) : (
-                                <Check className="w-4 h-4 text-white" strokeWidth={4} />
-                            )}
-                        </motion.div>
-                    </motion.div>
-                </motion.div>
-            </div>
+        <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex flex-col items-center justify-center h-full bg-white dark:bg-[#18181b] rounded-[inherit] p-6 sm:p-8 text-center max-w-[420px] w-full mx-auto relative"
+        >
+            {/* Close Button */}
+            <button 
+                onClick={onReset}
+                className="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors"
+            >
+                <X className="w-5 h-5" />
+            </button>
 
-            <h2 className="text-[32px] font-black text-[#111827] dark:text-gray-100 mb-2">Success!</h2>
+            {/* Celebration Icon */}
+            {isBackgroundImport ? (
+                <div className="relative mb-6 mt-4 flex justify-center">
+                    <div className="w-[88px] h-[88px] rounded-full flex items-center justify-center border-[3px] border-blue-600 dark:border-blue-500">
+                        <Check className="w-10 h-10 text-blue-600 dark:text-blue-500" strokeWidth={3} />
+                    </div>
+                </div>
+            ) : (
+                <div className="relative mb-6 mt-4 flex justify-center">
+                    <div className="w-[88px] h-[88px] rounded-full bg-blue-50/50 dark:bg-blue-900/10 flex items-center justify-center relative border border-gray-100 dark:border-zinc-800/60">
+                        <div className="w-[72px] h-[72px] rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
+                            <FileText className="w-8 h-8 text-blue-600 dark:text-blue-500" strokeWidth={2.5} />
+                        </div>
+                        
+                        <div className="absolute -bottom-1 -right-1 w-7 h-7 bg-orange-500 rounded-full border-2 border-white dark:border-[#18181b] flex items-center justify-center shadow-sm">
+                            <Check className="w-3.5 h-3.5 text-white" strokeWidth={4} />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <h2 className="text-[24px] font-bold text-gray-900 dark:text-white mb-3 tracking-tight">Success!</h2>
             
             {!isEmail && !isBackgroundImport && isDownloadAble && (
                 <div className="flex justify-center mb-3">
-                    <span className="bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e] dark:text-blue-400 text-[10px] font-bold px-2.5 py-1 rounded-full border border-blue-100 dark:border-blue-900/40">
+                    <span className="bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[11px] font-bold px-3 py-1 rounded-full border border-blue-100 dark:border-blue-900/40">
                        🚫 Download Restricted
                     </span>
                 </div>
             )}
 
-            <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-6">
+            <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium leading-relaxed mb-7 max-w-[280px]">
                 {isBackgroundImport ? (
                     <>Your cloud import has started in the background. You will receive an email once it is ready!</>
                 ) : isEmail ? (
-                    <>Your file(s) have been uploaded, you<br /> can expect an email shortly.</>
+                    <>Your file(s) have been uploaded. You can expect an email shortly.</>
                 ) : (
-                    <>Your file(s) have been uploaded, you<br /> can use the link below.</>
+                    <>Your file(s) have been uploaded.<br />Use the link below to share them.</>
                 )}
             </p>
 
-            {isBackgroundImport && (
-                <div className="mt-2 mb-8 flex justify-center">
-                    <span className="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white text-[11px] font-extrabold px-5 py-2 rounded-full shadow-[0_4px_15px_rgba(249,115,22,0.35)] tracking-wide uppercase inline-flex items-center gap-1.5 animate-pulse">
-                        <Sparkles className="w-3.5 h-3.5 text-white" />
-                        Enjoy SBC+
-                    </span>
-                </div>
-            )}
-
             {/* User Message */}
             {message && (
-                <div className="w-full bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100/50 dark:border-blue-900/20 rounded-2xl p-4 mb-8 relative">
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-white dark:bg-[#12141c] px-2 text-blue-500 rounded-full">
+                <div className="w-full bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700/80 rounded-xl p-4 mb-7 relative">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-white dark:bg-[#18181b] px-2 text-gray-400">
                         <MessageSquare className="w-4 h-4" />
                     </div>
                     <p className="text-[13px] text-gray-600 dark:text-zinc-400 font-medium italic">
@@ -93,58 +78,64 @@ const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, isBackground
                 </div>
             )}
 
-            {isEmail || isBackgroundImport ? (
-                <button 
-                    onClick={onReset}
-                    className="w-full bg-[#2e3d8e] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center active:scale-[0.98]"
-                >
-                    Okay
-                </button>
-            ) : (
-                <>
-                    {/* Link Input Field */}
-                    <div className="w-full mb-8">
-                        <div className="relative group">
+            <div className="w-full space-y-4">
+                {isEmail || isBackgroundImport ? (
+                    <>
+                        <div className="w-full h-px bg-gray-100 dark:bg-zinc-800/80 mb-2"></div>
+                        <button 
+                            onClick={onReset}
+                            className="w-full h-[54px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium text-[16px] transition-all flex items-center justify-center active:scale-[0.98]"
+                        >
+                            Okay
+                        </button>
+                    </>
+                ) : (
+                    <>
+                        {/* Link Input Field */}
+                        <div className="relative flex items-center w-full bg-transparent border border-gray-200 dark:border-zinc-700/80 rounded-xl px-4 h-[54px]">
+                            <Link2 className="w-5 h-5 text-blue-500 mr-3 shrink-0" />
                             <input 
                                 type="text" 
                                 readOnly 
                                 value={shareLink}
-                                className="w-full bg-white dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-700 rounded-2xl px-4 py-4 text-[14px] font-semibold text-gray-700 dark:text-zinc-300 outline-none pr-12 focus:border-blue-500 transition-all shadow-sm"
+                                className="flex-1 bg-transparent text-[15px] font-medium text-gray-900 dark:text-white outline-none truncate"
                             />
-                            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-500">
-                                <CheckCircle2 className="w-5 h-5" />
+                            <div className="text-blue-500 ml-3 shrink-0">
+                                {copied ? <CheckCircle2 className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5 opacity-50" />}
                             </div>
                         </div>
-                    </div>
 
-                    {/* Primary Action Button */}
-                    <button 
-                        onClick={handleCopy}
-                        className="w-full bg-[#2e3d8e] hover:bg-[#1a235a] text-white rounded-full py-4 font-bold text-[16px] shadow-xl shadow-blue-900/20 transition-all flex items-center justify-center gap-2 group relative overflow-hidden active:scale-[0.98]"
-                    >
-                        {copied ? (
-                            <>
-                                <Check className="w-5 h-5" />
-                                Copied!
-                            </>
-                        ) : (
-                            <>
-                                <Copy className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                                Copy URL
-                            </>
-                        )}
-                    </button>
+                        {/* Primary Action Button */}
+                        <button 
+                            onClick={handleCopy}
+                            className="w-full h-[54px] bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium text-[16px] transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                        >
+                            {copied ? (
+                                <>
+                                    <Check className="w-5 h-5" />
+                                    Copied!
+                                </>
+                            ) : (
+                                <>
+                                    <Copy className="w-5 h-5" />
+                                    Copy URL
+                                </>
+                            )}
+                        </button>
+                        
+                        <div className="w-full h-px bg-gray-100 dark:bg-zinc-800/80 my-4"></div>
 
-                    {/* Secondary Action */}
-                    <button 
-                        onClick={onReset}
-                        className="mt-6 text-[14px] font-bold text-gray-400 hover:text-[#2e3d8e] transition-colors"
-                    >
-                        Send more files
-                    </button>
-                </>
-            )}
-        </div>
+                        {/* Secondary Action */}
+                        <button 
+                            onClick={onReset}
+                            className="flex items-center justify-center gap-1 w-full text-[15px] font-medium text-blue-600 dark:text-blue-500 hover:text-blue-700 dark:hover:text-blue-400 transition-colors pt-2 pb-2"
+                        >
+                            Send more files <ChevronRight className="w-4 h-4" />
+                        </button>
+                    </>
+                )}
+            </div>
+        </motion.div>
     );
 };
 

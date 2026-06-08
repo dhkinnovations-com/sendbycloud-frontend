@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, Unlock, Loader2, AlertCircle, DownloadCloud, Eye, EyeOff } from 'lucide-react';
+import { Lock, Loader2, AlertCircle, Eye, EyeOff, Calendar, Sparkles, ShieldCheck, CloudDownload } from 'lucide-react';
 
 const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) => {
     const [password, setPassword] = useState('');
@@ -17,31 +17,35 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
         <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center justify-center h-full bg-white dark:bg-zinc-900 rounded-[inherit] p-6 sm:p-8 text-center"
+            className="flex flex-col items-center justify-center h-full bg-white dark:bg-[#18181b] rounded-[inherit] p-6 sm:p-8 text-center max-w-[420px] w-full mx-auto"
         >
-            <div className="relative mb-4">
-                <div className="w-20 h-20 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                    <DownloadCloud className="w-10 h-10 text-[#2e3d8e] dark:text-blue-400" />
-                </div>
+            {/* Cloud Icon with Sparkles */}
+            <div className="relative mb-6 mt-4">
+                <CloudDownload className="w-[72px] h-[72px] text-blue-500" strokeWidth={2} />
+                <Sparkles className="w-5 h-5 text-blue-300 absolute -top-1 -left-6" />
+                <div className="w-2 h-2 rounded-full border-2 border-blue-300 absolute top-4 -right-5"></div>
+                <Sparkles className="w-4 h-4 text-blue-300 absolute bottom-1 -right-6" />
+                <div className="w-1.5 h-1.5 rounded-full border border-blue-300 absolute bottom-3 -left-4"></div>
             </div>
 
-            <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-2 tracking-tight">Your download is ready</h2>
+            {/* Title */}
+            <h2 className="text-[24px] font-bold text-gray-900 dark:text-white mb-3 tracking-tight">Your download is ready</h2>
+            
+            {/* Expire Date */}
             {expireDate && (
-                <p className="text-zinc-500 text-sm font-medium mb-5">
-                    It will expire on {new Date(expireDate).toLocaleString()}
-                </p>
+                <div className="flex items-center justify-center gap-2 text-[15px] mb-7">
+                    <Calendar className="w-5 h-5 text-gray-500 dark:text-zinc-400" />
+                    <span className="text-gray-500 dark:text-zinc-400">Expires <span className="text-blue-500 font-medium">{new Date(expireDate).toLocaleDateString()}</span></span>
+                </div>
             )}
 
-            <div className="w-full max-w-[320px] space-y-5">
-                <div className="flex flex-col items-center gap-2.5">
-                    <div className="w-11 h-11 rounded-2xl bg-gray-50 dark:bg-zinc-800 flex items-center justify-center border border-gray-100 dark:border-zinc-700">
-                        <Lock className="w-5 h-5 text-gray-400" />
-                    </div>
-                    <p className="text-gray-700 dark:text-zinc-300 font-bold text-base">Please fill in the password below</p>
-                </div>
+            {/* Divider */}
+            <div className="w-full h-px bg-gray-100 dark:bg-zinc-800/80 mb-7"></div>
 
+            <div className="w-full space-y-4">
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="relative group">
+                    <div className="relative flex items-center">
+                        <Lock className="w-5 h-5 text-gray-400 dark:text-zinc-400 absolute left-4" />
                         <input
                             type={showPassword ? "text" : "password"}
                             name="transfer-unlock-password"
@@ -49,24 +53,22 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                             placeholder="Password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full h-12 px-5 bg-gray-50 dark:bg-zinc-800 border-2 border-transparent focus:border-[#2e3d8e] dark:focus:border-blue-500 rounded-2xl text-[15px] font-bold outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500 text-gray-900 dark:text-white pr-12"
+                            className="w-full h-[54px] pl-12 pr-12 bg-transparent border border-gray-200 dark:border-zinc-700/80 focus:border-blue-500 dark:focus:border-blue-500 rounded-xl text-[16px] outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500 text-gray-900 dark:text-white"
                         />
-                        {password && (
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors"
-                            >
-                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-4 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors"
+                        >
+                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
                     </div>
 
                     {error && (
                         <motion.div 
                             initial={{ opacity: 0, y: -10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="flex items-center gap-2 text-red-500 text-sm font-bold justify-center"
+                            className="flex items-center gap-2 text-red-500 text-sm font-medium justify-center"
                         >
                             <AlertCircle className="w-4 h-4" />
                             <span>{error}</span>
@@ -76,18 +78,23 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                     <button
                         type="submit"
                         disabled={isVerifying || !password.trim()}
-                        className="w-full h-12 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] disabled:bg-gray-200 dark:disabled:bg-zinc-800 disabled:cursor-not-allowed text-white rounded-full font-black text-[15px] transition-all shadow-lg shadow-[#2e3d8e]/20 hover:shadow-xl flex items-center justify-center gap-2 active:scale-95"
+                        className="w-full h-[54px] bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-xl font-medium text-[16px] transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
                     >
                         {isVerifying ? (
                             <Loader2 className="w-5 h-5 animate-spin" />
                         ) : (
                             <>
-                                <Unlock className="w-5 h-5" />
+                                <Lock className="w-5 h-5" />
                                 Unlock download
                             </>
                         )}
                     </button>
                 </form>
+
+                <div className="flex items-center justify-center gap-2 pt-5 pb-2">
+                    <ShieldCheck className="w-[18px] h-[18px] text-gray-400 dark:text-zinc-500" strokeWidth={2} />
+                    <span className="text-[15px] font-medium text-gray-500 dark:text-zinc-400">Secure & encrypted</span>
+                </div>
             </div>
         </motion.div>
     );

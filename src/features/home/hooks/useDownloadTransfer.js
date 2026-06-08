@@ -37,30 +37,29 @@ export function useDownloadTransfer() {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
             try {
-                await streamDownloadToDisk({
+                await downloadToDisk({
                     url: file.url,
                     fileName: file.fileName || file.name,
                 });
+                
                 setDownloads(prev => ({
                     ...prev,
                     [fileId]: { ...prev[fileId], status: 'completed' }
                 }));
+                
+                // We mark session complete immediately since native download takes over
                 await completeSession({
                     id: transferId,
                     downloadSessionId,
                     senderNotify: true,
                 }).unwrap();
-            } catch (streamErr) {
+            } catch (err) {
                 console.warn(
-                    `[download] Streaming fetch failed (${streamErr?.message || streamErr}); using iframe fallback (no download-complete).`
+                    `[download] Native download trigger failed (${err?.message || err}).`
                 );
-                await downloadToDisk({
-                    url: file.url,
-                    fileName: file.fileName || file.name
-                });
                 setDownloads(prev => ({
                     ...prev,
-                    [fileId]: { ...prev[fileId], status: 'started' }
+                    [fileId]: { ...prev[fileId], status: 'failed', error: err.message }
                 }));
                 try {
                     await cancelSession({ id: transferId, downloadSessionId }).unwrap();
