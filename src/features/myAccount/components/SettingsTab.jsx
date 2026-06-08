@@ -6,16 +6,17 @@ import {
     ShieldCheck,
     Trash2,
     Camera,
-    ChevronRight,
     Zap,
-    Save,
     Sun,
     Moon,
     Monitor,
     Mail
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useSelector, useDispatch } from 'react-redux';
+import { motion } from 'framer-motion';
+import {
+    useSelector,
+    useDispatch
+} from 'react-redux';
 import { selectCurrentUser, updateCurrentUser } from '../../../store/authSlice';
 import { useTheme } from '../../../shared/context/ThemeContext';
 import {
@@ -334,9 +335,9 @@ const SettingsTab = () => {
             >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full md:w-auto">
                     <div className="relative group shrink-0">
-                        <div 
+                        <div
                             className="w-24 h-24 rounded-full bg-gray-50 dark:bg-zinc-800 border-4 border-white dark:border-zinc-900 shadow-xl flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.02]"
-                            style={{ 
+                            style={{
                                 backgroundColor: !displayProfileImage ? (() => {
                                     const colors = ['#4285F4', '#34A853', '#FBBC05', '#EA4335', '#7B1FA2', '#C2185B', '#0097A7', '#F4511E'];
                                     const hash = (displayName || 'U').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -345,9 +346,9 @@ const SettingsTab = () => {
                             }}
                         >
                             {displayProfileImage && !avatarLoadFailed ? (
-                                <img 
-                                    src={displayProfileImage} 
-                                    alt={displayName} 
+                                <img
+                                    src={displayProfileImage}
+                                    alt={displayName}
                                     className="w-full h-full object-cover"
                                     onError={() => setAvatarLoadFailed(true)}
                                 />
@@ -356,7 +357,7 @@ const SettingsTab = () => {
                                     {displayName?.charAt(0) || 'U'}
                                 </span>
                             )}
-                            
+
                             {isImageUploading && (
                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px]">
                                     <div className="w-8 h-8 border-[3px] border-white border-t-transparent rounded-full animate-spin" />
@@ -408,116 +409,116 @@ const SettingsTab = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
             >
-            <div className="bg-white dark:bg-zinc-900 rounded-[24px] border border-gray-100 dark:border-zinc-800 shadow-sm p-6 md:p-8 flex flex-col gap-10">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Field
-                        label="First name"
-                        name="firstName"
-                        value={formData.firstName}
-                        onChange={handleInputChange}
-                        placeholder="Enter first name"
-                    />
-                    <Field
-                        label="Last name"
-                        name="lastName"
-                        value={formData.lastName}
-                        onChange={handleInputChange}
-                        placeholder="Enter last name"
-                    />
-                    <Field
-                        label="Email address"
-                        value={displayEmail || ''}
-                        readOnly
-                        hint="Locked field"
-                    />
-                    <Field
-                        label="Company"
-                        name="company"
-                        value={formData.company}
-                        onChange={handleInputChange}
-                        placeholder="Company name"
-                    />
-                    <Field
-                        label="VAT number"
-                        name="VATNo"
-                        value={formData.VATNo}
-                        onChange={handleInputChange}
-                        placeholder="VAT number"
-                    />
-                    <Field
-                        label="Street address"
-                        name="streetAddress"
-                        value={formData.streetAddress}
-                        onChange={handleInputChange}
-                        placeholder="123 Street Name"
-                    />
-                    <Field
-                        label="Postal code"
-                        name="PostalCode"
-                        value={formData.PostalCode}
-                        onChange={handleInputChange}
-                        placeholder="00000"
-                    />
-                    <Field
-                        label="City"
-                        name="City"
-                        value={formData.City}
-                        onChange={handleInputChange}
-                        placeholder="Enter city"
-                    />
-                    <Field
-                        label="Country"
-                        name="Country"
-                        value={formData.Country}
-                        onChange={handleInputChange}
-                        options={[
-                            { value: 'US', label: 'United States' },
-                            { value: 'UK', label: 'United Kingdom' },
-                            { value: 'CA', label: 'Canada' },
-                            { value: 'PK', label: 'Pakistan' },
-                            { value: 'AE', label: 'UAE' },
-                            { value: 'DE', label: 'Germany' },
-                            { value: 'FR', label: 'France' },
-                        ]}
-                        placeholder="Select country"
-                    />
-                </div>
+                <div className="bg-white dark:bg-zinc-900 rounded-[24px] border border-gray-100 dark:border-zinc-800 shadow-sm p-6 md:p-8 flex flex-col gap-10">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <Field
+                            label="First name"
+                            name="firstName"
+                            value={formData.firstName}
+                            onChange={handleInputChange}
+                            placeholder="Enter first name"
+                        />
+                        <Field
+                            label="Last name"
+                            name="lastName"
+                            value={formData.lastName}
+                            onChange={handleInputChange}
+                            placeholder="Enter last name"
+                        />
+                        <Field
+                            label="Email address"
+                            value={displayEmail || ''}
+                            readOnly
+                            hint="Locked field"
+                        />
+                        <Field
+                            label="Company"
+                            name="company"
+                            value={formData.company}
+                            onChange={handleInputChange}
+                            placeholder="Company name"
+                        />
+                        <Field
+                            label="VAT number"
+                            name="VATNo"
+                            value={formData.VATNo}
+                            onChange={handleInputChange}
+                            placeholder="VAT number"
+                        />
+                        <Field
+                            label="Street address"
+                            name="streetAddress"
+                            value={formData.streetAddress}
+                            onChange={handleInputChange}
+                            placeholder="123 Street Name"
+                        />
+                        <Field
+                            label="Postal code"
+                            name="PostalCode"
+                            value={formData.PostalCode}
+                            onChange={handleInputChange}
+                            placeholder="00000"
+                        />
+                        <Field
+                            label="City"
+                            name="City"
+                            value={formData.City}
+                            onChange={handleInputChange}
+                            placeholder="Enter city"
+                        />
+                        <Field
+                            label="Country"
+                            name="Country"
+                            value={formData.Country}
+                            onChange={handleInputChange}
+                            options={[
+                                { value: 'US', label: 'United States' },
+                                { value: 'UK', label: 'United Kingdom' },
+                                { value: 'CA', label: 'Canada' },
+                                { value: 'PK', label: 'Pakistan' },
+                                { value: 'AE', label: 'UAE' },
+                                { value: 'DE', label: 'Germany' },
+                                { value: 'FR', label: 'France' },
+                            ]}
+                            placeholder="Select country"
+                        />
+                    </div>
 
-                <div className="pt-2 border-t border-gray-50 dark:border-zinc-800/50">
-                    <div className="flex flex-col gap-3">
-                        <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 ml-1">Appearance</label>
-                        <div className="flex gap-2 p-1.5 bg-gray-50 dark:bg-zinc-800/50 rounded-2xl w-fit">
-                            {[
-                                { id: 'light', icon: Sun, label: 'Light' },
-                                { id: 'dark', icon: Moon, label: 'Dark' },
-                                { id: 'system', icon: Monitor, label: 'System' }
-                            ].map((t) => (
-                                <button
-                                    key={t.id}
-                                    onClick={() => setTheme(t.id)}
-                                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all ${theme === t.id ? 'bg-white dark:bg-zinc-700 text-[#2e3d8e] dark:text-blue-400 shadow-sm border border-gray-200/50 dark:border-zinc-600/50' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200'}`}
-                                >
-                                    <t.icon className="w-4 h-4" />
-                                    <span className="text-[12px] font-bold">{t.label}</span>
-                                </button>
-                            ))}
+                    <div className="pt-2 border-t border-gray-50 dark:border-zinc-800/50">
+                        <div className="flex flex-col gap-3">
+                            <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 ml-1">Appearance</label>
+                            <div className="flex gap-2 p-1.5 bg-gray-50 dark:bg-zinc-800/50 rounded-2xl w-fit">
+                                {[
+                                    { id: 'light', icon: Sun, label: 'Light' },
+                                    { id: 'dark', icon: Moon, label: 'Dark' },
+                                    { id: 'system', icon: Monitor, label: 'System' }
+                                ].map((t) => (
+                                    <button
+                                        key={t.id}
+                                        onClick={() => setTheme(t.id)}
+                                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all ${theme === t.id ? 'bg-white dark:bg-zinc-700 text-[#2e3d8e] dark:text-blue-400 shadow-sm border border-gray-200/50 dark:border-zinc-600/50' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200'}`}
+                                    >
+                                        <t.icon className="w-4 h-4" />
+                                        <span className="text-[12px] font-bold">{t.label}</span>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div className="flex items-center justify-end pt-4 border-t border-gray-50 dark:border-zinc-800/50">
-                    <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        disabled={isUpdatingInfo}
-                        onClick={handleSaveChanges}
-                        className="px-10 py-3.5 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-2xl shadow-xl shadow-[#2e3d8e]/20 dark:shadow-blue-900/20 transition-all disabled:opacity-50"
-                    >
-                        {isUpdatingInfo ? "Saving..." : "Save changes"}
-                    </motion.button>
+                    <div className="flex items-center justify-end pt-4 border-t border-gray-50 dark:border-zinc-800/50">
+                        <motion.button
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            disabled={isUpdatingInfo}
+                            onClick={handleSaveChanges}
+                            className="px-10 py-3.5 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-2xl shadow-xl shadow-[#2e3d8e]/20 dark:shadow-blue-900/20 transition-all disabled:opacity-50"
+                        >
+                            {isUpdatingInfo ? "Saving..." : "Save changes"}
+                        </motion.button>
+                    </div>
                 </div>
-            </div>
-        </motion.div>
+            </motion.div>
 
 
 

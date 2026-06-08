@@ -215,10 +215,11 @@ const PreviewModal = ({
         return mimeType === 'application/pdf' || extension === 'pdf';
     };
 
-    const getPreviewUrl = (file) => {
+    const getPreviewUrl = (file, isThumbnail = false) => {
         if (!file) return null;
+        const width = isThumbnail ? 240 : 1200;
         const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
-        const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=1200${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
+        const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
         
         if (isImage(file) && transferId && file.key) {
              return getStreamImageUrl(file.key);
@@ -239,7 +240,7 @@ const PreviewModal = ({
 
     if (activeFile) {
         const name = activeFile.name || activeFile.fileName;
-        const url = getPreviewUrl(activeFile);
+        const url = getPreviewUrl(activeFile, false);
         if (isImage(activeFile)) {
             activeImageData = url;
         } else if (isPdf(activeFile)) {
@@ -379,7 +380,7 @@ const PreviewModal = ({
                                     {displayFiles.map((file, idx) => {
                                         const isActive = idx === activeFileIndex;
                                         const fileName = file.name || file.fileName;
-                                        const previewUrl = getPreviewUrl(file);
+                                        const previewUrl = getPreviewUrl(file, true);
                                         const fileIsImage = previewUrl && isImage(file);
                                         const fileIsVideo = previewUrl && isVideo(file);
 
@@ -542,7 +543,7 @@ const PreviewModal = ({
                                             const isActive = idx === activeFileIndex;
                                             const fileName = file.name || file.fileName;
                                             const extension = (fileName || '').split('.').pop().toUpperCase();
-                                            const previewUrl = getPreviewUrl(file);
+                                            const previewUrl = getPreviewUrl(file, true);
                                             const fileIsImage = previewUrl && isImage(file);
                                             const fileIsVideo = previewUrl && isVideo(file);
                                             

@@ -116,7 +116,7 @@ const DropZone = ({
 
             handleFiles([mockFile]);
             setLinkInput('');
-            setTransferType(previousTransferType);
+            setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
         } catch (error) {
             console.error("Link metadata fetch failed:", error);
             // Fallback
@@ -129,7 +129,7 @@ const DropZone = ({
             };
             handleFiles([mockFile]);
             setLinkInput('');
-            setTransferType(previousTransferType);
+            setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
         } finally {
             setIsSubmitting(false);
         }
