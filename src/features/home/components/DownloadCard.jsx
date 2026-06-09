@@ -72,50 +72,31 @@ const DownloadCard = ({
 
     if (isDestroyed) {
         return (
-            <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex flex-col items-center justify-center h-full bg-white dark:bg-[#0a0b10] rounded-[inherit] p-8 text-center relative overflow-hidden shadow-2xl border border-gray-100 dark:border-none"
-            >
-                <div className="absolute inset-0 bg-red-600/5 blur-[100px]" />
-
-                <div className="relative mb-8">
-                    <motion.div
-                        animate={{
-                            scale: [1, 1.2, 1],
-                            opacity: [0.1, 0.2, 0.1]
-                        }}
-                        transition={{ duration: 4, repeat: Infinity }}
-                        className="absolute inset-x-[-40px] inset-y-[-40px] bg-red-600 rounded-full blur-[50px]"
-                    />
-                    <div className="relative bg-zinc-50 dark:bg-zinc-900/40 w-24 h-24 rounded-3xl flex items-center justify-center border border-gray-100 dark:border-white/5 backdrop-blur-xl shadow-2xl">
-                        <Wind className="w-12 h-12 text-zinc-300 dark:text-zinc-700" />
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.3, type: "spring" }}
-                            className="absolute -top-3 -right-3 bg-red-500 rounded-full p-2.5 shadow-lg shadow-red-500/20"
+            <div className="flex items-center justify-center h-full w-full">
+                <div className="w-[232px] rounded-[22px] overflow-hidden bg-white shadow-[0_4px_6px_rgba(0,0,0,0.06),0_12px_36px_rgba(0,0,0,0.12)] relative font-['Inter',sans-serif]">
+                    <button 
+                        onClick={() => navigate('/')}
+                        className="absolute top-[12px] right-[12px] bg-transparent border-none outline-none shadow-none p-0 cursor-pointer text-[#9CA3AF] hover:text-[#374151] flex items-center justify-center z-[99] transition-colors"
+                        aria-label="Close"
+                    >
+                        <X className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                    </button>
+                    <div className="px-[20px] pt-[30px] pb-[26px] flex flex-col items-center gap-[13px]">
+                        <div className="w-[68px] h-[68px] bg-[#FEF2F2] rounded-full border border-[#FECACA] flex items-center justify-center">
+                            <X className="w-[34px] h-[34px] text-[#EF4444]" strokeWidth={2.5} />
+                        </div>
+                        <p className="text-[20px] font-bold text-[#EF4444] tracking-[-0.02em] text-center m-0">Transfer Expired</p>
+                        <p className="text-[12px] text-[#64748B] text-center leading-[1.65] m-0">This file is no longer available for preview or download.</p>
+                        <button 
+                            onClick={() => navigate('/')}
+                            className="w-full h-[42px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border-[1.5px] border-[#E2E8F0] rounded-full text-[13px] font-bold cursor-pointer flex items-center justify-center gap-[7px] transition-colors"
                         >
-                            <Trash2 className="w-5 h-5 text-white" />
-                        </motion.div>
+                            <RefreshCw className="w-[15px] h-[15px] text-[#0F172A]" strokeWidth={2.5} />
+                            New Transfer
+                        </button>
                     </div>
                 </div>
-
-                <div className="flex flex-col items-center space-y-4 max-w-[320px] relative z-10">
-                    <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Gone Forever</h2>
-                    <p className="text-zinc-500 dark:text-zinc-400 text-[15px] font-medium leading-relaxed">
-                        This transfer has either expired or was deleted after its first download. Privacy first! <span className="text-xl">✨</span>
-                    </p>
-                </div>
-
-                <button
-                    onClick={() => navigate('/')}
-                    className="mt-12 w-full h-14 bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 text-gray-900 dark:text-white rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-3 border border-gray-200 dark:border-white/10 active:scale-95 group relative z-10"
-                >
-                    <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
-                    New Transfer
-                </button>
-            </motion.div>
+            </div>
         );
     }
 

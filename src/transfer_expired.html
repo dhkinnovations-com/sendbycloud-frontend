@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transfer Expired — SendByCloud</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #DDE1EC;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .panel {
+    width: 232px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 0 4px 6px rgba(0,0,0,.06), 0 12px 36px rgba(0,0,0,.12);
+    position: relative;
+  }
+
+  .x-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: transparent;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    padding: 0;
+    cursor: pointer;
+    color: #9CA3AF;
+    font-size: 15px;
+    line-height: 1;
+    z-index: 99;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .x-btn:hover { color: #374151; }
+
+  .inner {
+    padding: 30px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 13px;
+  }
+
+  .icon-circle {
+    width: 68px;
+    height: 68px;
+    background: #FEF2F2;
+    border-radius: 50%;
+    border: 1px solid #FECACA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-circle i { font-size: 34px; color: #EF4444; }
+
+  .title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #EF4444;
+    letter-spacing: -.02em;
+    text-align: center;
+  }
+
+  .desc {
+    font-size: 12px;
+    color: #64748B;
+    text-align: center;
+    line-height: 1.65;
+  }
+
+  .new-btn {
+    width: 100%;
+    height: 42px;
+    background: #F8FAFC;
+    color: #0F172A;
+    border: 1.5px solid #E2E8F0;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: background .15s;
+  }
+  .new-btn:hover { background: #F1F5F9; }
+  .new-btn i { font-size: 15px; color: #0F172A; }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <button class="x-btn" aria-label="Close"><i class="ti ti-x"></i></button>
+  <div class="inner">
+    <div class="icon-circle">
+      <i class="ti ti-xbox-x"></i>
+    </div>
+    <p class="title">Transfer Expired</p>
+    <p class="desc">This file is no longer available for preview or download.</p>
+    <button class="new-btn">
+      <i class="ti ti-refresh"></i>
+      New Transfer
+    </button>
+  </div>
+</div>
+
+</body>
+</html>
