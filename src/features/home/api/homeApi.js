@@ -168,6 +168,16 @@ const homeApi = baseApi.injectEndpoints({
                 url: `${home_url}/import-job/${jobId}`,
             }),
         }),
+        /**
+         * DELETE /api/transfer/import-job/:jobId
+         * Cancels an active background import job.
+         */
+        cancelImportJob: builder.mutation({
+            query: (jobId) => ({
+                url: `${home_url}/import-job/${jobId}`,
+                method: "DELETE",
+            }),
+        }),
     }),
 });
 
@@ -185,4 +195,5 @@ export const {
     useAbortMultipartMutation,
     useImportFromLinkMutation,
     useLazyGetImportJobStatusQuery,
+    useCancelImportJobMutation,
 } = homeApi;

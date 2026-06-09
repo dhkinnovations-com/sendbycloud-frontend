@@ -20,7 +20,8 @@ import {
     FileText,
     Folder,
     Film,
-    CloudUpload
+    CloudUpload,
+    X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
@@ -34,6 +35,7 @@ import {
     useUserStorageQuery,
     useSettingsApiQuery
 } from '../../auth/api/auth';
+import { useCancelImportJobMutation } from '../../home/api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 
 const UploadsTab = () => {
@@ -62,6 +64,8 @@ const UploadsTab = () => {
     const { data: storageData } = useUserStorageQuery();
     const { data: globalSettings } = useSettingsApiQuery();
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
+    const [cancelImportJob] = useCancelImportJobMutation();
+    const [cancelingJobIds, setCancelingJobIds] = useState(new Set());
 
     useEffect(() => {
         if (uploadsData?.activeImports?.length > 0) {
@@ -175,6 +179,21 @@ const UploadsTab = () => {
                 return next;
             });
         });
+    };
+
+    const handleCancelImport = async (jobId) => {
+        setCancelingJobIds(prev => new Set(prev).add(jobId));
+        try {
+            await cancelImportJob(jobId).unwrap();
+        } catch (err) {
+            console.error('Failed to cancel import:', err);
+        } finally {
+            setCancelingJobIds(prev => {
+                const next = new Set(prev);
+                next.delete(jobId);
+                return next;
+            });
+        }
     };
 
     const handleCopyLink = (shortId) => {
@@ -352,6 +371,14 @@ const UploadsTab = () => {
                                     <Calendar className="w-3.5 h-3.5" />
                                     <span>{new Date(job.createdAt).toLocaleDateString()}</span>
                                 </div>
+                                <button
+                                    onClick={() => handleCancelImport(job._id)}
+                                    disabled={cancelingJobIds.has(job._id)}
+                                    className="flex items-center justify-center w-7 h-7 text-red-500 hover:text-white bg-red-50 hover:bg-red-500 dark:bg-red-500/10 dark:hover:bg-red-600 rounded-md transition-colors border border-red-100 dark:border-red-500/20"
+                                    title="Cancel Import"
+                                >
+                                    {cancelingJobIds.has(job._id) ? <span className="w-3.5 h-3.5 border-[1.5px] border-red-500 border-t-transparent rounded-full animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                                </button>
                             </div>
                         </div>
                     </div>

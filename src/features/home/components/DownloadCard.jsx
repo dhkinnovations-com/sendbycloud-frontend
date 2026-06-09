@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { DownloadCloud, Flag, Loader2, Check, Wind, Trash2, RefreshCw, FileText, MessageSquare } from 'lucide-react';
+import { DownloadCloud, Flag, Loader2, Check, Wind, Trash2, RefreshCw, FileText, MessageSquare, ArrowDown, X, Eye, Download } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import ReportModal from './ReportModal';
@@ -124,86 +124,87 @@ const DownloadCard = ({
     const singleItemKey = isSingleItem ? pickSingleItemDownloadKey(finalFiles[0]) : null;
 
     return (
-        <div className="flex flex-col h-full bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] relative overflow-hidden flex-1 px-4 py-5 text-center">
+        <div className="flex flex-col h-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm pb-6">
             
-            <div className="flex flex-col items-center flex-1 justify-center space-y-6 relative z-10">
-                <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 rounded-full flex items-center justify-center mb-2">
-                    <DownloadCloud className="w-8 h-8 text-[#2e3d8e] dark:text-blue-400" />
+            <button 
+                onClick={() => navigate('/')} 
+                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
+            >
+                <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex flex-col items-center justify-center pt-8 pb-5 px-5">
+                <div className="w-[68px] h-[68px] bg-[#edf3fc] dark:bg-blue-500/10 rounded-full flex items-center justify-center mb-4">
+                    <div className="w-8 h-8 rounded-full border-[2.5px] border-[#294ee6] dark:border-blue-400 flex items-center justify-center">
+                        <ArrowDown className="w-4 h-4 text-[#294ee6] dark:text-blue-400 stroke-[3]" />
+                    </div>
                 </div>
                 
-                <div className="space-y-1">
-                    <h2 className="text-[22px] font-bold text-gray-900 dark:text-white tracking-tight">
+                <div className="space-y-1.5">
+                    <h2 className="text-[20px] font-bold text-gray-900 dark:text-white tracking-tight">
                         Ready to Download
                     </h2>
-                    <p className="text-[13px] text-gray-500 dark:text-zinc-400 font-medium">
+                    <p className="text-[13px] text-[#9ca3af] dark:text-zinc-500 font-medium">
                         Expires in {expireIn}
                     </p>
                 </div>
+            </div>
+
+            {/* Horizontal Divider */}
+            <div className="w-full h-px bg-[#f1f4f9] dark:bg-zinc-800 mb-5"></div>
+
+            <div className="flex flex-col flex-1 px-5">
+                <div className="w-full flex items-center bg-white dark:bg-zinc-800 rounded-[16px] border border-[#f1f4f9] dark:border-zinc-700/50 p-3.5 mb-3">
+                    <div className="flex flex-col text-left flex-1 border-r border-[#f1f4f9] dark:border-zinc-700/50 pr-4 pl-2">
+                        <span className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Items</span>
+                        <span className="text-[14px] font-bold text-gray-900 dark:text-white">
+                            {finalFiles.length} {finalFiles.length === 1 ? 'file' : 'files'}
+                        </span>
+                    </div>
+                    <div className="flex flex-col text-left flex-1 pl-5">
+                        <span className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Size</span>
+                        <span className="text-[14px] font-bold text-gray-900 dark:text-white">
+                            {formatBytes(totalSize)}
+                        </span>
+                    </div>
+                </div>
 
                 {transferData?.transferDetails.message && (
-                    <div className="inline-flex w-fit max-w-[240px] items-center justify-center gap-1.5 rounded-lg border border-gray-200 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 px-3 py-2 text-gray-600 dark:text-zinc-300">
-                        <MessageSquare className="w-3.5 h-3.5 shrink-0 text-gray-400" />
-                        <span className="text-[12px] font-medium truncate">
+                    <div className="w-full mb-4 rounded-[12px] border border-[#f1f4f9] dark:border-zinc-700/50 bg-[#fcfdfe] dark:bg-zinc-800/50 px-4 py-3.5 text-left">
+                        <span className="text-[13px] text-[#6b7280] dark:text-zinc-400 line-clamp-4 break-words block">
                             {transferData?.transferDetails.message}
                         </span>
                     </div>
                 )}
 
-                <div className="w-full bg-white/60 dark:bg-zinc-800/60 rounded-2xl p-4 flex items-center justify-between border border-gray-100 dark:border-zinc-700/50 shadow-sm">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-blue-50 dark:bg-blue-500/10 rounded-xl flex items-center justify-center">
-                            <FileText className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />
-                        </div>
-                        <div className="flex flex-col text-left">
-                            <h3 className="text-[14px] font-bold text-gray-900 dark:text-white">
-                                {finalFiles.length} {finalFiles.length === 1 ? 'File' : 'Items'}
-                            </h3>
-                            <span className="text-[12px] text-gray-500 dark:text-zinc-400 font-medium">
-                                {formatBytes(totalSize)}
-                            </span>
-                        </div>
-                    </div>
-                    <button
-                        onClick={onPreview}
-                        className="px-3 py-1.5 bg-gray-100 dark:bg-zinc-700 hover:bg-gray-200 dark:hover:bg-zinc-600 text-gray-700 dark:text-zinc-200 text-[12px] font-bold rounded-lg transition-colors"
-                    >
-                        Preview
-                    </button>
-                </div>
-            </div>
-
-            <div className="w-full flex items-center gap-3 mt-auto relative z-10 pt-4">
                 <button
-                    onClick={() => setIsReportModalOpen(true)}
-                    className="w-12 h-12 flex items-center justify-center bg-white/60 dark:bg-zinc-800/60 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl text-gray-400 hover:text-red-500 transition-colors border border-gray-100 dark:border-zinc-700/50 shrink-0"
-                    title="Report transfer"
+                    onClick={() => {
+                        if (isSingleItem && singleItemKey) onDownload(singleItemKey);
+                        else onDownload();
+                    }}
+                    disabled={isPreparing || isDownloadAble}
+                    className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-full font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3"
                 >
-                    <Flag className="w-5 h-5" />
+                    {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+                    {isDownloadAble ? 'Restricted Content' : 'Download'}
                 </button>
 
-                <div className="flex-1 relative">
+                <div className="w-full flex items-center gap-3">
                     <button
-                        onClick={() => {
-                            if (isSingleItem && singleItemKey) onDownload(singleItemKey);
-                            else onDownload();
-                        }}
-                        disabled={isPreparing || isDownloadAble}
-                        className="w-full h-12 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-xl font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                        onClick={() => setIsReportModalOpen(true)}
+                        className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-700 rounded-[14px] text-gray-500 hover:text-gray-700 transition-colors border border-[#e5e7eb] dark:border-zinc-700/50 shrink-0"
+                        title="Report transfer"
                     >
-                        {isPreparing ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
-                        {isDownloadAble ? 'Restricted Content' : 'Download'}
+                        <Flag className="w-[18px] h-[18px]" strokeWidth={2} />
                     </button>
-                </div>
-            </div>
 
-            <div className="mt-4 flex items-center justify-center gap-4">
-                <div className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-green-500" />
-                    <span className="text-[10px] font-bold text-gray-500 dark:text-zinc-500 uppercase">Scanned</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                    <div className="w-1.5 h-1.5 bg-blue-500 rounded-full" />
-                    <span className="text-[10px] font-bold text-gray-500 dark:text-zinc-500 uppercase">Encrypted</span>
+                    <button
+                        onClick={onPreview}
+                        className="flex-1 h-[54px] bg-white dark:bg-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-700 text-[#374151] dark:text-zinc-200 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-zinc-700/50"
+                    >
+                        <Eye className="w-5 h-5 text-gray-500" />
+                        Preview
+                    </button>
                 </div>
             </div>
 
