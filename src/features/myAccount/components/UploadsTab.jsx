@@ -68,12 +68,17 @@ const UploadsTab = () => {
     const [cancelingJobIds, setCancelingJobIds] = useState(new Set());
 
     useEffect(() => {
-        if (uploadsData?.activeImports?.length > 0) {
+        const hasActiveImports = uploadsData?.activeImports?.length > 0;
+        const hasActiveTranscodes = uploadsData?.data?.some(upload => 
+            upload.uploadType === 'Videos' && upload.files?.some(f => f.transcoding)
+        );
+
+        if (hasActiveImports || hasActiveTranscodes) {
             setIsPolling(true);
         } else {
             setIsPolling(false);
         }
-    }, [uploadsData?.activeImports?.length]);
+    }, [uploadsData?.activeImports?.length, uploadsData?.data]);
 
     // Debounce search
     useEffect(() => {
@@ -384,6 +389,8 @@ const UploadsTab = () => {
                     </div>
                 ))}
 
+
+
                 {isLoading ? (
                     <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4">
                         <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -399,7 +406,14 @@ const UploadsTab = () => {
                             <p className="text-gray-500 dark:text-zinc-400 font-medium mt-1">Start by sending your first file transfer!</p>
                         </div>
                     </div>
-                ) : uploads.map((upload, idx) => (
+                ) : uploads.map((upload, idx) => {
+                    const isTranscoding = upload.uploadType === 'Videos' && upload.files?.some(f => f.transcoding);
+                    const transcodingFiles = upload.files?.filter(f => f.transcoding) || [];
+                    const avgProgress = transcodingFiles.length > 0 
+                        ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
+                        : 0;
+
+                    return (
                     <div
                         key={upload._id || idx}
                         className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
@@ -425,7 +439,9 @@ const UploadsTab = () => {
                                     <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">
                                         {upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}
                                     </h3>
-                                    {upload.status === 'destroyed' ? (
+                                    {isTranscoding ? (
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20 hidden sm:inline-block">Transcoding</span>
+                                    ) : upload.status === 'destroyed' ? (
                                         <span className="text-[9px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
                                     ) : (
                                         <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
@@ -499,6 +515,23 @@ const UploadsTab = () => {
                         )}
 
                         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
+                            {isTranscoding && (
+                                <div className="w-full md:w-48 mb-2 md:mb-0">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">{avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}</span>
+                                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">{Math.round(avgProgress || 0)}%</span>
+                                    </div>
+                                    <div className="h-1.5 w-full bg-indigo-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                                        <div
+                                            className="h-full bg-gradient-to-r from-indigo-400 to-indigo-600 rounded-full transition-all duration-500 ease-out relative"
+                                            style={{ width: `${Math.max(avgProgress || 0, 5)}%` }}
+                                        >
+                                            <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite]"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
 
                                 <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Downloads">
@@ -581,7 +614,8 @@ const UploadsTab = () => {
                             </div>
                         </div>
                     </div>
-                ))}
+                    );
+                })}
             </div>
 
             {totalFiles > 0 && (
