@@ -21,7 +21,8 @@ import {
     Folder,
     Film,
     CloudUpload,
-    X
+    X,
+    Check
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
@@ -52,7 +53,7 @@ const UploadsTab = () => {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [revealedPasswords, setRevealedPasswords] = useState(new Set());
+    const [copiedPasswordId, setCopiedPasswordId] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
@@ -212,14 +213,14 @@ const UploadsTab = () => {
             .catch(err => console.error('Failed to copy:', err));
     };
 
-    const togglePassword = (e, id) => {
+    const handleCopyPassword = (e, id, password) => {
         e.stopPropagation();
-        setRevealedPasswords(prev => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            return next;
-        });
+        navigator.clipboard.writeText(password)
+            .then(() => {
+                setCopiedPasswordId(id);
+                setTimeout(() => setCopiedPasswordId(null), 2000);
+            })
+            .catch(err => console.error('Failed to copy password:', err));
     };
 
     const parseStorageString = (str) => {
@@ -500,12 +501,21 @@ const UploadsTab = () => {
                                     {upload.password && (
                                         <div
                                             className="flex items-center gap-1.5 text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                                            onClick={(e) => togglePassword(e, upload._id)}
-                                            title="Click to reveal/hide password"
+                                            onClick={(e) => handleCopyPassword(e, upload._id, upload.password)}
+                                            title="Click to copy password"
                                         >
                                             <Lock className="w-3 h-3" />
-                                            <span className="tracking-wider">{revealedPasswords.has(upload._id) ? upload.password : '••••••'}</span>
-                                            {revealedPasswords.has(upload._id) ? <EyeOff className="w-3 h-3 ml-0.5 opacity-50" /> : <Eye className="w-3 h-3 ml-0.5 opacity-50" />}
+                                            {copiedPasswordId === upload._id ? (
+                                                <>
+                                                    <span className="tracking-wider text-emerald-500">Copied!</span>
+                                                    <Check className="w-3 h-3 ml-0.5 text-emerald-500" />
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span className="tracking-wider">{upload.password}</span>
+                                                    <Copy className="w-3 h-3 ml-0.5 opacity-50" />
+                                                </>
+                                            )}
                                         </div>
                                     )}
                                 </div>
