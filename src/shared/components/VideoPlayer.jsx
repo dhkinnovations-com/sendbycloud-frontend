@@ -40,66 +40,43 @@ const isHlsSource = (url) => {
     } catch { return false; }
 };
 
-const makeStartupHlsConfig = (xhrSetup) => ({
+const makeHlsConfig = (xhrSetup) => ({
+    // ── YouTube-Style Instant Start & Smooth Playback ─────────────────────────
     capLevelToPlayerSize: true,
     capLevelOnFPSDrop: true,
+    
+    // Start at the absolute lowest quality index automatically
     startLevel: 0,
-    abrEwmaDefaultEstimate: 500000,
-    abrBandWidthFactor: 0.85,
-    abrBandWidthUpFactor: 0.7,
-    maxBufferLength: 8,
-    maxMaxBufferLength: 30,
-    maxBufferSize: 30 * 1024 * 1024,
-    backBufferLength: 0,
-    maxBufferHole: 1.0,
-    maxFragLookUpTolerance: 0.25,
-    maxLoadingDelay: 4,
-    manifestLoadingTimeOut: 10000,
-    manifestLoadingMaxRetry: 2,
-    manifestLoadingRetryDelay: 500,
-    levelLoadingTimeOut: 10000,
-    levelLoadingMaxRetry: 2,
-    fragLoadingTimeOut: 20000,
-    fragLoadingMaxRetry: 6,
-    enableWorker: true,
-    lowLatencyMode: false,
-    progressive: true,
-    appendErrorMaxRetry: 6,
-    startFragPrefetch: true,
-    highBufferWatchdogPeriod: 2,
-    nudgeOffset: 0.2,
-    nudgeMaxRetry: 8,
-    xhrSetup,
-});
-
-const makeNormalHlsConfig = (xhrSetup) => ({
-    capLevelToPlayerSize: true,
-    capLevelOnFPSDrop: true,
-    startLevel: -1,
-    abrEwmaDefaultEstimate: 500000,
-    abrBandWidthFactor: 0.85,
+    testBandwidth: 100000,           
+    abrEwmaDefaultEstimate: 100000,
+    
+    // ABR tuning: upgrade aggressively if speed is good, but keep headroom
+    abrBandWidthFactor: 0.9,
     abrBandWidthUpFactor: 0.7,
     abrEwmaFastLive: 3,
     abrEwmaSlowLive: 9,
-    maxBufferLength: 60,
-    maxMaxBufferLength: 600,
-    maxBufferSize: 100 * 1024 * 1024,
-    backBufferLength: 90,
-    maxBufferHole: 1.0,
-    maxFragLookUpTolerance: 0.25,
+    
+    // Generous buffers for seamless playback without stuttering
+    maxBufferLength: 30,             
+    maxMaxBufferLength: 120,         
+    maxBufferSize: 60 * 1024 * 1024, 
+    backBufferLength: 30,            
+    
+    // Forgiving network tolerances
+    maxBufferHole: 0.5,
+    maxFragLookUpTolerance: 0.3,
     maxLoadingDelay: 4,
-    manifestLoadingTimeOut: 10000,
-    manifestLoadingMaxRetry: 3,
-    fragLoadingTimeOut: 20000,
+    manifestLoadingTimeOut: 15000,
+    manifestLoadingMaxRetry: 4,
+    fragLoadingTimeOut: 30000,
     fragLoadingMaxRetry: 6,
+    fragLoadingRetryDelay: 500,
+    
     enableWorker: true,
     lowLatencyMode: false,
-    progressive: true,
-    appendErrorMaxRetry: 6,
-    startFragPrefetch: true,
-    highBufferWatchdogPeriod: 2,
-    nudgeOffset: 0.2,
-    nudgeMaxRetry: 8,
+    progressive: true,               // Stream parsing for faster rendering
+    appendErrorMaxRetry: 8,
+    startFragPrefetch: true,         // Prefetch fragments to reduce wait time
     xhrSetup,
 });
 
@@ -539,7 +516,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         activeSlotRef.current = 0; setActiveSlot(0);
 
         if (isHlsSource(src) && Hls.isSupported()) {
-            const hls = new Hls(makeStartupHlsConfig(xhrSetup));
+            const hls = new Hls(makeHlsConfig(xhrSetup));
             hlsSlot0Ref.current = hls;
             hls.loadSource(src);
             hls.attachMedia(video0);
@@ -548,34 +525,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 const levels = data.levels || [];
                 setHlsLevels(levels);
                 hlsFatalCountRef.current = 0;
-
-                if (levels.length > 0) {
-                    // Pick the lowest bitrate — fastest first segment fetch
-                    let lowestIdx = 0, minBr = Infinity;
-                    levels.forEach((lvl, i) => { if ((lvl.bitrate ?? Infinity) < minBr) { minBr = lvl.bitrate; lowestIdx = i; } });
-                    hls.loadLevel = lowestIdx;
-                    hls.currentLevel = lowestIdx;
-                    if (levels[lowestIdx]) setAutoResolution(`${levels[lowestIdx].height}p`);
+                
+                // Let the hls.startLevel = 0 config handle the initial level
+                if (levels.length > 0 && levels[0]) {
+                    setAutoResolution(`${levels[0].height}p`);
                 }
 
                 setIsLoading(false);
                 video0.play().catch(() => { });
-            });
-
-            // ── After the first segment, expand buffer config and re-enable
-            //    ABR. We use `currentLevel = -1` (NOT a positive number) so we
-            //    don't flush the just-buffered segment. ABR then climbs to the
-            //    correct level over the next 2-3 segments thanks to the
-            //    aggressive `abrBandWidthUpFactor: 0.7` in the normal config.
-            let startupDone = false;
-            hls.on(Hls.Events.FRAG_LOADED, () => {
-                if (startupDone) return;
-                startupDone = true;
-                try {
-                    Object.assign(hls.config, makeNormalHlsConfig(xhrSetup));
-                } catch { /* some hls.js versions don't support live config mutation */ }
-                hls.currentLevel = -1;
-                hls.loadLevel = -1;
             });
 
             hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
@@ -806,14 +763,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 targetLevel = activeHls.levels.findIndex(l => (!Number.isNaN(h) && Math.abs(l.height - h) < 10) || (qLabel.includes('4k') && l.height >= 2160));
             }
             if (targetLevel !== -1 && activeHls.levels[targetLevel]) {
-                if (activeHls.loadLevel === targetLevel) { setIsChangingQuality(false); isChangingQualityRef.current = false; setSnapshotUrl(null); return; }
-                const manifestUrl = currentSrc || src;
-                if (!manifestUrl || !isHlsSource(manifestUrl)) {
-                    activeHls.loadLevel = targetLevel; activeHls.currentLevel = targetLevel;
-                    setIsChangingQuality(false); isChangingQualityRef.current = false; setSnapshotUrl(null); return;
-                }
-                setIsChangingQuality(true); isChangingQualityRef.current = true; setSnapshotUrl(null);
-                beginBackgroundQualitySwitch(manifestUrl, { hlsLevel: targetLevel }); return;
+                if (activeHls.currentLevel === targetLevel) { setIsChangingQuality(false); isChangingQualityRef.current = false; setSnapshotUrl(null); return; }
+                
+                // Let HLS.js handle quality switching natively and seamlessly on the same video element!
+                activeHls.currentLevel = targetLevel;
+                setIsChangingQuality(false); isChangingQualityRef.current = false; setSnapshotUrl(null); return;
             }
         }
         if (!qUrl || qUrl === currentSrc) return;
@@ -1083,7 +1037,15 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         onTimeUpdate={(e) => {
                             if (slot !== activeSlotRef.current || seekingRef.current) return;
                             const c = e.target;
-                            if (c) { setCurrentTime(fmt(c.currentTime)); if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100); }
+                            if (c) { 
+                                setCurrentTime(fmt(c.currentTime)); 
+                                if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100); 
+                                // Guarantee the spinner hides if time is actively advancing
+                                if (!c.paused && !isChangingQualityRef.current) {
+                                    setShouldShowSpinner(false);
+                                    setIsLoading(false);
+                                }
+                            }
                             if (c?.buffered.length > 0 && c.duration > 0) setBufferedProgress((c.buffered.end(c.buffered.length - 1) / c.duration) * 100);
                         }}
                         onLoadedMetadata={(e) => {

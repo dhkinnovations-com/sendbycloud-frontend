@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { useDispatch } from 'react-redux';
 import {
     useInitiateMultipartMutation,
     useGetAllPartUrlsMutation,
@@ -10,6 +11,7 @@ import {
     useLazyGetImportJobStatusQuery
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import { baseApi } from '../../../app/baseApi';
 
 
 export const useFileTransfer = ({
@@ -33,6 +35,7 @@ export const useFileTransfer = ({
     refetchStorage,
     transferBackgroundForSendRef,
 }) => {
+    const dispatch = useDispatch();
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const [uploadSpeed, setUploadSpeed] = useState(0);
@@ -391,6 +394,20 @@ export const useFileTransfer = ({
     const handleTransfer = async () => {
         if (!uploadedFiles.length) return alert('Please add files first');
 
+        if (selectedMethod === 'email') {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!senderEmail || !emailRegex.test(senderEmail)) {
+                return alert('Please provide a valid sender email address (e.g., name@gmail.com)');
+            }
+            if (!recipients || recipients.length === 0) {
+                return alert('Please add at least one valid recipient email address');
+            }
+            const invalidRecipients = recipients.filter(email => !emailRegex.test(email));
+            if (invalidRecipients.length > 0) {
+                return alert(`Invalid recipient email(s): ${invalidRecipients.join(', ')}`);
+            }
+        }
+
         uploadAbortRef.current = false;
         activeXhrsRef.current = new Set();
         activeMultipartSessionsRef.current = [];
@@ -476,6 +493,8 @@ export const useFileTransfer = ({
                 setUploadedFiles([]);
                 setTransferType("files");
                 setIsBackgroundImportSuccess(true);
+                // Refresh uploads list after cloud import starts
+                dispatch(baseApi.util.invalidateTags(['Uploads', 'Videos']));
                 return; // cloud import handled everything
             }
 
@@ -626,6 +645,9 @@ export const useFileTransfer = ({
             setRecipients([]);
             setMessage('');
             speedTestDoneRef.current = false;
+
+            // Refresh uploads and videos lists immediately
+            dispatch(baseApi.util.invalidateTags(['Uploads', 'Videos']));
 
             // Refresh storage details
             try {

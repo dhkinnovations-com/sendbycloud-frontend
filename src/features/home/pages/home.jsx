@@ -512,11 +512,19 @@ const Home = ({ isNavOpen }) => {
             isDownloadingRef.current = false;
         }
     };
+    const validateEmail = (email) => {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    };
+
     const handleRecipientKeyDown = (e) => {
         if (['Enter', ' ', ',', 'Tab'].includes(e.key)) {
             if (e.key !== 'Tab' || recipientInput) e.preventDefault();
             const val = recipientInput.trim().replace(/,$/, '');
             if (val) {
+                if (!validateEmail(val)) {
+                    showToast('Please enter a valid email address');
+                    return;
+                }
                 if (!recipients.includes(val)) {
                     setRecipients([...recipients, val]);
                 }
@@ -529,6 +537,10 @@ const Home = ({ isNavOpen }) => {
     const handleRecipientBlur = () => {
         const val = recipientInput.trim().replace(/,$/, '');
         if (val) {
+            if (!validateEmail(val)) {
+                showToast('Please enter a valid email address');
+                return;
+            }
             if (!recipients.includes(val)) {
                 setRecipients([...recipients, val]);
             }

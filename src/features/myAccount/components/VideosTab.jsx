@@ -131,12 +131,22 @@ const VideosTab = () => {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
+    const [isPolling, setIsPolling] = useState(false);
     const { data: videosData, isLoading } = useAllVideosQuery({
         search: appliedSearch,
         page,
         limit
+    }, {
+        pollingInterval: isPolling ? 3000 : 0
     });
     const [deleteVideo, { isLoading: isDeleting }] = useDeleteVideoMutation();
+
+    useEffect(() => {
+        const hasTranscoding = (videosData?.data || []).some(
+            v => v.files?.some(f => f.transcoding)
+        );
+        setIsPolling(hasTranscoding);
+    }, [videosData?.data]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -181,29 +191,40 @@ const VideosTab = () => {
         return `${BASE_URL}${home_url}/stream/${shortId}?key=${key}`;
     };
 
-    const handleConfirmDelete = async () => {
+    const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
+
+    const handleConfirmDelete = () => {
         if (!itemToDelete) return;
-        try {
-            await deleteVideo(itemToDelete).unwrap();
-            setIsDeleteModalOpen(false);
-            setItemToDelete(null);
-        } catch (err) {
+        const idToDelete = itemToDelete;
+
+        setIsDeleteModalOpen(false);
+        setItemToDelete(null);
+        setOptimisticallyDeletedIds(prev => new Set(prev).add(idToDelete));
+
+        deleteVideo(idToDelete).unwrap().catch(err => {
             console.error('Failed to delete video:', err);
-        }
+            setOptimisticallyDeletedIds(prev => {
+                const next = new Set(prev);
+                next.delete(idToDelete);
+                return next;
+            });
+        });
     };
 
     const rawVideos = videosData?.data || [];
     const totalVideosCount = videosData?.totalVideos || 0;
     const totalPages = Math.ceil(totalVideosCount / limit) || 1;
 
-    const displayVideos = rawVideos.map((v) => {
+    const displayVideos = rawVideos
+        .filter(v => !optimisticallyDeletedIds.has(v._id))
+        .map((v) => {
         const file = v.files && v.files[0];
         const shortId = v.shortId || v._id;
         const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
         const activeKey = hlsMaster?.key || file?.key;
         const sourceUrl = buildStreamUrl(shortId, activeKey);
         const isTranscoding = file?.transcoding || false;
-        const avgProgress = file?.transcodingProgress || 0;
+        const avgProgress = file?.transcodeProgress || 0;
         return {
             ...v,
             id: v._id,
@@ -285,21 +306,42 @@ const VideosTab = () => {
                                     {video.isTranscoding ? (
                                         <div className="flex items-center gap-2">
                                             <span className="text-[9px] uppercase font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20 hidden sm:inline-block">Transcoding</span>
-                                            <div className="relative w-8 h-8 flex items-center justify-center shrink-0 hidden sm:flex" title={video.avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}>
-                                                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                                                    <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
-                                                    <circle 
-                                                        cx="18" cy="18" r="16" fill="none" 
-                                                        className="stroke-indigo-500 transition-all duration-500 ease-out" 
-                                                        strokeWidth="3" 
-                                                        strokeDasharray="100.53" 
-                                                        strokeDashoffset={100.53 - (Math.max(video.avgProgress || 0, 5) / 100) * 100.53} 
-                                                        strokeLinecap="round" 
-                                                    />
-                                                </svg>
-                                                <div className="absolute inset-0 flex items-center justify-center">
-                                                    <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 leading-none">{Math.round(video.avgProgress || 0)}%</span>
-                                                </div>
+                                            <div className="relative w-8 h-8 flex items-center justify-center shrink-0 hidden sm:flex">
+                                                {video.avgProgress > 0 ? (
+                                                    <>
+                                                        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                                            <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
+                                                            <circle 
+                                                                cx="18" cy="18" r="16" fill="none" 
+                                                                className="stroke-indigo-500 transition-all duration-500 ease-out" 
+                                                                strokeWidth="3" 
+                                                                strokeDasharray="100.53" 
+                                                                strokeDashoffset={100.53 - (video.avgProgress / 100) * 100.53} 
+                                                                strokeLinecap="round" 
+                                                            />
+                                                        </svg>
+                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                            <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 leading-none">{Math.round(video.avgProgress)}%</span>
+                                                        </div>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <svg className="w-full h-full transform -rotate-90 animate-spin" viewBox="0 0 36 36">
+                                                            <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
+                                                            <circle 
+                                                                cx="18" cy="18" r="16" fill="none" 
+                                                                className="stroke-indigo-400"
+                                                                strokeWidth="3" 
+                                                                strokeDasharray="100.53" 
+                                                                strokeDashoffset={75}
+                                                                strokeLinecap="round" 
+                                                            />
+                                                        </svg>
+                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                            <span className="text-[7px] font-bold text-indigo-500 dark:text-indigo-400 leading-none text-center">Wait</span>
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
                                         </div>
                                     ) : (
