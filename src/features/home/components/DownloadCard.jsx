@@ -72,29 +72,29 @@ const DownloadCard = ({
 
     if (isDestroyed) {
         return (
-            <div className="flex items-center justify-center h-full w-full">
-                <div className="w-[232px] rounded-[22px] overflow-hidden bg-white shadow-[0_4px_6px_rgba(0,0,0,0.06),0_12px_36px_rgba(0,0,0,0.12)] relative font-['Inter',sans-serif]">
+            <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 items-center justify-center font-['Inter',sans-serif] px-6 py-10">
+                <button 
+                    onClick={() => navigate('/')}
+                    className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
+                    aria-label="Close"
+                >
+                    <X className="w-5 h-5" strokeWidth={2.5} />
+                </button>
+                <div className="flex flex-col items-center gap-4 w-full">
+                    <div className="w-[68px] h-[68px] bg-[#FEF2F2] dark:bg-red-500/10 rounded-full border border-[#FECACA] dark:border-red-500/20 flex items-center justify-center">
+                        <X className="w-[34px] h-[34px] text-[#EF4444] dark:text-red-400" strokeWidth={2.5} />
+                    </div>
+                    <div className="space-y-1 mt-2">
+                        <p className="text-[20px] font-bold text-[#EF4444] dark:text-red-400 tracking-[-0.02em] text-center m-0">Transfer Expired</p>
+                        <p className="text-[12px] text-[#64748B] dark:text-zinc-400 text-center leading-[1.65] m-0 max-w-[220px] mx-auto">This file is no longer available for preview or download.</p>
+                    </div>
                     <button 
                         onClick={() => navigate('/')}
-                        className="absolute top-[12px] right-[12px] bg-transparent border-none outline-none shadow-none p-0 cursor-pointer text-[#9CA3AF] hover:text-[#374151] flex items-center justify-center z-[99] transition-colors"
-                        aria-label="Close"
+                        className="w-full h-[42px] mt-4 bg-[#F8FAFC] dark:bg-zinc-800 hover:bg-[#F1F5F9] dark:hover:bg-zinc-700 text-[#0F172A] dark:text-white border-[1.5px] border-[#E2E8F0] dark:border-zinc-700 rounded-full text-[13px] font-bold cursor-pointer flex items-center justify-center gap-[7px] transition-colors"
                     >
-                        <X className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                        <RefreshCw className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                        New Transfer
                     </button>
-                    <div className="px-[20px] pt-[30px] pb-[26px] flex flex-col items-center gap-[13px]">
-                        <div className="w-[68px] h-[68px] bg-[#FEF2F2] rounded-full border border-[#FECACA] flex items-center justify-center">
-                            <X className="w-[34px] h-[34px] text-[#EF4444]" strokeWidth={2.5} />
-                        </div>
-                        <p className="text-[20px] font-bold text-[#EF4444] tracking-[-0.02em] text-center m-0">Transfer Expired</p>
-                        <p className="text-[12px] text-[#64748B] text-center leading-[1.65] m-0">This file is no longer available for preview or download.</p>
-                        <button 
-                            onClick={() => navigate('/')}
-                            className="w-full h-[42px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#0F172A] border-[1.5px] border-[#E2E8F0] rounded-full text-[13px] font-bold cursor-pointer flex items-center justify-center gap-[7px] transition-colors"
-                        >
-                            <RefreshCw className="w-[15px] h-[15px] text-[#0F172A]" strokeWidth={2.5} />
-                            New Transfer
-                        </button>
-                    </div>
                 </div>
             </div>
         );

@@ -204,7 +204,25 @@ const ReceivedFilesTab = () => {
                                         {file.shortId || file.message || 'Untitled'}
                                     </h3>
                                     {isTranscoding ? (
-                                        <span className="text-[9px] uppercase font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20 hidden sm:inline-block">Transcoding</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[9px] uppercase font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20 hidden sm:inline-block">Transcoding</span>
+                                            <div className="relative w-8 h-8 flex items-center justify-center shrink-0 hidden sm:flex" title={avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}>
+                                                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                                    <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
+                                                    <circle 
+                                                        cx="18" cy="18" r="16" fill="none" 
+                                                        className="stroke-indigo-500 transition-all duration-500 ease-out" 
+                                                        strokeWidth="3" 
+                                                        strokeDasharray="100.53" 
+                                                        strokeDashoffset={100.53 - (Math.max(avgProgress || 0, 5) / 100) * 100.53} 
+                                                        strokeLinecap="round" 
+                                                    />
+                                                </svg>
+                                                <div className="absolute inset-0 flex items-center justify-center">
+                                                    <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 leading-none">{Math.round(avgProgress || 0)}%</span>
+                                                </div>
+                                            </div>
+                                        </div>
                                     ) : isNew(file._id || file.id) ? (
                                         <span className="text-[9px] uppercase font-black tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-500/20 hidden sm:inline-block">New</span>
                                     ) : (
@@ -268,22 +286,6 @@ const ReceivedFilesTab = () => {
                         )}
 
                         <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
-                            {isTranscoding && (
-                                <div className="w-full md:w-48 mb-2 md:mb-0">
-                                    <div className="flex items-center justify-between mb-1">
-                                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">{avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}</span>
-                                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">{Math.round(avgProgress || 0)}%</span>
-                                    </div>
-                                    <div className="h-1.5 w-full bg-indigo-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                                        <div
-                                            className="h-full bg-gradient-to-r from-indigo-400 to-indigo-600 rounded-full transition-all duration-500 ease-out relative"
-                                            style={{ width: `${Math.max(avgProgress || 0, 5)}%` }}
-                                        >
-                                            <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite]"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
 
                             <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-[12px] font-bold w-full md:w-auto justify-between md:justify-end">
 

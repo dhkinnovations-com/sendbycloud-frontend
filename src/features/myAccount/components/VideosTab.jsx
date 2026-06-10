@@ -202,10 +202,13 @@ const VideosTab = () => {
         const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
         const activeKey = hlsMaster?.key || file?.key;
         const sourceUrl = buildStreamUrl(shortId, activeKey);
+        const isTranscoding = file?.transcoding || false;
+        const avgProgress = file?.transcodingProgress || 0;
         return {
             ...v,
             id: v._id,
             title: shortId || file?.name || v._id,
+            originalName: file?.name,
             src: sourceUrl,
             qualities: (file?.qualities || []).map((q) => ({
                 ...q,
@@ -215,7 +218,9 @@ const VideosTab = () => {
             duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
             size: formatBytes(v.totalSize),
             date: new Date(v.createdAt).toLocaleDateString(),
-            thumbnail: null
+            thumbnail: null,
+            isTranscoding,
+            avgProgress
         };
     });
 
@@ -277,7 +282,29 @@ const VideosTab = () => {
                             <div className="flex flex-col gap-1 flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">{video.title}</h3>
-                                    <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
+                                    {video.isTranscoding ? (
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[9px] uppercase font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20 hidden sm:inline-block">Transcoding</span>
+                                            <div className="relative w-8 h-8 flex items-center justify-center shrink-0 hidden sm:flex" title={video.avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}>
+                                                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                                    <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
+                                                    <circle 
+                                                        cx="18" cy="18" r="16" fill="none" 
+                                                        className="stroke-indigo-500 transition-all duration-500 ease-out" 
+                                                        strokeWidth="3" 
+                                                        strokeDasharray="100.53" 
+                                                        strokeDashoffset={100.53 - (Math.max(video.avgProgress || 0, 5) / 100) * 100.53} 
+                                                        strokeLinecap="round" 
+                                                    />
+                                                </svg>
+                                                <div className="absolute inset-0 flex items-center justify-center">
+                                                    <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 leading-none">{Math.round(video.avgProgress || 0)}%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
+                                    )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
                                     <span className="text-indigo-600 dark:text-blue-400">MP4 File</span>
@@ -408,29 +435,23 @@ const VideosTab = () => {
             )}
 
             {selectedVideoIndex !== null && (() => {
-                const files = displayVideos.map((video) => {
-                    const fileName = (video.title || 'video').includes('.') ? video.title : `${video.title}.mp4`;
-                    return {
-                        name: fileName,
-                        type: 'video/mp4',
-                        size: video.totalSize || 0,
-                        url: video.src,
-                        qualities: video.qualities,
-                        resolution: video.resolution,
-                        _originalSrc: video.src // to use in download fallback
-                    };
-                });
+                const video = displayVideos[selectedVideoIndex];
+                const displayName = video.originalName || video.title || 'video';
+                const fileName = displayName.includes('.') ? displayName : `${displayName}.mp4`;
+                const files = [{
+                    name: fileName,
+                    type: 'video/mp4',
+                    size: video.totalSize || 0,
+                    url: video.src,
+                    qualities: video.qualities,
+                    resolution: video.resolution,
+                    _originalSrc: video.src // to use in download fallback
+                }];
 
                 const handleDownload = () => {
-                    // For now, if they click download all, we could just download the first one or alert.
-                    // Or if they click a specific file download, we can use the file url.
-                    // PreviewModal passes the 'key' to onDownload if it's a specific file, but we don't use keys here.
-                    // We'll just provide a simple fallback that opens all of them or just the first.
                     const a = document.createElement('a');
-                    a.href = displayVideos[selectedVideoIndex].src;
-                    a.download = (displayVideos[selectedVideoIndex].title || 'video').includes('.')
-                        ? displayVideos[selectedVideoIndex].title
-                        : `${displayVideos[selectedVideoIndex].title}.mp4`;
+                    a.href = video.src;
+                    a.download = fileName;
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);

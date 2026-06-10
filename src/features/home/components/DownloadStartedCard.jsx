@@ -4,51 +4,52 @@ import { X, CheckCircle, ChevronRight, Download } from 'lucide-react';
 
 const DownloadStartedCard = ({ onBack, onOkay }) => {
     return (
-        <div className="flex flex-col h-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm">
+        <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 font-['Inter',sans-serif]">
             
             <button 
                 onClick={onBack}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
+                className="absolute top-[14px] right-[16px] text-[#9CA3AF] hover:text-[#6b7280] transition-colors z-20"
+                aria-label="Close"
             >
-                <X className="w-5 h-5" />
+                <X className="w-[17px] h-[17px]" />
             </button>
 
-            <div className="flex flex-col items-center flex-1 px-5 pt-10 pb-5">
-                <div className="w-[74px] h-[74px] bg-[#EEF3FF] dark:bg-blue-500/10 rounded-full flex items-center justify-center mb-6 shrink-0">
+            <div className="flex flex-col items-center flex-1 px-[20px] pt-[32px] pb-[24px] gap-[13px]">
+                <div className="w-[74px] h-[74px] bg-[#EEF3FF] dark:bg-blue-500/10 rounded-full flex items-center justify-center shrink-0">
                     <motion.div
                         animate={{ y: [0, 6, 0] }}
                         transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
                         className="flex items-center justify-center"
                     >
-                        <Download className="w-8 h-8 text-[#2B4ECC] dark:text-blue-400" strokeWidth={2.5} />
+                        <Download className="w-[34px] h-[34px] text-[#2B4ECC] dark:text-blue-400" strokeWidth={2} />
                     </motion.div>
                 </div>
 
-                <h2 className="text-[22px] font-extrabold text-[#0F172A] dark:text-white tracking-tight mb-3">
+                <h2 className="text-[22px] font-[800] text-[#0F172A] dark:text-white tracking-[-0.02em] m-0 text-center">
                     Download started!
                 </h2>
                 
-                <p className="text-[14px] text-[#475569] dark:text-zinc-400 font-medium leading-[1.5] mb-8">
-                    Your download has started in the<br/> background. You'll receive an email<br/> once it's ready.
+                <p className="text-[12px] text-[#64748B] dark:text-zinc-400 text-center leading-[1.65] m-0 mb-auto">
+                    Your file has been downloaded. Please check your Downloads folder to access it.
                 </p>
 
                 <button 
                     onClick={onOkay}
-                    className="w-full h-[52px] bg-[#3b4ecc] hover:bg-[#2b3a99] text-white rounded-full font-bold text-[15px] transition-colors flex items-center justify-center gap-2 active:scale-[0.98] mb-6"
+                    className="w-full h-[42px] bg-[#3B55D9] hover:bg-[#2b3a99] text-white rounded-full font-[700] text-[13px] transition-colors flex items-center justify-center gap-[8px]"
                 >
-                    <CheckCircle className="w-[18px] h-[18px]" strokeWidth={2.5} />
+                    <CheckCircle className="w-[16px] h-[16px]" strokeWidth={2} />
                     Okay
                 </button>
+            </div>
 
-                <div className="w-full border-t border-gray-100 dark:border-zinc-800/50 pt-5 mt-auto">
-                    <button 
-                        onClick={onBack}
-                        className="flex items-center justify-center w-full gap-1 text-[14px] font-bold text-[#2B4ECC] dark:text-blue-400 hover:text-[#1e3b9e] transition-colors"
-                    >
-                        Send more files
-                        <ChevronRight className="w-4 h-4" strokeWidth={3} />
-                    </button>
-                </div>
+            <div className="w-full border-t border-[#F1F5F9] dark:border-zinc-800/50 py-[16px] px-[20px]">
+                <button 
+                    onClick={onBack}
+                    className="flex items-center justify-center w-full gap-[6px] text-[13px] font-[700] text-[#3B55D9] dark:text-blue-400 hover:text-[#1e3b9e] transition-colors"
+                >
+                    Send more files
+                    <ChevronRight className="w-[14px] h-[14px]" strokeWidth={3} />
+                </button>
             </div>
         </div>
     );

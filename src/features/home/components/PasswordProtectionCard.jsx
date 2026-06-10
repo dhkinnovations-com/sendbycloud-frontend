@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, Loader2, AlertCircle, Eye, EyeOff, Calendar, Sparkles, ShieldCheck, CloudDownload } from 'lucide-react';
+import { Lock, Loader2, AlertCircle, Eye, EyeOff, Calendar, ShieldCheck, CloudDownload, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) => {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const navigate = useNavigate();
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -17,35 +19,43 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
         <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex flex-col items-center justify-center h-full bg-white dark:bg-[#18181b] rounded-[inherit] p-6 sm:p-8 text-center max-w-[420px] w-full mx-auto"
+            className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 font-['Inter',sans-serif]"
         >
-            {/* Cloud Icon with Sparkles */}
-            <div className="relative mb-6 mt-4">
-                <CloudDownload className="w-[72px] h-[72px] text-blue-500" strokeWidth={2} />
-                <Sparkles className="w-5 h-5 text-blue-300 absolute -top-1 -left-6" />
-                <div className="w-2 h-2 rounded-full border-2 border-blue-300 absolute top-4 -right-5"></div>
-                <Sparkles className="w-4 h-4 text-blue-300 absolute bottom-1 -right-6" />
-                <div className="w-1.5 h-1.5 rounded-full border border-blue-300 absolute bottom-3 -left-4"></div>
-            </div>
+            {/* Close Button */}
+            <button 
+                onClick={() => navigate('/')}
+                className="absolute top-[12px] right-[12px] bg-transparent border-none outline-none shadow-none p-0 cursor-pointer text-[#9CA3AF] hover:text-[#374151] dark:hover:text-zinc-300 text-[15px] leading-none z-[99] flex items-center justify-center transition-colors"
+                aria-label="Close"
+            >
+                <X className="w-[15px] h-[15px]" strokeWidth={2.5} />
+            </button>
 
-            {/* Title */}
-            <h2 className="text-[24px] font-bold text-gray-900 dark:text-white mb-3 tracking-tight">Your download is ready</h2>
-            
-            {/* Expire Date */}
-            {expireDate && (
-                <div className="flex items-center justify-center gap-2 text-[15px] mb-7">
-                    <Calendar className="w-5 h-5 text-gray-500 dark:text-zinc-400" />
-                    <span className="text-gray-500 dark:text-zinc-400">Expires <span className="text-blue-500 font-medium">{new Date(expireDate).toLocaleDateString()}</span></span>
+            <div className="flex flex-col items-center px-[18px] pt-[28px] pb-[24px] gap-[12px] flex-1">
+                {/* Cloud Icon with Sparkles */}
+                <div className="relative flex items-center justify-center mb-[4px]">
+                    <CloudDownload className="w-[46px] h-[46px] text-[#2B4ECC] dark:text-blue-400" strokeWidth={1.5} />
+                    <span className="absolute -top-[8px] -left-[16px] text-[12px] text-[#BFDBFE] dark:text-blue-300/50">✦</span>
+                    <span className="absolute -top-[4px] -right-[12px] text-[12px] text-[#BFDBFE] dark:text-blue-300/50">○</span>
+                    <span className="absolute -bottom-[4px] -left-[8px] text-[8px] text-[#BFDBFE] dark:text-blue-300/50">○</span>
+                    <span className="absolute -bottom-[8px] -right-[16px] text-[8px] text-[#BFDBFE] dark:text-blue-300/50">✦</span>
                 </div>
-            )}
 
-            {/* Divider */}
-            <div className="w-full h-px bg-gray-100 dark:bg-zinc-800/80 mb-7"></div>
+                <p className="text-[17px] font-[700] text-[#0F172A] dark:text-white tracking-[-0.02em] text-center m-0">
+                    Your download is ready
+                </p>
 
-            <div className="w-full space-y-4">
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="relative flex items-center">
-                        <Lock className="w-5 h-5 text-gray-400 dark:text-zinc-400 absolute left-4" />
+                {expireDate && (
+                    <p className="text-[11px] text-[#64748B] dark:text-zinc-400 flex items-center justify-center gap-[5px] m-0">
+                        <Calendar className="w-[13px] h-[13px]" />
+                        Expires <span className="text-[#2B4ECC] dark:text-blue-400 font-[500]">{new Date(expireDate).toLocaleString()}</span>
+                    </p>
+                )}
+
+                <div className="w-full h-[1px] bg-[#F0F2F7] dark:bg-zinc-800/50 my-[4px]"></div>
+
+                <form onSubmit={handleSubmit} className="w-full space-y-[12px]">
+                    <div className="relative flex items-center w-full border-[1.5px] border-[#E2E8F0] dark:border-zinc-700/80 rounded-[11px] px-[12px] py-[10px] gap-[8px] bg-transparent">
+                        <Lock className="w-[15px] h-[15px] text-[#9CA3AF] shrink-0" strokeWidth={2.5} />
                         <input
                             type={showPassword ? "text" : "password"}
                             name="transfer-unlock-password"
@@ -53,24 +63,24 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                             placeholder="Password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="w-full h-[54px] pl-12 pr-12 bg-transparent border border-gray-200 dark:border-zinc-700/80 focus:border-blue-500 dark:focus:border-blue-500 rounded-xl text-[16px] outline-none transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500 text-gray-900 dark:text-white"
+                            className="flex-1 bg-transparent text-[12px] text-[#374151] dark:text-white placeholder-[#9CA3AF] dark:placeholder-zinc-500 outline-none"
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-4 p-1 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors"
+                            className="text-[#9CA3AF] hover:text-gray-600 dark:hover:text-zinc-300 transition-colors shrink-0 p-0 bg-transparent border-none outline-none cursor-pointer"
                         >
-                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            {showPassword ? <EyeOff className="w-[15px] h-[15px]" /> : <Eye className="w-[15px] h-[15px]" />}
                         </button>
                     </div>
 
                     {error && (
                         <motion.div 
-                            initial={{ opacity: 0, y: -10 }}
+                            initial={{ opacity: 0, y: -5 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="flex items-center gap-2 text-red-500 text-sm font-medium justify-center"
+                            className="flex items-center gap-[6px] text-red-500 text-[11px] font-[500] justify-center mt-[-4px]"
                         >
-                            <AlertCircle className="w-4 h-4" />
+                            <AlertCircle className="w-[14px] h-[14px]" />
                             <span>{error}</span>
                         </motion.div>
                     )}
@@ -78,23 +88,23 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                     <button
                         type="submit"
                         disabled={isVerifying || !password.trim()}
-                        className="w-full h-[54px] bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white rounded-xl font-medium text-[16px] transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                        className="w-full h-[42px] bg-[#2B4ECC] hover:bg-[#1E3BA8] disabled:opacity-50 text-white border-none outline-none rounded-[999px] font-[700] text-[13px] transition-colors flex items-center justify-center gap-[7px] cursor-pointer"
                     >
                         {isVerifying ? (
-                            <Loader2 className="w-5 h-5 animate-spin" />
+                            <Loader2 className="w-[15px] h-[15px] animate-spin" />
                         ) : (
                             <>
-                                <Lock className="w-5 h-5" />
+                                <Lock className="w-[15px] h-[15px]" strokeWidth={2.5} />
                                 Unlock download
                             </>
                         )}
                     </button>
                 </form>
 
-                <div className="flex items-center justify-center gap-2 pt-5 pb-2">
-                    <ShieldCheck className="w-[18px] h-[18px] text-gray-400 dark:text-zinc-500" strokeWidth={2} />
-                    <span className="text-[15px] font-medium text-gray-500 dark:text-zinc-400">Secure & encrypted</span>
-                </div>
+                <p className="flex items-center justify-center gap-[5px] text-[11px] text-[#9CA3AF] dark:text-zinc-500 m-0 mt-auto">
+                    <ShieldCheck className="w-[14px] h-[14px]" strokeWidth={2} />
+                    Secure & encrypted
+                </p>
             </div>
         </motion.div>
     );

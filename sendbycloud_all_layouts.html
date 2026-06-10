@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#DDE1EC;padding:2rem 1rem;display:flex;justify-content:center;}
+
+.wrapper{display:flex;gap:16px;align-items:flex-start;justify-content:center;flex-wrap:wrap;}
+.col{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.lbl{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#7A82A0;font-weight:500;}
+
+.panel{width:232px;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 4px 6px rgba(0,0,0,.06),0 12px 36px rgba(0,0,0,.12);position:relative;}
+
+/* bare X */
+.x-btn{position:absolute;top:12px;right:12px;background:transparent !important;border:none !important;outline:none !important;box-shadow:none !important;padding:0;cursor:pointer;color:#9CA3AF;font-size:15px;line-height:1;z-index:99;display:flex;align-items:center;justify-content:center;}
+.x-btn:hover{color:#374151}
+
+/* shared main button */
+.main-btn{width:100%;height:42px;background-color:#2B4ECC !important;color:#fff !important;border:none !important;border-radius:999px !important;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;-webkit-appearance:none;appearance:none;}
+.main-btn:hover{background-color:#1E3BA8 !important}
+.main-btn i{color:#fff !important;font-size:15px;}
+
+/* ── LAYOUT 1 ── */
+.p1{padding:30px 20px 26px;display:flex;flex-direction:column;align-items:center;gap:13px;}
+.p1-icon{width:66px;height:66px;border-radius:50%;border:2.5px solid #2B4ECC;display:flex;align-items:center;justify-content:center;font-size:30px;color:#2B4ECC;}
+.p1-title{font-size:20px;font-weight:700;color:#0F172A;letter-spacing:-.02em;}
+.p1-desc{font-size:12px;color:#64748B;text-align:center;line-height:1.6;}
+
+/* ── LAYOUT 2 ── */
+.p2{padding:28px 18px 22px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.p2-icon-wrap{position:relative;width:64px;height:64px;background:#EEF3FF;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.p2-icon-wrap i{font-size:28px;color:#2B4ECC;}
+.p2-badge{position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-radius:50%;background:#F97316;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:9px;color:#fff;}
+.p2-title{font-size:20px;font-weight:700;color:#0F172A;letter-spacing:-.02em;}
+.p2-desc{font-size:11px;color:#64748B;text-align:center;line-height:1.55;}
+.p2-url-row{width:100%;border:1.5px solid #E2E8F0;border-radius:11px;padding:9px 12px;display:flex;align-items:center;gap:8px;}
+.p2-url-text{flex:1;font-size:11px;color:#374151;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.p2-divider{width:100%;height:1px;background:#F0F2F7;}
+.p2-link{font-size:12px;font-weight:500;color:#2B4ECC;cursor:pointer;display:flex;align-items:center;gap:4px;padding-bottom:2px;}
+
+/* ── LAYOUT 3 ── */
+.p3{padding:28px 18px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.p3-icon-area{position:relative;display:flex;align-items:center;justify-content:center;margin-bottom:4px;}
+.p3-icon{font-size:46px;color:#2B4ECC;}
+.spark{position:absolute;color:#BFDBFE;}
+.spark.tl{top:-8px;left:-16px;font-size:12px;}
+.spark.tr{top:-4px;right:-12px;font-size:12px;}
+.spark.bl{bottom:-4px;left:-8px;font-size:8px;}
+.spark.br{bottom:-8px;right:-16px;font-size:8px;}
+.p3-title{font-size:17px;font-weight:700;color:#0F172A;letter-spacing:-.02em;text-align:center;}
+.p3-expire{font-size:11px;color:#64748B;display:flex;align-items:center;gap:5px;}
+.p3-expire span{color:#2B4ECC;font-weight:500;}
+.p3-divider{width:100%;height:1px;background:#F0F2F7;}
+.p3-input{width:100%;border:1.5px solid #E2E8F0;border-radius:11px;padding:10px 12px;display:flex;align-items:center;gap:8px;}
+.p3-input i{font-size:15px;color:#9CA3AF;flex-shrink:0;}
+.p3-placeholder{flex:1;font-size:12px;color:#9CA3AF;}
+.p3-secure{font-size:11px;color:#9CA3AF;display:flex;align-items:center;gap:5px;}
+
+/* ── LAYOUT 4 — Ready to Download ── */
+.p4{display:flex;flex-direction:column;}
+.p4-top{padding:26px 18px 22px;display:flex;flex-direction:column;align-items:center;gap:8px;border-bottom:1px solid #F0F2F7;}
+.p4-icon{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#EFF6FF,#DBEAFE);display:flex;align-items:center;justify-content:center;font-size:30px;color:#2563EB;}
+.p4-title{font-size:16px;font-weight:700;color:#0F172A;letter-spacing:-.02em;}
+.p4-sub{font-size:11px;color:#94A3B8;}
+.p4-bottom{padding:14px 13px 16px;display:flex;flex-direction:column;gap:9px;}
+.stat-row{display:flex;border:1px solid #F0F2F7;border-radius:10px;overflow:hidden;}
+.stat-box{flex:1;padding:8px 11px;background:#FAFBFC;}
+.stat-box+.stat-box{border-left:1px solid #F0F2F7;}
+.stat-lbl{font-size:8px;text-transform:uppercase;letter-spacing:.07em;color:#94A3B8;font-weight:500;}
+.stat-val{font-size:11px;font-weight:600;color:#0F172A;margin-top:2px;}
+.stat-mono{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;color:#0F172A;margin-top:2px;}
+.msg-box{background:#F9FAFB;border:1px solid #ECEEF2;border-radius:10px;padding:8px 11px;overflow:hidden;}
+.msg-txt{font-size:10px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.btn-row{display:flex;gap:6px;}
+.btn-flag{width:32px;height:32px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#374151;font-size:13px;flex-shrink:0;}
+.btn-flag:hover{background:#FEF2F2;color:#DC2626;border-color:#FECACA;}
+.btn-pre{flex:1;height:32px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;color:#374151;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;}
+.btn-pre:hover{background:#F8FAFC;}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- LAYOUT 1 -->
+  <div class="col">
+    <p class="lbl">Layout 1</p>
+    <div class="panel">
+      <div class="p1">
+        <div class="p1-icon"><i class="ti ti-check"></i></div>
+        <p class="p1-title">Success!</p>
+        <p class="p1-desc">Your cloud import has started in the background. You will receive an email once it is ready!</p>
+        <button class="main-btn">Okay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYOUT 2 -->
+  <div class="col">
+    <p class="lbl">Layout 2</p>
+    <div class="panel">
+      <button class="x-btn" aria-label="Close"><i class="ti ti-x"></i></button>
+      <div class="p2">
+        <div class="p2-icon-wrap">
+          <i class="ti ti-file-description"></i>
+          <div class="p2-badge"><i class="ti ti-check" style="font-size:9px;"></i></div>
+        </div>
+        <p class="p2-title">Success!</p>
+        <p class="p2-desc">Your file(s) have been uploaded. Use the link below to share them.</p>
+        <div class="p2-url-row">
+          <i class="ti ti-link" style="font-size:15px;color:#2B4ECC;flex-shrink:0;"></i>
+          <span class="p2-url-text">https://app.sendbycloud.c...</span>
+          <i class="ti ti-circle-check" style="font-size:16px;color:#2B4ECC;flex-shrink:0;"></i>
+        </div>
+        <button class="main-btn"><i class="ti ti-copy"></i>Copy URL</button>
+        <div class="p2-divider"></div>
+        <span class="p2-link">Send more files <i class="ti ti-chevron-right" style="font-size:12px;"></i></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYOUT 3 -->
+  <div class="col">
+    <p class="lbl">Layout 3</p>
+    <div class="panel">
+      <button class="x-btn" aria-label="Close"><i class="ti ti-x"></i></button>
+      <div class="p3">
+        <div class="p3-icon-area">
+          <i class="ti ti-cloud-download p3-icon"></i>
+          <span class="spark tl">✦</span>
+          <span class="spark tr">○</span>
+          <span class="spark bl">○</span>
+          <span class="spark br">✦</span>
+        </div>
+        <p class="p3-title">Your download is ready</p>
+        <p class="p3-expire"><i class="ti ti-calendar" style="font-size:13px;"></i> Expires <span>6/11/2026, 3:28 PM</span></p>
+        <div class="p3-divider"></div>
+        <div class="p3-input">
+          <i class="ti ti-lock"></i>
+          <span class="p3-placeholder">Password</span>
+          <i class="ti ti-eye" style="cursor:pointer;"></i>
+        </div>
+        <button class="main-btn"><i class="ti ti-lock"></i>Unlock download</button>
+        <p class="p3-secure"><i class="ti ti-shield-check" style="font-size:14px;"></i>Secure &amp; encrypted</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LAYOUT 4 — Ready to Download -->
+  <div class="col">
+    <p class="lbl">Layout 4</p>
+    <div class="panel">
+      <button class="x-btn" aria-label="Close"><i class="ti ti-x"></i></button>
+      <div class="p4">
+        <div class="p4-top">
+          <div class="p4-icon"><i class="ti ti-circle-arrow-down"></i></div>
+          <p class="p4-title">Ready to Download</p>
+          <p class="p4-sub">Expires in 1d</p>
+        </div>
+        <div class="p4-bottom">
+          <div class="stat-row">
+            <div class="stat-box"><p class="stat-lbl">Items</p><p class="stat-val">16 files</p></div>
+            <div class="stat-box"><p class="stat-lbl">Size</p><p class="stat-mono">298.8 MB</p></div>
+          </div>
+          <div class="msg-box"><p class="msg-txt">Hey, please review the final assets before downloading!</p></div>
+          <button class="main-btn"><i class="ti ti-download"></i>Download</button>
+          <div class="btn-row">
+            <button class="btn-flag" aria-label="Flag"><i class="ti ti-flag"></i></button>
+            <button class="btn-pre"><i class="ti ti-eye" style="font-size:12px;"></i>Preview</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
