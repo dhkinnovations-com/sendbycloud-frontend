@@ -941,6 +941,7 @@ const Home = ({ isNavOpen }) => {
                 onPreview={handlePreview}
                 onDownload={transferId ? handleDownload : null}
                 isDownloadAble={transferId && isRestrictedToDownload}
+                password={verifiedPassword}
             />
 
             <AnimatePresence>
