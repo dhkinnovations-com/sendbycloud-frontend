@@ -218,7 +218,7 @@ const UploadsTab = () => {
         navigator.clipboard.writeText(password)
             .then(() => {
                 setCopiedPasswordId(id);
-                setTimeout(() => setCopiedPasswordId(null), 2000);
+                setTimeout(() => setCopiedPasswordId(null), 10000);
             })
             .catch(err => console.error('Failed to copy password:', err));
     };
@@ -507,12 +507,12 @@ const UploadsTab = () => {
                                             <Lock className="w-3 h-3" />
                                             {copiedPasswordId === upload._id ? (
                                                 <>
-                                                    <span className="tracking-wider text-emerald-500">Copied!</span>
+                                                    <span className="tracking-wider text-emerald-500">{upload.password}</span>
                                                     <Check className="w-3 h-3 ml-0.5 text-emerald-500" />
                                                 </>
                                             ) : (
                                                 <>
-                                                    <span className="tracking-wider">{upload.password}</span>
+                                                    <span className="tracking-widest">••••••••</span>
                                                     <Copy className="w-3 h-3 ml-0.5 opacity-50" />
                                                 </>
                                             )}

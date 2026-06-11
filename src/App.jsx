@@ -5,6 +5,7 @@ import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
 import Navbar from './shared/components/Navbar';
 import ProtectedRoute from './shared/components/ProtectedRoute';
+import PublicRoute from './shared/components/PublicRoute';
 import PrivacyBanner from './shared/components/PrivacyBanner';
 import FloatingLoader from './shared/components/floatingLoader';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
@@ -95,10 +96,10 @@ useEffect(() => {
         <Routes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+          <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+          <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+          <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
           <Route 
             path="/my-account" 
             element={
