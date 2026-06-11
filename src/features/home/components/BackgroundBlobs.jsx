@@ -501,23 +501,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         });
     }, [displayBg, syncTransferBackgroundForSend, hasUserBgs, userBgForSend, isTransferBg]);
 
-    useLayoutEffect(() => {
-        if (!transferDetails?.background) return;
-        const t = String(transferDetails.backgroundType || '').toLowerCase();
-        setDisplayBg({
-            url: transferDetails.background,
-            type: t.includes('video') ? 'video' : 'image',
-            link: transferDetails.backgroundLink,
-            CTAText: transferDetails.CTAText,
-            ctaNewTab: true,
-        });
-        setDisplayCycle((c) => c + 1);
-    }, [
-        transferDetails?.background,
-        transferDetails?.backgroundType,
-        transferDetails?.backgroundLink,
-        transferDetails?.CTAText,
-    ]);
+
 
     const triggerAdvance = useCallback((currentIdentity) => {
         if (isTransferBg) {
@@ -645,11 +629,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     useEffect(() => {
         if (!currentBg || !bgUrl) return;
 
-        if (isTransferBg) {
-            setDisplayBg(currentBg);
-            setDisplayCycle((c) => c + 1);
-            return;
-        }
+
 
         if (displayBg?.url === bgUrl) return;
 

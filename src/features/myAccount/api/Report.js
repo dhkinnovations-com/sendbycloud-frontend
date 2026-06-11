@@ -18,6 +18,7 @@ export const reportApi = baseApi.injectEndpoints({
             })
         })
     }),
+    overrideExisting: true,
 });
 
 export const {

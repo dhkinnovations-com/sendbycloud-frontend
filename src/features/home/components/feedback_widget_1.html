@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feedback — SendByCloud</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.11.0/dist/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #DDE1EC;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Shared card ── */
+  .card {
+    width: 300px;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,.06), 0 12px 36px rgba(0,0,0,.12);
+  }
+
+  /* ── Header ── */
+  .card-header {
+    background: #2B4ECC;
+    padding: 22px 20px 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .header-text { flex: 1; }
+  .header-title { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -.02em; }
+  .header-sub { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.9); margin-top: 5px; }
+  .header-desc { font-size: 11px; color: rgba(255,255,255,.65); margin-top: 5px; line-height: 1.55; }
+  .close-btn {
+    background: none; border: none; outline: none;
+    padding: 0; cursor: pointer;
+    color: rgba(255,255,255,.75);
+    font-size: 18px; line-height: 1;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .close-btn:hover { color: #fff; }
+
+  /* ── Body ── */
+  .card-body { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── Field ── */
+  .field { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .field-row { display: flex; gap: 8px; }
+  .field-label { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; }
+  .field-input { border-radius: 10px; padding: 8px 11px; font-family: 'Inter', sans-serif; font-size: 11px; outline: none; transition: border-color .15s; }
+  .field-textarea { border-radius: 10px; padding: 9px 11px; font-family: 'Inter', sans-serif; font-size: 11px; outline: none; resize: none; min-height: 64px; transition: border-color .15s; }
+
+  /* ── Stars ── */
+  .stars-box { border-radius: 10px; padding: 8px 13px; display: flex; align-items: center; justify-content: space-between; }
+  .stars { display: flex; gap: 4px; }
+  .star { font-size: 22px; line-height: 1; cursor: pointer; transition: transform .1s; }
+  .star:hover { transform: scale(1.15); }
+  .star-score { font-size: 12px; font-weight: 700; }
+
+  /* ── Submit button ── */
+  .submit-btn {
+    width: 100%; height: 46px;
+    background: #2B4ECC; color: #fff;
+    border: none; border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    -webkit-appearance: none; appearance: none;
+    transition: background .15s;
+  }
+  .submit-btn:hover { background: #1E3BA8; }
+  .submit-btn i { font-size: 16px; }
+
+  /* ══ LIGHT ══ */
+  .light { background: #fff; }
+  .light .field-label { color: #94A3B8; }
+  .light .field-input,
+  .light .field-textarea { background: #F8FAFC; border: 1.5px solid #E8ECF4; color: #374151; }
+  .light .field-input:focus,
+  .light .field-textarea:focus { border-color: #2B4ECC; }
+  .light .field-input::placeholder,
+  .light .field-textarea::placeholder { color: #CBD5E1; }
+  .light .stars-box { background: #F8FAFC; border: 1.5px solid #E8ECF4; }
+  .light .star-off { color: #E2E8F0; }
+  .light .star-score { color: #0F172A; }
+
+  /* ══ DARK ══ */
+  .dark { background: #161827; }
+  .dark .field-label { color: #4E5A7A; }
+  .dark .field-input,
+  .dark .field-textarea { background: #1E2235; border: 1.5px solid #252B42; color: #CBD5E1; }
+  .dark .field-input:focus,
+  .dark .field-textarea:focus { border-color: #4E70E8; }
+  .dark .field-input::placeholder,
+  .dark .field-textarea::placeholder { color: #3B4566; }
+  .dark .stars-box { background: #1E2235; border: 1.5px solid #252B42; }
+  .dark .star-off { color: #2E3A5A; }
+  .dark .star-score { color: #CBD5E1; }
+
+  /* Labels */
+  .mode-label {
+    font-size: 10px; font-weight: 500;
+    letter-spacing: .09em; text-transform: uppercase;
+    color: #7A82A0; text-align: center;
+    margin-bottom: 4px;
+  }
+  .col { display: flex; flex-direction: column; gap: 0; }
+</style>
+</head>
+<body>
+
+<!-- LIGHT -->
+<div class="col">
+  <p class="mode-label">Light</p>
+  <div class="card light">
+    <div class="card-header">
+      <div class="header-text">
+        <p class="header-title">Feedback</p>
+        <p class="header-sub">Got a minute?</p>
+        <p class="header-desc">Every suggestion helps us improve the SendByCloud experience.</p>
+      </div>
+      <button class="close-btn" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <p class="field-label">Full Name</p>
+          <input class="field-input" type="text" value="Hari Pandit" placeholder="Your name">
+        </div>
+        <div class="field">
+          <p class="field-label">Email</p>
+          <input class="field-input" type="email" value="hari@sbc.com" placeholder="Your email">
+        </div>
+      </div>
+      <div class="field">
+        <p class="field-label">Rate your experience</p>
+        <div class="stars-box">
+          <div class="stars" id="stars-l">
+            <span class="star" style="color:#F59E0B;" onclick="rate('l',1)">★</span>
+            <span class="star" style="color:#F59E0B;" onclick="rate('l',2)">★</span>
+            <span class="star" style="color:#F59E0B;" onclick="rate('l',3)">★</span>
+            <span class="star" style="color:#F59E0B;" onclick="rate('l',4)">★</span>
+            <span class="star star-off" onclick="rate('l',5)">★</span>
+          </div>
+          <span class="star-score" id="sc-l">4 / 5</span>
+        </div>
+      </div>
+      <div class="field">
+        <p class="field-label">Your Message</p>
+        <textarea class="field-textarea" placeholder="What can we do better?"></textarea>
+      </div>
+      <button class="submit-btn"><i class="ti ti-send"></i>Send Feedback</button>
+    </div>
+  </div>
+</div>
+
+<!-- DARK -->
+<div class="col">
+  <p class="mode-label">Dark</p>
+  <div class="card dark">
+    <div class="card-header">
+      <div class="header-text">
+        <p class="header-title">Feedback</p>
+        <p class="header-sub">Got a minute?</p>
+        <p class="header-desc">Every suggestion helps us improve the SendByCloud experience.</p>
+      </div>
+      <button class="close-btn" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <p class="field-label">Full Name</p>
+          <input class="field-input" type="text" value="Hari Pandit" placeholder="Your name">
+        </div>
+        <div class="field">
+          <p class="field-label">Email</p>
+          <input class="field-input" type="email" value="hari@sbc.com" placeholder="Your email">
+        </div>
+      </div>
+      <div class="field">
+        <p class="field-label">Rate your experience</p>
+        <div class="stars-box">
+          <div class="stars" id="stars-d">
+            <span class="star" style="color:#F59E0B;" onclick="rate('d',1)">★</span>
+            <span class="star" style="color:#F59E0B;" onclick="rate('d',2)">★</span>
+            <span class="star" style="color:#F59E0B;" onclick="rate('d',3)">★</span>
+            <span class="star" style="color:#F59E0B;" onclick="rate('d',4)">★</span>
+            <span class="star star-off" onclick="rate('d',5)">★</span>
+          </div>
+          <span class="star-score" id="sc-d">4 / 5</span>
+        </div>
+      </div>
+      <div class="field">
+        <p class="field-label">Your Message</p>
+        <textarea class="field-textarea" placeholder="What can we do better?"></textarea>
+      </div>
+      <button class="submit-btn"><i class="ti ti-send"></i>Send Feedback</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function rate(m, n) {
+  const stars = document.querySelectorAll('#stars-' + m + ' .star');
+  const empty = m === 'd' ? '#2E3A5A' : '#E2E8F0';
+  stars.forEach((s, i) => { s.style.color = i < n ? '#F59E0B' : empty; });
+  document.getElementById('sc-' + m).textContent = n + ' / 5';
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { X, Send, User, Mail, MessageSquare, CheckCircle2, Loader2, Heart, Sparkles } from 'lucide-react';
+import { X, Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
 import { useCreateFeedbackMutation } from '../../myAccount/api/Report';
@@ -13,7 +13,8 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     const [formData, setFormData] = useState({
         name: '',
         email: '',
-        message: ''
+        message: '',
+        rating: 0
     });
 
     useEffect(() => {
@@ -29,7 +30,10 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            await createFeedback(formData).unwrap();
+            await createFeedback({
+                ...formData,
+                rating: Number(formData.rating)
+            }).unwrap();
             setIsSubmitted(true);
             setTimeout(() => {
                 onClose();
@@ -37,6 +41,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
             }, 3000);
         } catch (error) {
             console.error('Failed to submit feedback:', error);
+            alert(`API Error: ${error?.data?.msg || error?.message || 'Failed to submit'}`);
         }
     };
 
@@ -46,137 +51,105 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     };
 
     return (
-        <div
-            className={`w-full h-[450px] bg-white dark:bg-[#12141a] flex flex-col shadow-2xl z-50 rounded-[24px] overflow-hidden`}
-        >
+        <div className="w-full max-w-[340px] bg-white dark:bg-[#161827] flex flex-col shadow-2xl z-50 rounded-[22px] overflow-hidden font-['Inter'] mx-auto">
             {/* Header Area */}
-            <div className="bg-gradient-to-br from-[#2b3a8c] via-[#24337a] to-[#1e2a6a] pt-7 px-6 pb-6 rounded-tr-[24px] relative overflow-hidden shrink-0">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/3 pointer-events-none"></div>
-                <div className="absolute bottom-0 left-0 w-24 h-24 bg-blue-400/10 rounded-full blur-xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
-                
-                <div className="flex items-center justify-between mb-4 relative z-10">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20">
-                            <Heart className="w-5 h-5 text-white fill-white/20" />
-                        </div>
-                        <div>
-                            <h3 className="text-[16px] font-bold text-white tracking-tight">Feedback</h3>
-                            <div className="flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
-                                <span className="text-[10px] font-bold text-white/70 uppercase tracking-wider">Improving SBC</span>
-                            </div>
-                        </div>
-                    </div>
-                    <button
-                        onClick={onClose}
-                        className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-white/80 transition-colors"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
+            <div className="bg-[#2B4ECC] p-5 flex items-start justify-between gap-2 shrink-0">
+                <div className="flex-1">
+                    <p className="text-[20px] font-bold text-white tracking-tight leading-tight">Feedback</p>
+                    <p className="text-[12px] font-semibold text-white/90 mt-1">Got a minute?</p>
+                    <p className="text-[11px] text-white/65 mt-1 leading-[1.55]">
+                        Every suggestion helps us improve the SendByCloud experience.
+                    </p>
                 </div>
-                <p className="text-blue-50/90 text-[12px] leading-relaxed relative z-10 font-medium pr-6">
-                    Help us shape the future of SendByCloud.
-                </p>
+                <button
+                    onClick={onClose}
+                    className="shrink-0 mt-0.5 text-white/75 hover:text-white transition-colors outline-none"
+                    aria-label="Close"
+                >
+                    <X className="w-[18px] h-[18px]" strokeWidth={2.5} />
+                </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto scrollbar-hide">
-                <div className="p-5">
+            <div className="flex-1 overflow-y-auto">
+                <div className="p-4 sm:px-[18px] sm:pb-[20px] sm:pt-[16px]">
                     {isSubmitted ? (
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="flex flex-col items-center justify-center py-14 text-center"
+                            className="flex flex-col items-center justify-center py-10 text-center"
                         >
-                            <div className="w-14 h-14 bg-green-100 dark:bg-green-500/10 rounded-full flex items-center justify-center mb-5 border border-green-200 dark:border-green-500/20">
-                                <CheckCircle2 className="w-7 h-7 text-green-600 dark:text-green-400" />
+                            <div className="w-12 h-12 bg-green-100 dark:bg-green-500/10 rounded-full flex items-center justify-center mb-4 border border-green-200 dark:border-green-500/20">
+                                <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400" />
                             </div>
-                            <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-1.5">You're Awesome!</h4>
-                            <p className="text-gray-500 dark:text-zinc-500 text-[13px]">Your feedback was received.</p>
+                            <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">You're Awesome!</h4>
+                            <p className="text-gray-500 dark:text-[#CBD5E1] text-[12px]">Your feedback was received.</p>
                         </motion.div>
                     ) : (
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div className="space-y-4">
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-[0.1em] ml-1">Full Name</label>
-                                    <div className="relative group">
-                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors">
-                                            <User className="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            required
-                                            placeholder="John Doe"
-                                            value={formData.name}
-                                            onChange={handleChange}
-                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 focus:border-[#2e3d8e]/50 transition-all dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
-                                        />
-                                    </div>
+                        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+                            {/* Full Name & Email */}
+                            <div className="flex gap-2">
+                                <div className="flex flex-col gap-1 flex-1">
+                                    <label className="text-[9px] font-semibold uppercase tracking-[0.07em] text-[#94A3B8] dark:text-[#4E5A7A]">Full Name</label>
+                                    <input
+                                        type="text" name="name" required
+                                        value={formData.name} onChange={handleChange}
+                                        placeholder="Your name"
+                                        className="w-full rounded-[10px] py-2 px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2B4ECC] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8]"
+                                    />
                                 </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-[0.1em] ml-1">Email Address</label>
-                                    <div className="relative group">
-                                        <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors">
-                                            <Mail className="w-4 h-4" />
-                                        </div>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            required
-                                            placeholder="john@example.com"
-                                            value={formData.email}
-                                            onChange={handleChange}
-                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 focus:border-[#2e3d8e]/50 transition-all dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-600"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-[0.1em] ml-1">Your Message</label>
-                                    <div className="relative group">
-                                        <div className="absolute left-3.5 top-3.5 text-gray-400 group-focus-within:text-[#2e3d8e] dark:group-focus-within:text-blue-400 transition-colors">
-                                            <MessageSquare className="w-4 h-4" />
-                                        </div>
-                                        <textarea
-                                            name="message"
-                                            required
-                                            rows="4"
-                                            placeholder="What can we do better?"
-                                            value={formData.message}
-                                            onChange={handleChange}
-                                            className="w-full bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-[13px] outline-none focus:ring-2 focus:ring-[#2e3d8e]/20 focus:border-[#2e3d8e]/50 transition-all dark:text-white resize-none placeholder:text-gray-400 dark:placeholder:text-zinc-600"
-                                        ></textarea>
-                                    </div>
+                                <div className="flex flex-col gap-1 flex-1">
+                                    <label className="text-[9px] font-semibold uppercase tracking-[0.07em] text-[#94A3B8] dark:text-[#4E5A7A]">Email</label>
+                                    <input
+                                        type="email" name="email" required
+                                        value={formData.email} onChange={handleChange}
+                                        placeholder="Your email"
+                                        className="w-full rounded-[10px] py-2 px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2B4ECC] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8]"
+                                    />
                                 </div>
                             </div>
 
+                            {/* Rating */}
+                            <div className="flex flex-col gap-1">
+                                <label className="text-[9px] font-semibold uppercase tracking-[0.07em] text-[#94A3B8] dark:text-[#4E5A7A]">Rate your experience</label>
+                                <div className="flex items-center justify-between rounded-[10px] py-2 px-[13px] border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] dark:border-[#252B42] dark:bg-[#1E2235]">
+                                    <div className="flex gap-1">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <button
+                                                key={star}
+                                                type="button"
+                                                onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
+                                                className={`text-[22px] leading-none transition-transform hover:scale-[1.15] outline-none ${star <= formData.rating ? 'text-[#F59E0B]' : 'text-[#E2E8F0] dark:text-[#2E3A5A]'}`}
+                                            >
+                                                ★
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <span className="text-[12px] font-bold text-[#0F172A] dark:text-[#CBD5E1]">{formData.rating} / 5</span>
+                                </div>
+                            </div>
+
+                            {/* Message */}
+                            <div className="flex flex-col gap-1">
+                                <label className="text-[9px] font-semibold uppercase tracking-[0.07em] text-[#94A3B8] dark:text-[#4E5A7A]">Your Message</label>
+                                <textarea
+                                    name="message" required
+                                    value={formData.message} onChange={handleChange}
+                                    placeholder="What can we do better?"
+                                    className="w-full rounded-[10px] py-[9px] px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2B4ECC] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8] resize-none min-h-[64px]"
+                                ></textarea>
+                            </div>
+
+                            {/* Submit Button */}
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full relative group overflow-hidden bg-[#2e3d8e] hover:bg-[#1f295e] disabled:opacity-50 text-white font-bold py-3 rounded-xl shadow-lg shadow-[#2e3d8e]/25 transition-all active:scale-[0.98] mt-2"
+                                className="w-full h-[46px] rounded-full bg-[#2B4ECC] hover:bg-[#1E3BA8] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-[4px]"
                             >
-                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
-                                {isLoading ? (
-                                    <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                                ) : (
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Send className="w-4 h-4" />
-                                        <span className="text-[13px]">Send Feedback</span>
-                                    </div>
-                                )}
+                                {isLoading ? <Loader2 className="w-[16px] h-[16px] animate-spin" /> : <Send className="w-[16px] h-[16px]" strokeWidth={2} />}
+                                Send Feedback
                             </button>
                         </form>
                     )}
-                </div>
-            </div>
-
-            <div className="p-4 bg-gray-50/50 dark:bg-white/5 rounded-br-[24px]">
-                <div className="flex items-center justify-center gap-1.5 opacity-40">
-                    <Sparkles className="w-3 h-3 text-[#2e3d8e] dark:text-blue-400" />
-                    <p className="text-[9px] font-bold text-gray-500 dark:text-zinc-400 uppercase tracking-widest">
-                        Powered by SendByCloud
-                    </p>
                 </div>
             </div>
         </div>
