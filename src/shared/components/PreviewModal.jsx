@@ -493,7 +493,7 @@ const PreviewModal = ({
                                                 className="w-full h-full max-w-4xl rounded-xl bg-white border border-white/10 shadow-2xl"
                                             />
                                         ) : activeVideoData ? (
-                                            <div className="w-full h-full py-4 sm:py-6 sm:max-w-5xl sm:max-h-[95%] flex items-center justify-center">
+                                            <div className="w-full h-full flex items-center justify-center">
                                                 <VideoPlayer
                                                     src={activeVideoData.url}
                                                     title={activeVideoData.title}
