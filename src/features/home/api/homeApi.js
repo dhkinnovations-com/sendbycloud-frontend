@@ -52,6 +52,7 @@ const homeApi = baseApi.injectEndpoints({
                 body,
                 params,
             }),
+            invalidatesTags: ["Uploads", "Videos", "User"],
         }),
         getTransfer: builder.query({
             query: ({ id, preview = true }) => ({
@@ -158,6 +159,7 @@ const homeApi = baseApi.injectEndpoints({
                 method: "POST",
                 body,
             }),
+            invalidatesTags: ["Uploads", "Videos", "User"],
         }),
         /**
          * GET /api/transfer/import-job/:jobId

@@ -93,118 +93,97 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
                     />
                     
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[95%] max-w-2xl bg-white dark:bg-[#12141a] rounded-[24px] shadow-2xl z-[160] overflow-hidden border border-gray-100 dark:border-zinc-800 text-left"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="absolute inset-0 w-full h-full bg-[#1C1C2E] z-[160] overflow-y-auto text-left flex flex-col justify-center"
                     >
-                        <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 dark:border-zinc-800 bg-gray-50/50 dark:bg-white/5 text-left">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-500/20 flex items-center justify-center">
-                                    <Flag className="w-5 h-5 text-red-600 dark:text-red-400" />
-                                </div>
-                                <h2 className="text-[18px] sm:text-[20px] font-black text-gray-900 dark:text-white">Report Content</h2>
+                        <button
+                            onClick={onClose}
+                            aria-label="Close"
+                            className="absolute top-[12px] right-[12px] bg-transparent border-none text-white/40 hover:text-white transition-colors text-[14px] leading-none flex z-10 outline-none cursor-pointer"
+                        >
+                            <X className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="pt-[16px] px-[16px] pb-[12px] flex flex-col items-center gap-[4px] border-b border-white/5">
+                            <div className="w-[44px] h-[44px] rounded-full bg-[#1A2340] border-[1.5px] border-[#3B72F0] flex items-center justify-center text-[#3B72F0] mb-0.5">
+                                <Flag className="w-5 h-5" />
                             </div>
-                            <button
-                                onClick={onClose}
-                                className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 transition-colors"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
+                            <p className="text-[15px] font-bold text-white tracking-[-0.01em]">Report this link</p>
+                            <div className="flex items-center gap-[4px] font-mono text-[9px] text-white/30 mt-[1px]">
+                                ID: <span className="text-white/50 font-medium">{transferId || 'Unknown'}</span>
+                            </div>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-5 sm:p-6 flex flex-col gap-4 max-h-[70vh] overflow-y-auto">
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">Category *</label>
-                                <select
-                                    name="category"
-                                    value={form.category}
-                                    onChange={handleChange}
-                                    className="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-[14px] text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all"
-                                >
-                                    <option value="" disabled>Select a reason...</option>
-                                    {categories.map(cat => (
-                                        <option key={cat} value={cat}>{cat}</option>
-                                    ))}
-                                </select>
-                            </div>
+                        <form onSubmit={handleSubmit} className="flex flex-col">
+                            <div className="pt-[10px] px-[14px] pb-0 flex flex-col gap-[6px]">
+                                <div className="grid grid-cols-2 gap-[6px]">
+                                    <div className="flex flex-col gap-[2px]">
+                                        <label className="text-[8px] font-semibold tracking-[0.07em] uppercase text-white/30">
+                                            Name <span className="text-[#E55]">*</span>
+                                        </label>
+                                        <input
+                                            type="text" name="name" value={form.name} onChange={handleChange} placeholder="Your name"
+                                            className="bg-[#252535] border border-white/5 rounded-[6px] py-[6px] px-[8px] font-sans text-[10.5px] text-white/70 outline-none w-full placeholder:text-white/20 focus:border-[#3B72F0]/40 transition-colors"
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-[2px]">
+                                        <label className="text-[8px] font-semibold tracking-[0.07em] uppercase text-white/30">
+                                            Company <span className="text-[7.5px] font-normal normal-case tracking-normal text-white/20">(opt)</span>
+                                        </label>
+                                        <input
+                                            type="text" name="company" value={form.company} onChange={handleChange} placeholder="Company"
+                                            className="bg-[#252535] border border-white/5 rounded-[6px] py-[6px] px-[8px] font-sans text-[10.5px] text-white/70 outline-none w-full placeholder:text-white/20 focus:border-[#3B72F0]/40 transition-colors"
+                                        />
+                                    </div>
+                                </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">Name *</label>
+                                <div className="flex flex-col gap-[2px]">
+                                    <label className="text-[8px] font-semibold tracking-[0.07em] uppercase text-white/30">
+                                        Email <span className="text-[#E55]">*</span>
+                                    </label>
                                     <input
-                                        type="text"
-                                        name="name"
-                                        value={form.name}
-                                        onChange={handleChange}
-                                        placeholder="Jane Doe"
-                                        className="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-[14px] text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all"
+                                        type="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com"
+                                        className="bg-[#252535] border border-white/5 rounded-[6px] py-[6px] px-[8px] font-sans text-[10.5px] text-white/70 outline-none w-full placeholder:text-white/20 focus:border-[#3B72F0]/40 transition-colors"
                                     />
                                 </div>
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">Company (Optional)</label>
-                                    <input
-                                        type="text"
-                                        name="company"
-                                        value={form.company}
-                                        onChange={handleChange}
-                                        placeholder="Acme Corp"
-                                        className="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-[14px] text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all"
-                                    />
+
+                                <div className="flex flex-col gap-[2px]">
+                                    <label className="text-[8px] font-semibold tracking-[0.07em] uppercase text-white/30">
+                                        Subject <span className="text-[#E55]">*</span>
+                                    </label>
+                                    <select
+                                        name="category" value={form.category} onChange={handleChange}
+                                        className="bg-[#252535] border border-white/5 rounded-[6px] py-[6px] px-[8px] font-sans text-[10.5px] text-white/70 outline-none w-full appearance-none cursor-pointer focus:border-[#3B72F0]/40 transition-colors"
+                                    >
+                                        <option value="" disabled>Select a reason</option>
+                                        <option>Malicious content</option>
+                                        <option>Copyright infringement</option>
+                                        <option>Inappropriate content</option>
+                                        <option>Phishing / scam</option>
+                                        <option>Other</option>
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-[2px]">
+                                    <label className="text-[8px] font-semibold tracking-[0.07em] uppercase text-white/30">
+                                        Message <span className="text-[#E55]">*</span>
+                                    </label>
+                                    <textarea
+                                        name="message" value={form.message} onChange={handleChange} placeholder="Describe the issue…"
+                                        className="bg-[#252535] border border-white/5 rounded-[6px] py-[6px] px-[8px] font-sans text-[10.5px] text-white/70 outline-none w-full resize-none h-[40px] placeholder:text-white/20 focus:border-[#3B72F0]/40 transition-colors"
+                                    ></textarea>
                                 </div>
                             </div>
 
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">Email Address *</label>
-                                <input
-                                    type="email"
-                                    name="email"
-                                    value={form.email}
-                                    onChange={handleChange}
-                                    placeholder="jane.doe@example.com"
-                                    className="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-[14px] text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all"
-                                />
-                            </div>
-
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">Subject *</label>
-                                <input
-                                    type="text"
-                                    name="subject"
-                                    value={form.subject}
-                                    onChange={handleChange}
-                                    readOnly
-                                    className="w-full bg-gray-100 dark:bg-zinc-950/50 border border-gray-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-[14px] text-gray-500 dark:text-zinc-400 font-bold focus:outline-none cursor-not-allowed opacity-80"
-                                />
-                            </div>
-
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300">Message *</label>
-                                <textarea
-                                    name="message"
-                                    value={form.message}
-                                    onChange={handleChange}
-                                    placeholder="Please provide specifics..."
-                                    rows={4}
-                                    className="w-full bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-[14px] text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all resize-none"
-                                />
-                            </div>
-
-                            <div className="mt-2 flex items-center justify-end gap-3 pt-4 border-t border-gray-100 dark:border-zinc-800">
-                                <button
-                                    type="button"
-                                    onClick={onClose}
-                                    className="px-5 py-2.5 rounded-xl text-[14px] font-bold text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-                                    disabled={isLoading}
-                                >
-                                    Cancel
-                                </button>
+                            <div className="p-[10px_14px_14px]">
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[14px] font-bold shadow-lg shadow-red-500/30 transition-all active:scale-95 disabled:opacity-70 flex items-center gap-2"
+                                    className="w-full h-[36px] bg-[#3B72F0] hover:bg-[#2558D1] text-white border-none rounded-full font-sans text-[12px] font-bold cursor-pointer flex items-center justify-center gap-[6px] transition-colors disabled:opacity-70"
                                 >
-                                    {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit Report"}
+                                    {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <>Submit report</>}
                                 </button>
                             </div>
                         </form>
