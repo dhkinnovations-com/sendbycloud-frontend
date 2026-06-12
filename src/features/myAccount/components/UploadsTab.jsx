@@ -22,7 +22,8 @@ import {
     Film,
     CloudUpload,
     X,
-    Check
+    Check,
+    AlertCircle
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
@@ -417,9 +418,9 @@ const UploadsTab = () => {
                     return (
                     <div
                         key={upload._id || idx}
-                        className="group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                        className={`group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${itemToDelete === upload._id ? 'z-50' : 'z-10 hover:z-20'}`}
                     >
-                        <div className="absolute inset-0 bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
                             <div className={`w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
@@ -616,13 +617,50 @@ const UploadsTab = () => {
                                     <Copy className="w-[16px] h-[16px]" />
                                 </button>
 
-                                <button
-                                    onClick={() => handleDeleteClick(upload._id)}
-                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
-                                    title="Delete Transfer"
-                                >
-                                    <Trash2 className="w-[16px] h-[16px]" />
-                                </button>
+                                <div className="relative z-20">
+                                    <button
+                                        onClick={() => handleDeleteClick(upload._id)}
+                                        className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                                        title="Delete Transfer"
+                                    >
+                                        <Trash2 className="w-[16px] h-[16px]" />
+                                    </button>
+
+                                    <AnimatePresence>
+                                        {itemToDelete === upload._id && (
+                                            <motion.div
+                                                initial={{ opacity: 0, y: 5, scale: 0.95 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: 5, scale: 0.95 }}
+                                                className="absolute bottom-full right-[-8px] mb-3 w-[220px] bg-white dark:bg-zinc-800 rounded-lg shadow-[0_6px_16px_0_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] p-4 z-[100]"
+                                            >
+                                                <div className="absolute -bottom-[5px] right-[18px] w-[10px] h-[10px] bg-white dark:bg-zinc-800 rotate-45 shadow-[3px_3px_7px_rgba(0,0,0,0.03)] z-[-1]" />
+                                                <div className="flex items-start gap-2.5 mb-4">
+                                                    <AlertCircle className="w-[18px] h-[18px] text-[#faad14] flex-shrink-0 fill-[#faad14]" stroke="white" strokeWidth={2} />
+                                                    <div className="flex flex-col gap-1 pt-[1px]">
+                                                        <p className="text-[14px] font-semibold text-gray-900 dark:text-white leading-none">Delete the transfer</p>
+                                                        <p className="text-[14px] text-gray-600 dark:text-zinc-400">Are you sure?</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-end gap-2">
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); setItemToDelete(null); }}
+                                                        className="px-3 py-1 bg-white dark:bg-zinc-800 border border-gray-300 dark:border-zinc-600 text-gray-700 dark:text-zinc-300 text-[14px] rounded-md hover:border-blue-500 hover:text-blue-500 transition-colors"
+                                                    >
+                                                        No
+                                                    </button>
+                                                    <button
+                                                        onClick={(e) => { e.stopPropagation(); handleConfirmDelete(); }}
+                                                        disabled={isDeleting}
+                                                        className="px-3 py-1 bg-[#ff4d4f] hover:bg-[#ff7875] text-white text-[14px] rounded-md transition-colors flex justify-center items-center disabled:opacity-50"
+                                                    >
+                                                        {isDeleting ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Yes'}
+                                                    </button>
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -694,43 +732,7 @@ const UploadsTab = () => {
                 transferId={selectedUpload?.shortId}
                 password={selectedUpload?.password}
             />
-            <AnimatePresence>
-                {isDeleteModalOpen && (
-                    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setIsDeleteModalOpen(false)}
-                            className="absolute inset-0 bg-black/20 dark:bg-black/60 backdrop-blur-sm"
-                        />
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.95 }}
-                            className="relative bg-white dark:bg-zinc-900 rounded-2xl p-5 shadow-2xl w-full max-w-[280px] border border-gray-100 dark:border-zinc-800 z-10"
-                        >
-                            <p className="text-[14px] font-black text-gray-900 dark:text-white mb-1 text-center tracking-tight">Delete Transfer?</p>
-                            <p className="text-[12px] font-medium text-gray-500 dark:text-zinc-400 mb-5 text-center leading-relaxed">This action cannot be undone.</p>
-                            <div className="flex items-center gap-2 w-full">
-                                <button
-                                    onClick={() => setIsDeleteModalOpen(false)}
-                                    className="flex-1 h-9 bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 text-[13px] font-bold rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    onClick={handleConfirmDelete}
-                                    disabled={isDeleting}
-                                    className="flex-1 h-9 bg-red-500 text-white text-[13px] font-bold rounded-xl hover:bg-red-600 transition-colors flex items-center justify-center shadow-sm shadow-red-500/20 disabled:opacity-50"
-                                >
-                                    {isDeleting ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Delete'}
-                                </button>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
+
             <LinkCopiedModal
                 isOpen={isCopyModalOpen}
                 onClose={() => setIsCopyModalOpen(false)}

@@ -51,7 +51,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     };
 
     return (
-        <div className="w-full max-w-[340px] bg-white dark:bg-[#161827] flex flex-col shadow-2xl z-50 rounded-[22px] overflow-hidden font-['Inter'] mx-auto">
+        <div className="w-full max-w-[340px] bg-white dark:bg-[#161827] flex flex-col shadow-2xl z-50 rounded-[22px] overflow-hidden mx-auto">
             {/* Header Area */}
             <div className="bg-[#2B4ECC] p-5 flex items-start justify-between gap-2 shrink-0">
                 <div className="flex-1">

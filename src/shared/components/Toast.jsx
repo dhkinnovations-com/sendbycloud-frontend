@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
@@ -28,12 +29,14 @@ const Toast = ({ message, type = 'error', onClose, duration = 4000 }) => {
         info: 'text-blue-800 dark:text-blue-200',
     };
 
-    return (
+    if (typeof window === 'undefined') return null;
+
+    return createPortal(
         <motion.div
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.2 } }}
-            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-lg backdrop-blur-md min-w-[300px] max-w-[90vw] ${colors[type]}`}
+            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-lg backdrop-blur-md min-w-[300px] max-w-[90vw] ${colors[type]}`}
         >
             <div className="shrink-0">{icons[type]}</div>
             <p className={`flex-1 text-[13px] font-bold leading-tight ${textColors[type]}`}>
@@ -46,7 +49,8 @@ const Toast = ({ message, type = 'error', onClose, duration = 4000 }) => {
             >
                 <X className={`w-4 h-4 ${textColors[type]} opacity-50 hover:opacity-100`} />
             </button>
-        </motion.div>
+        </motion.div>,
+        document.body
     );
 };
 

@@ -64,6 +64,13 @@ const authApi = baseApi.injectEndpoints({
             }),
             providesTags: ["User"],
         }),
+        uploadChartApi: builder.query({
+            query: () => ({
+                url: `${auth_url}/upload-chart`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }),
         toggle2fa: builder.mutation({
             query: () => ({
                 url: `${auth_url}/toggle-2fa`,
@@ -180,6 +187,7 @@ export const {
     useUserStorageQuery,
     useChangePasswordMutation,
     useSettingsApiQuery,
+    useUploadChartApiQuery,
     useToggle2faMutation,
     useVerifyToggle2faMutation,
     useCheckToggle2faQuery,

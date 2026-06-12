@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Bell, 
     Clock, 
@@ -86,6 +86,8 @@ const NotificationSettings = () => {
         uploadConfirmed: true
     });
 
+    const [saveStatus, setSaveStatus] = useState(null);
+
     useEffect(() => {
         if (prefData?.notifications) {
             setSettings(prefData.notifications);
@@ -98,10 +100,14 @@ const NotificationSettings = () => {
 
     const handleSave = async () => {
         try {
+            setSaveStatus(null);
             await updatePref(settings).unwrap();
-            // Success feedback could be added here
+            setSaveStatus('success');
+            setTimeout(() => setSaveStatus(null), 3000);
         } catch (err) {
             console.error("Failed to update preferences:", err);
+            setSaveStatus('error');
+            setTimeout(() => setSaveStatus(null), 3000);
         }
     };
 
@@ -213,7 +219,29 @@ const NotificationSettings = () => {
             </div>
 
             {/* Save Action */}
-            <div className="flex justify-end pt-4 border-t border-gray-100 dark:border-zinc-800">
+            <div className="flex flex-col items-end gap-2 pt-4 border-t border-gray-100 dark:border-zinc-800">
+                <AnimatePresence>
+                    {saveStatus === 'success' && (
+                        <motion.span 
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            className="text-[13px] font-bold text-emerald-600 dark:text-emerald-400 mr-2"
+                        >
+                            Preferences saved successfully! ✨
+                        </motion.span>
+                    )}
+                    {saveStatus === 'error' && (
+                        <motion.span 
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            className="text-[13px] font-bold text-red-500 mr-2"
+                        >
+                            Oops! Failed to save preferences.
+                        </motion.span>
+                    )}
+                </AnimatePresence>
                 <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}

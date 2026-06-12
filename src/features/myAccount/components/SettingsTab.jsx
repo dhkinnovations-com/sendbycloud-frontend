@@ -12,7 +12,7 @@ import {
     Monitor,
     Mail
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
     useSelector,
     useDispatch
@@ -22,7 +22,8 @@ import { useTheme } from '../../../shared/context/ThemeContext';
 import {
     useSettingsApiQuery,
     useWhoamiQuery,
-    useUpdateUserInfoMutation
+    useUpdateUserInfoMutation,
+    useUploadChartApiQuery
 } from '../../auth/api/auth';
 import { useProfileImage } from '../../auth/hooks/useProfileImage';
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -141,7 +142,12 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
 const SettingsTab = () => {
     const dispatch = useDispatch();
     const { theme, setTheme } = useTheme();
-    const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery();
+    const { data: settingsData, isLoading: settingsLoading, refetch: refetchSettings } = useSettingsApiQuery(undefined, { 
+        pollingInterval: 2000,
+        refetchOnFocus: true,
+        refetchOnMountOrArgChange: true
+    });
+    const { data: uploadChartData } = useUploadChartApiQuery();
     const { data: whoamiData, refetch: refetchWhoami } = useWhoamiQuery();
     const [updateUserInfo, { isLoading: isUpdatingInfo }] = useUpdateUserInfoMutation();
     const { uploadProfileImage, isUploading: isImageUploading, error: imageError, setError: setImageError } = useProfileImage();
@@ -203,9 +209,9 @@ const SettingsTab = () => {
                 window.localStorage.setItem('name', newName);
             }
             dispatch(updateCurrentUser({ name: newName }));
-            showToast("Profile updated successfully", "success");
+            showToast("Your preferences have been saved successfully! ✨", "success");
         } catch (err) {
-            showToast(err?.data?.msg || "Failed to update profile", "error");
+            showToast(err?.data?.msg || "Oops! Failed to save preferences.", "error");
         }
     };
 
@@ -254,6 +260,10 @@ const SettingsTab = () => {
         }
     }
     const storageProgress = Math.min((storageUsed / Math.max(storageLimitBytes, 1)) * 100, 100);
+
+    const chartArray = uploadChartData?.uploadChart || [0,0,0,0,0,0,0,0,0,0];
+    const chartTrend = uploadChartData?.trend || '+0 this week';
+    const maxChartValue = Math.max(...chartArray, 1);
 
 
 
@@ -304,231 +314,254 @@ const SettingsTab = () => {
     }
 
     return (
-        <div className="max-w-5xl mx-auto w-full flex flex-col gap-6 pb-8">
+        <div className="w-full flex flex-col gap-10 font-sans text-slate-900 dark:text-white pb-10">
 
-            {/* Page Header */}
-            <div className="flex flex-col gap-1 mb-2">
-                <h1 className="text-[24px] font-black text-[#1e2a6a] dark:text-blue-400 tracking-tight">Settings</h1>
-                <p className="text-[13px] text-gray-400 dark:text-zinc-500 font-medium">Update your account profile and preferences</p>
-            </div>
-
-            {/* Stats Row */}
-            <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6"
-            >
-                <StatCard icon={Zap} label="Plan" value={tier.charAt(0).toUpperCase() + tier.slice(1)} sub="Upgrade available" color="#3b82f6" />
-                <StatCard icon={Trash2} label="Destroyed" value={totalDestroyedTransfers.toString()} sub="Auto-deleted files" color="#ef4444" />
-                <StatCard icon={DownloadCloud} label="Transfers" value={totalTransfers.toString()} sub="Total transfers" color="#8b5cf6" />
-                <StatCard icon={HardDrive} label="Storage" value={formatBytes(storageUsed)} sub={`of ${storageString} used`} color="#f59e0b" progress={storageProgress} />
-            </motion.div>
-
-
-            {/* Profile Image Bar */}
-            <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.15 }}
-                className="bg-white dark:bg-zinc-900 rounded-[24px] border border-gray-100 dark:border-zinc-800 shadow-sm p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
-            >
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full md:w-auto">
-                    <div className="relative group shrink-0">
-                        <div
-                            className="w-24 h-24 rounded-full bg-gray-50 dark:bg-zinc-800 border-4 border-white dark:border-zinc-900 shadow-xl flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.02]"
-                            style={{
-                                backgroundColor: !displayProfileImage ? (() => {
-                                    const colors = ['#4285F4', '#34A853', '#FBBC05', '#EA4335', '#7B1FA2', '#C2185B', '#0097A7', '#F4511E'];
-                                    const hash = (displayName || 'U').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-                                    return colors[hash % colors.length];
-                                })() : 'transparent'
-                            }}
-                        >
-                            {displayProfileImage && !avatarLoadFailed ? (
-                                <img
-                                    src={displayProfileImage}
-                                    alt={displayName}
-                                    className="w-full h-full object-cover"
-                                    onError={() => setAvatarLoadFailed(true)}
-                                />
-                            ) : (
-                                <span className="text-[32px] font-black text-white uppercase tracking-tighter">
-                                    {displayName?.charAt(0) || 'U'}
-                                </span>
-                            )}
-
-                            {isImageUploading && (
-                                <div className="absolute inset-0 bg-black/40 flex items-center justify-center backdrop-blur-[2px]">
-                                    <div className="w-8 h-8 border-[3px] border-white border-t-transparent rounded-full animate-spin" />
+                {/* PROFILE BAR */}
+                <div className="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-white/[.06]">
+                    <div className="flex items-center gap-4">
+                        <div className="relative group shrink-0">
+                            <label className="cursor-pointer block relative">
+                                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#2C50CC] to-[#4F70FF] flex items-center justify-center text-xl font-bold text-white overflow-hidden group-hover:ring-4 ring-[#2C50CC]/50 transition-all">
+                                    {displayProfileImage && !avatarLoadFailed ? (
+                                        <img
+                                            src={displayProfileImage}
+                                            alt={displayName}
+                                            className="w-full h-full object-cover"
+                                            onError={() => setAvatarLoadFailed(true)}
+                                        />
+                                    ) : (
+                                        <span>{displayName?.charAt(0) || 'U'}</span>
+                                    )}
                                 </div>
-                            )}
+                                <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isImageUploading} />
+                                {isImageUploading && (
+                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-full backdrop-blur-[2px]">
+                                        <div className="w-4 h-4 border-[3px] border-white border-t-transparent rounded-full animate-spin" />
+                                    </div>
+                                )}
+                            </label>
                         </div>
-                        <label className="absolute bottom-0 right-0 w-8 h-8 bg-white dark:bg-zinc-800 rounded-full shadow-lg border border-gray-100 dark:border-zinc-700 flex items-center justify-center cursor-pointer hover:scale-110 transition-all active:scale-95 hover:bg-[#2e3d8e] dark:hover:bg-[#2e3d8e] hover:text-white group/cam text-gray-500 dark:text-zinc-400">
-                            <Camera className="w-4 h-4 transition-transform group-hover/cam:rotate-12" />
-                            <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isImageUploading} />
-                        </label>
+                        <div>
+                            <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight">{displayName}</p>
+                            <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">{displayEmail}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/10 rounded-lg px-2.5 py-1 ml-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]"></span>
+                            Active
+                        </div>
                     </div>
-                    <div className="flex flex-col">
-                        <div className="flex items-center gap-3 mb-1">
-                            <h2 className="text-[24px] font-black text-gray-900 dark:text-white leading-none tracking-tight">{displayName}</h2>
-                            {tier === 'premium' && (
-                                <div className="px-2.5 py-1 bg-gradient-to-r from-[#2e3d8e] to-[#1f295e] rounded-lg shadow-sm">
-                                    <span className="text-[10px] font-black text-white uppercase tracking-widest leading-none block">Pro</span>
-                                </div>
-                            )}
+                    <div className="text-right">
+                        <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
+                            {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        </p>
+                        <p className="text-xs text-slate-400 dark:text-white/30 mt-1 uppercase tracking-wider font-bold">Member since</p>
+                    </div>
+                </div>
+
+                {/* GRAPHS */}
+                <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-4">
+                    <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none">
+                        <div className="flex items-center justify-between">
+                            <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Transfers</p>
+                            <span className="text-xs font-bold px-2 py-1 rounded-md bg-[#2C50CC]/10 dark:bg-[#2C50CC]/20 text-[#2C50CC] dark:text-[#7C9EFF]">{chartTrend}</span>
                         </div>
-                        <div className="flex items-center gap-3 mt-1">
-                            <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400">
-                                <Mail className="w-4 h-4" />
-                                <span className="text-[14px] font-medium">{displayEmail}</span>
+                        <div className="flex items-end justify-between gap-4 mt-2">
+                            <div>
+                                <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers}</p>
+                                <p className="text-sm text-slate-500 dark:text-white/40 mt-2 font-medium">total sent</p>
+                            </div>
+                            <div className="flex items-end gap-1.5 h-[50px]">
+                                {chartArray.map((val, idx) => {
+                                    const isToday = idx === chartArray.length - 1;
+                                    const isMax = val > 0 && val === maxChartValue;
+                                    const heightPercent = Math.max((val / maxChartValue) * 100, 10);
+                                    return (
+                                        <div 
+                                            key={idx} 
+                                            className={`w-2.5 rounded-t-sm ${isToday || isMax ? 'bg-[#2C50CC]' : 'bg-[#2C50CC]/20'}`} 
+                                            style={{ height: `${heightPercent}%` }}
+                                            title={`${val} transfers`}
+                                        ></div>
+                                    );
+                                })}
                             </div>
                         </div>
-                        <div className="flex items-center gap-2 mt-3">
-                            <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
-                            <span className="text-[13px] font-bold text-emerald-600 dark:text-emerald-400">Account Active</span>
+                        <div className="mt-2">
+                            <svg width="100%" height="24" viewBox="0 0 200 24" preserveAspectRatio="none">
+                                <polyline points="0,20 20,14 40,18 60,8 80,12 100,6 120,10 140,4 160,8 180,2 200,6"
+                                    fill="none" stroke="rgba(79,112,255,.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                                <circle cx="200" cy="6" r="3" fill="#4F70FF"/>
+                            </svg>
                         </div>
                     </div>
-                </div>
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full md:w-auto border-t md:border-t-0 border-gray-100 dark:border-zinc-800 pt-5 md:pt-0">
-                    <div className="flex flex-col items-start md:items-end gap-1">
-                        <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Member Since</span>
-                        <span className="text-[14px] font-bold text-gray-800 dark:text-zinc-200">
-                            {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                        </span>
+                    <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none">
+                        <div className="flex items-center justify-between">
+                            <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Storage</p>
+                            <span className="text-xs font-bold px-2 py-1 rounded-md bg-[#FBBF24]/10 text-[#F59E0B] dark:text-[#FBBF24]">{Math.round(storageProgress)}% used</span>
+                        </div>
+                        <div className="flex items-center gap-4 mt-2">
+                            <div 
+                                className="w-[60px] h-[60px] rounded-full flex items-center justify-center shrink-0 shadow-inner"
+                                style={{ background: `conic-gradient(#2C50CC 0deg ${storageProgress * 3.6}deg, rgba(148,163,184,.2) ${storageProgress * 3.6}deg)` }}
+                            >
+                                <div className="w-[46px] h-[46px] rounded-full bg-white dark:bg-[#0F1117] flex items-center justify-center">
+                                    <span className="text-[10px] font-black text-slate-900 dark:text-white">{Math.round(storageProgress)}%</span>
+                                </div>
+                            </div>
+                            <div className="flex-1 flex flex-col justify-center">
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <span className="text-xs text-slate-500 dark:text-white/40 font-medium">Used</span>
+                                    <span className="text-xs font-bold text-slate-700 dark:text-white/60">{formatBytes(storageUsed)}</span>
+                                </div>
+                                <div className="h-1.5 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden mb-1.5">
+                                    <div className="h-full bg-[#2C50CC] rounded-full" style={{ width: `${storageProgress}%` }}></div>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs text-slate-500 dark:text-white/40 font-medium">Quota</span>
+                                    <span className="text-xs font-bold text-slate-700 dark:text-white/60">{storageString}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                </div>
-            </motion.div>
-
-
-            {/* Profile Content */}
-            <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25 }}
-            >
-                <div className="bg-white dark:bg-zinc-900 rounded-[24px] border border-gray-100 dark:border-zinc-800 shadow-sm p-6 md:p-8 flex flex-col gap-10">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <Field
-                            label="First name"
-                            name="firstName"
-                            value={formData.firstName}
-                            onChange={handleInputChange}
-                            placeholder="Enter first name"
-                        />
-                        <Field
-                            label="Last name"
-                            name="lastName"
-                            value={formData.lastName}
-                            onChange={handleInputChange}
-                            placeholder="Enter last name"
-                        />
-                        <Field
-                            label="Email address"
-                            value={displayEmail || ''}
-                            readOnly
-                            hint="Locked field"
-                        />
-                        <Field
-                            label="Company"
-                            name="company"
-                            value={formData.company}
-                            onChange={handleInputChange}
-                            placeholder="Company name"
-                        />
-                        <Field
-                            label="VAT number"
-                            name="VATNo"
-                            value={formData.VATNo}
-                            onChange={handleInputChange}
-                            placeholder="VAT number"
-                        />
-                        <Field
-                            label="Street address"
-                            name="streetAddress"
-                            value={formData.streetAddress}
-                            onChange={handleInputChange}
-                            placeholder="123 Street Name"
-                        />
-                        <Field
-                            label="Postal code"
-                            name="PostalCode"
-                            value={formData.PostalCode}
-                            onChange={handleInputChange}
-                            placeholder="00000"
-                        />
-                        <Field
-                            label="City"
-                            name="City"
-                            value={formData.City}
-                            onChange={handleInputChange}
-                            placeholder="Enter city"
-                        />
-                        <Field
-                            label="Country"
-                            name="Country"
-                            value={formData.Country}
-                            onChange={handleInputChange}
-                            options={[
-                                { value: 'US', label: 'United States' },
-                                { value: 'UK', label: 'United Kingdom' },
-                                { value: 'CA', label: 'Canada' },
-                                { value: 'PK', label: 'Pakistan' },
-                                { value: 'AE', label: 'UAE' },
-                                { value: 'DE', label: 'Germany' },
-                                { value: 'FR', label: 'France' },
-                            ]}
-                            placeholder="Select country"
-                        />
+                    <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none">
+                        <div className="flex items-center justify-between">
+                            <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Plan</p>
+                            <span className="text-xs font-bold px-2 py-1 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E]">Active</span>
+                        </div>
+                        <div className="mt-2">
+                            <p className="text-2xl font-black text-slate-900 dark:text-white leading-none capitalize">{tier}</p>
+                            <p className="text-xs text-slate-500 dark:text-white/40 mt-2 font-medium">Upgrade for more quota & transfers</p>
+                        </div>
+                        {/* <button className="text-sm font-bold text-[#2C50CC] dark:text-[#7C9EFF] cursor-pointer text-left mt-auto hover:text-[#1E3BA8] dark:hover:text-[#4F70FF] transition-colors inline-block w-fit">
+                            Upgrade →
+                        </button> */}
                     </div>
+                </div>
 
-                    <div className="pt-2 border-t border-gray-50 dark:border-zinc-800/50">
-                        <div className="flex flex-col gap-3">
-                            <label className="text-[13px] font-bold text-gray-700 dark:text-zinc-300 ml-1">Appearance</label>
-                            <div className="flex gap-2 p-1.5 bg-gray-50 dark:bg-zinc-800/50 rounded-2xl w-fit">
-                                {[
-                                    { id: 'light', icon: Sun, label: 'Light' },
-                                    { id: 'dark', icon: Moon, label: 'Dark' },
-                                    { id: 'system', icon: Monitor, label: 'System' }
-                                ].map((t) => (
+                {/* FORM */}
+                <div className="bg-white dark:bg-white/[.02] border border-slate-200 dark:border-white/[.06] rounded-2xl overflow-hidden mt-4 shadow-sm dark:shadow-none">
+                    <div className="px-6 py-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[.01]">
+                        <p className="text-lg font-bold text-slate-900 dark:text-white/90">Account settings</p>
+                        <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">Update your profile, address and preferences</p>
+                    </div>
+                    <div className="p-6 md:p-8 flex flex-col gap-8">
+                        
+                        <div className="flex flex-col gap-4">
+                            <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Personal</p>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">First name</label>
+                                    <input name="firstName" value={formData.firstName} onChange={handleInputChange} className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Last name</label>
+                                    <input name="lastName" value={formData.lastName} onChange={handleInputChange} className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Phone</label>
+                                    <input placeholder="+1 000 000 0000" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Email</label>
+                                    <div className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.04] rounded-lg px-4 py-3 text-sm text-slate-500 dark:text-white/30 font-medium flex items-center justify-between cursor-not-allowed">
+                                        {displayEmail}
+                                        <span className="text-[10px] font-bold tracking-wide text-emerald-600 dark:text-[#22C55E]/70 uppercase">Locked</span>
+                                    </div>
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Company</label>
+                                    <input name="company" value={formData.company} onChange={handleInputChange} placeholder="Company name" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-4">
+                            <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Address</p>
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Street address</label>
+                                <input name="streetAddress" value={formData.streetAddress} onChange={handleInputChange} placeholder="123 Street Name" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">City</label>
+                                    <input name="City" value={formData.City} onChange={handleInputChange} placeholder="Enter city" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Postal code</label>
+                                    <input name="PostalCode" value={formData.PostalCode} onChange={handleInputChange} placeholder="00000" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Country</label>
+                                    <select name="Country" value={formData.Country} onChange={handleInputChange} className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-700 dark:text-white/60 font-medium outline-none w-full appearance-none focus:border-[#2C50CC]/50 transition-colors">
+                                        <option value="">Select country</option>
+                                        <option value="US">United States</option>
+                                        <option value="UK">United Kingdom</option>
+                                        <option value="CA">Canada</option>
+                                        <option value="PK">Pakistan</option>
+                                        <option value="AE">UAE</option>
+                                        <option value="DE">Germany</option>
+                                        <option value="FR">France</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-4">
+                            <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Billing</p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">VAT number</label>
+                                    <input name="VATNo" value={formData.VATNo} onChange={handleInputChange} placeholder="VAT number" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-[10px] font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Billing email</label>
+                                    <input placeholder="billing@company.com" className="bg-slate-50 dark:bg-[#0C0E13] border border-slate-200 dark:border-white/[.07] rounded-lg px-4 py-3 font-sans text-sm text-slate-900 dark:text-white/90 font-medium outline-none placeholder:text-slate-400 dark:placeholder:text-white/20 focus:border-[#2C50CC]/50 w-full transition-colors" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-col gap-4">
+                            <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Appearance</p>
+                            <div className="flex gap-2.5">
+                                {['light', 'dark', 'system'].map(t => (
                                     <button
-                                        key={t.id}
-                                        onClick={() => setTheme(t.id)}
-                                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all ${theme === t.id ? 'bg-white dark:bg-zinc-700 text-[#2e3d8e] dark:text-blue-400 shadow-sm border border-gray-200/50 dark:border-zinc-600/50' : 'text-gray-500 dark:text-zinc-400 hover:text-gray-800 dark:hover:text-zinc-200'}`}
+                                        key={t}
+                                        onClick={() => setTheme(t)}
+                                        className={`px-5 py-2.5 rounded-lg text-xs font-bold border border-slate-200 dark:border-white/[.06] bg-transparent capitalize transition-colors ${theme === t ? 'bg-[#2C50CC]/10 dark:bg-[#2C50CC]/15 border-[#2C50CC]/30 text-[#2C50CC] dark:text-[#7C9EFF]' : 'text-slate-500 dark:text-white/40 hover:text-slate-700 dark:hover:text-white/60 hover:border-slate-300 dark:hover:border-white/[.12] cursor-pointer'}`}
                                     >
-                                        <t.icon className="w-4 h-4" />
-                                        <span className="text-[12px] font-bold">{t.label}</span>
+                                        {t}
                                     </button>
                                 ))}
                             </div>
                         </div>
+
                     </div>
 
-                    <div className="flex items-center justify-end pt-4 border-t border-gray-50 dark:border-zinc-800/50">
-                        <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
+                    <div className="px-6 py-4 border-t border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[.01] flex items-center justify-between">
+                        <span className="text-xs text-slate-500 dark:text-white/30 font-medium">Last updated today</span>
+                        <button 
                             disabled={isUpdatingInfo}
                             onClick={handleSaveChanges}
-                            className="px-10 py-3.5 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-[#2e3d8e] dark:hover:bg-[#1f295e] text-white text-[14px] font-bold rounded-2xl shadow-xl shadow-[#2e3d8e]/20 dark:shadow-blue-900/20 transition-all disabled:opacity-50"
+                            className="px-6 py-3 bg-[#2C50CC] text-white border-none rounded-lg font-sans text-sm font-bold cursor-pointer hover:bg-[#1E3BA8] transition-colors disabled:opacity-50 shadow-sm"
                         >
                             {isUpdatingInfo ? "Saving..." : "Save changes"}
-                        </motion.button>
+                        </button>
                     </div>
                 </div>
-            </motion.div>
 
-
-
-            {toast && (
-                <Toast
-                    message={toast.message}
-                    type={toast.type}
-                    onClose={() => setToast(null)}
-                />
-            )}
+                <AnimatePresence>
+                    {toast && (
+                        <Toast
+                            message={toast.message}
+                            type={toast.type}
+                            onClose={() => setToast(null)}
+                        />
+                    )}
+                </AnimatePresence>
 
         </div>
     );
