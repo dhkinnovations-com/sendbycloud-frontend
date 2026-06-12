@@ -233,9 +233,9 @@ const UploadsTab = () => {
         return num;
     };
 
-    const storageUsed = Math.max(storageData?.storage || 0, 0);
-
     const settings = globalSettings?.settings || {};
+    const storageUsed = Math.max(storageData?.storage || settings.storageUsed || 0, 0);
+
     const tier = settings.tier || 'free';
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
     const storageLimitBytes = parseStorageString(storageString);

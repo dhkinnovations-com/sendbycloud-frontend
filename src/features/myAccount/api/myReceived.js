@@ -21,7 +21,7 @@ const myReceivedApi = baseApi.injectEndpoints({
                 url: `${received_url}/delete/${id}`,
                 method: "DELETE",
             }),
-            invalidatesTags: ["Received"],
+            invalidatesTags: ["Received","Uploads","User","Videos"],
         }),
     }),
 });

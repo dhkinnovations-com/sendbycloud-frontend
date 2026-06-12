@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { X, Send, CheckCircle2, Loader2 } from 'lucide-react';
+import {
+    X,
+    Send,
+    CheckCircle2,
+    Loader2
+} from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
 import { useCreateFeedbackMutation } from '../../myAccount/api/Report';
@@ -53,7 +58,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     return (
         <div className="w-full max-w-[340px] bg-white dark:bg-[#161827] flex flex-col shadow-2xl z-50 rounded-[22px] overflow-hidden mx-auto">
             {/* Header Area */}
-            <div className="bg-[#2B4ECC] p-5 flex items-start justify-between gap-2 shrink-0">
+            <div className="bg-[#2e3d8e] p-5 flex items-start justify-between gap-2 shrink-0">
                 <div className="flex-1">
                     <p className="text-[20px] font-bold text-white tracking-tight leading-tight">Feedback</p>
                     <p className="text-[12px] font-semibold text-white/90 mt-1">Got a minute?</p>
@@ -94,7 +99,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                         type="text" name="name" required
                                         value={formData.name} onChange={handleChange}
                                         placeholder="Your name"
-                                        className="w-full rounded-[10px] py-2 px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2B4ECC] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8]"
+                                        className="w-full rounded-[10px] py-2 px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2e3d8e] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8]"
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1 flex-1">
@@ -103,7 +108,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                         type="email" name="email" required
                                         value={formData.email} onChange={handleChange}
                                         placeholder="Your email"
-                                        className="w-full rounded-[10px] py-2 px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2B4ECC] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8]"
+                                        className="w-full rounded-[10px] py-2 px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2e3d8e] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8]"
                                     />
                                 </div>
                             </div>
@@ -135,7 +140,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                     name="message" required
                                     value={formData.message} onChange={handleChange}
                                     placeholder="What can we do better?"
-                                    className="w-full rounded-[10px] py-[9px] px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2B4ECC] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8] resize-none min-h-[64px]"
+                                    className="w-full rounded-[10px] py-[9px] px-[11px] text-[11px] outline-none transition-colors border-[1.5px] border-[#E8ECF4] bg-[#F8FAFC] text-[#374151] placeholder:text-[#CBD5E1] focus:border-[#2e3d8e] dark:border-[#252B42] dark:bg-[#1E2235] dark:text-[#CBD5E1] dark:placeholder:text-[#3B4566] dark:focus:border-[#4E70E8] resize-none min-h-[64px]"
                                 ></textarea>
                             </div>
 
@@ -143,7 +148,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full h-[46px] rounded-full bg-[#2B4ECC] hover:bg-[#1E3BA8] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-[4px]"
+                                className="w-full h-[46px] rounded-full bg-[#2e3d8e] hover:bg-[#1f295e] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-[4px]"
                             >
                                 {isLoading ? <Loader2 className="w-[16px] h-[16px] animate-spin" /> : <Send className="w-[16px] h-[16px]" strokeWidth={2} />}
                                 Send Feedback

@@ -494,14 +494,16 @@ const PreviewModal = ({
                                             />
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center">
-                                                <VideoPlayer
-                                                    src={activeVideoData.url}
-                                                    title={activeVideoData.title}
-                                                    resolution={activeVideoData.resolution}
-                                                    qualities={activeVideoData.qualities}
-                                                    poster={activeVideoData.poster}
-                                                    onClose={() => {}}
-                                                />
+                                                <div className="w-full aspect-video max-h-full mx-auto my-auto flex items-center justify-center">
+                                                    <VideoPlayer
+                                                        src={activeVideoData.url}
+                                                        title={activeVideoData.title}
+                                                        resolution={activeVideoData.resolution}
+                                                        qualities={activeVideoData.qualities}
+                                                        poster={activeVideoData.poster}
+                                                        onClose={() => {}}
+                                                    />
+                                                </div>
                                             </div>
                                         ) : (
                                             <div className="flex flex-col items-center justify-center">
@@ -548,7 +550,7 @@ const PreviewModal = ({
                                             const fileIsVideo = previewUrl && isVideo(file);
                                             
                                             return (
-                                                <button
+                                                     <button
                                                     key={idx}
                                                     onClick={(e) => { e.stopPropagation(); setActiveFileIndex(idx); }}
                                                     className={`relative shrink-0 flex flex-col items-center justify-center w-[72px] h-[80px] rounded-[16px] overflow-hidden transition-all snap-center ${

@@ -21,7 +21,7 @@ const myUploadApi = baseApi.injectEndpoints({
                 url: `${upload_url}/delete/${id}`,
                 method: "DELETE",
             }),
-            invalidatesTags: ["Uploads","User"],
+            invalidatesTags: ["Uploads","User","Videos","Received"],
         }),
     }),
 });
