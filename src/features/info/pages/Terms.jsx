@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, ChevronRight, FileText } from 'lucide-react';
+import { ChevronRight, FileText } from 'lucide-react';
+import { termsData } from './termsData';
 
 const Terms = () => {
     return (
@@ -41,61 +42,24 @@ const Terms = () => {
                     <div className="absolute top-0 right-0 w-64 h-64 pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(46,61,142,0.07) 0%, transparent 70%)'}} />
 
                     <div className="space-y-10 relative z-10 text-[14.5px] sm:text-[15px] leading-relaxed">
-
-                        <section className="group">
-                            <h2 className="text-[18px] sm:text-[20px] font-black text-slate-900 dark:text-white mb-3 flex items-center gap-2.5 tracking-tight">
-                                <span className="text-[#2e3d8e] dark:text-blue-400 font-black">01.</span> Agreement to Terms
-                            </h2>
-                            <p className="text-slate-600 dark:text-zinc-400 font-medium pl-8">
-                                By accessing or using SendByCloud, you agree to be bound by these Terms and our Privacy Policy. If you do not agree to all of the terms and conditions outlined here, you may not access or use our services. We reserve the right to update these terms at any given time without prior notice.
-                            </p>
-                        </section>
-
-                        <div className="h-px w-full bg-gradient-to-r from-slate-100 via-slate-100 to-transparent dark:from-zinc-800/50 dark:via-zinc-800/50 dark:to-transparent" />
-
-                        <section className="group">
-                            <h2 className="text-[18px] sm:text-[20px] font-black text-slate-900 dark:text-white mb-3 flex items-center gap-2.5 tracking-tight">
-                                <span className="text-[#2e3d8e] dark:text-blue-400 font-black">02.</span> Service Usage and Transfers
-                            </h2>
-                            <p className="mb-5 text-slate-600 dark:text-zinc-400 font-medium pl-8">
-                                Our service enables you to upload, host, share and transfer files ("Content"). You are completely responsible for the Content that you send via the Service.
-                            </p>
-                            <div className="pl-8 space-y-3.5">
-                                {[
-                                    "You must not upload viruses, malware, or any other malicious code.",
-                                    "You must not share illegal or highly inappropriate content.",
-                                    "Files are stored temporarily on our servers for the sole purpose of delivery and will be permanently deleted upon expiration of the transfer window."
-                                ].map((item, idx) => (
-                                    <div key={idx} className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-50 dark:bg-zinc-800/30 border border-slate-100/50 dark:border-zinc-800/50 hover:border-[#2e3d8e]/20 dark:hover:border-blue-500/20 transition-all duration-300 shadow-sm shadow-slate-100/10 dark:shadow-none">
-                                        <CheckCircle2 className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400 shrink-0 mt-0.5" />
-                                        <span className="text-slate-700 dark:text-zinc-300 font-medium text-[13.5px] sm:text-[14px]">{item}</span>
+                        {termsData && termsData.map((section, index) => (
+                            <React.Fragment key={index}>
+                                <section className="group">
+                                    <h2 className="text-[18px] sm:text-[20px] font-black text-slate-900 dark:text-white mb-3 flex items-center gap-2.5 tracking-tight">
+                                        <span className="text-[#2e3d8e] dark:text-blue-400 font-black">{section.id}.</span> {section.title}
+                                    </h2>
+                                    <div className="text-slate-600 dark:text-zinc-400 font-medium pl-8 space-y-4">
+                                        {section.content.map((paragraph, pIndex) => (
+                                            <p key={pIndex}>{paragraph}</p>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        </section>
+                                </section>
 
-                        <div className="h-px w-full bg-gradient-to-r from-slate-100 via-slate-100 to-transparent dark:from-zinc-800/50 dark:via-zinc-800/50 dark:to-transparent" />
-
-                        <section className="group">
-                            <h2 className="text-[18px] sm:text-[20px] font-black text-slate-900 dark:text-white mb-3 flex items-center gap-2.5 tracking-tight">
-                                <span className="text-[#2e3d8e] dark:text-blue-400 font-black">03.</span> User Accounts
-                            </h2>
-                            <p className="text-slate-600 dark:text-zinc-400 font-medium pl-8">
-                                When you register an account with us, you guarantee that you are above the age of 18, and that the information you provide is accurate at all times. Premium subscriptions are billed in advance on a recurring basis as outlined at the time of purchase. Failure to pay may result in immediate suspension.
-                            </p>
-                        </section>
-
-                        <div className="h-px w-full bg-gradient-to-r from-slate-100 via-slate-100 to-transparent dark:from-zinc-800/50 dark:via-zinc-800/50 dark:to-transparent" />
-
-                        <section className="group">
-                            <h2 className="text-[18px] sm:text-[20px] font-black text-slate-900 dark:text-white mb-3 flex items-center gap-2.5 tracking-tight">
-                                <span className="text-[#2e3d8e] dark:text-blue-400 font-black">04.</span> Limitation of Liability
-                            </h2>
-                            <p className="text-slate-600 dark:text-zinc-400 font-medium pl-8">
-                                In no event shall SendByCloud, nor its directors, employees, partners or affiliates, be liable for any indirect, incidental, special, consequential or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from your access to or inability to access or use the Service.
-                            </p>
-                        </section>
-
+                                {index < termsData.length - 1 && (
+                                    <div className="h-px w-full bg-gradient-to-r from-slate-100 via-slate-100 to-transparent dark:from-zinc-800/50 dark:via-zinc-800/50 dark:to-transparent" />
+                                )}
+                            </React.Fragment>
+                        ))}
                     </div>
                 </motion.div>
 
