@@ -31,6 +31,7 @@ const NotificationSettings = lazy(() => import('./features/myAccount/components/
 
 // Info Pages
 const Terms = lazy(() => import('./features/info/pages/Terms'));
+const Privacy = lazy(() => import('./features/info/pages/Privacy'));
 const About = lazy(() => import('./features/info/pages/About'));
 const Contact = lazy(() => import('./features/info/pages/Contact'));
 
@@ -122,6 +123,7 @@ useEffect(() => {
           </Route>
           <Route path="/about" element={<About />} />
           <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
         </Routes>

@@ -51,7 +51,7 @@ const TermsModal = () => {
                         </h2>
 
                         <p className="text-[16px] text-gray-500 dark:text-zinc-400 mb-10 leading-relaxed font-medium">
-                            To continue, please agree to our <Link to="/terms" onClick={() => setIsOpen(false)} className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#2e3d8e] dark:hover:decoration-blue-500 transition-colors">Terms of Service</Link>, and acknowledge our <Link to="/terms" onClick={() => setIsOpen(false)} className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#2e3d8e] dark:hover:decoration-blue-500 transition-colors">Privacy Policy</Link>.
+                            To continue, please agree to our <Link to="/terms" onClick={() => setIsOpen(false)} className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#2e3d8e] dark:hover:decoration-blue-500 transition-colors">Terms of Service</Link>, and acknowledge our <Link to="/privacy" onClick={() => setIsOpen(false)} className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#2e3d8e] dark:hover:decoration-blue-500 transition-colors">Privacy Policy</Link>.
                         </p>
 
                         <button 

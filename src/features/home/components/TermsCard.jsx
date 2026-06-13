@@ -23,7 +23,7 @@ const TermsCard = ({ onAgree }) => {
             </h2>
 
             <p className="text-[14px] sm:text-[15px] text-gray-600 dark:text-zinc-400 mb-8 leading-relaxed font-medium">
-                To continue, please agree to our <Link to="/terms" className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#3b82f6] dark:hover:decoration-blue-500 transition-colors">Terms of Service</Link>, and acknowledge our <Link to="/terms" className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#3b82f6] dark:hover:decoration-blue-500 transition-colors">Privacy Policy</Link>.
+                To continue, please agree to our <Link to="/terms" className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#3b82f6] dark:hover:decoration-blue-500 transition-colors">Terms of Service</Link>, and acknowledge our <Link to="/privacy" className="text-gray-900 dark:text-white underline underline-offset-4 decoration-2 decoration-gray-200 dark:decoration-zinc-700 hover:decoration-[#3b82f6] dark:hover:decoration-blue-500 transition-colors">Privacy Policy</Link>.
             </p>
 
             <button
