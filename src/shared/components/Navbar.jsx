@@ -26,7 +26,7 @@ import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
     { name: "Terms of service", path: "/terms" },
-    { name: "Privacy Policy", path: "/privacy" },
+    // { name: "Privacy Policy", path: "/privacy" },
     { name: "About Us", path: "/about" },
     { name: "Contact Us", path: "/contact" },
 ];
