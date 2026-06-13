@@ -486,10 +486,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const resetControlsTimeout = useCallback((isTouchEvent = false) => {
         setShowControls(true);
         if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
-        if (isPlaying && (isTouchEvent === true || isCompactUi || mobileViewportFullscreen)) {
+        if (isPlaying) {
             controlsTimeoutRef.current = setTimeout(() => { setShowControls(false); setShowSettings(false); }, 3000);
         }
-    }, [isPlaying, isCompactUi, mobileViewportFullscreen]);
+    }, [isPlaying]);
 
     useEffect(() => { resetControlsTimeout(); }, [resetControlsTimeout]);
 
@@ -1021,7 +1021,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 : isTheaterLayout
                     ? 'relative h-full w-full overflow-hidden'
                     : 'relative h-full w-full overflow-hidden'
-                } group select-none ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'}`}
+                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'}`}
             onMouseMove={() => resetControlsTimeout(false)}
             onMouseLeave={() => isPlaying && !mobileViewportFullscreen && !isCompactUi && setShowControls(false)}
             onTouchStart={() => resetControlsTimeout(true)}

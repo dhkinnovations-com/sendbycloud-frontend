@@ -322,7 +322,7 @@ const PreviewModal = ({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 8 }}
                         transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-                        className="relative z-10 flex w-full h-[100dvh] sm:w-[75vw] sm:h-[80dvh] max-w-[1600px] flex-col overflow-hidden sm:rounded-[20px] bg-[#14161c] sm:bg-[#24262b] shadow-2xl sm:border border-white/5"
+                        className="relative z-10 flex w-full h-[100dvh] sm:w-[90vw] sm:h-[90dvh] max-w-[1600px] flex-col overflow-hidden sm:rounded-[20px] bg-[#14161c] sm:bg-[#24262b] shadow-2xl sm:border border-white/5"
                     >
                         {/* Desktop Header */}
                         <div className="hidden sm:flex shrink-0 items-center justify-between px-6 py-5 z-20">
@@ -493,8 +493,8 @@ const PreviewModal = ({
                                                 className="w-full h-full max-w-4xl rounded-xl bg-white border border-white/10 shadow-2xl"
                                             />
                                         ) : activeVideoData ? (
-                                            <div className="w-full h-full flex items-center justify-center p-0 sm:p-6 min-h-0">
-                                                <div className="relative shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-transparent w-full sm:w-auto sm:h-full max-w-full aspect-[16/10] sm:aspect-video mx-auto">
+                                            <div className="w-full h-full flex items-center justify-center p-0 sm:p-2 min-h-0">
+                                                <div className="relative shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-black/90 w-full sm:w-auto sm:h-full max-w-full aspect-[16/10] sm:aspect-video mx-auto">
                                                     <div className="absolute inset-0 w-full h-full">
                                                         <VideoPlayer
                                                             src={activeVideoData.url}
