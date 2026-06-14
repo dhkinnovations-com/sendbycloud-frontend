@@ -445,8 +445,7 @@ const ReceivedFilesTab = () => {
                 transferId={selectedFile?.shortId}
             />
 
-
-
+        </div>
     );
 };
 
