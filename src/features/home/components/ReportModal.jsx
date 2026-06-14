@@ -52,7 +52,7 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        
+
         if (!form.category || !form.name || !form.email || !form.subject || !form.message) {
             setToast({ message: "Please fill in all required fields", type: "error" });
             return;
@@ -91,7 +91,7 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
                         onClick={onClose}
                         className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[150]"
                     />
-                    
+
                     <motion.div
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -190,7 +190,7 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
                     </motion.div>
                 </>
             )}
-            
+
             {toast && (
                 <Toast
                     message={toast.message}

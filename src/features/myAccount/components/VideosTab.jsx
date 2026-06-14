@@ -13,11 +13,11 @@ import {
     Eye,
     Copy,
     Clock,
-    AlertCircle
+    AlertCircle,
+    Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
-import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import {
     useAllVideosQuery,
     useDeleteVideoMutation
@@ -127,8 +127,7 @@ const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
-    const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
-    const [copiedLink, setCopiedLink] = useState('');
+    const [copiedLinkId, setCopiedLinkId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -177,8 +176,8 @@ const VideosTab = () => {
         const link = `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
-                setCopiedLink(link);
-                setIsCopyModalOpen(true);
+                setCopiedLinkId(shortId);
+                setTimeout(() => setCopiedLinkId(null), 3000);
             })
             .catch((err) => console.error('Failed to copy video link:', err));
     };
@@ -401,10 +400,19 @@ const VideosTab = () => {
                                 </button>
                                 <button
                                     onClick={() => handleCopyLink(video.title)}
-                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"
-                                    title="Copy Link"
+                                    className={copiedLinkId === video.title
+                                        ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
+                                        : "w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"}
+                                    title={copiedLinkId === video.title ? "Copied" : "Copy Link"}
                                 >
-                                    <Copy className="w-[16px] h-[16px]" strokeWidth={2} />
+                                    {copiedLinkId === video.title ? (
+                                        <>
+                                            <span className="text-[9px] md:text-[11px] font-bold tracking-wider uppercase mr-[2px]">Copied</span>
+                                            <Check className="w-[12px] h-[12px] md:w-[14px] md:h-[14px]" />
+                                        </>
+                                    ) : (
+                                        <Copy className="w-[16px] h-[16px]" strokeWidth={2} />
+                                    )}
                                 </button>
                                 <div className="relative z-20">
                                     <button
@@ -551,11 +559,6 @@ const VideosTab = () => {
 
 
 
-            <LinkCopiedModal
-                isOpen={isCopyModalOpen}
-                onClose={() => setIsCopyModalOpen(false)}
-                link={copiedLink}
-            />
         </div>
     );
 };

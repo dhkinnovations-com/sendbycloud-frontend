@@ -11,10 +11,10 @@ import {
     FileText,
     CloudUpload,
     AlertCircle,
+    Check
 } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import { motion, AnimatePresence } from 'framer-motion';
-import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 
 
@@ -26,8 +26,7 @@ const ReceivedFilesTab = () => {
     const [pollingInterval, setPollingInterval] = useState(5000);
     const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
 
-    const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
-    const [copiedLink, setCopiedLink] = useState('');
+    const [copiedLinkId, setCopiedLinkId] = useState(null);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -104,8 +103,8 @@ const ReceivedFilesTab = () => {
         const link = `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
-                setCopiedLink(link);
-                setIsCopyModalOpen(true);
+                setCopiedLinkId(shortId);
+                setTimeout(() => setCopiedLinkId(null), 3000);
             })
             .catch(err => console.error('Failed to copy:', err));
     };
@@ -322,11 +321,20 @@ const ReceivedFilesTab = () => {
                                     </button>
 
                                     <button
-                                        className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"
-                                        title="Copy Link"
                                         onClick={() => handleCopyLink(file.shortId)}
+                                        className={copiedLinkId === file.shortId 
+                                            ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
+                                            : "w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"}
+                                        title={copiedLinkId === file.shortId ? "Copied" : "Copy Link"}
                                     >
-                                        <Copy className="w-[16px] h-[16px]" />
+                                        {copiedLinkId === file.shortId ? (
+                                            <>
+                                                <span className="text-[9px] md:text-[11px] font-bold tracking-wider uppercase mr-[2px]">Copied</span>
+                                                <Check className="w-[12px] h-[12px] md:w-[14px] md:h-[14px]" />
+                                            </>
+                                        ) : (
+                                            <Copy className="w-[16px] h-[16px]" />
+                                        )}
                                     </button>
 
                                     <div className="relative z-20">
@@ -439,12 +447,6 @@ const ReceivedFilesTab = () => {
 
 
 
-            <LinkCopiedModal
-                isOpen={isCopyModalOpen}
-                onClose={() => setIsCopyModalOpen(false)}
-                link={copiedLink}
-            />
-        </div>
     );
 };
 
