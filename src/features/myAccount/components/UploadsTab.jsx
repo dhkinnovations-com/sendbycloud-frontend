@@ -260,11 +260,9 @@ const UploadsTab = () => {
             {/* Header Section */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-4 w-full">
-                    <div className="flex flex-row justify-between items-center xl:flex-row xl:items-center gap-4 xl:gap-6">
+                    <div className="flex flex-col xl:flex-row xl:items-center gap-4 xl:gap-6">
                         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">My Uploads</h1>
-                        
-                        {/* Desktop Storage Box */}
-                        <div className="hidden md:inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
+                        <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
                             <div className="flex items-center gap-2.5 text-[14px] md:text-[16px]">
                                 <div className="w-9 h-9 rounded-xl bg-blue-50/50 dark:bg-blue-900/20 flex items-center justify-center transition-all group-hover/storage:rotate-3 border border-transparent group-hover/storage:border-blue-500/10">
                                     <HardDrive className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
@@ -281,22 +279,8 @@ const UploadsTab = () => {
                                 />
                             </div>
                         </div>
-
-                        {/* Mobile Storage Info */}
-                        <div className="flex md:hidden flex-col items-end gap-1.5 shrink-0">
-                            <div className="text-[13px] font-bold">
-                                <span className="text-[#2e3d8e] dark:text-blue-400">{formatBytes(cappedStorageUsed)}</span>
-                                <span className="text-gray-500 dark:text-zinc-500 font-medium"> / {storageString}</span>
-                            </div>
-                            <div className="w-32 h-1.5 bg-gray-200 dark:bg-zinc-800 rounded-full overflow-hidden">
-                                <div
-                                    className={`bg-gradient-to-r ${gradientFrom} ${gradientTo} h-full rounded-full transition-all duration-1000`}
-                                    style={{ width: `${usagePercent}%` }}
-                                />
-                            </div>
-                        </div>
                     </div>
-                    <p className="hidden md:block text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
+                    <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
 
                     {/* <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1 rounded-xl w-fit border border-gray-100 dark:border-zinc-800/50 mt-2">
                         {[
@@ -428,222 +412,198 @@ const UploadsTab = () => {
                     const avgProgress = transcodingFiles.length > 0
                         ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
                         : 0;
-
                     return (
                         <div
                             key={upload._id || idx}
-                            className={`group bg-white dark:bg-zinc-900/50 border border-gray-100/80 dark:border-zinc-800 rounded-2xl p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${itemToDelete === upload._id ? 'z-50' : 'z-10 hover:z-20'}`}
+                            className={`group bg-white dark:bg-zinc-900/50 border border-[#E8ECF2] dark:border-zinc-800 rounded-[12px] p-[11px] md:p-2 shadow-sm hover:shadow-md hover:shadow-[#2e3d8e]/5 dark:hover:shadow-blue-900/10 transition-all duration-300 relative flex flex-col md:flex-row md:items-center justify-between gap-0 md:gap-4 mb-2 ${itemToDelete === upload._id ? 'z-50' : 'z-10 hover:z-20'}`}
                         >
-                            <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+                            <div className="absolute inset-0 rounded-[12px] bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-[#2e3d8e]/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
 
-                            <div className="flex items-start md:items-center gap-4 w-full md:w-auto z-10">
-                                <div className={`w-12 h-12 md:w-7 md:h-7 rounded-[14px] md:rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
-                                    {(() => {
-                                        const iconMeta = getUploadIconMeta(upload);
-                                        const UploadIcon = iconMeta.icon;
-                                        return (
-                                            <UploadIcon
-                                                className={`w-6 h-6 md:w-4 md:h-4 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
-                                                strokeWidth={2.15}
-                                            />
-                                        );
-                                    })()}
-                                </div>
+                            <div className="flex flex-col md:flex-row md:items-center w-full md:w-auto z-10">
+                                <div className="flex items-start md:items-center gap-2.5 md:gap-4 w-full">
+                                    <div className={`w-[34px] h-[34px] md:w-7 md:h-7 rounded-[9px] md:rounded-md flex items-center justify-center flex-shrink-0 relative transition-all duration-300 group-hover:rotate-3 border overflow-hidden ${getUploadIconMeta(upload).ring}`}>
+                                        {(() => {
+                                            const iconMeta = getUploadIconMeta(upload);
+                                            const UploadIcon = iconMeta.icon;
+                                            return (
+                                                <UploadIcon
+                                                    className={`w-[16px] h-[16px] md:w-4 md:h-4 ${iconMeta.tone} transition-transform group-hover:scale-110 relative z-10`}
+                                                    strokeWidth={2.15}
+                                                />
+                                            );
+                                        })()}
+                                    </div>
 
-                                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">
-                                            {upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}
-                                        </h3>
-                                        {isTranscoding ? (
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-[9px] uppercase font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20 hidden sm:inline-block">Transcoding</span>
-                                                <div className="relative w-8 h-8 flex items-center justify-center shrink-0 hidden sm:flex" title={avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}>
-                                                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                                                        <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
-                                                        <circle
-                                                            cx="18" cy="18" r="16" fill="none"
-                                                            className="stroke-indigo-500 transition-all duration-500 ease-out"
-                                                            strokeWidth="3"
-                                                            strokeDasharray="100.53"
-                                                            strokeDashoffset={100.53 - (Math.max(avgProgress || 0, 5) / 100) * 100.53}
-                                                            strokeLinecap="round"
-                                                        />
-                                                    </svg>
-                                                    <div className="absolute inset-0 flex items-center justify-center">
-                                                        <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 leading-none">{Math.round(avgProgress || 0)}%</span>
+                                    <div className="flex flex-col flex-1 min-w-0">
+                                        <div className="flex items-center gap-1.5 md:gap-2">
+                                            <h3 className="text-[14px] sm:text-[15px] font-bold md:font-black text-[#0F172A] dark:text-white truncate tracking-tight max-w-[150px] sm:max-w-[300px]">
+                                                {upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}
+                                            </h3>
+                                            {isTranscoding ? (
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[8px] md:text-[9px] uppercase font-bold md:font-black tracking-widest text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-100 dark:border-indigo-500/20">Transcoding</span>
+                                                    <div className="relative w-8 h-8 flex items-center justify-center shrink-0 hidden sm:flex" title={avgProgress > 0 ? 'Transcoding' : 'Waiting in Queue'}>
+                                                        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                                            <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
+                                                            <circle
+                                                                cx="18" cy="18" r="16" fill="none"
+                                                                className="stroke-indigo-500 transition-all duration-500 ease-out"
+                                                                strokeWidth="3"
+                                                                strokeDasharray="100.53"
+                                                                strokeDashoffset={100.53 - (Math.max(avgProgress || 0, 5) / 100) * 100.53}
+                                                                strokeLinecap="round"
+                                                            />
+                                                        </svg>
+                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                            <span className="text-[9px] font-bold text-indigo-600 dark:text-indigo-400 leading-none">{Math.round(avgProgress || 0)}%</span>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        ) : upload.status === 'destroyed' ? (
-                                            <span className="text-[9px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20 inline-block">Destroyed</span>
-                                        ) : (
-                                            <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 inline-block">ACTIVE</span>
-                                        )}
-                                        {upload.importedFrom === 'Google Drive' && (
-                                            <div
-                                                className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
-                                                title="Imported from Google Drive"
-                                            >
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className="w-3.5 h-3.5">
-                                                    <path fill="#FFC107" d="M17 6l-6 10.5 15.5 26.5h12L23 16.5z" />
-                                                    <path fill="#1976D2" d="M38.5 43l-15.5-26.5-6 10.5L32.5 43z" />
-                                                    <path fill="#4CAF50" d="M17 6h24l-6 10.5H11z" />
-                                                </svg>
-                                                <span className="tracking-wider">Drive</span>
-                                            </div>
-                                        )}
-                                        {upload.importedFrom === 'Dropbox' && (
-                                            <div
-                                                className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
-                                                title="Imported from Dropbox"
-                                            >
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="#0061FF">
-                                                    <path d="M12 0L3.6 5.5l5.4 4.3L17.4 5.5 12 0zm0 11.2L3.6 16.7l5.4 4.3 8.4-6.5-5.4-3.3zm0-1.4l8.4-5.5-5.4-4.3L6.6 4.3 12 9.8zm0 1.4l5.4 3.3-8.4 6.5-5.4-4.3L12 9.8zm0 11.5l5.4-4.3H6.6l5.4 4.3z" />
-                                                </svg>
-                                                <span className="tracking-wider">Dropbox</span>
-                                            </div>
-                                        )}
-                                        {upload.importedFrom && upload.importedFrom !== 'Google Drive' && upload.importedFrom !== 'Dropbox' && (
-                                            <div
-                                                className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
-                                                title={`Imported from ${upload.importedFrom}`}
-                                            >
-                                                <CloudUpload className="w-3.5 h-3.5 text-sky-500" />
-                                                <span className="tracking-wider">{upload.importedFrom}</span>
-                                            </div>
-                                        )}
-                                        {upload.password && (
-                                            <div
-                                                className="flex items-center gap-1.5 text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                                                onClick={(e) => handleCopyPassword(e, upload._id, upload.password)}
-                                                title="Click to copy password"
-                                            >
-                                                <Lock className="w-3 h-3" />
-                                                {copiedPasswordId === upload._id ? (
-                                                    <>
-                                                        <span className="tracking-wider text-emerald-500">{upload.password}</span>
-                                                        <Check className="w-3 h-3 ml-0.5 text-emerald-500" />
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <span className="tracking-widest">••••••••</span>
-                                                        <Copy className="w-3 h-3 ml-0.5 opacity-50" />
-                                                    </>
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-x-2 text-[13px] md:text-[12px] font-bold text-gray-500 dark:text-zinc-400">
-                                        <div className={`${upload.recevierEmails?.length > 0 ? 'text-blue-600 dark:text-blue-400 max-w-[180px] truncate' : 'text-gray-400 dark:text-zinc-500 italic'}`}>
-                                            {upload.recevierEmails?.length > 0 ? upload.recevierEmails.join(', ') : 'Link Transfer'}
+                                            ) : upload.status === 'destroyed' ? (
+                                                <span className="text-[8px] md:text-[9px] uppercase font-bold tracking-[0.05em] text-[#DC2626] md:text-red-600 dark:text-red-400 bg-[rgba(239,68,68,0.08)] md:bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded md:border md:border-red-100 dark:border-red-500/20">Destroyed</span>
+                                            ) : (
+                                                <span className="text-[8px] md:text-[9px] uppercase font-bold tracking-[0.05em] text-[#16A34A] md:text-emerald-600 dark:text-emerald-400 bg-[rgba(34,197,94,0.1)] md:bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded md:border md:border-emerald-100 dark:border-emerald-500/20">Active</span>
+                                            )}
+                                            {upload.importedFrom === 'Google Drive' && (
+                                                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700" title="Imported from Google Drive">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className="w-[10px] h-[10px] md:w-3.5 md:h-3.5">
+                                                        <path fill="#FFC107" d="M17 6l-6 10.5 15.5 26.5h12L23 16.5z" />
+                                                        <path fill="#1976D2" d="M38.5 43l-15.5-26.5-6 10.5L32.5 43z" />
+                                                        <path fill="#4CAF50" d="M17 6h24l-6 10.5H11z" />
+                                                    </svg>
+                                                    <span className="tracking-wider">Drive</span>
+                                                </div>
+                                            )}
+                                            {upload.importedFrom === 'Dropbox' && (
+                                                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700" title="Imported from Dropbox">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-[10px] h-[10px] md:w-3.5 md:h-3.5" fill="#0061FF">
+                                                        <path d="M12 0L3.6 5.5l5.4 4.3L17.4 5.5 12 0zm0 11.2L3.6 16.7l5.4 4.3 8.4-6.5-5.4-3.3zm0-1.4l8.4-5.5-5.4-4.3L6.6 4.3 12 9.8zm0 1.4l5.4 3.3-8.4 6.5-5.4-4.3L12 9.8zm0 11.5l5.4-4.3H6.6l5.4 4.3z" />
+                                                    </svg>
+                                                    <span className="tracking-wider">Dropbox</span>
+                                                </div>
+                                            )}
+                                            {upload.importedFrom && upload.importedFrom !== 'Google Drive' && upload.importedFrom !== 'Dropbox' && (
+                                                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700" title={`Imported from ${upload.importedFrom}`}>
+                                                    <CloudUpload className="w-[10px] h-[10px] md:w-3.5 md:h-3.5 text-sky-500" />
+                                                    <span className="tracking-wider">{upload.importedFrom}</span>
+                                                </div>
+                                            )}
+                                            {upload.password && (
+                                                <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={(e) => handleCopyPassword(e, upload._id, upload.password)} title="Click to copy password">
+                                                    <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
+                                                    {copiedPasswordId === upload._id ? (
+                                                        <>
+                                                            <span className="tracking-wider text-emerald-500">{upload.password}</span>
+                                                            <Check className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 text-emerald-500" />
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <span className="tracking-widest">••••••••</span>
+                                                            <Copy className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 opacity-50" />
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
-                                        <span className="text-gray-300 dark:text-zinc-700 hidden md:inline">•</span>
-                                        <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
-                                            <HardDrive className="hidden md:block w-3 h-3 text-gray-400" />
-                                            <span>{formatBytes(upload.totalSize)}</span>
+                                        <div className="flex items-center gap-1.5 mt-[2px] md:mt-0 text-[11.5px] md:text-[12px] font-semibold text-[#475569] dark:text-zinc-400">
+                                            <div className={`${upload.recevierEmails?.length > 0 ? 'text-[#2C50CC] dark:text-blue-400 font-semibold' : 'text-[#94A3B8] dark:text-zinc-500 italic font-medium'} truncate max-w-[150px] md:max-w-[180px]`}>
+                                                {upload.recevierEmails?.length > 0 ? upload.recevierEmails.join(', ') : 'Link Transfer'}
+                                            </div>
+                                            <div className="flex items-center gap-[4px] font-semibold text-[#475569] dark:text-zinc-400 ml-auto md:ml-0 md:before:content-['•'] md:before:text-gray-300 md:before:mr-1">
+                                                <HardDrive className="hidden md:block w-3 h-3 text-gray-400" />
+                                                <HardDrive className="md:hidden w-[12px] h-[12px] text-[#A3AAB8] dark:text-zinc-500" />
+                                                <span>{formatBytes(upload.totalSize)}</span>
+                                            </div>
                                         </div>
                                     </div>
-                                    {upload.message && (
-                                        <p className="md:hidden text-[13px] text-gray-400 dark:text-zinc-500 italic font-medium truncate max-w-[250px] mt-0.5">
-                                            "{upload.message}"
-                                        </p>
-                                    )}
                                 </div>
+                                
+                                {upload.message && (
+                                    <p className="text-[11px] md:text-[13px] text-[#94A3B8] md:text-gray-400 dark:text-zinc-500 italic font-medium truncate w-full max-w-[250px] md:max-w-[400px] pl-[44px] md:pl-0 mt-[5px] md:mt-0.5">
+                                        "{upload.message}"
+                                    </p>
+                                )}
                             </div>
 
-                            {upload.message && (
-                                <div className="hidden md:flex w-full absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-auto justify-center z-10 pointer-events-none">
-                                    <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 dark:border-zinc-800 bg-gray-50/90 dark:bg-zinc-900/75 px-3 py-1.5 max-w-[300px] shadow-sm">
-                                        <p className="text-[12px] text-gray-700 dark:text-zinc-200 italic font-medium truncate">
-                                            {upload.message}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="flex flex-col md:flex-row items-start md:items-center gap-4 w-full md:w-auto z-10 pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-zinc-800">
-
-                                <div className="flex flex-wrap items-center gap-4 md:gap-2 text-[13px] md:text-[12px] font-bold w-full md:w-auto justify-start md:justify-end">
-
-                                    <div className="flex items-center gap-1 md:gap-1.5 text-gray-600 md:text-gray-700 dark:text-zinc-400 dark:md:text-zinc-300 md:bg-gray-50 dark:md:bg-zinc-800/50 md:px-2 md:py-1 md:rounded-md md:border md:border-gray-100/50 dark:md:border-zinc-800/50" title="Downloads">
-                                        <DownloadCloud className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
+                            <div className="flex items-center justify-between md:justify-end gap-3 md:gap-4 w-full md:w-auto z-10 mt-[9px] md:mt-0 pt-[9px] md:pt-0 border-t border-[#F0F2F6] md:border-t-0 dark:border-zinc-800">
+                                
+                                <div className="flex items-center gap-[12px] md:gap-1.5 text-[11px] md:text-[12px] font-semibold md:font-medium text-[#64748B] md:text-gray-500 dark:text-zinc-400">
+                                    <div className="flex items-center gap-[4px] md:gap-1.5" title="Downloads">
+                                        <DownloadCloud className="w-[13px] h-[13px] md:w-3.5 md:h-3.5 text-[#2C50CC] md:text-current dark:text-blue-400" />
                                         <span>{upload.downloadCount || 0}</span>
                                     </div>
 
-                                    <div className="flex items-center gap-1 md:gap-1.5 text-gray-600 md:text-gray-700 dark:text-zinc-400 dark:md:text-zinc-300 md:bg-gray-50 dark:md:bg-zinc-800/50 md:px-2 md:py-1 md:rounded-md md:border md:border-gray-100/50 dark:md:border-zinc-800/50" title="Expire In">
-                                        <Clock className="hidden md:block w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
+                                    <div className="flex items-center gap-[4px] md:gap-1.5" title="Expire In">
+                                        <Clock className="w-[13px] h-[13px] md:w-3.5 md:h-3.5 text-[#2C50CC] md:text-current dark:text-blue-400" />
                                         <span>{getExpireInLabel(upload)}</span>
                                     </div>
 
                                     {(upload.price > 0 || upload.isLocked) && (
                                         <>
-                                            <div className="flex items-center gap-1 md:gap-1.5 text-emerald-600 dark:text-emerald-400 md:bg-emerald-50 dark:md:bg-emerald-500/10 md:px-2 md:py-1 md:rounded-md md:border md:border-emerald-100/50 dark:md:border-emerald-500/20" title="Price">
-                                                <DollarSign className="hidden md:block w-3.5 h-3.5" />
+                                            <div className="flex items-center gap-[4px] md:gap-1.5 text-emerald-600 dark:text-emerald-400" title="Price">
+                                                <DollarSign className="w-[13px] h-[13px] md:w-3.5 md:h-3.5" />
                                                 <span>{upload.price?.toFixed(2) || '0.00'}</span>
                                             </div>
-                                            <div className="flex items-center gap-1 md:gap-1.5 text-[#2e3d8e] dark:text-blue-400 md:bg-blue-50 dark:md:bg-blue-500/10 md:px-2 md:py-1 md:rounded-md md:border md:border-blue-100/50 dark:md:border-blue-500/20" title="Earned">
+                                            <div className="flex items-center gap-[4px] md:gap-1.5 text-[#2C50CC] md:text-[#2e3d8e] dark:text-blue-400" title="Earned">
                                                 <span>${((upload.downloadCount || 0) * (upload.price || 0)).toFixed(2)}</span>
                                             </div>
                                         </>
                                     )}
 
-                                    <div className="flex items-center gap-1 md:gap-1.5 text-gray-600 md:text-gray-500 dark:text-zinc-400 dark:md:text-zinc-400 md:bg-gray-50 dark:md:bg-zinc-800/50 md:px-2 md:py-1 md:rounded-md md:border md:border-gray-100/50 dark:md:border-zinc-800/50" title="Sent On">
-                                        <Calendar className="hidden md:block w-3.5 h-3.5" />
+                                    <div className="flex items-center gap-[4px] md:gap-1.5 text-[#94A3B8] md:text-gray-500 dark:text-zinc-400" title="Sent On">
+                                        <Calendar className="w-[13px] h-[13px] md:w-3.5 md:h-3.5 text-[#A3AAB8] md:text-current" />
                                         <span className="hidden md:inline">{new Date(upload.createdAt).toLocaleDateString()}</span>
                                         <span className="md:hidden">{new Date(upload.createdAt).getDate()}/{new Date(upload.createdAt).getMonth() + 1}</span>
                                     </div>
                                 </div>
 
-                                <div className="hidden md:block w-px h-6 bg-gray-200 dark:bg-zinc-800"></div>
-
-                                <div className="hidden md:flex items-center justify-end gap-1.5 w-full md:w-auto">
+                                <div className="flex items-center justify-end gap-[12px] md:gap-1.5">
                                     <button
                                         onClick={() => {
                                             setSelectedUpload(upload);
                                             setIsPreviewOpen(true);
                                         }}
-                                        className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
+                                        className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 md:hover:bg-blue-50 md:dark:hover:bg-blue-500/10 md:rounded-lg transition-colors"
                                         title="Preview"
                                     >
-                                        <Eye className="w-[16px] h-[16px]" />
+                                        <Eye className="w-full h-full md:w-[16px] md:h-[16px]" />
                                     </button>
 
                                     {(upload.price > 0 || upload.isLocked) && (
                                         <>
                                             <button
                                                 onClick={() => navigate(`/my-account/stats/${upload.shortId}`)}
-                                                className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-indigo-600 dark:text-zinc-500 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-lg transition-colors"
+                                                className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-indigo-600 dark:text-zinc-500 dark:hover:text-indigo-400 md:hover:bg-indigo-50 md:dark:hover:bg-indigo-500/10 md:rounded-lg transition-colors"
                                                 title="Stats"
                                             >
-                                                <BarChart2 className="w-[16px] h-[16px]" />
+                                                <BarChart2 className="w-full h-full md:w-[16px] md:h-[16px]" />
                                             </button>
 
                                             <button
                                                 onClick={() => alert('Edit implementation pending')}
-                                                className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-emerald-600 dark:text-zinc-500 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg transition-colors"
+                                                className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-emerald-600 dark:text-zinc-500 dark:hover:text-emerald-400 md:hover:bg-emerald-50 md:dark:hover:bg-emerald-500/10 md:rounded-lg transition-colors"
                                                 title="Edit"
                                             >
-                                                <Edit2 className="w-[16px] h-[16px]" />
+                                                <Edit2 className="w-full h-full md:w-[16px] md:h-[16px]" />
                                             </button>
                                         </>
                                     )}
 
                                     <button
                                         onClick={() => handleCopyLink(upload.shortId)}
-                                        className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"
+                                        className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 md:hover:bg-cyan-50 md:dark:hover:bg-cyan-500/10 md:rounded-lg transition-colors"
                                         title="Copy Link"
                                     >
-                                        <Copy className="w-[16px] h-[16px]" />
+                                        <Copy className="w-full h-full md:w-[16px] md:h-[16px]" />
                                     </button>
 
-                                    <div className="relative md:static z-20 md:z-auto">
+                                    <div className="relative z-20 md:z-auto">
                                         <button
                                             onClick={() => handleDeleteClick(upload._id)}
-                                            className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                                            className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#EF4444] md:hover:text-red-600 dark:text-zinc-500 dark:hover:text-red-400 md:hover:bg-red-50 md:dark:hover:bg-red-500/10 md:rounded-lg transition-colors"
                                             title="Delete Transfer"
                                         >
-                                            <Trash2 className="w-[16px] h-[16px]" />
+                                            <Trash2 className="w-full h-full md:w-[16px] md:h-[16px]" />
                                         </button>
 
                                         <AnimatePresence>
@@ -652,7 +612,7 @@ const UploadsTab = () => {
                                                     initial={{ opacity: 0, y: 5, scale: 0.95 }}
                                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                                     exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                                                    className="absolute bottom-full right-[-8px] mb-3 w-[220px] bg-white dark:bg-zinc-800 rounded-lg shadow-[0_6px_16px_0_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] p-4 z-[100]"
+                                                    className="absolute bottom-full right-[-8px] md:right-0 mb-3 w-[220px] bg-white dark:bg-zinc-800 rounded-lg shadow-[0_6px_16px_0_rgba(0,0,0,0.08),0_3px_6px_-4px_rgba(0,0,0,0.12),0_9px_28px_8px_rgba(0,0,0,0.05)] p-4 z-[100]"
                                                 >
                                                     <div className="absolute -bottom-[5px] right-[18px] w-[10px] h-[10px] bg-white dark:bg-zinc-800 rotate-45 shadow-[3px_3px_7px_rgba(0,0,0,0.03)] z-[-1]" />
                                                     <div className="flex items-start gap-2.5 mb-4">
@@ -689,21 +649,21 @@ const UploadsTab = () => {
             </div>
 
             {totalFiles > 0 && (
-                <div className="flex flex-col md:flex-row items-center justify-between gap-4 mt-6 md:p-4 md:bg-gray-50/50 dark:md:bg-zinc-900/30 md:rounded-3xl md:border md:border-gray-100 dark:md:border-zinc-800/50 w-full">
-                    <div className="flex flex-row items-center justify-between md:justify-start gap-4 w-full md:w-auto">
-                        <span className="text-[13px] font-medium text-slate-500 dark:text-zinc-400">
-                            Showing <strong className="text-gray-900 dark:text-white">{(page - 1) * limit + 1}–{Math.min(page * limit, totalFiles)}</strong> <span className="font-medium text-slate-500">of</span> <strong className="text-gray-900 dark:text-white">{totalFiles}</strong> <span className="hidden md:inline">transfers</span>
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 p-4 bg-gray-50/50 dark:bg-zinc-900/30 rounded-3xl border border-gray-100 dark:border-zinc-800/50">
+                    <div className="flex items-center gap-4">
+                        <span className="text-[13px] font-medium text-gray-500 dark:text-zinc-400">
+                            Showing <strong className="text-gray-900 dark:text-white">{(page - 1) * limit + 1}-{Math.min(page * limit, totalFiles)}</strong> of <strong className="text-gray-900 dark:text-white">{totalFiles}</strong> transfers
                         </span>
                         <div className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-zinc-800"></div>
                         <div className="flex items-center gap-2">
-                            <span className="text-[11px] uppercase tracking-wider font-extrabold text-slate-400 dark:text-zinc-500">PER PAGE</span>
+                            <span className="text-[11px] uppercase tracking-wider font-bold text-gray-400 dark:text-zinc-500">Per page:</span>
                             <select
                                 value={limit}
                                 onChange={(e) => {
                                     setLimit(Number(e.target.value));
                                     setPage(1);
                                 }}
-                                className="bg-white dark:bg-zinc-800 border-none md:border md:border-solid border-gray-200 dark:border-zinc-700 rounded-lg md:rounded-lg shadow-sm md:shadow-none px-3 py-1.5 md:px-2 md:py-1 text-[13px] md:text-[12px] font-bold text-gray-900 md:text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-blue-500/20"
+                                className="bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg px-2 py-1 text-[12px] font-bold text-gray-700 dark:text-zinc-300 outline-none focus:ring-2 focus:ring-blue-500/20"
                             >
                                 <option value={3}>3</option>
                                 <option value={5}>5</option>
