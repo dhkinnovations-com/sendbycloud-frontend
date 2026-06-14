@@ -20,7 +20,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
         } else if (bitsPerSecond >= 1000) {
             return `${((bitsPerSecond / 1000)).toFixed(1)} Kbps`;
         }
-        return `${Math.round(bitsPerSecond)} bps`;
+        return `${Math.round(bitsPerSecond)} bps`
     };
 
     const remainingTime = calculateRemainingTime();
