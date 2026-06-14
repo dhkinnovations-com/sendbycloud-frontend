@@ -47,6 +47,7 @@ const UploadsTab = () => {
     const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
     const [copiedLink, setCopiedLink] = useState('');
+    const [copiedLinkId, setCopiedLinkId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -206,8 +207,8 @@ const UploadsTab = () => {
         const link = `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
-                setCopiedLink(link);
-                setIsCopyModalOpen(true);
+                setCopiedLinkId(shortId);
+                setTimeout(() => setCopiedLinkId(null), 3000);
             })
             .catch(err => console.error('Failed to copy:', err));
     };
@@ -591,10 +592,19 @@ const UploadsTab = () => {
 
                                     <button
                                         onClick={() => handleCopyLink(upload.shortId)}
-                                        className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 md:hover:bg-cyan-50 md:dark:hover:bg-cyan-500/10 md:rounded-lg transition-colors"
-                                        title="Copy Link"
+                                        className={copiedLinkId === upload.shortId 
+                                            ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
+                                            : "w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 md:hover:bg-cyan-50 md:dark:hover:bg-cyan-500/10 md:rounded-lg transition-colors"}
+                                        title={copiedLinkId === upload.shortId ? "Copied" : "Copy Link"}
                                     >
-                                        <Copy className="w-full h-full md:w-[16px] md:h-[16px]" />
+                                        {copiedLinkId === upload.shortId ? (
+                                            <>
+                                                <span className="text-[9px] md:text-[11px] font-bold tracking-wider uppercase mr-[2px]">Copied</span>
+                                                <Check className="w-[12px] h-[12px] md:w-[14px] md:h-[14px]" />
+                                            </>
+                                        ) : (
+                                            <Copy className="w-full h-full md:w-[16px] md:h-[16px]" />
+                                        )}
                                     </button>
 
                                     <div className="relative z-20 md:z-auto">
