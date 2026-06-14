@@ -58,9 +58,17 @@ const Register = () => {
         ''
     );
 
+    const getCookie = (name) => {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return null;
+    };
+
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
+        const cookieConsent = getCookie('sbc_cookie_consent') || "";
         try {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
@@ -68,7 +76,7 @@ const Register = () => {
                 const idToken = await result.user.getIdToken();
 
                 // Send idToken to backend
-                const userData = await signInWithGoogle({ idToken }).unwrap();
+                const userData = await signInWithGoogle({ idToken, cookieConsent }).unwrap();
                 const profileImage = resolveProfileImageUrl(userData, result.user);
 
                 // Store token + display name for navbar rendering.
@@ -157,9 +165,10 @@ const Register = () => {
 
     const handleRegister = async () => {
         setErrorMsg('');
+        const cookieConsent = getCookie('sbc_cookie_consent') || "";
 
         try {
-            const userData = await register({ name, email, password }).unwrap();
+            const userData = await register({ name, email, password, cookieConsent }).unwrap();
 
             // Store token + display name for navbar rendering.
             try {

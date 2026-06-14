@@ -16,7 +16,20 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-export const analytics = getAnalytics(app);
+
+// Gate Analytics based on cookie consent
+const getCookie = (name) => {
+    if (typeof document === "undefined") return null;
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+};
+
+export let analytics = null;
+if (getCookie('sbc_cookie_consent') === 'accepted') {
+    analytics = getAnalytics(app);
+}
 
 // Initialize Firebase Auth and get a reference to the service
 export const auth = getAuth(app);

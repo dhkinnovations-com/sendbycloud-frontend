@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight, FileText } from 'lucide-react';
 import { termsData } from './termsData';
+import Footer from '../../../shared/components/Footer';
 
 const Terms = () => {
     return (
@@ -72,6 +73,7 @@ const Terms = () => {
                 </p>
 
             </div>
+            <Footer />
         </div>
     );
 };

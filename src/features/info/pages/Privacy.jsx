@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight, FileText } from 'lucide-react';
 import { privacyData } from './privacyData';
+import Footer from '../../../shared/components/Footer';
 
 const Privacy = () => {
     return (
@@ -72,6 +73,7 @@ const Privacy = () => {
                 </p>
 
             </div>
+            <Footer />
         </div>
     );
 };

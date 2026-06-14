@@ -34,6 +34,8 @@ const Terms = lazy(() => import('./features/info/pages/Terms'));
 const Privacy = lazy(() => import('./features/info/pages/Privacy'));
 const About = lazy(() => import('./features/info/pages/About'));
 const Contact = lazy(() => import('./features/info/pages/Contact'));
+const CookiePolicy = lazy(() => import('./features/info/pages/CookiePolicy'));
+const AUP = lazy(() => import('./features/info/pages/AUP'));
 
 const AppContent = () => {
   const location = useLocation();
@@ -125,6 +127,8 @@ useEffect(() => {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/cookie" element={<CookiePolicy />} />
+          <Route path="/acceptable-use" element={<AUP />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
         </Routes>
       </Suspense>

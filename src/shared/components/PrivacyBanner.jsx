@@ -6,8 +6,23 @@ import { Link } from 'react-router-dom';
 const PrivacyBanner = () => {
     const [isVisible, setIsVisible] = useState(false);
 
+    // Helper to get cookie
+    const getCookie = (name) => {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return null;
+    };
+
+    // Helper to set cookie
+    const setCookie = (name, value, days) => {
+        const date = new Date();
+        date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+        document.cookie = `${name}=${value}; expires=${date.toUTCString()}; path=/; SameSite=Lax`;
+    };
+
     useEffect(() => {
-        const consent = localStorage.getItem('sbc_cookie_consent');
+        const consent = getCookie('sbc_cookie_consent');
         if (!consent) {
             const timer = setTimeout(() => {
                 setIsVisible(true);
@@ -17,12 +32,14 @@ const PrivacyBanner = () => {
     }, []);
 
     const handleAccept = () => {
-        localStorage.setItem('sbc_cookie_consent', 'accepted');
+        // Store for 365 days
+        setCookie('sbc_cookie_consent', 'accepted', 365);
         setIsVisible(false);
     };
 
     const handleReject = () => {
-        localStorage.setItem('sbc_cookie_consent', 'rejected');
+        // Store for 14 days or as required
+        setCookie('sbc_cookie_consent', 'rejected', 14);
         setIsVisible(false);
     };
 
@@ -83,12 +100,6 @@ const PrivacyBanner = () => {
                                 className="px-6 h-11 border border-blue-500/25 hover:border-blue-500 text-blue-600 dark:text-blue-450 text-[13px] font-bold rounded-xl hover:bg-blue-50/50 dark:hover:bg-blue-950/15 transition-all active:scale-95"
                             >
                                 Reject All
-                            </button>
-                            <button 
-                                onClick={() => {}}
-                                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-[13px] font-bold px-3 transition-colors hover:underline"
-                            >
-                                Manage Preferences
                             </button>
                         </div>
 

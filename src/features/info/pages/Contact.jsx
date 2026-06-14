@@ -3,6 +3,7 @@ import {
     Mail,
     Send
 } from 'lucide-react';
+import Footer from '../../../shared/components/Footer';
 
 const Contact = () => {
     return (
@@ -102,6 +103,7 @@ const Contact = () => {
                 </motion.div>
 
             </div>
+            <Footer />
         </div>
     );
 };
