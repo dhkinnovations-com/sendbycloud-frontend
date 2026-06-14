@@ -10,8 +10,8 @@ const Footer = () => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
     return (
-        <footer className="bg-slate-50 text-slate-900 dark:bg-[#060813] dark:text-white w-full rounded-t-3xl mt-20 md:mt-32 pb-8 pt-16 px-6 md:px-12 lg:px-20 mx-auto max-w-[1400px] relative">
-            <div className="flex flex-col md:flex-row justify-between gap-12 md:gap-8 lg:gap-16">
+        <footer className="bg-slate-50 text-slate-900 dark:bg-[#060813] dark:text-white w-full rounded-t-3xl mt-20 md:mt-32 pb-8 pt-16 px-6 md:px-12 lg:px-20 mx-auto relative text-left">
+            <div className="flex flex-col md:flex-row justify-between gap-12 md:gap-8 lg:gap-16 max-w-[1400px] mx-auto w-full">
                 
                 {/* Brand Section */}
                 <div className="flex flex-col max-w-sm">
@@ -43,7 +43,6 @@ const Footer = () => {
                         <ul className="flex flex-col gap-3">
                             <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Use</Link></li>
                             <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
-                            <li><Link to="/cookie" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Cookie Policy</Link></li>
                             <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors leading-snug max-w-[150px]">Acceptable Use Policy &<br/>Free Tier Fair Use Policy</Link></li>
                         </ul>
                     </div>

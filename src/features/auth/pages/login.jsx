@@ -363,9 +363,9 @@ const Login = () => {
             <div className="hidden md:flex flex-1 bg-[#1a2b6d] relative overflow-hidden items-center justify-center p-12">
                 {/* Abstract Background patterns */}
                 <div className="absolute inset-0 opacity-40">
-                    <div className="absolute top-[-20%] right-[-10%] w-[900px] h-[900px]" style={{background: 'radial-gradient(circle at top right, rgba(59,130,246,0.45) 0%, transparent 60%)'}} />
-                    <div className="absolute bottom-[-10%] left-[-10%] w-[700px] h-[700px]" style={{background: 'radial-gradient(circle at bottom left, rgba(99,102,241,0.45) 0%, transparent 60%)'}} />
-                    <div className="absolute top-[40%] left-[30%] w-[500px] h-[500px]" style={{background: 'radial-gradient(circle at center, rgba(168,85,247,0.30) 0%, transparent 60%)'}} />
+                    <div className="absolute top-[-20%] right-[-10%] w-[900px] h-[900px]" style={{ background: 'radial-gradient(circle at top right, rgba(59,130,246,0.45) 0%, transparent 60%)' }} />
+                    <div className="absolute bottom-[-10%] left-[-10%] w-[700px] h-[700px]" style={{ background: 'radial-gradient(circle at bottom left, rgba(99,102,241,0.45) 0%, transparent 60%)' }} />
+                    <div className="absolute top-[40%] left-[30%] w-[500px] h-[500px]" style={{ background: 'radial-gradient(circle at center, rgba(168,85,247,0.30) 0%, transparent 60%)' }} />
                 </div>
 
                 <div className="relative z-10 w-full h-full max-w-[800px] flex items-center justify-center">

@@ -220,32 +220,32 @@ const VideosTab = () => {
     const displayVideos = rawVideos
         .filter(v => !optimisticallyDeletedIds.has(v._id))
         .map((v) => {
-        const file = v.files && v.files[0];
-        const shortId = v.shortId || v._id;
-        const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
-        const activeKey = hlsMaster?.key || file?.key;
-        const sourceUrl = buildStreamUrl(shortId, activeKey);
-        const isTranscoding = file?.transcoding || false;
-        const avgProgress = file?.transcodeProgress || 0;
-        return {
-            ...v,
-            id: v._id,
-            title: shortId || file?.name || v._id,
-            originalName: file?.name,
-            src: sourceUrl,
-            qualities: (file?.qualities || []).map((q) => ({
-                ...q,
-                url: buildStreamUrl(shortId, q.key)
-            })),
-            resolution: file?.resolution || null,
-            duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
-            size: formatBytes(v.totalSize),
-            date: new Date(v.createdAt).toLocaleDateString(),
-            thumbnail: null,
-            isTranscoding,
-            avgProgress
-        };
-    });
+            const file = v.files && v.files[0];
+            const shortId = v.shortId || v._id;
+            const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
+            const activeKey = hlsMaster?.key || file?.key;
+            const sourceUrl = buildStreamUrl(shortId, activeKey);
+            const isTranscoding = file?.transcoding || false;
+            const avgProgress = file?.transcodeProgress || 0;
+            return {
+                ...v,
+                id: v._id,
+                title: shortId || file?.name || v._id,
+                originalName: file?.name,
+                src: sourceUrl,
+                qualities: (file?.qualities || []).map((q) => ({
+                    ...q,
+                    url: buildStreamUrl(shortId, q.key)
+                })),
+                resolution: file?.resolution || null,
+                duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
+                size: formatBytes(v.totalSize),
+                date: new Date(v.createdAt).toLocaleDateString(),
+                thumbnail: null,
+                isTranscoding,
+                avgProgress
+            };
+        });
 
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
@@ -313,13 +313,13 @@ const VideosTab = () => {
                                                     <>
                                                         <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                                                             <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
-                                                            <circle 
-                                                                cx="18" cy="18" r="16" fill="none" 
-                                                                className="stroke-indigo-500 transition-all duration-500 ease-out" 
-                                                                strokeWidth="3" 
-                                                                strokeDasharray="100.53" 
-                                                                strokeDashoffset={100.53 - (video.avgProgress / 100) * 100.53} 
-                                                                strokeLinecap="round" 
+                                                            <circle
+                                                                cx="18" cy="18" r="16" fill="none"
+                                                                className="stroke-indigo-500 transition-all duration-500 ease-out"
+                                                                strokeWidth="3"
+                                                                strokeDasharray="100.53"
+                                                                strokeDashoffset={100.53 - (video.avgProgress / 100) * 100.53}
+                                                                strokeLinecap="round"
                                                             />
                                                         </svg>
                                                         <div className="absolute inset-0 flex items-center justify-center">
@@ -330,13 +330,13 @@ const VideosTab = () => {
                                                     <>
                                                         <svg className="w-full h-full transform -rotate-90 animate-spin" viewBox="0 0 36 36">
                                                             <circle cx="18" cy="18" r="16" fill="none" className="stroke-indigo-100 dark:stroke-zinc-800/50" strokeWidth="3" />
-                                                            <circle 
-                                                                cx="18" cy="18" r="16" fill="none" 
+                                                            <circle
+                                                                cx="18" cy="18" r="16" fill="none"
                                                                 className="stroke-indigo-400"
-                                                                strokeWidth="3" 
-                                                                strokeDasharray="100.53" 
+                                                                strokeWidth="3"
+                                                                strokeDasharray="100.53"
                                                                 strokeDashoffset={75}
-                                                                strokeLinecap="round" 
+                                                                strokeLinecap="round"
                                                             />
                                                         </svg>
                                                         <div className="absolute inset-0 flex items-center justify-center">
@@ -414,7 +414,7 @@ const VideosTab = () => {
                                     >
                                         <Trash2 className="w-[16px] h-[16px]" strokeWidth={2} />
                                     </button>
-                                    
+
                                     <AnimatePresence>
                                         {itemToDelete === video.id && (
                                             <motion.div

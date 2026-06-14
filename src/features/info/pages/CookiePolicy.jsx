@@ -15,12 +15,12 @@ const cookieData = [
 
 const CookiePolicy = () => {
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] pb-32 px-6 lg:px-12 relative overflow-hidden font-sans transition-colors duration-300">
+        <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] relative overflow-hidden font-sans transition-colors duration-300">
             {/* Ambient Background Lights - using radial-gradient instead of blur() for Safari perf */}
             <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)'}} />
             <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)'}} />
 
-            <div className="max-w-4xl mx-auto w-full relative z-10">
+            <div className="max-w-4xl mx-auto w-full relative z-10 pb-32 px-6 lg:px-12">
 
                 {/* Header */}
                 <motion.div

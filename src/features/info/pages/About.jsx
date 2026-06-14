@@ -153,13 +153,13 @@ const About = () => {
             </div>
 
             {/* Bottom CTA */}
-            <div className="w-full bg-white dark:bg-zinc-900/40 pt-20 pb-0 text-center border-t border-slate-200/60 dark:border-white/5">
+            <div className="w-full bg-white dark:bg-zinc-900/40 pt-20 pb-0 border-t border-slate-200/60 dark:border-white/5">
                 <motion.div 
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.6 }}
-                    className="max-w-3xl mx-auto flex flex-col items-center px-6 mb-24"
+                    className="max-w-3xl mx-auto flex flex-col items-center px-6 mb-24 text-center"
                 >
                     <p className="text-[17px] sm:text-[19px] text-slate-600 dark:text-zinc-300 leading-relaxed font-medium mb-12">
                         SendByCloud is designed for creators, freelancers, teams, agencies, and anyone who wants a better way to deliver files in the cloud.

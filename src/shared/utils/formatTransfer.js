@@ -26,12 +26,12 @@ export const formatSpeed = (speed) => {
  */
 export const formatETA = (seconds) => {
     if (!seconds || seconds <= 0 || seconds === Infinity) return 'Calculating...';
-    
+
     if (seconds < 60) return `± ${Math.ceil(seconds)} second(s) remaining`;
-    
+
     const minutes = Math.ceil(seconds / 60);
     if (minutes < 60) return `± ${minutes} minute(s) remaining`;
-    
+
     const hours = Math.floor(minutes / 60);
     const remainingMinutes = minutes % 60;
     return `± ${hours}h ${remainingMinutes}m remaining`;

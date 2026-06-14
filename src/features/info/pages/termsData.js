@@ -1,6 +1,15 @@
 export const termsData = [
     {
-        "id": "01",
+        "id": "intro",
+        "title": "Introduction",
+        "content": [
+            "SENDBYCLOUD",
+            "TERMS OF USE",
+            "IMPORTANT LEGAL NOTICE — PLEASE READ CAREFULLY  These Terms of Use constitute a legally binding agreement between you and SendByCloud. By accessing or using the Platform in any manner, you accept all terms set out herein. If you do not agree to these Terms, you must immediately cease all use of the Platform. These Terms include mandatory arbitration provisions and a waiver of class-action rights, in each case subject to any rights you may have under the mandatory laws of your own jurisdiction that cannot lawfully be waived."
+        ]
+    },
+    {
+        "id": "section-1",
         "title": "PREAMBLE AND PRELIMINARY NOTICE",
         "content": [
             "These Terms of Use (“Terms”, “Agreement”, “ToU”) govern all access to and use of the SendByCloud platform, its associated websites, mobile and desktop applications, application programming interfaces and software development kits (where and if made available), and all related services, tools, workflows, and features (collectively, the “Platform” or “Service”) operated by SendByCloud and/or its parent company, affiliates, subsidiaries, and group entities (collectively, “SendByCloud”, “we”, “us”, or “our”).",
@@ -10,7 +19,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "02",
+        "id": "section-2",
         "title": "DEFINITIONS AND INTERPRETATION",
         "content": [
             "2.1  Defined Terms",
@@ -54,7 +63,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "03",
+        "id": "section-3",
         "title": "ELIGIBILITY AND AUTHORITY TO USE",
         "content": [
             "3.1  Minimum Age Requirement",
@@ -70,7 +79,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "04",
+        "id": "section-4",
         "title": "ELECTRONIC ACCEPTANCE AND BINDING CONSENT",
         "content": [
             "4.1  Clickwrap Acceptance",
@@ -84,7 +93,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "05",
+        "id": "section-5",
         "title": "USER TIERS: REGISTERED USERS, GUEST USERS, AND FREE TIER",
         "content": [
             "5.1  Registered Users",
@@ -101,7 +110,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "06",
+        "id": "section-6",
         "title": "ACCOUNT REGISTRATION AND SECURITY",
         "content": [
             "6.1  Account Creation",
@@ -117,7 +126,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "07",
+        "id": "section-7",
         "title": "USER RESPONSIBILITIES AND REPRESENTATIONS",
         "content": [
             "7.1  Representations and Warranties",
@@ -138,7 +147,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "08",
+        "id": "section-8",
         "title": "ACCEPTABLE USE POLICY AND PROHIBITED ACTIVITIES",
         "content": [
             "8.1  Permitted Use",
@@ -167,7 +176,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "09",
+        "id": "section-9",
         "title": "INTERMEDIARY STATUS AND SAFE-HARBOUR PROTECTIONS",
         "content": [
             "9.1  Intermediary Status",
@@ -181,7 +190,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "10",
+        "id": "section-10",
         "title": "COPYRIGHT COMPLAINTS, TAKEDOWN, AND APPEALS",
         "content": [
             "10.1  Copyright Infringement Complaints",
@@ -201,7 +210,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "11",
+        "id": "section-11",
         "title": "INTELLECTUAL PROPERTY RIGHTS",
         "content": [
             "11.1  Platform Intellectual Property",
@@ -221,7 +230,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "12",
+        "id": "section-12",
         "title": "USER CONTENT",
         "content": [
             "12.1  Ownership of User Content",
@@ -245,7 +254,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "13",
+        "id": "section-13",
         "title": "FILE HOSTING, STORAGE, AND DELIVERY",
         "content": [
             "13.1  SendByCloud Is Not a Backup Service",
@@ -264,7 +273,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "14",
+        "id": "section-14",
         "title": "THIRD-PARTY INTEGRATIONS AND INFRASTRUCTURE",
         "content": [
             "14.1  Third-Party Services",
@@ -276,7 +285,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "15",
+        "id": "section-15",
         "title": "SUBSCRIPTION PLANS, BILLING, AND REFUNDS",
         "content": [
             "15.1  Plans and Future Paid Plans",
@@ -297,7 +306,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "16",
+        "id": "section-16",
         "title": "SERVICE MODIFICATIONS, AVAILABILITY, BETA, AND DISCONTINUATION",
         "content": [
             "16.1  Platform Evolution",
@@ -311,7 +320,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "17",
+        "id": "section-17",
         "title": "SUSPENSION, TERMINATION, AND ENFORCEMENT",
         "content": [
             "17.1  Termination by User",
@@ -331,14 +340,14 @@ export const termsData = [
         ]
     },
     {
-        "id": "18",
+        "id": "section-18",
         "title": "DATA PROCESSING, PRIVACY, AND PERSONAL DATA",
         "content": [
             "Your access to and use of the Platform, including the collection, processing, storage, sharing, retention, transfer, and protection of personal data and other information (including recipient and access tracking under Section 12.6), shall be governed by the Privacy Policy, which is incorporated into these Terms by reference and forms an integral part hereof. The Privacy Policy may be accessed at: [Insert Privacy Policy URL]. By accessing or using the Platform, you acknowledge that you have read, understood, and agreed to the Privacy Policy. In the event of any inconsistency between these Terms and the Privacy Policy in relation to the processing of personal data, the Privacy Policy shall prevail to the extent of the inconsistency."
         ]
     },
     {
-        "id": "19",
+        "id": "section-19",
         "title": "SECURITY, CYBERATTACK, AND INFRASTRUCTURE DISCLAIMERS",
         "content": [
             "19.1  Security Measures",
@@ -352,7 +361,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "20",
+        "id": "section-20",
         "title": "DISCLAIMER OF WARRANTIES",
         "content": [
             "DISCLAIMER OF WARRANTIES — READ CAREFULLY  TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE PLATFORM AND ALL SERVICES ARE PROVIDED “AS IS” AND “AS AVAILABLE”, WITHOUT ANY WARRANTY, REPRESENTATION, OR CONDITION OF ANY KIND, WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE. SENDBYCLOUD DISCLAIMS ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, SATISFACTORY QUALITY, TITLE, ACCURACY, RELIABILITY, AND NON-INFRINGEMENT, AND ANY WARRANTIES ARISING FROM COURSE OF DEALING OR TRADE PRACTICE. THIS DISCLAIMER DOES NOT EXCLUDE ANY WARRANTY OR GUARANTEE THAT CANNOT LAWFULLY BE EXCLUDED UNDER APPLICABLE LAW, INCLUDING MANDATORY CONSUMER GUARANTEES IN YOUR JURISDICTION.",
@@ -369,7 +378,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "21",
+        "id": "section-21",
         "title": "PLATFORM AVAILABILITY AND NO GUARANTEE OF DELIVERY",
         "content": [
             "21.1  Availability Disclaimer",
@@ -381,7 +390,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "22",
+        "id": "section-22",
         "title": "LIMITATION OF LIABILITY",
         "content": [
             "LIMITATION OF LIABILITY — READ CAREFULLY  THIS SECTION CONTAINS IMPORTANT LIMITATIONS ON SENDBYCLOUD’S LIABILITY AND FORMS A FUNDAMENTAL BASIS OF THE BARGAIN BETWEEN SENDBYCLOUD AND USERS. NOTHING IN THIS SECTION LIMITS ANY LIABILITY THAT CANNOT BE LIMITED OR EXCLUDED UNDER APPLICABLE LAW.",
@@ -400,7 +409,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "23",
+        "id": "section-23",
         "title": "USER INDEMNIFICATION OBLIGATIONS",
         "content": [
             "23.1  Indemnification Obligation",
@@ -412,7 +421,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "24",
+        "id": "section-24",
         "title": "ASSUMPTION OF RISK AND NATURE OF USE",
         "content": [
             "24.1  Assumption of Risk",
@@ -424,7 +433,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "25",
+        "id": "section-25",
         "title": "EXPORT CONTROLS, SANCTIONS, AND INTERNATIONAL COMPLIANCE",
         "content": [
             "25.1  Export Control Compliance",
@@ -436,7 +445,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "26",
+        "id": "section-26",
         "title": "ANTI-SCRAPING, ANTI-AUTOMATION, AND API RESTRICTIONS",
         "content": [
             "26.1  Prohibition on Automated Access",
@@ -448,7 +457,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "27",
+        "id": "section-27",
         "title": "FORCE MAJEURE",
         "content": [
             "27.1  Force Majeure Events",
@@ -460,7 +469,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "28",
+        "id": "section-28",
         "title": "CONFIDENTIALITY",
         "content": [
             "28.1  Platform Confidential Information",
@@ -472,7 +481,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "29",
+        "id": "section-29",
         "title": "DISPUTE RESOLUTION, ARBITRATION, AND GOVERNING LAW",
         "content": [
             "29.1  Informal Resolution",
@@ -492,7 +501,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "30",
+        "id": "section-30",
         "title": "GENERAL PROVISIONS",
         "content": [
             "30.1  Entire Agreement",
@@ -524,7 +533,7 @@ export const termsData = [
         ]
     },
     {
-        "id": "31",
+        "id": "section-31",
         "title": "CONTACT INFORMATION AND DESIGNATED OFFICERS",
         "content": [
             "For general queries and support, the main contact for Users is support@sendbycloud.com. For specific legal and compliance matters, the following dedicated channels are provided:",
@@ -539,15 +548,15 @@ export const termsData = [
             "Security Incidents",
             "security@sendbycloud.com",
             "Grievance Officer",
-            "[NAME]  |  grievance@sendbycloud.com  |  [PHONE]",
+            "grievance@sendbycloud.com",
             "Registered Address",
-            "[REGISTERED ADDRESS, INDIA]",
+            "Mumbai, India",
             "Platform URL",
-            "https://app.sendbycloud.com"
+            "https://sendbycloud.com"
         ]
     },
     {
-        "id": "32",
+        "id": "section-32",
         "title": "ACKNOWLEDGEMENT OF TERMS",
         "content": [
             "ACKNOWLEDGEMENT  BY ACCESSING OR USING THE SENDBYCLOUD PLATFORM IN ANY MANNER, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS OF USE IN THEIR ENTIRETY, INCLUDING THE ARBITRATION AGREEMENT, CLASS-ACTION WAIVER, LIMITATION OF LIABILITY, AND INDEMNIFICATION PROVISIONS, IN EACH CASE SUBJECT TO ANY MANDATORY RIGHTS YOU HAVE UNDER THE LAWS OF YOUR OWN JURISDICTION. IF YOU DO NOT AGREE, YOU MUST IMMEDIATELY CEASE ALL USE OF THE PLATFORM.",

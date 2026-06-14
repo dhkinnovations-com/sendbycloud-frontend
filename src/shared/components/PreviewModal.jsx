@@ -1,4 +1,4 @@
-import React,{useEffect} from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud, Folder } from 'lucide-react';
 
@@ -130,7 +130,7 @@ const PreviewModal = ({
 
     useEffect(() => {
         if (isOpen) {
-            setActiveFileIndex(0); 
+            setActiveFileIndex(0);
             document.body.classList.add('video-overlay-open');
         } else {
             document.body.classList.remove('video-overlay-open');
@@ -220,9 +220,9 @@ const PreviewModal = ({
         const width = isThumbnail ? 240 : 1200;
         const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
         const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
-        
+
         if (isImage(file) && transferId && file.key) {
-             return getStreamImageUrl(file.key);
+            return getStreamImageUrl(file.key);
         }
 
         return file.url ||
@@ -337,7 +337,7 @@ const PreviewModal = ({
                                     </p>
                                 </div>
                             </div>
-                            
+
                             <button
                                 type="button"
                                 onClick={handleClose}
@@ -367,13 +367,13 @@ const PreviewModal = ({
                         </div>
 
                         {/* Body Container */}
-                        <div 
+                        <div
                             className="flex flex-1 flex-col sm:flex-row overflow-hidden sm:px-4 sm:pb-4 gap-0 sm:gap-4"
                             onTouchStart={onTouchStart}
                             onTouchMove={onTouchMove}
                             onTouchEnd={onTouchEnd}
                         >
-                            
+
                             {/* Desktop Sidebar */}
                             {displayFiles.length > 1 && (
                                 <div className="hidden sm:flex w-[60px] shrink-0 flex-col gap-3 overflow-y-auto no-scrollbar py-2">
@@ -388,11 +388,10 @@ const PreviewModal = ({
                                             <div key={idx} className="relative flex items-center justify-center w-full">
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); setActiveFileIndex(idx); }}
-                                                    className={`w-12 h-12 rounded-[14px] flex items-center justify-center transition-all overflow-hidden ${
-                                                        isActive 
-                                                            ? 'bg-[#3b82f6]/10 border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]' 
+                                                    className={`w-12 h-12 rounded-[14px] flex items-center justify-center transition-all overflow-hidden ${isActive
+                                                            ? 'bg-[#3b82f6]/10 border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
                                                             : 'bg-[#2b2d35] hover:bg-[#343741]'
-                                                    }`}
+                                                        }`}
                                                     title={fileName}
                                                 >
                                                     {fileIsImage ? (
@@ -432,7 +431,7 @@ const PreviewModal = ({
                                                 try {
                                                     const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
                                                     const data = await response.json();
-                                                    
+
                                                     if (data.status) {
                                                         const { downloadToDisk } = await import('../services/downloadToDisk');
                                                         const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
@@ -502,7 +501,7 @@ const PreviewModal = ({
                                                             resolution={activeVideoData.resolution}
                                                             qualities={activeVideoData.qualities}
                                                             poster={activeVideoData.poster}
-                                                            onClose={() => {}}
+                                                            onClose={() => { }}
                                                         />
                                                     </div>
                                                 </div>
@@ -520,8 +519,8 @@ const PreviewModal = ({
                                                     {activeFile?.name || activeFile?.fileName || 'Unknown Item'}
                                                 </h2>
                                                 <p className="text-zinc-500 font-medium text-sm sm:text-base mt-1">
-                                                    {activeFile?._isFolder ? 
-                                                        `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}` 
+                                                    {activeFile?._isFolder ?
+                                                        `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}`
                                                         : 'Preview unavailable for this file type'
                                                     }
                                                 </p>
@@ -536,9 +535,9 @@ const PreviewModal = ({
                                 <div className="sm:hidden shrink-0 bg-[#101217] pb-6 pt-4 w-full">
                                     <div className="flex justify-center gap-1.5 mb-5">
                                         {displayFiles.map((_, idx) => (
-                                            <div 
-                                                key={idx} 
-                                                className={`h-[3px] rounded-full transition-all ${idx === activeFileIndex ? 'w-6 bg-[#3b82f6]' : 'w-4 bg-[#2b2d35]'}`} 
+                                            <div
+                                                key={idx}
+                                                className={`h-[3px] rounded-full transition-all ${idx === activeFileIndex ? 'w-6 bg-[#3b82f6]' : 'w-4 bg-[#2b2d35]'}`}
                                             />
                                         ))}
                                     </div>
@@ -550,16 +549,15 @@ const PreviewModal = ({
                                             const previewUrl = getPreviewUrl(file, true);
                                             const fileIsImage = previewUrl && isImage(file);
                                             const fileIsVideo = previewUrl && isVideo(file);
-                                            
+
                                             return (
-                                                     <button
+                                                <button
                                                     key={idx}
                                                     onClick={(e) => { e.stopPropagation(); setActiveFileIndex(idx); }}
-                                                    className={`relative shrink-0 flex flex-col items-center justify-center w-[72px] h-[80px] rounded-[16px] overflow-hidden transition-all snap-center ${
-                                                        isActive 
-                                                            ? 'bg-[#3b82f6]/10 border border-[#3b82f6] shadow-[0_0_15px_rgba(59,130,246,0.1)] text-[#3b82f6]' 
+                                                    className={`relative shrink-0 flex flex-col items-center justify-center w-[72px] h-[80px] rounded-[16px] overflow-hidden transition-all snap-center ${isActive
+                                                            ? 'bg-[#3b82f6]/10 border border-[#3b82f6] shadow-[0_0_15px_rgba(59,130,246,0.1)] text-[#3b82f6]'
                                                             : 'bg-[#1a1c23] hover:bg-[#22252e] border border-transparent text-zinc-500'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {fileIsImage ? (
                                                         <div className="absolute inset-0 w-full h-full">
@@ -580,7 +578,7 @@ const PreviewModal = ({
                                                             {file._isFolder ? <Folder className="w-6 h-6 text-blue-400 opacity-80" /> : isPdf(file) ? <FileText className="w-5 h-5" /> : <LucideFile className="w-5 h-5" />}
                                                         </div>
                                                     )}
-                                                    
+
                                                     {(fileIsImage || fileIsVideo) ? (
                                                         <span className="text-[10px] font-bold tracking-wider absolute bottom-2 z-10 text-white drop-shadow-md">
                                                             {extension.substring(0, 4)}
@@ -602,12 +600,12 @@ const PreviewModal = ({
                         <div className="shrink-0 sm:border-t border-white/5 bg-[#101217] sm:bg-[#212329] px-4 pt-3 pb-10 sm:py-3 sm:pb-3 flex items-center justify-between z-20">
                             <div className="flex items-center gap-1.5 text-zinc-400">
                                 <Cloud className="w-4 h-4 hidden sm:block opacity-70" />
-                                <svg className="w-4 h-4 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                                <svg className="w-4 h-4 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></svg>
                                 <span className="text-[12px] sm:text-[13px] font-semibold text-zinc-400 tracking-wide">
                                     Total: <span className="text-white">{formatBytes(finalSize)}</span>
                                 </span>
                             </div>
-                            
+
                             <div className="flex gap-3">
                                 {transferId && (
                                     <button
@@ -625,17 +623,17 @@ const PreviewModal = ({
                                                     // Fetch the download URL from backend which has Content-Disposition: attachment
                                                     const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
                                                     const data = await response.json();
-                                                    
+
                                                     if (data.status) {
                                                         const { downloadToDisk } = await import('../services/downloadToDisk');
-                                                        
+
                                                         // Download single file
                                                         if (displayFiles.length === 1 && !activeFile?._isFolder) {
                                                             const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
                                                             if (targetFile?.url) {
                                                                 await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
                                                             }
-                                                        } 
+                                                        }
                                                         // Download all (ZIP)
                                                         else {
                                                             const zipDownloadUrl = password

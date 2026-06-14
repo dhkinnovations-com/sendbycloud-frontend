@@ -11,7 +11,7 @@ export const privacyData = [
     },
     {
         "id": "section-1",
-        "title": "1.  INTRODUCTION AND SCOPE",
+        "title": "INTRODUCTION AND SCOPE",
         "content": [
             "1.1  About This Policy",
             "This Privacy Policy (“Policy”, “Privacy Policy”) describes how SendByCloud (“SendByCloud”, “we”, “us”, “our”) collects, uses, stores, discloses, transfers, and otherwise processes personal data and information in connection with the Platform accessible at app.sendbycloud.com and all associated services, applications, and features (collectively, the “Platform”). SendByCloud is a cloud storage, smart file-sharing, file-delivery, preview, video-streaming, feedback, and analytics software-as-a-service (SaaS) platform, and may in future include payment-on-link and creator-monetisation functionality. This Policy reflects that broad, evolving feature set and is not limited to simple file transfer.",
@@ -30,7 +30,7 @@ export const privacyData = [
     },
     {
         "id": "section-2",
-        "title": "2.  DEFINITIONS AND INTERPRETATION",
+        "title": "DEFINITIONS AND INTERPRETATION",
         "content": [
             "In this Privacy Policy, unless the context otherwise requires:",
             "“Applicable Law” means all statutes, regulations, rules, and instruments applicable to the processing of personal data in any relevant jurisdiction, including the DPDP Act, the IT Act, the GDPR, the UK GDPR, the CCPA/CPRA, and all successor and subordinate legislation, together with any other privacy or data-protection law applicable based on the location of the User and where the Platform is offered.",
@@ -56,7 +56,7 @@ export const privacyData = [
     },
     {
         "id": "section-3",
-        "title": "3.  CATEGORIES OF INFORMATION COLLECTED",
+        "title": "CATEGORIES OF INFORMATION COLLECTED",
         "content": [
             "3.1  Overview of Data Collection",
             "SendByCloud collects personal data and other information in several ways: directly from you when you register, use, or interact with the Platform (whether as a Registered User or a Guest User); automatically through the operation of the Platform and its technical infrastructure; and, in limited circumstances, from third-party sources. The categories below apply according to how you use the Platform.",
@@ -102,7 +102,7 @@ export const privacyData = [
     },
     {
         "id": "section-4",
-        "title": "4.  PURPOSES OF PROCESSING AND LAWFUL BASES",
+        "title": "PURPOSES OF PROCESSING AND LAWFUL BASES",
         "content": [
             "4.1  Overview of Processing Purposes",
             "SendByCloud processes personal data only for the purposes described below and, where required by Applicable Law, on the basis of a recognised lawful ground. The table summarises the principal processing activities, their purposes, and the applicable lawful bases.",
@@ -161,7 +161,7 @@ export const privacyData = [
     },
     {
         "id": "section-5",
-        "title": "5.  DATA SHARING AND DISCLOSURE PRACTICES",
+        "title": "DATA SHARING AND DISCLOSURE PRACTICES",
         "content": [
             "5.1  General Principle",
             "SendByCloud does not sell personal data. SendByCloud does not share personal data with third parties except as described in this Section, as required by Applicable Law, or with your prior Consent.",
@@ -193,7 +193,7 @@ export const privacyData = [
     },
     {
         "id": "section-6",
-        "title": "6.  INTERNATIONAL DATA TRANSFERS",
+        "title": "INTERNATIONAL DATA TRANSFERS",
         "content": [
             "6.1  Cross-Border Transfer Practices",
             "SendByCloud operates globally and may transfer, store, or process personal data in jurisdictions outside the country in which you are located, including outside India. Such transfers may occur through cloud Infrastructure Providers, Subprocessors, and affiliated entities located in multiple jurisdictions.",
@@ -207,7 +207,7 @@ export const privacyData = [
     },
     {
         "id": "section-7",
-        "title": "7.  DATA RETENTION AND DELETION",
+        "title": "DATA RETENTION AND DELETION",
         "content": [
             "7.1  Retention Principles",
             "SendByCloud retains personal data only for as long as necessary for the purposes described in this Policy, for the period of your use of the Platform, and for such additional periods as required by Applicable Law, regulatory obligations, or legitimate business purposes such as dispute resolution and legal defence. There is a difference between (i) your uploaded files and Content, which follow the deletion and expiry rules below, and (ii) limited records and logs that we are required or permitted to keep by law, which are described in Section 7.6.",
@@ -226,7 +226,7 @@ export const privacyData = [
     },
     {
         "id": "section-8",
-        "title": "8.  COOKIES AND TRACKING TECHNOLOGIES",
+        "title": "COOKIES AND TRACKING TECHNOLOGIES",
         "content": [
             "8.1  Standalone Cookie Policy",
             "This Section summarises SendByCloud’s use of cookies and similar technologies. A separate, standalone Cookie Policy page provides the detailed cookie list and is incorporated into this Policy by reference. Where there is any inconsistency on cookie matters, the Cookie Policy governs.",
@@ -246,7 +246,7 @@ export const privacyData = [
     },
     {
         "id": "section-9",
-        "title": "9.  DATA PRINCIPAL RIGHTS AND CONTROLS",
+        "title": "DATA PRINCIPAL RIGHTS AND CONTROLS",
         "content": [
             "9.1  Overview of Rights",
             "Subject to applicable legal limitations and our processing purposes, you may have the following rights in respect of your personal data: right of access; right of correction and completion; right of erasure (subject to our legal retention obligations and legitimate interests); right to withdraw consent (without affecting prior lawful processing); right to object to processing based on legitimate interests, including direct marketing; right to grievance redress; right to data portability where technically feasible and required by law; and right to restrict processing in certain circumstances. The precise rights available to you depend on the law applicable in your jurisdiction (see Section 14).",
@@ -260,7 +260,7 @@ export const privacyData = [
     },
     {
         "id": "section-10",
-        "title": "10.  CHILDREN’S PRIVACY",
+        "title": "CHILDREN’S PRIVACY",
         "content": [
             "10.1  Age Restriction",
             "The Platform is not directed at, and is not intended for use by, individuals under the age of eighteen (18) or the applicable age of majority in their jurisdiction, whichever is greater. This 18+ threshold applies to all users, including students, and has been adopted because it is the safer position under the DPDP Act and comparable child-protection provisions. SendByCloud does not knowingly collect personal data from minors, and if we become aware that a minor’s data has been collected without appropriate parental or guardian consent, we will take prompt steps to delete it.",
@@ -272,7 +272,7 @@ export const privacyData = [
     },
     {
         "id": "section-11",
-        "title": "11.  ENTERPRISE ACCOUNTS, WORKSPACES, AND ORGANISATIONAL DATA",
+        "title": "ENTERPRISE ACCOUNTS, WORKSPACES, AND ORGANISATIONAL DATA",
         "content": [
             "11.1  Administrator Controls",
             "Enterprise account administrators have significant control over the data and activities of Authorised Users within their organisational account, including the ability to access, modify, export, and delete User Content. SendByCloud is not liable for privacy or data-protection issues arising from an administrator’s exercise of such controls.",
@@ -286,7 +286,7 @@ export const privacyData = [
     },
     {
         "id": "section-12",
-        "title": "12.  SECURITY MEASURES AND BREACH MANAGEMENT",
+        "title": "SECURITY MEASURES AND BREACH MANAGEMENT",
         "content": [
             "12.1  Technical and Organisational Measures",
             "SendByCloud implements technical and organisational measures designed to protect personal data against unauthorised access, disclosure, alteration, loss, and destruction, including: encryption of data in transit (TLS 1.2 or higher); encryption of data at rest (AES-256 or equivalent); role-based access controls on a need-to-know basis; availability of two-factor authentication; password storage using strong one-way hashing (no plaintext passwords); regular internal security assessments and vulnerability management; intrusion detection and anomaly monitoring; and confidentiality and security-training obligations on personnel with access to personal data.",
@@ -300,7 +300,7 @@ export const privacyData = [
     },
     {
         "id": "section-13",
-        "title": "13.  USER-CONTROLLED DATA SHARING AND THIRD-PARTY RISKS",
+        "title": "USER-CONTROLLED DATA SHARING AND THIRD-PARTY RISKS",
         "content": [
             "13.1  User-Controlled Sharing",
             "Users retain control over the data they choose to share through Delivery Links, Workspace invitations, and third-party integrations. SendByCloud is not responsible for: the use to which Client Recipients put shared information; the data practices of third-party tools connected to the Platform; or the accuracy or sensitivity of User Content.",
@@ -314,7 +314,7 @@ export const privacyData = [
     },
     {
         "id": "section-14",
-        "title": "14.  REGIONAL PRIVACY RIGHTS AND ADDENDA",
+        "title": "REGIONAL PRIVACY RIGHTS AND ADDENDA",
         "content": [
             "REGIONAL ADDENDUM  This Section supplements the main Policy with region-specific provisions for users in India, the European Economic Area, the United Kingdom, and California, and a general clause for users in other jurisdictions. In the event of conflict between a regional addendum and the main Policy, the addendum prevails for users in the relevant region.",
             "Part A — India: DPDP Act Rights and Obligations",
@@ -330,7 +330,7 @@ export const privacyData = [
     },
     {
         "id": "section-15",
-        "title": "15.  AI, MACHINE LEARNING, AND AUTOMATED PROCESSING",
+        "title": "AI, MACHINE LEARNING, AND AUTOMATED PROCESSING",
         "content": [
             "WE DO NOT TRAIN AI ON YOUR FILES WITHOUT YOUR CONSENT  SendByCloud will not use the substantive content of your files (your User Content) to train, develop, fine-tune, or improve any artificial-intelligence or machine-learning models, unless you give clear, explicit, informed, opt-in consent. This commitment is fundamental to user trust. SendByCloud may use aggregated and de-identified operational and technical metadata (which does not identify you or reveal the substance of your files) to monitor, secure, and improve the Platform.",
             "15.1  Current Automated Processing",
@@ -343,7 +343,7 @@ export const privacyData = [
     },
     {
         "id": "section-16",
-        "title": "16.  CONTACT, GRIEVANCE OFFICER, AND REGULATORY CONTACTS",
+        "title": "CONTACT, GRIEVANCE OFFICER, AND REGULATORY CONTACTS",
         "content": [
             "For all privacy-related enquiries, access requests, corrections, and general data-protection matters, please use the following channels. For general product support, the main contact is support@sendbycloud.com.",
             "16.1  Privacy and Grievance Contacts",
@@ -354,11 +354,11 @@ export const privacyData = [
             "Legal Notices",
             "legal@sendbycloud.com",
             "Grievance Officer",
-            "[NAME]  |  grievance@sendbycloud.com  |  [PHONE]",
+            "grievance@sendbycloud.com",
             "Postal Address",
-            "[Company Registered Address, India]",
+            "Mumbai, India",
             "Platform",
-            "https://app.sendbycloud.com",
+            "https://sendbycloud.com",
             "Response Time (India — DPDP)",
             "30 days from receipt of request",
             "Response Time (GDPR / UK)",
@@ -381,7 +381,7 @@ export const privacyData = [
     },
     {
         "id": "section-17",
-        "title": "17.  PLATFORM RIGHTS, DISCLAIMERS, AND GENERAL PROVISIONS",
+        "title": "PLATFORM RIGHTS, DISCLAIMERS, AND GENERAL PROVISIONS",
         "content": [
             "17.1  Right to Preserve and Disclose Data",
             "SendByCloud may retain personal data and records where required to: comply with Applicable Law or legal process; enforce the Terms of Use or this Policy; detect, prevent, or investigate fraud, security threats, or illegal activities; protect the rights, property, or safety of SendByCloud, its users, or the public; or fulfil any other legitimate regulatory or legal obligation. Such retention is separate from routine retention periods and applies for as long as the relevant obligation subsists. Consistent with Section 7.4, this does not mean SendByCloud retains your deleted or expired uploaded files for recovery.",
@@ -403,7 +403,7 @@ export const privacyData = [
     },
     {
         "id": "section-18",
-        "title": "18.  ACKNOWLEDGEMENT",
+        "title": "ACKNOWLEDGEMENT",
         "content": [
             "ACKNOWLEDGEMENT OF PRIVACY POLICY  BY USING THE SENDBYCLOUD PLATFORM, YOU CONFIRM THAT YOU HAVE READ AND UNDERSTOOD THIS PRIVACY POLICY. WHERE THE LAW REQUIRES YOUR CONSENT FOR A PARTICULAR PROCESSING ACTIVITY, THAT PROCESSING IS CARRIED OUT ONLY ON THE BASIS OF YOUR CONSENT. IF YOU DO NOT AGREE TO THIS POLICY, PLEASE DISCONTINUE USE OF THE PLATFORM AND CONTACT US TO REQUEST DELETION OF YOUR ACCOUNT AND DATA.",
             "This Privacy Policy was last reviewed on [INSERT DATE].",
