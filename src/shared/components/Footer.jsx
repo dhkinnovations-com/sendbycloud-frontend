@@ -10,7 +10,7 @@ const Footer = () => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
     return (
-        <footer className="w-full mt-20 md:mt-32 pb-8 px-4 md:px-12 lg:px-20 mx-auto relative text-left">
+        <footer className="w-full mt-8 md:mt-12 pb-8 px-4 md:px-12 lg:px-20 mx-auto relative text-left">
             <div className="flex flex-col md:flex-row justify-between gap-12 md:gap-8 lg:gap-16 max-w-[1100px] mx-auto w-full bg-white dark:bg-[#0A0D1E]/50 border border-slate-200 dark:border-white/5 rounded-[32px] p-8 md:p-12 lg:p-16 shadow-sm">
                 
                 {/* Brand Section */}

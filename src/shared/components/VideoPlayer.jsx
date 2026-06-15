@@ -198,11 +198,11 @@ const YtPlayerSettings = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.18 }}
-            className={`${YT_MENU_SHELL} ${positionClass} ${dense ? 'rounded-xl' : ''}`}
+            className={`${YT_MENU_SHELL} flex flex-col ${positionClass} ${dense ? 'rounded-xl max-h-[calc(100%-4rem)]' : 'max-h-[70vh]'}`}
             onClick={(e) => e.stopPropagation()}
         >
             {settingsView === 'main' && !isExpanded && (
-                <div className={`flex flex-col ${dense ? 'py-0.5' : 'py-1'}`}>
+                <div className={`flex flex-col flex-1 min-h-0 overflow-y-auto no-scrollbar ${dense ? 'py-0.5' : 'py-1'}`}>
                     {hasMultipleQualities && (
                         <YtSettingsRow
                             dense={dense}
@@ -223,10 +223,10 @@ const YtPlayerSettings = ({
             )}
 
             {(settingsView === 'main' && isExpanded) && (
-                <div className={`flex flex-col max-h-[min(65dvh,450px)] py-1 overflow-y-auto no-scrollbar`}>
+                <div className={`flex flex-col flex-1 min-h-0 py-1 overflow-y-auto no-scrollbar`}>
                     {hasMultipleQualities && (
                         <>
-                            <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1">
+                            <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1 shrink-0">
                                 <Layers className="h-4 w-4 text-white/70" />
                                 <span className="text-[12px] font-bold text-white/70 uppercase tracking-wider">Quality</span>
                             </div>
@@ -260,15 +260,15 @@ const YtPlayerSettings = ({
                                         onClick={() => handleQualityChange(q.label, undefined, q.url)}
                                     />
                                 ))}
-                            <div className="h-px bg-white/5 my-2 w-full mx-auto" />
+                            <div className="h-px bg-white/5 my-2 w-full mx-auto shrink-0" />
                         </>
                     )}
 
-                    <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1">
+                    <div className="px-4 py-2 flex items-center gap-2 border-b border-white/5 mb-1 shrink-0">
                         <Gauge className="h-4 w-4 text-white/70" />
                         <span className="text-[12px] font-bold text-white/70 uppercase tracking-wider">Speed</span>
                     </div>
-                    <div className="flex flex-wrap gap-1 px-3 pb-2">
+                    <div className="flex flex-wrap gap-1 px-3 pb-2 shrink-0">
                         {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
                             <button
                                 key={rate}
@@ -288,9 +288,9 @@ const YtPlayerSettings = ({
             )}
 
             {settingsView === 'quality' && (
-                <div className={`flex flex-col ${dense ? 'max-h-[11rem]' : 'max-h-[min(55dvh,360px)]'}`}>
+                <div className="flex flex-col flex-1 min-h-0">
                     {subHeader('Quality')}
-                    <div className="overflow-y-auto no-scrollbar">
+                    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
                         <YtSettingsOption
                             dense={dense}
                             selected={quality === 'Auto'}
@@ -326,9 +326,9 @@ const YtPlayerSettings = ({
             )}
 
             {settingsView === 'speed' && (
-                <div className="flex flex-col">
+                <div className="flex flex-col flex-1 min-h-0">
                     {subHeader('Speed')}
-                    <div className="overflow-y-auto no-scrollbar">
+                    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
                         {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
                             <YtSettingsOption
                                 key={rate}
