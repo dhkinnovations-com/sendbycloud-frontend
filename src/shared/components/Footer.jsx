@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, X } from 'lucide-react';
-import logoDark from '../../assets/sbc-logo-dark1.svg';
-import logoBright from '../../assets/sbc-logo-bright.svg';
+import logoTextDark from '../../assets/sbc-text-dark.svg';
+import logoTextWhite from '../../assets/sbc-white-text.svg';
 import FeedbackModal from '../../features/home/components/FeedbackModal';
 
 const Footer = () => {
@@ -11,14 +11,14 @@ const Footer = () => {
 
     return (
         <footer className="w-full mt-8 md:mt-12 pb-8 px-4 md:px-12 lg:px-20 mx-auto relative text-left">
-            <div className="flex flex-col md:flex-row justify-between gap-12 md:gap-8 lg:gap-16 max-w-[1100px] mx-auto w-full bg-white dark:bg-[#0A0D1E]/50 border border-slate-200 dark:border-white/5 rounded-[32px] p-8 md:p-12 lg:p-16 shadow-sm">
+            <div className="flex flex-col md:flex-row justify-between gap-12 md:gap-8 lg:gap-16 max-w-[1100px] mx-auto w-full bg-white dark:bg-[#0A0D1E]/60 border border-slate-200 dark:border-white/10 rounded-[32px] p-8 md:p-12 lg:p-16 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.05)]">
                 
                 {/* Brand Section */}
                 <div className="flex flex-col max-w-md">
                     <div className="flex items-center gap-2 mb-6">
                         <Link to="/" className="flex shrink-0 hover:scale-[1.02] active:scale-95 transition-transform">
-                            <img src={logoBright} alt="SendByCloud" className="h-[28px] w-auto object-contain dark:hidden" />
-                            <img src={logoDark} alt="SendByCloud" className="h-[28px] w-auto object-contain hidden dark:block" />
+                            <img src={logoTextWhite} alt="SendByCloud" className="h-[28px] w-auto object-contain dark:hidden" />
+                            <img src={logoTextDark} alt="SendByCloud" className="h-[28px] w-auto object-contain hidden dark:block" />
                         </Link>
                     </div>
                     <p className="text-slate-500 dark:text-gray-400 text-[14px] font-medium leading-relaxed max-w-[320px]">
