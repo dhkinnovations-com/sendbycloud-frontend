@@ -518,13 +518,17 @@ const UploadsTab = () => {
                                         </div>
                                     </div>
                                 </div>
-                                
-                                {upload.message && (
-                                    <p className="text-[11px] md:text-[13px] text-[#94A3B8] md:text-gray-400 dark:text-zinc-500 italic font-medium truncate w-full max-w-[250px] md:max-w-[400px] pl-[44px] md:pl-0 mt-[5px] md:mt-0.5">
-                                        "{upload.message}"
-                                    </p>
-                                )}
                             </div>
+
+                            {upload.message && upload.message !== upload.shortId && (
+                                <div className="w-full md:absolute md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-auto flex justify-center z-10 pointer-events-none mt-[5px] md:mt-0">
+                                    <div className="inline-flex items-center gap-2 rounded-full border border-gray-100 dark:border-zinc-800 bg-gray-50/90 dark:bg-zinc-900/75 px-3 py-1.5 max-w-[300px] shadow-sm pointer-events-auto">
+                                        <p className="text-[12px] text-gray-700 dark:text-zinc-200 italic font-medium truncate">
+                                            "{upload.message}"
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="flex items-center justify-between md:justify-end gap-3 md:gap-4 w-full md:w-auto z-10 mt-[9px] md:mt-0 pt-[9px] md:pt-0 border-t border-[#F0F2F6] md:border-t-0 dark:border-zinc-800">
                                 

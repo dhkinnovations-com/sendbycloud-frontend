@@ -1068,9 +1068,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 of a full-screen overlay, so the thumbnail acts as the visible state. */}
                 {(isLoading || shouldShowSpinner) && !error && (
                     poster ? (
-                        <div className="pointer-events-none absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-1.5 bg-black/50 backdrop-blur-md rounded-full border border-white/10">
-                            <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            <span className="text-white text-[10px] font-semibold tracking-wider uppercase">Loading</span>
+                        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                            <div className="flex items-center gap-2 px-4 py-2 bg-black/60 backdrop-blur-md rounded-full border border-white/10">
+                                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                <span className="text-white text-[11px] font-semibold tracking-wider uppercase">Loading</span>
+                            </div>
                         </div>
                     ) : (
                         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">

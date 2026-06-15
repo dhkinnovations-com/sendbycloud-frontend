@@ -11,7 +11,7 @@ const Terms = () => {
             <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)'}} />
             <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)'}} />
 
-            <div className="max-w-4xl mx-auto w-full relative z-10 pb-32 px-6 lg:px-12">
+            <div className="max-w-6xl mx-auto w-full relative z-10 pb-32 px-6 lg:px-12">
 
                 {/* Header */}
                 <motion.div
@@ -37,7 +37,7 @@ const Terms = () => {
                     initial={{ opacity: 0, y: 30 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8, delay: 0.2 }}
-                    className="bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.02)] dark:shadow-none relative overflow-hidden"
+                    className="bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800/80 rounded-[32px] p-6 sm:p-10 lg:p-12 shadow-[0_20px_50px_rgba(0,0,0,0.02)] dark:shadow-none relative overflow-y-auto max-h-[70vh] scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-zinc-700"
                 >
                     {/* Soft interior card accent */}
                     <div className="absolute top-0 right-0 w-64 h-64 pointer-events-none" style={{background: 'radial-gradient(circle at top right, rgba(46,61,142,0.07) 0%, transparent 70%)'}} />

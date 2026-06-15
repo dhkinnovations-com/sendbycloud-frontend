@@ -350,11 +350,21 @@ const SettingsTab = () => {
                         Active
                     </div>
                 </div>
-                <div className="text-right">
-                    <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
-                        {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
-                    </p>
-                    <p className="text-xs text-slate-400 dark:text-white/30 mt-1 uppercase tracking-wider font-bold">Member since</p>
+                <div className="flex items-center gap-6 text-right">
+                    {user.cloudflareId && (
+                        <div>
+                            <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
+                                {user.cloudflareId}
+                            </p>
+                            <p className="text-xs text-slate-400 dark:text-white/30 mt-1 uppercase tracking-wider font-bold">Cloudflare ID</p>
+                        </div>
+                    )}
+                    <div>
+                        <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
+                            {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        </p>
+                        <p className="text-xs text-slate-400 dark:text-white/30 mt-1 uppercase tracking-wider font-bold">Member since</p>
+                    </div>
                 </div>
             </div>
 
