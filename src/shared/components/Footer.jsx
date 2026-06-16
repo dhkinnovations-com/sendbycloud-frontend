@@ -11,11 +11,11 @@ const Footer = () => {
 
     return (
         <footer className="w-full mt-8 md:mt-12 pb-8 px-4 md:px-12 lg:px-20 mx-auto relative text-left">
-            <div className="flex flex-col md:flex-row justify-between gap-12 md:gap-8 lg:gap-16 max-w-[1100px] mx-auto w-full bg-white dark:bg-[#0A0D1E]/60 border border-slate-200 dark:border-white/10 rounded-[32px] p-8 md:p-12 lg:p-16 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.05)]">
+            <div className="flex flex-col md:flex-row max-w-[1200px] mx-auto w-full bg-white dark:bg-[#0f111a] border border-slate-200 dark:border-[#1e2136] rounded-[32px] p-8 md:p-12 lg:p-16 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none">
                 
-                {/* Brand Section */}
-                <div className="flex flex-col max-w-md">
-                    <div className="flex items-center gap-2 mb-6">
+                {/* Brand Section - Left Half */}
+                <div className="w-full md:w-1/2 flex flex-col md:pr-16">
+                    <div className="flex items-center gap-2 mb-3">
                         <Link to="/" className="flex shrink-0 hover:scale-[1.02] active:scale-95 transition-transform">
                             <img src={logoTextWhite} alt="SendByCloud" className="h-[28px] w-auto object-contain dark:hidden" />
                             <img src={logoTextDark} alt="SendByCloud" className="h-[28px] w-auto object-contain hidden dark:block" />
@@ -26,21 +26,21 @@ const Footer = () => {
                     </p>
                 </div>
 
-                {/* Links Section */}
-                <div className="flex flex-col sm:flex-row gap-8 sm:gap-10 lg:gap-16">
+                {/* Links Section - Right Half */}
+                <div className="w-full md:w-1/2 flex flex-col sm:flex-row justify-end gap-10 sm:gap-12 lg:gap-20 mt-12 md:mt-0">
                     {/* Product */}
-                    <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-3">
                         <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
-                        <ul className="flex flex-col gap-4">
+                        <ul className="flex flex-col gap-2">
                             <li><Link to="/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</Link></li>
                             <li><Link to="/contact" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Contact Us</Link></li>
                         </ul>
                     </div>
 
                     {/* Legal */}
-                    <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-3">
                         <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
-                        <ul className="flex flex-col gap-4">
+                        <ul className="flex flex-col gap-2">
                             <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Use</Link></li>
                             <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
                             <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors leading-snug inline-block">Acceptable Use &<br/>Fair Use Policy</Link></li>
@@ -48,9 +48,9 @@ const Footer = () => {
                     </div>
 
                     {/* Support */}
-                    <div className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-3">
                         <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Support</h4>
-                        <ul className="flex flex-col gap-4">
+                        <ul className="flex flex-col gap-2">
                             <li>
                                 <button 
                                     onClick={() => setIsFeedbackModalOpen(true)}

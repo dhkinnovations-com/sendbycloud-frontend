@@ -487,9 +487,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         setShowControls(true);
         if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
         if (isPlaying) {
-            controlsTimeoutRef.current = setTimeout(() => { setShowControls(false); setShowSettings(false); }, 3000);
+            controlsTimeoutRef.current = setTimeout(() => { 
+                if (isFullscreen || isTouchEvent) {
+                    setShowControls(false); 
+                    setShowSettings(false); 
+                }
+            }, 5000);
         }
-    }, [isPlaying]);
+    }, [isPlaying, isFullscreen]);
 
     useEffect(() => { resetControlsTimeout(); }, [resetControlsTimeout]);
 

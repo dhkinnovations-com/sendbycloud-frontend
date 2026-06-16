@@ -5,7 +5,7 @@ import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud
 import VideoPlayer from './VideoPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
 
-const FileIcon = ({ type, name, className = '' }) => {
+const FileIcon = ({ name, className = '' }) => {
     const extension = (name || '').split('.').pop().toLowerCase();
 
     if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension)) {
@@ -389,8 +389,8 @@ const PreviewModal = ({
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); setActiveFileIndex(idx); }}
                                                     className={`w-12 h-12 rounded-[14px] flex items-center justify-center transition-all overflow-hidden ${isActive
-                                                            ? 'bg-[#3b82f6]/10 border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
-                                                            : 'bg-[#2b2d35] hover:bg-[#343741]'
+                                                        ? 'bg-[#3b82f6]/10 border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
+                                                        : 'bg-[#2b2d35] hover:bg-[#343741]'
                                                         }`}
                                                     title={fileName}
                                                 >
@@ -493,7 +493,8 @@ const PreviewModal = ({
                                             />
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 sm:p-2 min-h-0">
-                                                <div className="relative shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-black/90 w-full sm:w-auto sm:h-full max-w-full aspect-[16/10] sm:aspect-video mx-auto">
+                                                <div className="relative shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-black/90 flex items-center justify-center mx-auto" style={{ maxWidth: '100%', maxHeight: '100%' }}>
+                                                    <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'/%3E" alt="" className="invisible pointer-events-none" style={{ width: '100vw', maxWidth: '100%', maxHeight: '100%' }} />
                                                     <div className="absolute inset-0 w-full h-full">
                                                         <VideoPlayer
                                                             src={activeVideoData.url}
@@ -555,8 +556,8 @@ const PreviewModal = ({
                                                     key={idx}
                                                     onClick={(e) => { e.stopPropagation(); setActiveFileIndex(idx); }}
                                                     className={`relative shrink-0 flex flex-col items-center justify-center w-[72px] h-[80px] rounded-[16px] overflow-hidden transition-all snap-center ${isActive
-                                                            ? 'bg-[#3b82f6]/10 border border-[#3b82f6] shadow-[0_0_15px_rgba(59,130,246,0.1)] text-[#3b82f6]'
-                                                            : 'bg-[#1a1c23] hover:bg-[#22252e] border border-transparent text-zinc-500'
+                                                        ? 'bg-[#3b82f6]/10 border border-[#3b82f6] shadow-[0_0_15px_rgba(59,130,246,0.1)] text-[#3b82f6]'
+                                                        : 'bg-[#1a1c23] hover:bg-[#22252e] border border-transparent text-zinc-500'
                                                         }`}
                                                 >
                                                     {fileIsImage ? (
