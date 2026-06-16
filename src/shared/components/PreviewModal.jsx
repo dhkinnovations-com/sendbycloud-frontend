@@ -492,17 +492,22 @@ const PreviewModal = ({
                                                 className="w-full h-full max-w-4xl rounded-xl bg-white border border-white/10 shadow-2xl"
                                             />
                                         ) : activeVideoData ? (
-                                            <div className="w-full h-full flex items-center justify-center p-4 sm:p-6 min-h-0">
-                                                <div className="relative w-full max-w-[900px] aspect-video shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-black">
-                                                    <div className="absolute inset-0 w-full h-full">
-                                                        <VideoPlayer
-                                                            src={activeVideoData.url}
-                                                            title={activeVideoData.title}
-                                                            resolution={activeVideoData.resolution}
-                                                            qualities={activeVideoData.qualities}
-                                                            poster={activeVideoData.poster}
-                                                            onClose={() => { }}
-                                                        />
+                                            <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
+                                                <div 
+                                                    className="w-full shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden mx-auto"
+                                                    style={{ maxWidth: 'calc(66vh * 16 / 9)' }}
+                                                >
+                                                    <div className="w-full relative pt-[56.25%]">
+                                                        <div className="absolute inset-0 w-full h-full">
+                                                            <VideoPlayer
+                                                                src={activeVideoData.url}
+                                                                title={activeVideoData.title}
+                                                                resolution={activeVideoData.resolution}
+                                                                qualities={activeVideoData.qualities}
+                                                                poster={activeVideoData.poster}
+                                                                onClose={() => { }}
+                                                            />
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
