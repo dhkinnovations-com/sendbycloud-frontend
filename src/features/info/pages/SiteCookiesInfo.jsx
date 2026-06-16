@@ -1,17 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight, FileText } from 'lucide-react';
-// import { cookieData } from './cookieData'; // Using dummy data for now
+import { cookieData } from './siteCookiesData';
 import Footer from '../../../shared/components/Footer';
-
-const cookieData = [
-    {
-        title: "1. What are Cookies?",
-        content: [
-            "Cookies are small text files placed on your device to store data that can be recalled by a web server in the domain that placed the cookie."
-        ]
-    }
-];
 
 const CookiePolicy = () => {
     return (

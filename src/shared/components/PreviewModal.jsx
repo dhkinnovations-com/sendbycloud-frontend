@@ -493,7 +493,7 @@ const PreviewModal = ({
                                             />
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
-                                                <div 
+                                                <div
                                                     className="w-full shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden mx-auto"
                                                     style={{ maxWidth: 'calc(66vh * 16 / 9)' }}
                                                 >
