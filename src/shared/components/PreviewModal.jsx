@@ -483,7 +483,7 @@ const PreviewModal = ({
                                             <img
                                                 src={activeImageData}
                                                 alt="Preview"
-                                                className="max-w-[90%] max-h-[90%] w-auto object-contain rounded-xl drop-shadow-2xl"
+                                                className="max-w-[90%] max-h-[80%] w-auto object-contain rounded-xl drop-shadow-2xl"
                                             />
                                         ) : activePdfData ? (
                                             <iframe
@@ -492,9 +492,8 @@ const PreviewModal = ({
                                                 className="w-full h-full max-w-4xl rounded-xl bg-white border border-white/10 shadow-2xl"
                                             />
                                         ) : activeVideoData ? (
-                                            <div className="w-full h-full flex items-center justify-center p-0 sm:p-2 min-h-0">
-                                                <div className="relative shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-black/90 flex items-center justify-center mx-auto" style={{ maxWidth: '100%', maxHeight: '100%' }}>
-                                                    <img src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'/%3E" alt="" className="invisible pointer-events-none" style={{ width: '100vw', maxWidth: '100%', maxHeight: '100%' }} />
+                                            <div className="w-full h-full flex items-center justify-center p-4 sm:p-6 min-h-0">
+                                                <div className="relative w-full max-w-[900px] aspect-video shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden bg-black">
                                                     <div className="absolute inset-0 w-full h-full">
                                                         <VideoPlayer
                                                             src={activeVideoData.url}
