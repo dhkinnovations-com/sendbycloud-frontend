@@ -241,7 +241,8 @@ const VideosTab = () => {
                 date: new Date(v.createdAt).toLocaleDateString(),
                 thumbnail: null,
                 isTranscoding,
-                avgProgress
+                avgProgress,
+                allFiles: v.files || []
             };
         });
 
@@ -526,17 +527,26 @@ const VideosTab = () => {
 
             {selectedVideoIndex !== null && (() => {
                 const video = displayVideos[selectedVideoIndex];
-                const displayName = video.originalName || video.title || 'video';
-                const fileName = displayName.includes('.') ? displayName : `${displayName}.mp4`;
-                const files = [{
-                    name: fileName,
-                    type: 'video/mp4',
-                    size: video.totalSize || 0,
-                    url: video.src,
-                    qualities: video.qualities,
-                    resolution: video.resolution,
-                    _originalSrc: video.src // to use in download fallback
-                }];
+                const files = video.allFiles.map(file => {
+                    const displayName = file.name || video.title || 'video';
+                    const fileName = displayName.includes('.') ? displayName : `${displayName}.mp4`;
+                    const hlsMaster = file.qualities?.find(q => q.label === 'HLS_Master');
+                    const activeKey = hlsMaster?.key || file.key;
+                    const srcUrl = buildStreamUrl(video.shortId || video.id, activeKey);
+                    
+                    return {
+                        name: fileName,
+                        type: file.mimeType || 'video/mp4',
+                        size: file.size || 0,
+                        url: srcUrl,
+                        qualities: (file.qualities || []).map(q => ({
+                            ...q,
+                            url: buildStreamUrl(video.shortId || video.id, q.key)
+                        })),
+                        resolution: file.resolution,
+                        _originalSrc: srcUrl
+                    };
+                });
 
                 const handleDownload = () => {
                     const a = document.createElement('a');
