@@ -58,7 +58,7 @@ const DropZone = ({
         setIsSubmitting(true);
         try {
             const { BASE_URL } = await import('../../../app/constant');
-            
+
             const isGoogleFolder = isGoogleDrive && urlString.includes('/folders/');
             let fileName = isGoogleFolder ? 'Google Drive Folder' : (isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link');
             let fileSize = 0;
@@ -76,7 +76,7 @@ const DropZone = ({
                 if (res && res.ok) {
                     const lengthStr = res.headers.get('Content-Length');
                     if (lengthStr) fileSize = parseInt(lengthStr, 10);
-                    
+
                     const disposition = res.headers.get('Content-Disposition') || '';
                     const nameMatch = disposition.match(/filename[^;=\n]*=(['"]?)([^\n;]+)\1/i);
                     const starMatch = disposition.match(/filename\*=utf-8''([^;\n]+)/i);
@@ -226,7 +226,7 @@ const DropZone = ({
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
                                     {/* Close Link View Icon */}
-                                    <div 
+                                    <div
                                         className="absolute top-2.5 right-2.5 p-1 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-colors z-20 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer"
                                         onClick={(e) => {
                                             e.stopPropagation();
@@ -237,7 +237,7 @@ const DropZone = ({
                                         <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
 
-                                    <h3 className="text-[13px] font-bold text-gray-800 dark:text-gray-200 mb-2">Paste File Link</h3>
+                                    <h3 className="text-[12px] font-bold text-gray-800 dark:text-gray-200 mb-2">Paste File Link</h3>
                                     <div className="w-full flex gap-2">
                                         <input
                                             type="text"
@@ -246,7 +246,7 @@ const DropZone = ({
                                             onChange={(e) => setLinkInput(e.target.value)}
                                             onKeyDown={(e) => e.key === 'Enter' && !isSubmitting && handleLinkSubmit()}
                                             disabled={isSubmitting}
-                                            className="flex-1 min-w-0 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl px-3 py-1.5 text-[12px] text-gray-800 dark:text-zinc-200 outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
+                                            className="flex-1 min-w-0 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl px-3  text-[12px] text-gray-800 dark:text-zinc-200 outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
                                         />
                                         <button
                                             onClick={handleLinkSubmit}
@@ -254,20 +254,20 @@ const DropZone = ({
                                             className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl flex-shrink-0 w-9 h-9 flex items-center justify-center transition-colors disabled:opacity-50"
                                             title="Import"
                                         >
-                                            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.5} />}
+                                            {isSubmitting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.5} />}
                                         </button>
                                     </div>
                                     {/* Email hint */}
-                                    {senderEmail ? (
-                                        <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1.5 w-full truncate px-1">
+                                    {/* {senderEmail ? (
+                                        <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1 w-full truncate px-1">
                                             Confirmation to <span className="font-semibold text-gray-500 dark:text-zinc-400">{senderEmail}</span>
                                         </p>
                                     ) : (
-                                        <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1.5 font-medium w-full truncate px-1">
+                                        <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1 font-medium w-full truncate px-1">
                                             ⚠ Enter your email in the form below first
                                         </p>
-                                    )}
-                                    <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4 mt-1">
+                                    )} */}
+                                    <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4 mt-2">
                                         Supports Google Drive &amp; Dropbox
                                     </span>
                                 </motion.div>
@@ -290,7 +290,7 @@ const DropZone = ({
                                     />
 
                                     {/* Link Icon at Top Right */}
-                                    <div 
+                                    <div
                                         className="absolute top-3 right-3 w-[26px] h-[26px] rounded-full bg-[#18181b] hover:bg-black transition-colors z-20 flex items-center justify-center text-white shadow-md cursor-pointer"
                                         onClick={(e) => {
                                             e.stopPropagation();
@@ -305,7 +305,7 @@ const DropZone = ({
                                     >
                                         <Link className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
-    
+
                                     <div className="relative w-11 h-11 flex items-center justify-center mb-2">
                                         <motion.div
                                             className="absolute inset-[-6px] rounded-full border-[2px] border-dashed border-blue-400"
@@ -356,7 +356,7 @@ const DropZone = ({
                                             <Plus className="w-4 h-4" />
                                         </motion.div>
                                     </div>
-    
+
                                     <span className="text-[13px] font-bold mb-0.5 text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                                         Upload {transferType}
                                     </span>

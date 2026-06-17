@@ -135,6 +135,10 @@ const PreviewModal = ({
         } else {
             document.body.classList.remove('video-overlay-open');
         }
+
+        return () => {
+            document.body.classList.remove('video-overlay-open');
+        };
     }, [isOpen]);
 
     const recordPoster = React.useCallback((file, dataUrl) => {
