@@ -351,14 +351,6 @@ const SettingsTab = () => {
                     </div>
                 </div>
                 <div className="flex items-center gap-6 text-right">
-                    {user.cloudflareId && (
-                        <div>
-                            <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
-                                {user.cloudflareId}
-                            </p>
-                            <p className="text-xs text-slate-400 dark:text-white/30 mt-1 uppercase tracking-wider font-bold">Cloudflare ID</p>
-                        </div>
-                    )}
                     <div>
                         <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
                             {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -452,9 +444,19 @@ const SettingsTab = () => {
 
             {/* FORM */}
             <div className="bg-white dark:bg-white/[.02] border border-slate-200 dark:border-white/[.06] rounded-2xl overflow-hidden mt-4 shadow-sm dark:shadow-none">
-                <div className="px-6 py-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[.01]">
-                    <p className="text-lg font-bold text-slate-900 dark:text-white/90">Account settings</p>
-                    <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">Update your profile, address and preferences</p>
+                <div className="px-6 py-5 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[.01] flex items-center justify-between">
+                    <div>
+                        <p className="text-lg font-bold text-slate-900 dark:text-white/90">Account settings</p>
+                        <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">Update your profile, address and preferences</p>
+                    </div>
+                    {user.cloudflareId && (
+                        <div className="text-right">
+                            <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
+                                {user.cloudflareId}
+                            </p>
+                            <p className="text-xs text-slate-400 dark:text-white/30 mt-1 uppercase tracking-wider font-bold">Account ID</p>
+                        </div>
+                    )}
                 </div>
                 <div className="p-6 md:p-8 flex flex-col gap-8">
 

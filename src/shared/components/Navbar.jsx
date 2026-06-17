@@ -10,7 +10,8 @@ import {
     Menu,
     X,
     ChevronDown,
-    LogOut
+    LogOut,
+    User
 } from 'lucide-react';
 import {
     motion,
@@ -388,6 +389,14 @@ const Navbar = ({ onMenuToggle }) => {
                                             </p>
                                         </div>
                                         <div className="p-1.5">
+                                            <Link
+                                                to="/my-account/settings"
+                                                onClick={() => setIsUserDropdownOpen(false)}
+                                                className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
+                                            >
+                                                <span>My Profile</span>
+                                                <User className="w-4 h-4 text-gray-400 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors" />
+                                            </Link>
                                             <button
                                                 onClick={handleLogout}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors group"

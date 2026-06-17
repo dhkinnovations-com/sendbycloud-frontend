@@ -28,7 +28,7 @@ const Privacy = () => {
                     </h1>
                     <p className="text-[13px] font-bold text-slate-500 dark:text-zinc-400 flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Last updated: <strong className="text-slate-800 dark:text-zinc-200">October 24, 2023</strong>
+                        Last updated: <strong className="text-slate-800 dark:text-zinc-200">16 June 2026</strong>
                     </p>
                 </motion.div>
 

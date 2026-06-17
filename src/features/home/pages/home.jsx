@@ -907,30 +907,32 @@ const Home = ({ isNavOpen }) => {
             </main>
 
             {/* Chatbot-style Feedback Widget */}
-            <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
-                <AnimatePresence>
-                    {isFeedbackModalOpen && (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                            className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
-                        >
-                            <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+            {!isPreviewOpen && (
+                <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
+                    <AnimatePresence>
+                        {isFeedbackModalOpen && (
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                                className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
+                            >
+                                <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
 
-                <motion.button
-                    onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="h-12 px-5 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
-                >
-                    {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
-                    <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
-                </motion.button>
-            </div>
+                    <motion.button
+                        onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="h-12 px-5 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
+                    >
+                        {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                        <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
+                    </motion.button>
+                </div>
+            )}
 
             <PreviewModal
                 isOpen={isPreviewOpen}
