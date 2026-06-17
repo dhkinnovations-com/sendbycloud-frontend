@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import logoDarkMode from '../../assets/sbc-logo-black.svg';
-import logoLightMode from '../../assets/sbc-logo-white.svg';
+import logoDarkMode from '../../assets/sbc-logo-black-2.svg';
+import logoLightMode from '../../assets/sbc-logo-white-2.svg';
 import FeedbackModal from '../../features/home/components/FeedbackModal';
 
 const Footer = () => {
