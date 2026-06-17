@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Copy, CheckCircle2, MessageSquare, FileText, X, Link2, ChevronRight } from 'lucide-react';
+import {
+     Check,
+      Copy, 
+      CheckCircle2, 
+      MessageSquare, 
+      FileText,
+       X,
+        Link2,
+         ChevronRight 
+        } from 'lucide-react';
 
 const SuccessCard = ({ shareLink, onReset, isDownloadAble, isEmail, isBackgroundImport, message }) => {
     const [copied, setCopied] = useState(false);

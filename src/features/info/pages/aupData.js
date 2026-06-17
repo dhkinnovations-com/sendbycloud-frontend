@@ -382,7 +382,7 @@ export const aupData = [
             "Registered Address",
             "[REGISTERED ADDRESS, INDIA]",
             "Platform",
-            "https://app.sendbycloud.com"
+            "https://www.sendbycloud.com"
         ]
     },
     {
