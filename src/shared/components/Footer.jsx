@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquare, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import logoDarkMode from '../../assets/sbc-logo-black.svg';
 import logoLightMode from '../../assets/sbc-logo-white.svg';
 import FeedbackModal from '../../features/home/components/FeedbackModal';
@@ -59,6 +59,14 @@ const Footer = () => {
                                     Feedback
                                 </button>
                             </li>
+                            <li>
+                                <Link 
+                                    to="/contact"
+                                    className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors text-left"
+                                >
+                                    Contact Us
+                                </Link>
+                            </li>
                         </ul>
                     </div>
                 </div>
@@ -71,7 +79,7 @@ const Footer = () => {
                 </p>
             </div>
 
-            {/* Chatbot-style Feedback Widget */}
+            {/* Chatbot-style Feedback Widget (Only visible when opened from footer) */}
             <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
                 <AnimatePresence>
                     {isFeedbackModalOpen && (
@@ -86,15 +94,22 @@ const Footer = () => {
                     )}
                 </AnimatePresence>
 
-                <motion.button
-                    onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="h-12 px-5 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
-                >
-                    {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
-                    <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
-                </motion.button>
+                <AnimatePresence>
+                    {isFeedbackModalOpen && (
+                        <motion.button
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.8 }}
+                            onClick={() => setIsFeedbackModalOpen(false)}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="h-12 px-5 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
+                        >
+                            <X className="w-5 h-5" />
+                            <span>Close</span>
+                        </motion.button>
+                    )}
+                </AnimatePresence>
             </div>
         </footer>
     );
