@@ -539,6 +539,8 @@ const VideosTab = () => {
                         type: file.mimeType || 'video/mp4',
                         size: file.size || 0,
                         url: srcUrl,
+                        key: file.key || file.objectKey,
+                        objectKey: file.objectKey || file.key,
                         qualities: (file.qualities || []).map(q => ({
                             ...q,
                             url: buildStreamUrl(video.shortId || video.id, q.key)
@@ -548,22 +550,14 @@ const VideosTab = () => {
                     };
                 });
 
-                const handleDownload = () => {
-                    const a = document.createElement('a');
-                    a.href = video.src;
-                    a.download = fileName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                };
-
                 return (
                     <PreviewModal
                         isOpen={true}
                         onClose={() => setSelectedVideoIndex(null)}
                         files={files}
-                        onDownload={handleDownload}
-                        isDownloadAble={false}
+                        transferId={video.id}
+                        isDownloadAble={video.isDownloadAble || false}
+                        password={video.password}
                     />
                 );
             })()}

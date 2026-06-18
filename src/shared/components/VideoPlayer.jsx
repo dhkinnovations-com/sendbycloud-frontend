@@ -41,28 +41,24 @@ const isHlsSource = (url) => {
 };
 
 const makeHlsConfig = (xhrSetup) => ({
-    // ── YouTube-Style Instant Start & Smooth Playback ─────────────────────────
+    // YouTube-Style Instant Start & Smooth Playback
     capLevelToPlayerSize: true,
     capLevelOnFPSDrop: true,
-    
-    // Start at the absolute lowest quality index automatically
+
     startLevel: 0,
-    testBandwidth: 100000,           
+    testBandwidth: 100000,
     abrEwmaDefaultEstimate: 100000,
-    
-    // ABR tuning: upgrade aggressively if speed is good, but keep headroom
+
     abrBandWidthFactor: 0.9,
     abrBandWidthUpFactor: 0.7,
     abrEwmaFastLive: 3,
     abrEwmaSlowLive: 9,
-    
-    // Generous buffers for seamless playback without stuttering
-    maxBufferLength: 30,             
-    maxMaxBufferLength: 120,         
-    maxBufferSize: 60 * 1024 * 1024, 
-    backBufferLength: 30,            
-    
-    // Forgiving network tolerances
+
+    maxBufferLength: 30,
+    maxMaxBufferLength: 120,
+    maxBufferSize: 60 * 1024 * 1024,
+    backBufferLength: 30,
+
     maxBufferHole: 0.5,
     maxFragLookUpTolerance: 0.3,
     maxLoadingDelay: 4,
@@ -71,12 +67,12 @@ const makeHlsConfig = (xhrSetup) => ({
     fragLoadingTimeOut: 30000,
     fragLoadingMaxRetry: 6,
     fragLoadingRetryDelay: 500,
-    
+
     enableWorker: true,
     lowLatencyMode: false,
-    progressive: true,               // Stream parsing for faster rendering
+    progressive: true,        
     appendErrorMaxRetry: 8,
-    startFragPrefetch: true,         // Prefetch fragments to reduce wait time
+    startFragPrefetch: true,  
     xhrSetup,
 });
 
@@ -487,10 +483,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         setShowControls(true);
         if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
         if (isPlaying) {
-            controlsTimeoutRef.current = setTimeout(() => { 
+            controlsTimeoutRef.current = setTimeout(() => {
                 if (isFullscreen || isTouchEvent) {
-                    setShowControls(false); 
-                    setShowSettings(false); 
+                    setShowControls(false);
+                    setShowSettings(false);
                 }
             }, 5000);
         }
@@ -530,7 +526,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 const levels = data.levels || [];
                 setHlsLevels(levels);
                 hlsFatalCountRef.current = 0;
-                
+
                 // Let the hls.startLevel = 0 config handle the initial level
                 if (levels.length > 0 && levels[0]) {
                     setAutoResolution(`${levels[0].height}p`);
@@ -769,7 +765,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             }
             if (targetLevel !== -1 && activeHls.levels[targetLevel]) {
                 if (activeHls.currentLevel === targetLevel) { setIsChangingQuality(false); isChangingQualityRef.current = false; setSnapshotUrl(null); return; }
-                
+
                 // Let HLS.js handle quality switching natively and seamlessly on the same video element!
                 activeHls.currentLevel = targetLevel;
                 setIsChangingQuality(false); isChangingQualityRef.current = false; setSnapshotUrl(null); return;
@@ -1042,9 +1038,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         onTimeUpdate={(e) => {
                             if (slot !== activeSlotRef.current || seekingRef.current) return;
                             const c = e.target;
-                            if (c) { 
-                                setCurrentTime(fmt(c.currentTime)); 
-                                if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100); 
+                            if (c) {
+                                setCurrentTime(fmt(c.currentTime));
+                                if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100);
                                 // Guarantee the spinner hides if time is actively advancing
                                 if (!c.paused && !isChangingQualityRef.current) {
                                     setShouldShowSpinner(false);

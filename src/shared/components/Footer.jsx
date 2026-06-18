@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import logoDarkMode from '../../assets/sbc-logo-black-2.svg';
-import logoLightMode from '../../assets/sbc-logo-white-2.svg';
+import logoDarkMode from '../../assets/sbc-logo-dark-3.svg';
+import logoLightMode from '../../assets/sbc-logo-white-3.svg';
 import FeedbackModal from '../../features/home/components/FeedbackModal';
+
 
 const Footer = () => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);

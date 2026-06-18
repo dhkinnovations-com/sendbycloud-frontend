@@ -226,7 +226,7 @@
     }
     .pillar {
       background: var(--bg-card);
-      padding: 1.4rem 1.1rem 1.25rem;
+      padding: 1.6rem 1.25rem 1.4rem;
       border: 1px solid var(--border);
       border-right: none;
     }
@@ -234,19 +234,19 @@
     .pillar:first-child { border-radius: var(--r-lg) 0 0 var(--r-lg); }
     .pillar:last-child  { border-radius: 0 var(--r-lg) var(--r-lg) 0; }
     .pillar-icon {
-      width: 32px; height: 32px; border-radius: var(--r-sm);
+      width: 40px; height: 40px; border-radius: var(--r-sm);
       display: flex; align-items: center; justify-content: center;
-      margin-bottom: .85rem;
+      margin-bottom: 1rem;
     }
     .pi-blue   { background: var(--blue-glow); color: var(--blue); }
     .pi-orange { background: var(--orange-light); color: var(--orange); }
-    .pillar-name { font-size: 13px; font-weight: 600; color: var(--white); margin-bottom: .3rem; }
-    .pillar-desc { font-size: 11.5px; color: var(--ink-2); line-height: 1.6; }
+    .pillar-name { font-size: 19px; font-weight: 700; color: var(--white); margin-bottom: .6rem; }
+    .pillar-desc { font-size: 15px; color: var(--ink-2); line-height: 1.6; }
     .pillar-soon {
-      display: inline-block; margin-top: .65rem;
-      font-size: 10px; font-weight: 500;
+      display: inline-block; margin-top: .75rem;
+      font-size: 11px; font-weight: 500;
       color: var(--orange); background: var(--orange-light);
-      padding: .15rem .55rem; border-radius: 999px;
+      padding: .2rem .6rem; border-radius: 999px;
     }
 
     /* ── WHAT WE STAND FOR ── */
@@ -336,6 +336,182 @@
       stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
     }
 
+    /* ── SCROLL REVEAL ANIMATION ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .7s cubic-bezier(.25,.46,.45,.94), transform .7s cubic-bezier(.25,.46,.45,.94);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-stagger > * {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity .6s cubic-bezier(.25,.46,.45,.94), transform .6s cubic-bezier(.25,.46,.45,.94);
+    }
+    .reveal-stagger.is-visible > * {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-stagger.is-visible > *:nth-child(1) { transition-delay: 0s; }
+    .reveal-stagger.is-visible > *:nth-child(2) { transition-delay: .08s; }
+    .reveal-stagger.is-visible > *:nth-child(3) { transition-delay: .16s; }
+    .reveal-stagger.is-visible > *:nth-child(4) { transition-delay: .24s; }
+    .reveal-stagger.is-visible > *:nth-child(5) { transition-delay: .32s; }
+
+    /* ── HOVER ANIMATIONS ── */
+    .pillar {
+      transition: transform .25s ease, border-color .25s ease, background .25s ease;
+    }
+    .pillar:hover {
+      transform: translateY(-4px);
+      border-color: var(--blue-border);
+      background: #1c2138;
+      position: relative;
+      z-index: 2;
+    }
+    .pillar:hover .pillar-icon {
+      transform: scale(1.08);
+      transition: transform .25s ease;
+    }
+    .pillar-icon { transition: transform .25s ease; }
+
+    .pr-item { transition: padding-left .25s ease, border-color .25s ease; }
+    .pr-item:hover {
+      padding-left: .5rem;
+      border-color: var(--border-2);
+    }
+    .pr-item:hover .pr-num { color: var(--orange); transition: color .2s ease; }
+    .pr-num { transition: color .2s ease; }
+
+    .btn-primary, .btn-orange, .btn-outline, .btn-ghost, .nav-signup {
+      transition: background .2s ease, transform .15s ease, border-color .2s ease, color .2s ease;
+    }
+    .btn-primary:hover, .btn-orange:hover, .nav-signup:hover { transform: translateY(-2px); }
+    .btn-outline:hover, .btn-ghost:hover { transform: translateY(-2px); }
+
+    /* ── PARAGRAPH FADE-UP (Option D) ── */
+    .story-para, .closing-sub {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity .7s cubic-bezier(.25,.46,.45,.94), transform .7s cubic-bezier(.25,.46,.45,.94);
+    }
+    .reveal.is-visible .story-para,
+    .reveal.is-visible .closing-sub {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .story-para:nth-of-type(1) { transition-delay: .05s; }
+    .story-para:nth-of-type(2) { transition-delay: .15s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal, .reveal-stagger > *, .pillar, .pr-item, .pillar-icon, .story-para, .closing-sub { transition: none !important; opacity: 1 !important; transform: none !important; }
+    }
+
+    /* ── AMBIENT BACKGROUND GLOW ── */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -20%; left: 50%;
+      width: 900px; height: 900px;
+      background: radial-gradient(circle, rgba(79,110,247,0.10) 0%, transparent 70%);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
+      animation: glowPulse 8s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: .7; transform: translateX(-50%) scale(1); }
+      50%      { opacity: 1;  transform: translateX(-50%) scale(1.08); }
+    }
+    .nav, .hero, .section, .closing, footer { position: relative; z-index: 1; }
+
+    /* ── NAV SCROLL SHADOW ── */
+    .nav {
+      transition: box-shadow .3s ease, border-color .3s ease;
+    }
+    .nav.scrolled {
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      border-color: var(--border-2);
+    }
+
+    /* ── BUTTON SHINE ── */
+    .btn-primary, .btn-orange {
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-primary::after, .btn-orange::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -75%;
+      width: 50%; height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255,255,255,0.25), transparent);
+      transform: skewX(-20deg);
+      transition: left .6s ease;
+    }
+    .btn-primary:hover::after, .btn-orange:hover::after { left: 125%; }
+
+    /* ── HERO BADGE PULSE DOT ── */
+    .hero-badge::before { animation: dotPulse 2s ease-in-out infinite; }
+    @keyframes dotPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79,110,247,0.5); }
+      50%      { box-shadow: 0 0 0 4px rgba(79,110,247,0); }
+    }
+
+    /* ── SEC-H2 + EYEBROW REVEAL REFINEMENT ── */
+    .eyebrow, .sec-h2, .sec-sub, .pillars-sub {
+      animation: none;
+    }
+
+    /* ── STORY FACTS STAGGER ── */
+    .story-facts.reveal-stagger > * {
+      transform: translateX(-12px) translateY(0);
+    }
+    .story-facts.reveal-stagger.is-visible > * {
+      transform: translateX(0) translateY(0);
+    }
+
+    /* ── MISSION/VISION BLOCK STAGGER ── */
+    .mv-grid.reveal-stagger > * {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity .6s cubic-bezier(.25,.46,.45,.94), transform .6s cubic-bezier(.25,.46,.45,.94);
+    }
+    .mv-grid.reveal-stagger.is-visible > * {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .mv-grid.reveal-stagger.is-visible > *:nth-child(1) { transition-delay: 0s; }
+    .mv-grid.reveal-stagger.is-visible > *:nth-child(3) { transition-delay: .15s; }
+
+    /* ── PR-NUM SCALE ON HOVER ── */
+    .pr-item:hover .pr-num { transform: scale(1.15); display: inline-block; }
+
+    /* ── UNDERLINE GROW ON SEC-H2 EM ── */
+    .sec-h2 em, .closing-q em {
+      position: relative;
+    }
+
+    /* ── LINK ARROW NUDGE ── */
+    .btn-primary svg, .btn-orange svg {
+      transition: transform .25s ease;
+    }
+    .btn-primary:hover svg, .btn-orange:hover svg {
+      transform: translateX(3px);
+    }
+
+    /* ── HERO ENTRANCE ── */
+    @keyframes heroIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .hero-badge   { animation: heroIn .6s cubic-bezier(.25,.46,.45,.94) both; }
+    .hero h1      { animation: heroIn .65s cubic-bezier(.25,.46,.45,.94) .08s both; }
+    .hero-sub     { animation: heroIn .65s cubic-bezier(.25,.46,.45,.94) .16s both; }
+    .hero-actions { animation: heroIn .65s cubic-bezier(.25,.46,.45,.94) .24s both; }
+
     /* ── RESPONSIVE ── */
     @media (max-width: 960px) {
       .story-grid { grid-template-columns: 1fr; gap: 3rem; }
@@ -392,17 +568,17 @@
       </p>
       <div class="hero-actions">
         <a href="/signup" class="btn-primary">
-          Get started free
+          Get started
           <svg class="ico" width="14" height="14" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
-        <a href="/features" class="btn-ghost">Explore features</a>
+
       </div>
     </div>
   </section>
 
   <!-- OUR STORY -->
   <section class="section">
-    <div class="wrap">
+    <div class="wrap reveal">
       <div class="story-intro">
         <span class="eyebrow">Our story</span>
         <h2 class="sec-h2">Built around a <em>single belief.</em></h2>
@@ -421,7 +597,7 @@
             The delivery should be as strong<br>
             <em>as the work it carries.</em>
           </div>
-          <div class="story-facts">
+          <div class="story-facts reveal-stagger">
             <div class="story-fact">
               <span class="fact-year">2025</span>
               <span class="fact-text">Built by a small team who believed file delivery deserved its own dedicated platform, created with one purpose — to make file delivery better.</span>
@@ -442,9 +618,9 @@
 
   <!-- MISSION + VISION -->
   <section class="section">
-    <div class="wrap">
+    <div class="wrap reveal">
       <span class="eyebrow">What drives us</span>
-      <div class="mv-grid" style="margin-top:3rem;">
+      <div class="mv-grid reveal-stagger" style="margin-top:3rem;">
         <div>
           <span class="mv-label">Mission</span>
           <p class="mv-heading">Every piece of work has a story. Our mission is to make sure the <em>delivery tells the right one.</em></p>
@@ -462,17 +638,17 @@
 
   <!-- FIVE PILLARS -->
   <section class="section">
-    <div class="wrap">
+    <div class="wrap reveal">
       <div class="pillars-head">
         <span class="eyebrow">What we built</span>
         <h2 class="sec-h2">Five pillars. <em>One platform.</em></h2>
         <p class="sec-sub">Each built to make the delivery as strong as the work.</p>
       </div>
-      <div class="pillars-row" style="margin-top:2.5rem;">
+      <div class="pillars-row reveal-stagger" style="margin-top:2.5rem;">
 
         <div class="pillar">
           <div class="pillar-icon pi-blue">
-            <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
           </div>
           <p class="pillar-name">Transfer</p>
           <p class="pillar-desc">Upload large files, folders, and links from anywhere and send them on their way.</p>
@@ -480,7 +656,7 @@
 
         <div class="pillar">
           <div class="pillar-icon pi-blue">
-            <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
           <p class="pillar-name">Preview &amp; Stream</p>
           <p class="pillar-desc">Preview files before downloading. Watch videos directly in the browser.</p>
@@ -488,7 +664,7 @@
 
         <div class="pillar">
           <div class="pillar-icon pi-blue">
-            <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
           </div>
           <p class="pillar-name">Collaborate</p>
           <p class="pillar-desc">Timestamped video comments and feedback in one thread.</p>
@@ -496,7 +672,7 @@
 
         <div class="pillar">
           <div class="pillar-icon pi-blue">
-            <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           </div>
           <p class="pillar-name">Track</p>
           <p class="pillar-desc">Know when your files are viewed, downloaded, and commented on, the moment it happens.</p>
@@ -504,7 +680,7 @@
 
         <div class="pillar">
           <div class="pillar-icon pi-orange">
-            <svg class="ico" width="16" height="16" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
           </div>
           <p class="pillar-name">Monetise</p>
           <p class="pillar-desc">Turn your files into income with pay-to-download.</p>
@@ -517,13 +693,13 @@
 
   <!-- WHAT WE STAND FOR -->
   <section class="section">
-    <div class="wrap">
+    <div class="wrap reveal">
       <div class="pr-head">
         <span class="eyebrow"></span>
         <h2 class="sec-h2">What we believe in.</h2>
         <p class="sec-sub">Every decision we make, every feature we build, starts with these.</p>
       </div>
-      <div class="pr-list">
+      <div class="pr-list reveal-stagger">
 
         <div class="pr-item">
           <div class="pr-top">
@@ -563,12 +739,12 @@
 
   <!-- CLOSING -->
   <section class="closing">
-    <div class="wrap">
+    <div class="wrap reveal">
       <p class="closing-q">Every delivery,<br><em>done right.</em></p>
       <p class="closing-sub">Try it today and deliver your work better.</p>
       <div class="closing-actions">
         <a href="/signup" class="btn-primary">
-          Get started free
+          Start sending
           <svg class="ico" width="14" height="14" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
         <a href="mailto:support@sendbycloud.com" class="btn-outline">Contact us</a>
@@ -587,6 +763,33 @@
       </div>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      var els = document.querySelectorAll('.reveal, .reveal-stagger');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(function (el) { el.classList.add('is-visible'); });
+      } else {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+        els.forEach(function (el) { observer.observe(el); });
+      }
+
+      var nav = document.querySelector('.nav');
+      function onScroll() {
+        if (window.scrollY > 12) { nav.classList.add('scrolled'); }
+        else { nav.classList.remove('scrolled'); }
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
 
 </body>
 </html>
