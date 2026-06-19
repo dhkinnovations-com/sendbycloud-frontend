@@ -63,9 +63,9 @@ const Contact = () => {
                     transition={{ duration: 0.8, ease: "easeOut" }}
                     className="w-full lg:w-[45%] flex flex-col items-start"
                 >
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#2e3d8e]/5 dark:bg-blue-500/10 border border-[#2e3d8e]/10 dark:border-blue-500/20 text-[#2e3d8e] dark:text-blue-400 font-black uppercase tracking-wider text-[11px] rounded-full shadow-sm mb-6">
+                    {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#2e3d8e]/5 dark:bg-blue-500/10 border border-[#2e3d8e]/10 dark:border-blue-500/20 text-[#2e3d8e] dark:text-blue-400 font-black uppercase tracking-wider text-[11px] rounded-full shadow-sm mb-6">
                         <Mail className="w-3.5 h-3.5" /> Contact Us
-                    </div>
+                    </div> */}
                     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 dark:from-white dark:via-zinc-100 dark:to-zinc-500">
                         Let's build something together.
                     </h1>
@@ -74,7 +74,7 @@ const Contact = () => {
                     </p>
 
                     {/* Email Contact Item */}
-                    <div className="flex items-center gap-4 mt-12 group cursor-pointer">
+                    <a href="mailto:hello@sendbycloud.com" className="flex items-center gap-4 mt-12 group cursor-pointer">
                         <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-white dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800 shadow-sm shadow-slate-100/50 dark:shadow-none transition-all duration-300 group-hover:scale-105 group-hover:shadow-md group-hover:border-[#2e3d8e]/20 dark:group-hover:border-blue-500/20">
                             <Mail className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />
                         </div>
@@ -84,7 +84,7 @@ const Contact = () => {
                                 hello@sendbycloud.com
                             </span>
                         </div>
-                    </div>
+                    </a>
                 </motion.div>
 
                 {/* Right Column: Clean Forms Module */}

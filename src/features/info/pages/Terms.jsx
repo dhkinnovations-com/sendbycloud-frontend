@@ -20,9 +20,7 @@ const Terms = () => {
                     transition={{ duration: 0.6 }}
                     className="mb-12"
                 >
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#2e3d8e]/5 dark:bg-blue-500/10 border border-[#2e3d8e]/10 dark:border-blue-500/20 text-[#2e3d8e] dark:text-blue-400 font-black uppercase tracking-wider text-[11px] rounded-full shadow-sm mb-4">
-                        <FileText className="w-3.5 h-3.5" /> Legal Information
-                    </div>
+                 
                     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 dark:from-white dark:via-zinc-100 dark:to-zinc-500 mb-4">
                         Terms of Service
                     </h1>

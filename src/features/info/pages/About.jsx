@@ -38,9 +38,9 @@ const About = () => {
             initial="hidden" animate="visible" variants={containerVariants}
             className="max-w-[1000px] mx-auto text-center"
           >
-            <motion.div variants={itemVariants} className="inline-block px-3 py-1.5 rounded-full border border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold tracking-widest uppercase mb-6 shadow-[0_0_0_rgba(79,110,247,0.5)] animate-[dotPulse_2s_ease-in-out_infinite]">
+            <motion.span variants={itemVariants} className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-6">
               About SendByCloud
-            </motion.div>
+            </motion.span>
             
             <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,84px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
               Deliver files.<br/><em className="italic text-blue-600 dark:text-[#4f6ef7] font-semibold pr-2">Deliver work.</em>
@@ -249,9 +249,9 @@ const About = () => {
                 </span>
                 <div className="absolute top-0 -left-[75%] w-1/2 h-full bg-gradient-to-r from-transparent via-white/25 to-transparent skew-x-[-20deg] transition-all duration-700 ease-out group-hover:left-[125%]" />
               </Link>
-              <Link className="inline-flex items-center justify-center px-7 py-3.5 border border-slate-300 dark:border-white/10 hover:border-blue-600 dark:hover:border-[#4f6ef7] text-slate-600 dark:text-[#8b92b3] hover:text-slate-900 dark:hover:text-white text-[14px] font-semibold rounded-xl transition-all hover:-translate-y-0.5 w-full sm:w-auto">
+              {/* <Link className="inline-flex items-center justify-center px-7 py-3.5 border border-slate-300 dark:border-white/10 hover:border-blue-600 dark:hover:border-[#4f6ef7] text-slate-600 dark:text-[#8b92b3] hover:text-slate-900 dark:hover:text-white text-[14px] font-semibold rounded-xl transition-all hover:-translate-y-0.5 w-full sm:w-auto">
                 Contact us
-              </Link>
+              </Link> */}
             </motion.div>
           </motion.div>
         </section>

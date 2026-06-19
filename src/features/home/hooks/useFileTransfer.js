@@ -242,7 +242,13 @@ export const useFileTransfer = ({
             };
 
             xhr.open('PUT', partUrl);
-            xhr.send(chunk);
+            // Convert Blob to ArrayBuffer to prevent browser from automatically 
+            // attaching a Content-Type header which breaks the AWS Signature validation
+            chunk.arrayBuffer().then(buffer => {
+                xhr.send(buffer);
+            }).catch(err => {
+                reject(err);
+            });
         });
     };
 
