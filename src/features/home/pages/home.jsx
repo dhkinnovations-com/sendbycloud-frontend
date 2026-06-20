@@ -54,6 +54,7 @@ import OTPVerificationModal from '../components/OTPVerificationModal';
 import FeedbackModal from '../components/FeedbackModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
+import NotFound from '../../../shared/pages/NotFound';
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -634,6 +635,10 @@ const Home = ({ isNavOpen }) => {
     }, [handleFiles, resetDragState]);
 
     return (
+        <>
+            {transferError?.status === 404 ? (
+                <NotFound />
+            ) : (
         <div className="fixed inset-0 w-screen h-[100svh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
 
             <BackgroundBlobs transferDetails={transferData?.transferDetails} />
@@ -956,6 +961,8 @@ const Home = ({ isNavOpen }) => {
                 )}
             </AnimatePresence>
         </div>
+            )}
+        </>
     );
 };
 

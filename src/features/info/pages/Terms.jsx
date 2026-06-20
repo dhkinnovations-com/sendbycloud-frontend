@@ -48,9 +48,23 @@ const Terms = () => {
                                         <span className="text-[#2e3d8e] dark:text-blue-400 font-black">{section.id && section.id.includes('section-') ? section.id.replace('section-', '') + '.' : ''}</span> {section.title}
                                     </h2>
                                     <div className="text-slate-600 dark:text-zinc-400 font-medium pl-8 space-y-4">
-                                        {section.content.map((paragraph, pIndex) => (
-                                            <p key={pIndex}>{paragraph}</p>
-                                        ))}
+                                        {section.content.map((paragraph, pIndex) => {
+                                            const regex = /((?:https?:\/\/[^\s]+)|(?:[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+))/g;
+                                            const parts = paragraph.split(regex);
+                                            return (
+                                                <p key={pIndex}>
+                                                    {parts.map((part, i) => {
+                                                        if (!part) return null;
+                                                        if (part.includes('@') && !part.startsWith('http')) {
+                                                            return <a key={i} href={`mailto:${part}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-bold">{part}</a>;
+                                                        } else if (part.startsWith('http')) {
+                                                            return <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-bold">{part}</a>;
+                                                        }
+                                                        return <span key={i}>{part}</span>;
+                                                    })}
+                                                </p>
+                                            );
+                                        })}
                                     </div>
                                 </section>
 
