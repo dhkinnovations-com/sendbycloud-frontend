@@ -10,8 +10,6 @@ import { auth, googleProvider } from '../../../../firebase';
 import { useRegisterMutation, useSignInWithGoogleMutation, useCheckUserMutation } from '../api/auth';
 import secureDataImg from '../../../assets/secure_data_3d.png';
 import cloudTransferImg from '../../../assets/cloud_transfer_3d.png';
-import { useSendOTPMutation, useVerifyOTPMutation } from '../../home/api/OTP';
-import OTPVerificationModal from '../../home/components/OTPVerificationModal';
 
 const Register = () => {
     const dispatch = useDispatch();
@@ -22,17 +20,13 @@ const Register = () => {
     const [password, setPassword] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [isSocialLoading, setIsSocialLoading] = useState(false);
-    const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
-    const [otpSending, setOtpSending] = useState(false);
-    const [otpVerifying, setOtpVerifying] = useState(false);
-    const [otpError, setOtpError] = useState(null);
 
 
     const [register, { isLoading: isRegisterLoading }] = useRegisterMutation();
     const [checkUser, { isLoading: isCheckUserLoading }] = useCheckUserMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
-    const [sendOTP] = useSendOTPMutation();
-    const [verifyOTP] = useVerifyOTPMutation();
+
+    const [isRegistrationSuccessful, setIsRegistrationSuccessful] = useState(false);
 
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
@@ -126,40 +120,9 @@ const Register = () => {
         }
 
         try {
-            setOtpSending(true);
-            const res = await sendOTP({ email }).unwrap();
-            console.log("res", res);
-            setIsOTPModalOpen(true);
-        } catch (err) {
-            setErrorMsg(err?.data?.msg || err?.error || 'Failed to send OTP. Please try again.');
-        } finally {
-            setOtpSending(false);
-        }
-    };
-
-    const handleVerifyOTP = async (otp) => {
-        try {
-            setOtpVerifying(true);
-            setOtpError(null);
-            await verifyOTP({ email, otp }).unwrap();
-
-            // OTP is verified, now register
             await handleRegister();
         } catch (err) {
-            setOtpError(err?.data?.msg || "Invalid verification code");
-        } finally {
-            setOtpVerifying(false);
-        }
-    };
-
-    const handleResendOTP = async () => {
-        try {
-            setOtpSending(true);
-            await sendOTP({ email }).unwrap();
-        } catch (err) {
-            setOtpError(err?.data?.msg || "Failed to resend code");
-        } finally {
-            setOtpSending(false);
+            setErrorMsg(err?.data?.msg || err?.error || 'Failed to register. Please try again.');
         }
     };
 
@@ -168,29 +131,9 @@ const Register = () => {
         const cookieConsent = getCookie('sbc_cookie_consent') || "";
 
         try {
-            const userData = await register({ name, email, password, cookieConsent }).unwrap();
-
-            // Store token + display name for navbar rendering.
-            try {
-                if (userData?.token) window.localStorage.setItem('token', userData.token);
-                if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
-                const profileImage = resolveProfileImageUrl(userData);
-                if (profileImage) window.localStorage.setItem('profileImage', profileImage);
-            } catch {
-                // Ignore storage errors
-            }
-
-            const profileImage = resolveProfileImageUrl(userData);
-            dispatch(setCredentials({
-                ...userData,
-                user: {
-                    ...(userData?.user || {}),
-                    profileImage: profileImage || userData?.user?.profileImage || '',
-                },
-            }));
-            navigate('/');
+            await register({ name, email, password, cookieConsent }).unwrap();
+            setIsRegistrationSuccessful(true);
         } catch (err) {
-            setIsOTPModalOpen(false);
             setErrorMsg(err?.data?.msg || err?.error || 'Registration failed. Please try again.');
         }
     };
@@ -212,17 +155,22 @@ const Register = () => {
                         </p>
                     </div>
 
-                    {/* Form or OTP Modal */}
-                    {isOTPModalOpen ? (
-                        <div className="relative mt-8 bg-white dark:bg-zinc-900 rounded-[24px] shadow-sm border border-gray-100 dark:border-zinc-800">
-                            <OTPVerificationModal
-                                email={email}
-                                onVerify={handleVerifyOTP}
-                                onCancel={() => setIsOTPModalOpen(false)}
-                                onResend={handleResendOTP}
-                                isLoading={otpVerifying || otpSending || isRegisterLoading}
-                                error={otpError}
-                            />
+                    {/* Form or Success State */}
+                    {isRegistrationSuccessful ? (
+                        <div className="relative mt-8 bg-white dark:bg-zinc-900 rounded-[24px] shadow-sm border border-gray-100 dark:border-zinc-800 p-8 text-center">
+                            <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <svg className="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                            </div>
+                            <h2 className="text-2xl font-black text-[#0a0e2e] dark:text-white mb-2">Check your email</h2>
+                            <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium mb-6">
+                                We've sent a verification link to <span className="text-[#0a0e2e] dark:text-white font-bold">{email}</span>. Please click the link to verify your account and complete registration.
+                            </p>
+                            <button
+                                onClick={() => navigate('/login')}
+                                className="w-full h-12 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-[#0a0e2e] dark:text-white font-bold text-[14px] transition-all"
+                            >
+                                Back to sign in
+                            </button>
                         </div>
                     ) : (
                         <>
@@ -298,10 +246,10 @@ const Register = () => {
 
                                 <button
                                     type="submit"
-                                    disabled={otpSending || isCheckUserLoading}
-                                    className={`w-full h-12 md:h-14 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-[15px] md:text-[16px] transition-all shadow-[0_8px_20px_rgba(37,99,235,0.25)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_rgba(37,99,235,0.35)] flex items-center justify-center gap-2 active:scale-[0.98] mt-4 ${(otpSending || isCheckUserLoading) ? 'opacity-70 cursor-not-allowed' : ''}`}
+                                    disabled={isRegisterLoading || isCheckUserLoading}
+                                    className={`w-full h-12 md:h-14 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-[15px] md:text-[16px] transition-all shadow-[0_8px_20px_rgba(37,99,235,0.25)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_rgba(37,99,235,0.35)] flex items-center justify-center gap-2 active:scale-[0.98] mt-4 ${(isRegisterLoading || isCheckUserLoading) ? 'opacity-70 cursor-not-allowed' : ''}`}
                                 >
-                                    {(otpSending || isCheckUserLoading) ? (
+                                    {(isRegisterLoading || isCheckUserLoading) ? (
                                         <FloatingLoader />
                                     ) : 'Create Account'}
                                 </button>

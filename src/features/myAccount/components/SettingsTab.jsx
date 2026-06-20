@@ -345,10 +345,10 @@ const SettingsTab = () => {
                         <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight">{displayName}</p>
                         <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">{displayEmail}</p>
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/10 rounded-lg px-2.5 py-1 ml-2">
+                    {/* <div className="flex items-center gap-1.5 text-xs font-bold text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/10 rounded-lg px-2.5 py-1 ml-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]"></span>
                         Active
-                    </div>
+                    </div> */}
                 </div>
                 <div className="flex items-center gap-6 text-right">
                     <div>

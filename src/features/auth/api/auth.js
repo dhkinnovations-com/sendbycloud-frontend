@@ -19,6 +19,14 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        verifyEmail: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/verify-email`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
         login: builder.mutation({
             query: (body) => ({
                 url: `${auth_url}/login`,
@@ -181,6 +189,7 @@ const authApi = baseApi.injectEndpoints({
 export const {
     useCheckUserMutation,
     useRegisterMutation,
+    useVerifyEmailMutation,
     useLoginMutation,
     useSignInWithGoogleMutation,
     useSignUpWithMicrosoftMutation,

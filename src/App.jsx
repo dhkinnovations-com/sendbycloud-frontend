@@ -15,6 +15,7 @@ const Login = lazy(() => import('./features/auth/pages/login'));
 const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./features/auth/pages/ResetPassword'));
+const VerifyEmail = lazy(() => import('./features/auth/pages/VerifyEmail'));
 
 // Account Pages
 const Account = lazy(() => import('./features/myAccount/pages/account'));
@@ -101,6 +102,7 @@ useEffect(() => {
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+          <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
           <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
           <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
           <Route 
