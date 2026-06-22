@@ -52,6 +52,7 @@ import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import FeedbackModal from '../components/FeedbackModal';
+import ExpiryWarningModal from '../components/ExpiryWarningModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
@@ -207,6 +208,7 @@ const Home = ({ isNavOpen }) => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
     const hasShownFeedback = useRef(false);
     const [hasAgreed, setHasAgreed] = useState(true);
+    const [isExpiryWarningOpen, setIsExpiryWarningOpen] = useState(false);
 
     // Import handlers for DropZone
     const handleImportStart = () => {};
@@ -872,6 +874,7 @@ const Home = ({ isNavOpen }) => {
                                             setExpiresIn={setExpiresIn}
                                             transferType={transferType}
                                             isEmailPersisted={isEmailPersisted}
+                                            onExpiryWarning={() => setIsExpiryWarningOpen(true)}
                                         />
                                     )}
 
@@ -892,6 +895,7 @@ const Home = ({ isNavOpen }) => {
                                             expiresIn={expiresIn}
                                             setExpiresIn={setExpiresIn}
                                             transferType={transferType}
+                                            onExpiryWarning={() => setIsExpiryWarningOpen(true)}
                                         />
                                     )}
                                 </div>
@@ -949,6 +953,11 @@ const Home = ({ isNavOpen }) => {
                 onDownload={transferId ? handleDownload : null}
                 isDownloadAble={transferId && isRestrictedToDownload}
                 password={verifiedPassword}
+            />
+
+            <ExpiryWarningModal
+                isOpen={isExpiryWarningOpen}
+                onClose={() => setIsExpiryWarningOpen(false)}
             />
 
             <AnimatePresence>

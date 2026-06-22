@@ -43,7 +43,9 @@ const ReceivedFilesTab = () => {
     // Stop polling once no files are transcoding
     useEffect(() => {
         const hasTranscoding = (receivedData?.data || []).some(transfer =>
-            transfer.files?.some(f => f.transcoding)
+            (transfer.type === 'Video' || transfer.uploadType === 'Videos') && (
+                !transfer.files || transfer.files.length === 0 || transfer.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+            )
         );
         setPollingInterval(hasTranscoding ? 5000 : 0);
     }, [receivedData]);
@@ -180,8 +182,10 @@ const ReceivedFilesTab = () => {
                         </div>
                     </div>
                 ) : receivedFiles.map((file, idx) => {
-                    const isTranscoding = file.files?.some(f => f.transcoding);
-                    const transcodingFiles = file.files?.filter(f => f.transcoding) || [];
+                    const isTranscoding = (file.type === 'Video' || file.uploadType === 'Videos') && (
+                        !file.files || file.files.length === 0 || file.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+                    );
+                    const transcodingFiles = file.files?.filter(f => !f.qualities?.some(q => q.label === 'HLS_Master')) || [];
                     const avgProgress = transcodingFiles.length > 0
                         ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
                         : 0;
@@ -243,18 +247,7 @@ const ReceivedFilesTab = () => {
                                                 <span className="tracking-wider">Drive</span>
                                             </div>
                                         )}
-                                        {file.importedFrom === 'Dropbox' && (
-                                            <div
-                                                className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
-                                                title="Imported from Dropbox"
-                                            >
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="#0061FF">
-                                                    <path d="M12 0L3.6 5.5l5.4 4.3L17.4 5.5 12 0zm0 11.2L3.6 16.7l5.4 4.3 8.4-6.5-5.4-3.3zm0-1.4l8.4-5.5-5.4-4.3L6.6 4.3 12 9.8zm0 1.4l5.4 3.3-8.4 6.5-5.4-4.3L12 9.8zm0 11.5l5.4-4.3H6.6l5.4 4.3z" />
-                                                </svg>
-                                                <span className="tracking-wider">Dropbox</span>
-                                            </div>
-                                        )}
-                                        {file.importedFrom && file.importedFrom !== 'Google Drive' && file.importedFrom !== 'Dropbox' && (
+                                        {file.importedFrom && file.importedFrom !== 'Google Drive' && (
                                             <div
                                                 className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
                                                 title={`Imported from ${file.importedFrom}`}

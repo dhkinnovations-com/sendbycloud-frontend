@@ -71,7 +71,9 @@ const UploadsTab = () => {
     useEffect(() => {
         const hasActiveImports = uploadsData?.activeImports?.length > 0;
         const hasActiveTranscodes = uploadsData?.data?.some(upload =>
-            upload.uploadType === 'Videos' && upload.files?.some(f => f.transcoding)
+            (upload.uploadType === 'Videos' || upload.type === 'Video') && (
+                !upload.files || upload.files.length === 0 || upload.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+            )
         );
 
         if (hasActiveImports || hasActiveTranscodes) {
@@ -330,7 +332,7 @@ const UploadsTab = () => {
                             <div className="flex flex-col gap-1 flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate">
-                                        Importing from {job.sourceType === 'gdrive' ? 'Google Drive' : job.sourceType === 'dropbox' ? 'Dropbox' : 'Cloud'}...
+                                        Importing from {job.sourceType === 'gdrive' ? 'Google Drive' : 'Cloud'}...
                                     </h3>
                                     <span className="text-[9px] uppercase font-black tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-500/20 hidden sm:inline-block">Processing</span>
                                 </div>
@@ -408,8 +410,10 @@ const UploadsTab = () => {
                         </div>
                     </div>
                 ) : uploads.map((upload, idx) => {
-                    const isTranscoding = upload.uploadType === 'Videos' && upload.files?.some(f => f.transcoding);
-                    const transcodingFiles = upload.files?.filter(f => f.transcoding) || [];
+                    const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') && (
+                        !upload.files || upload.files.length === 0 || upload.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+                    );
+                    const transcodingFiles = upload.files?.filter(f => !f.qualities?.some(q => q.label === 'HLS_Master')) || [];
                     const avgProgress = transcodingFiles.length > 0
                         ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
                         : 0;
@@ -475,15 +479,7 @@ const UploadsTab = () => {
                                                     <span className="tracking-wider">Drive</span>
                                                 </div>
                                             )}
-                                            {upload.importedFrom === 'Dropbox' && (
-                                                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700" title="Imported from Dropbox">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-[10px] h-[10px] md:w-3.5 md:h-3.5" fill="#0061FF">
-                                                        <path d="M12 0L3.6 5.5l5.4 4.3L17.4 5.5 12 0zm0 11.2L3.6 16.7l5.4 4.3 8.4-6.5-5.4-3.3zm0-1.4l8.4-5.5-5.4-4.3L6.6 4.3 12 9.8zm0 1.4l5.4 3.3-8.4 6.5-5.4-4.3L12 9.8zm0 11.5l5.4-4.3H6.6l5.4 4.3z" />
-                                                    </svg>
-                                                    <span className="tracking-wider">Dropbox</span>
-                                                </div>
-                                            )}
-                                            {upload.importedFrom && upload.importedFrom !== 'Google Drive' && upload.importedFrom !== 'Dropbox' && (
+                                            {upload.importedFrom && upload.importedFrom !== 'Google Drive' && (
                                                 <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700" title={`Imported from ${upload.importedFrom}`}>
                                                     <CloudUpload className="w-[10px] h-[10px] md:w-3.5 md:h-3.5 text-sky-500" />
                                                     <span className="tracking-wider">{upload.importedFrom}</span>

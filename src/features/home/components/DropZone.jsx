@@ -17,7 +17,6 @@ const DropZone = ({
     folderInputRef,
     handleFiles,
     storage,
-    // import-from-link settings
     senderEmail = '',
     recipients = [],
     expiresIn = '7',
@@ -48,10 +47,9 @@ const DropZone = ({
         }
 
         const isGoogleDrive = urlString.includes('drive.google.com') || urlString.includes('docs.google.com');
-        const isDropbox = urlString.includes('dropbox.com') || urlString.includes('dl.dropboxusercontent.com');
 
-        if (!isGoogleDrive && !isDropbox) {
-            alert('Only Google Drive and Dropbox links are supported.');
+        if (!isGoogleDrive) {
+            alert('Only Google Drive link is supported.');
             return;
         }
 
@@ -59,8 +57,8 @@ const DropZone = ({
         try {
             const { BASE_URL } = await import('../../../app/constant');
 
-            const isGoogleFolder = isGoogleDrive && urlString.includes('/folders/');
-            let fileName = isGoogleFolder ? 'Google Drive Folder' : (isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link');
+            const isGoogleFolder = urlString.includes('/folders/');
+            let fileName = isGoogleFolder ? 'Google Drive Folder' : 'Google Drive Link';
             let fileSize = 0;
 
             // Only fetch metadata if it's NOT a Google Drive folder (folders can't be previewed)
@@ -121,7 +119,7 @@ const DropZone = ({
             console.error("Link metadata fetch failed:", error);
             // Fallback
             const mockFile = {
-                name: isGoogleDrive ? 'Google Drive Link' : 'Dropbox Link',
+                name: 'Google Drive Link',
                 size: 0,
                 type: 'application/octet-stream',
                 isRemote: true,
@@ -266,7 +264,7 @@ const DropZone = ({
                                         </p>
                                     )} */}
                                     <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4 mt-2">
-                                        Supports Google Drive &amp; Dropbox
+                                        Supports Google Drive
                                     </span>
                                 </motion.div>
                             ) : (

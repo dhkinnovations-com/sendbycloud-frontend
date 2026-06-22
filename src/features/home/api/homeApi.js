@@ -150,7 +150,7 @@ const homeApi = baseApi.injectEndpoints({
         }),
         /**
          * POST /api/transfer/import-from-link
-         * Enqueues a background Drive/Dropbox → R2 import job.
+         * Enqueues a background Drive → R2 import job.
          * Returns { jobId } immediately.
          */
         importFromLink: builder.mutation({

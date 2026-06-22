@@ -143,7 +143,7 @@ const VideosTab = () => {
 
     useEffect(() => {
         const hasTranscoding = (videosData?.data || []).some(
-            v => v.files?.some(f => f.transcoding)
+            v => !v.files || v.files.length === 0 || v.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
         );
         setIsPolling(hasTranscoding);
     }, [videosData?.data]);
@@ -223,7 +223,7 @@ const VideosTab = () => {
             const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || file?.key;
             const sourceUrl = buildStreamUrl(shortId, activeKey);
-            const isTranscoding = file?.transcoding || false;
+            const isTranscoding = !file?.qualities?.some(q => q.label === 'HLS_Master');
             const avgProgress = file?.transcodeProgress || 0;
             return {
                 ...v,

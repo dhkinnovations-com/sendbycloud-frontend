@@ -470,8 +470,6 @@ export const useFileTransfer = ({
                 const urlStr = remoteFiles[0].url || "";
                 if (urlStr.includes("drive.google.com") || urlStr.includes("docs.google.com")) {
                     importedFrom = "Google Drive";
-                } else if (urlStr.includes("dropbox.com") || urlStr.includes("dl.dropboxusercontent.com")) {
-                    importedFrom = "Dropbox";
                 } else {
                     importedFrom = "Public Link";
                 }

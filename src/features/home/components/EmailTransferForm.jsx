@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Eye, EyeOff, Lock } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { selectIsAuthenticated } from '../../../store/authSlice';
 
 const EmailTransferForm = ({
     recipients,
@@ -24,9 +26,11 @@ const EmailTransferForm = ({
     price,
     setPrice,
     isSellMode,
-    setIsSellMode
+    setIsSellMode,
+    onExpiryWarning
 }) => {
     const [showPassword, setShowPassword] = useState(false);
+    const isAuthenticated = useSelector(selectIsAuthenticated);
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -161,10 +165,20 @@ const EmailTransferForm = ({
                 <div className="mt-1">
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">⏰ Expires in</p>
                     <div className="relative flex items-center bg-gray-100 dark:bg-zinc-800 rounded-xl p-[3px] gap-[2px]">
-                        {[{ v: '1', l: '1d' }, { v: '3', l: '3d' }, { v: '7', l: '7d' }, { v: 'never', l: '∞' }].map(({ v, l }) => (
+                        {[{ v: '1', l: '1d' }, { v: '2', l: '2d' }, { v: '3', l: '3d' }, { v: '7', l: '7d' }/*, { v: 'never', l: '∞' }*/].map(({ v, l }) => (
                             <button
                                 key={v}
-                                onClick={() => setExpiresIn(v)}
+                                onClick={() => {
+                                    if ((v === '3' || v === '7') && !isAuthenticated) {
+                                        if (onExpiryWarning) {
+                                            onExpiryWarning();
+                                        } else {
+                                            alert("Please sign in to get more days expiry.");
+                                        }
+                                        return;
+                                    }
+                                    setExpiresIn(v);
+                                }}
                                 className="relative flex-1 text-center text-[10px] font-bold py-1 rounded-lg z-10 transition-colors duration-200 cursor-pointer"
                                 style={{ color: expiresIn === v ? '#fff' : '#9ca3af' }}
                             >
