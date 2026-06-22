@@ -143,7 +143,7 @@ const VideosTab = () => {
 
     useEffect(() => {
         const hasTranscoding = (videosData?.data || []).some(
-            v => !v.files || v.files.length === 0 || v.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+            v => !v.files || v.files.length === 0 || v.files.some(f => !f.hlsReady)
         );
         setIsPolling(hasTranscoding);
     }, [videosData?.data]);
@@ -222,18 +222,20 @@ const VideosTab = () => {
             const shortId = v.shortId || v._id;
             const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || file?.key;
-            const sourceUrl = buildStreamUrl(shortId, activeKey);
-            const isTranscoding = !file?.qualities?.some(q => q.label === 'HLS_Master');
+            const sourceUrl = file?.streamUrl || buildStreamUrl(shortId, activeKey);
+            const isTranscoding = !file?.hlsReady;
             const avgProgress = file?.transcodeProgress || 0;
             return {
                 ...v,
                 id: v._id,
+                shortId,
                 title: shortId || file?.name || v._id,
                 originalName: file?.name,
                 src: sourceUrl,
+                originalSrc: buildStreamUrl(shortId, file?.key),
                 qualities: (file?.qualities || []).map((q) => ({
                     ...q,
-                    url: buildStreamUrl(shortId, q.key)
+                    url: q.url || buildStreamUrl(shortId, q.key)
                 })),
                 resolution: file?.resolution || null,
                 duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
@@ -294,11 +296,11 @@ const VideosTab = () => {
                         <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#2b3a8c]/[0.02] dark:from-blue-400/[0.05] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                         <div className="flex items-center gap-4 w-full md:w-auto z-10">
                             {/* Thumbnail */}
-                            <div className="w-7 h-7 rounded-md overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 border border-gray-100 dark:border-zinc-800">
+                            <div className="w-14 h-9 rounded-lg overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 border border-gray-100 dark:border-zinc-800">
                                 {video.thumbnail ? (
                                     <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
                                 ) : (
-                                    <VideoMidThumbnail src={video.src} alt={video.title} />
+                                    <VideoMidThumbnail src={video.originalSrc} alt={video.title} />
                                 )}
                             </div>
                             <div className="flex flex-col gap-1 flex-1 min-w-0">
@@ -532,9 +534,10 @@ const VideosTab = () => {
                     const fileName = displayName.includes('.') ? displayName : `${displayName}.mp4`;
                     const hlsMaster = file.qualities?.find(q => q.label === 'HLS_Master');
                     const activeKey = hlsMaster?.key || file.key;
-                    const srcUrl = buildStreamUrl(video.shortId || video.id, activeKey);
+                    const srcUrl = file.streamUrl || buildStreamUrl(video.shortId || video.id, activeKey);
                     
                     return {
+                        ...file,
                         name: fileName,
                         type: file.mimeType || 'video/mp4',
                         size: file.size || 0,
@@ -543,7 +546,7 @@ const VideosTab = () => {
                         objectKey: file.objectKey || file.key,
                         qualities: (file.qualities || []).map(q => ({
                             ...q,
-                            url: buildStreamUrl(video.shortId || video.id, q.key)
+                            url: q.url || buildStreamUrl(video.shortId || video.id, q.key)
                         })),
                         resolution: file.resolution,
                         _originalSrc: srcUrl
@@ -555,7 +558,7 @@ const VideosTab = () => {
                         isOpen={true}
                         onClose={() => setSelectedVideoIndex(null)}
                         files={files}
-                        transferId={video.id}
+                        transferId={video.shortId || video.id}
                         isDownloadAble={video.isDownloadAble || false}
                         password={video.password}
                     />

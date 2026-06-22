@@ -165,7 +165,7 @@ const EmailTransferForm = ({
                 <div className="mt-1">
                     <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">⏰ Expires in</p>
                     <div className="relative flex items-center bg-gray-100 dark:bg-zinc-800 rounded-xl p-[3px] gap-[2px]">
-                        {[{ v: '1', l: '1d' }, { v: '2', l: '2d' }, { v: '3', l: '3d' }, { v: '7', l: '7d' }/*, { v: 'never', l: '∞' }*/].map(({ v, l }) => (
+                        {[{ v: '1', l: '1d' }, { v: '3', l: '3d' }, { v: '7', l: '7d' }/*, { v: 'never', l: '∞' }*/].map(({ v, l }) => (
                             <button
                                 key={v}
                                 onClick={() => {
