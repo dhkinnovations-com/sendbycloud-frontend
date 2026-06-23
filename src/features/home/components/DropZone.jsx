@@ -357,7 +357,7 @@ const DropZone = ({
                                         Upload {transferType}
                                     </span>
                                     <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
-                                        Fast transfer up to <strong className="text-gray-700 dark:text-zinc-200">{storage?.remaining ? formatBytes(storage.remaining) : (isLoggedIn ? '30 GB' : '7 GB')}</strong>
+                                        Fast transfer up to <strong className="text-gray-700 dark:text-zinc-200">{isLoggedIn ? (storage?.remaining ? formatBytes(storage.remaining) : '30 GB') : '7 GB'}</strong>
                                     </span>
                                 </motion.div>
                             )}

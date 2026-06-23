@@ -39,10 +39,45 @@ const SkipForward15Icon = () => (
     </svg>
 );
 
+const DEFAULT_PEAKS = [
+    30, 45, 60, 40, 25, 35, 55, 75, 90, 80, 60, 40, 20, 30, 50, 70, 85, 95, 80, 65, 50, 35, 45,
+    60, 80, 70, 55, 40, 30, 45, 65, 80, 90, 85, 70, 50, 35, 25, 40, 55, 70, 85, 95, 90, 75, 60,
+    45, 30, 40, 60, 75, 70, 55, 40, 25, 35, 50, 70, 85, 80, 65, 50, 30, 45, 60, 80, 95, 90, 75,
+    55, 35, 20, 30, 50, 65, 75, 70, 50, 35, 25, 40, 60, 80, 70, 55, 35
+];
+
+const generatePseudoRandomPeaks = (seedString) => {
+    let hash = 0;
+    const str = String(seedString || 'default');
+    for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    
+    const peaks = [];
+    const numPeaks = 87; // Matches DEFAULT_PEAKS.length
+    
+    for (let i = 0; i < numPeaks; i++) {
+        // Deterministic pseudo-random shape with dynamic wave contours
+        const rawWave = Math.abs(
+            Math.sin(hash + i * 0.18) * 0.55 + 
+            Math.cos(hash + i * 0.08) * 0.3 + 
+            Math.sin(hash + i * 0.35) * 0.15
+        );
+        // Create an envelope so it tapers off beautifully at the start and end (fade-in, fade-out look)
+        const envelope = Math.sin((i / numPeaks) * Math.PI);
+        // Combine envelope and raw wave
+        const height = (rawWave * 0.75 + 0.25) * envelope * 95;
+        peaks.push(Math.max(12, Math.min(95, height)));
+    }
+    return peaks;
+};
+
 const AudioPlayer = ({ src, title, size }) => {
     const audioRef = useRef(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTimeSec, setCurrentTimeSec] = useState(0);
+    const [peaks, setPeaks] = useState([]);
+    const [isDecoding, setIsDecoding] = useState(false);
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(0.8);
     const [isMuted, setIsMuted] = useState(false);
@@ -137,18 +172,10 @@ const AudioPlayer = ({ src, title, size }) => {
         const vol = parseFloat(e.target.value);
         setVolume(vol);
         setIsMuted(vol === 0);
-        if (audioRef.current) {
-            audioRef.current.volume = vol;
-            audioRef.current.muted = vol === 0;
-        }
     };
 
     const handleMuteToggle = () => {
-        const nextMute = !isMuted;
-        setIsMuted(nextMute);
-        if (audioRef.current) {
-            audioRef.current.muted = nextMute;
-        }
+        setIsMuted(!isMuted);
     };
 
     const formatTime = (timeInSeconds) => {
@@ -161,14 +188,192 @@ const AudioPlayer = ({ src, title, size }) => {
         return `${pad(minutes)}:${pad(seconds)}.${pad(milliseconds)}`;
     };
 
-    // Pre-generate a highly authentic waveform visual peak dataset
-    const waveformPeaks = [
-        30, 45, 60, 40, 25, 35, 55, 75, 90, 80, 60, 40, 20, 30, 50, 70, 85, 95, 80, 65, 50, 35, 45,
-        60, 80, 70, 55, 40, 30, 45, 65, 80, 90, 85, 70, 50, 35, 25, 40, 55, 70, 85, 95, 90, 75, 60,
-        45, 30, 40, 60, 75, 70, 55, 40, 25, 35, 50, 70, 85, 80, 65, 50, 30, 45, 60, 80, 95, 90, 75,
-        55, 35, 20, 30, 50, 65, 75, 70, 50, 35, 25, 40, 60, 80, 70, 55, 35
-    ];
+    const [audioBlobUrl, setAudioBlobUrl] = useState('');
+    const audioContextRef = useRef(null);
+    const analyserRef = useRef(null);
+    const sourceRef = useRef(null);
+    const animationRef = useRef(null);
+    const [realTimeAmplitudes, setRealTimeAmplitudes] = useState([]);
 
+    // Fetch and decode audio to get exact peaks
+    useEffect(() => {
+        if (!src) {
+            setPeaks([]);
+            setAudioBlobUrl('');
+            return;
+        }
+
+        let isCancelled = false;
+        let createdBlobUrl = '';
+        setIsDecoding(true);
+        setPeaks([]);
+
+        const loadAndDecodeAudio = async () => {
+            try {
+                const response = await fetch(src);
+                if (!response.ok) {
+                    throw new Error(`Failed to fetch audio: ${response.statusText}`);
+                }
+                const blob = await response.blob();
+                if (isCancelled) return;
+
+                createdBlobUrl = URL.createObjectURL(blob);
+                setAudioBlobUrl(createdBlobUrl);
+
+                const arrayBuffer = await blob.arrayBuffer();
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    const tempCtx = new AudioContextClass();
+                    const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
+                    await tempCtx.close();
+
+                    if (isCancelled) return;
+
+                    const channelData = audioBuffer.getChannelData(0);
+                    const sampleCount = channelData.length;
+                    const numberOfPeaks = DEFAULT_PEAKS.length;
+                    const blockSize = Math.floor(sampleCount / numberOfPeaks) || 1;
+                    const decodedPeaks = [];
+
+                    for (let i = 0; i < numberOfPeaks; i++) {
+                        const start = i * blockSize;
+                        let max = 0;
+                        for (let j = 0; j < blockSize && (start + j) < sampleCount; j++) {
+                            const val = Math.abs(channelData[start + j]);
+                            if (val > max) {
+                                max = val;
+                            }
+                        }
+                        decodedPeaks.push(max);
+                    }
+
+                    const maxPeak = Math.max(...decodedPeaks) || 1;
+                    const normalizedPeaks = decodedPeaks.map(p => {
+                        const norm = (p / maxPeak) * 95;
+                        return Math.max(10, norm);
+                    });
+
+                    if (!isCancelled) {
+                        setPeaks(normalizedPeaks);
+                        setIsDecoding(false);
+                    }
+                } else {
+                    throw new Error('Web Audio not supported');
+                }
+            } catch (err) {
+                console.error("Error decoding audio for visualizer:", err);
+                if (!isCancelled) {
+                    setIsDecoding(false);
+                    setAudioBlobUrl(src);
+                    setPeaks([]);
+                }
+            }
+        };
+
+        loadAndDecodeAudio();
+
+        return () => {
+            isCancelled = true;
+            if (createdBlobUrl) {
+                URL.revokeObjectURL(createdBlobUrl);
+            }
+        };
+    }, [src]);
+
+    // Keep volume in sync
+    useEffect(() => {
+        if (audioRef.current) {
+            audioRef.current.volume = isMuted ? 0 : volume;
+            audioRef.current.muted = isMuted;
+        }
+    }, [volume, isMuted, audioBlobUrl]);
+
+    // Clean up AudioContext on unmount
+    useEffect(() => {
+        return () => {
+            if (audioContextRef.current) {
+                audioContextRef.current.close().catch(() => {});
+            }
+            if (animationRef.current) {
+                cancelAnimationFrame(animationRef.current);
+            }
+        };
+    }, []);
+
+    const updateAnalyser = () => {
+        if (!analyserRef.current) return;
+
+        const bufferLength = analyserRef.current.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        analyserRef.current.getByteFrequencyData(dataArray);
+
+        const numBars = DEFAULT_PEAKS.length;
+        const newAmplitudes = [];
+
+        for (let i = 0; i < numBars; i++) {
+            // Map index to frequency bin index (focusing on low/mid frequencies for better response)
+            const binIndex = Math.floor((i / numBars) * (bufferLength * 0.7));
+            const value = dataArray[binIndex] || 0;
+            // Generate multiplier scaling between 0.6 and 1.8
+            const multiplier = 0.6 + (value / 255) * 1.2;
+            newAmplitudes.push(multiplier);
+        }
+
+        setRealTimeAmplitudes(newAmplitudes);
+        animationRef.current = requestAnimationFrame(updateAnalyser);
+    };
+
+    const initVisualizer = () => {
+        if (!audioRef.current) return;
+        if (audioContextRef.current) {
+            if (audioContextRef.current.state === 'suspended') {
+                audioContextRef.current.resume();
+            }
+            return;
+        }
+
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioContextClass();
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+
+            const source = ctx.createMediaElementSource(audioRef.current);
+            source.connect(analyser);
+            analyser.connect(ctx.destination);
+
+            audioContextRef.current = ctx;
+            analyserRef.current = analyser;
+            sourceRef.current = source;
+        } catch (e) {
+            console.error("Error initializing AudioContext analyser:", e);
+        }
+    };
+
+    useEffect(() => {
+        if (isPlaying) {
+            initVisualizer();
+            if (animationRef.current) cancelAnimationFrame(animationRef.current);
+            animationRef.current = requestAnimationFrame(updateAnalyser);
+        } else {
+            if (animationRef.current) {
+                cancelAnimationFrame(animationRef.current);
+                animationRef.current = null;
+            }
+            setRealTimeAmplitudes([]);
+        }
+        return () => {
+            if (animationRef.current) {
+                cancelAnimationFrame(animationRef.current);
+            }
+        };
+    }, [isPlaying]);
+
+    const fallbackPeaks = React.useMemo(() => {
+        return generatePseudoRandomPeaks(title || src || 'default');
+    }, [title, src]);
+
+    const waveformPeaks = peaks.length > 0 ? peaks : fallbackPeaks;
     const currentProgressPct = duration ? (currentTimeSec / duration) : 0;
 
     const handleWaveformClick = (e) => {
@@ -210,7 +415,7 @@ const AudioPlayer = ({ src, title, size }) => {
             {/* Audio element */}
             <audio
                 ref={audioRef}
-                src={src}
+                src={audioBlobUrl || src}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onDurationChange={(e) => setDuration(e.currentTarget.duration)}
@@ -281,14 +486,30 @@ const AudioPlayer = ({ src, title, size }) => {
                     {waveformPeaks.map((peak, idx) => {
                         const barPct = idx / waveformPeaks.length;
                         const isPlayed = barPct <= currentProgressPct;
+
+                        // Real-time amplitude scaling if playing
+                        const dynamicMod = (isPlaying && realTimeAmplitudes[idx] !== undefined)
+                            ? realTimeAmplitudes[idx]
+                            : 1.0;
+
+                        const currentVol = isMuted ? 0 : volume;
+                        let displayHeight = peak * currentVol * dynamicMod;
+
+                        // If volume is 0, make it a flat line (4% height)
+                        if (currentVol === 0) {
+                            displayHeight = 4;
+                        } else {
+                            displayHeight = Math.max(6, Math.min(100, displayHeight));
+                        }
+
                         return (
                             <div
                                 key={idx}
-                                className={`w-[3px] rounded-full transition-all duration-150 ${isPlayed
+                                className={`w-[3px] rounded-full transition-all duration-75 ${isDecoding ? 'animate-pulse bg-zinc-700/60' : isPlayed
                                     ? 'bg-[#e2e8f0]'
                                     : 'bg-[#3f4147] hover:bg-[#52555e]'
                                     }`}
-                                style={{ height: `${peak}%` }}
+                                style={{ height: `${displayHeight}%` }}
                             />
                         );
                     })}

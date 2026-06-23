@@ -3,7 +3,7 @@ import {
   fetchBaseQuery
 } from "@reduxjs/toolkit/query/react";
 import { BASE_URL } from "./constant";
-import { logOut } from "../store/authSlice";
+import { logOut, setToken } from "../store/authSlice";
 
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
@@ -25,6 +25,17 @@ const baseQuery = fetchBaseQuery({
 
 const baseQueryWithReauth = async (args, api, extraOptions) => {
   let result = await baseQuery(args, api, extraOptions);
+
+  const response = result.meta?.response;
+  if (response && response.headers) {
+    const newToken = response.headers.get("x-new-token");
+    if (newToken) {
+      api.dispatch(setToken(newToken));
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('token', newToken);
+      }
+    }
+  }
 
   if (result.error && result.error.status === 401) {
     console.error(`[Auth] 401 Unauthorized detected for endpoint: ${args.url || args}`);

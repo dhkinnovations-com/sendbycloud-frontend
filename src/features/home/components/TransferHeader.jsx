@@ -1,13 +1,13 @@
-import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
 const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storage }) => {
     const { token } = useSelector((state) => state.auth);
-    const remainingText = storage?.remaining 
-        ? formatBytes(storage.remaining)
-        : (token ? '30 GB' : '7 GB');
+    const isLoggedIn = !!token;
+    const remainingText = isLoggedIn 
+        ? (storage?.remaining ? formatBytes(storage.remaining) : '30 GB')
+        : '7 GB';
 
     return (
         <div className="px-3 pt-2.5 pb-1.5 flex items-center justify-between border-b border-gray-100 dark:border-zinc-800 shrink-0">

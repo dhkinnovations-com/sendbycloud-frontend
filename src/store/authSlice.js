@@ -26,10 +26,14 @@ const authSlice = createSlice({
             if (!state.user) return;
             state.user = { ...state.user, ...action.payload };
         },
+        setToken: (state, action) => {
+            state.token = action.payload;
+            state.loginTimestamp = Date.now();
+        },
     },
 });
 
-export const { setCredentials, logOut, updateCurrentUser } = authSlice.actions;
+export const { setCredentials, logOut, updateCurrentUser, setToken } = authSlice.actions;
 
 export default authSlice.reducer;
 

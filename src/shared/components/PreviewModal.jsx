@@ -240,15 +240,21 @@ const PreviewModal = ({
         const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
         const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
 
+        const localUrl = localPreviewUrls.get(file);
+        if (localUrl) return localUrl;
+
         if (isImage(file) && transferId && file.key) {
             return getStreamImageUrl(file.key);
+        }
+
+        if (isAudio(file) && transferId && file.key) {
+            return getStreamUrl(file.key);
         }
 
         return file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
-            ((transferId && file.key) ? getStreamUrl(file.key) : null) ||
-            localPreviewUrls.get(file);
+            ((transferId && file.key) ? getStreamUrl(file.key) : null);
     };
 
     const activeFile = displayFiles[activeFileIndex] || null;
