@@ -335,15 +335,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 <div
                                     className="flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
                                     style={{
-                                        backgroundColor: (!profileImageUrl && currentUser) ? (() => {
-                                            const colors = [
-                                                '#4285F4', '#34A853', '#FBBC05', '#EA4335',
-                                                '#7B1FA2', '#C2185B', '#0097A7', '#F4511E',
-                                                '#2b3a8c', '#673AB7', '#3F51B5', '#009688'
-                                            ];
-                                            const hash = (displayName || 'U').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-                                            return colors[hash % colors.length];
-                                        })() : undefined
+                                        background: !profileImageUrl ? 'linear-gradient(to bottom right, #2C50CC, #4F70FF)' : undefined
                                     }}
                                 >
                                     {profileImageUrl ? (
@@ -359,8 +351,6 @@ const Navbar = ({ onMenuToggle }) => {
                                                 onLoad={() => setIsImageLoaded(true)}
                                             />
                                         </>
-                                    ) : (!currentUser && hasTokenInLocalStorage) ? (
-                                        <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse" />
                                     ) : (
                                         <span className="text-[14px] font-black uppercase leading-none tracking-tighter relative z-10 md:text-[16px]">
                                             {displayName?.charAt(0) || 'U'}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud, Folder } from 'lucide-react';
 
 import VideoPlayer from './VideoPlayer';
+import AudioPlayer from './AudioPlayer';
 import { BASE_URL, home_url } from '../../app/constant';
 
 const FileIcon = ({ name, className = '' }) => {
@@ -14,7 +15,7 @@ const FileIcon = ({ name, className = '' }) => {
     if (['mp4', 'mov', 'avi', 'webm'].includes(extension)) {
         return <Video className={`w-6 h-6 sm:w-7 sm:h-7 text-purple-500 ${className}`} />;
     }
-    if (['mp3', 'wav', 'ogg'].includes(extension)) {
+    if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension)) {
         return <Music className={`w-6 h-6 sm:w-7 sm:h-7 text-emerald-500 ${className}`} />;
     }
     if (['pdf', 'doc', 'docx', 'txt'].includes(extension)) {
@@ -180,7 +181,14 @@ const PreviewModal = ({
 
             const mimeType = (file.type || '').toLowerCase();
             const extension = (file.name || file.fileName || '').split('.').pop().toLowerCase();
-            if (!mimeType.startsWith('image/') && !mimeType.startsWith('video/') && mimeType !== 'application/pdf' && extension !== 'pdf') return;
+            if (
+                !mimeType.startsWith('image/') &&
+                !mimeType.startsWith('video/') &&
+                !mimeType.startsWith('audio/') &&
+                mimeType !== 'application/pdf' &&
+                extension !== 'pdf' &&
+                !['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension)
+            ) return;
 
             urls.set(file, URL.createObjectURL(file));
         });
@@ -219,6 +227,13 @@ const PreviewModal = ({
         return mimeType === 'application/pdf' || extension === 'pdf';
     };
 
+    const isAudio = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        const mimeType = (file?.type || '').toLowerCase();
+        return mimeType.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension);
+    };
+
     const getPreviewUrl = (file, isThumbnail = false) => {
         if (!file) return null;
         const width = isThumbnail ? 240 : 1200;
@@ -241,6 +256,7 @@ const PreviewModal = ({
     let activeImageData = null;
     let activeVideoData = null;
     let activePdfData = null;
+    let activeAudioData = null;
 
     if (activeFile) {
         const name = activeFile.name || activeFile.fileName;
@@ -249,6 +265,8 @@ const PreviewModal = ({
             activeImageData = url;
         } else if (isPdf(activeFile)) {
             activePdfData = url;
+        } else if (isAudio(activeFile)) {
+            activeAudioData = url;
         } else if (isVideo(activeFile)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
             const hlsMaster = activeFile?.qualities?.find(q => q.label === 'HLS_Master');
@@ -491,9 +509,15 @@ const PreviewModal = ({
                                             />
                                         ) : activePdfData ? (
                                             <iframe
-                                                src={`${activePdfData}#toolbar=0`}
+                                                src={`${activePdfData}#toolbar=0&view=FitH`}
                                                 title="PDF Preview"
-                                                className="w-full h-full max-w-4xl rounded-xl bg-white border border-white/10 shadow-2xl"
+                                                className="w-full h-full max-w-full rounded-none sm:rounded-xl bg-white border border-white/10 shadow-2xl"
+                                            />
+                                        ) : activeAudioData ? (
+                                            <AudioPlayer 
+                                                src={activeAudioData} 
+                                                title={activeFile?.name || activeFile?.fileName} 
+                                                size={activeFile?.size} 
                                             />
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
@@ -584,7 +608,15 @@ const PreviewModal = ({
                                                         </div>
                                                     ) : (
                                                         <div className="mb-1.5 relative z-10">
-                                                            {file._isFolder ? <Folder className="w-6 h-6 text-blue-400 opacity-80" /> : isPdf(file) ? <FileText className="w-5 h-5" /> : <LucideFile className="w-5 h-5" />}
+                                                            {file._isFolder ? (
+                                                                <Folder className="w-6 h-6 text-blue-400 opacity-80" />
+                                                            ) : isPdf(file) ? (
+                                                                <FileText className="w-5 h-5" />
+                                                            ) : isAudio(file) ? (
+                                                                <Music className="w-5 h-5 text-emerald-400" />
+                                                            ) : (
+                                                                <LucideFile className="w-5 h-5" />
+                                                            )}
                                                         </div>
                                                     )}
 
