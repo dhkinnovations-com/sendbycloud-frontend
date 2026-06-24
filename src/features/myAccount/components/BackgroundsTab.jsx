@@ -785,11 +785,11 @@ const BackgroundsTab = () => {
                                                             step="1"
                                                             value={durationDrafts[bg._id || bg.id] ?? getDisplayDuration(bg) ?? defaultBgDuration}
                                                             onChange={(e) => {
-                                                                let nextValue = Number(e.target.value.replace(/[^\d]/g, ''));
-                                                                if (nextValue > 30) nextValue = 30;
+                                                                let nextValue = e.target.value.replace(/[^\d]/g, '');
+                                                                if (Number(nextValue) > 30) nextValue = '30';
                                                                 setDurationDrafts((prev) => ({
                                                                     ...prev,
-                                                                    [bg._id || bg.id]: Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1
+                                                                    [bg._id || bg.id]: nextValue
                                                                 }));
                                                             }}
                                                             className="w-12 px-1 bg-transparent text-gray-900 dark:text-white text-[12px] font-black outline-none border-none text-center"
@@ -798,8 +798,11 @@ const BackgroundsTab = () => {
                                                         <button
                                                             type="button"
                                                             onClick={() => handleSaveDuration(bg)}
-                                                            disabled={updatingBgId === (bg._id || bg.id)}
-                                                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition-colors"
+                                                            disabled={
+                                                                updatingBgId === (bg._id || bg.id) ||
+                                                                (durationDrafts[bg._id || bg.id] !== undefined && (durationDrafts[bg._id || bg.id] === '' || Number(durationDrafts[bg._id || bg.id]) <= 0))
+                                                            }
+                                                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                         >
                                                             Save
                                                         </button>

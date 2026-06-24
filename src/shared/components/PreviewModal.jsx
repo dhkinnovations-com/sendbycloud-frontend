@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud, Folder } from 'lucide-react';
+import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud, Folder, Maximize2, Minimize2 } from 'lucide-react';
 
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
@@ -127,7 +127,11 @@ const PreviewModal = ({
 }) => {
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isPreparing, setIsPreparing] = React.useState(false);
+    const [isPdfFullscreen, setIsPdfFullscreen] = React.useState(false);
     const posterMapRef = React.useRef(new Map());
+    const pdfContainerRef = React.useRef(null);
+
+
 
     useEffect(() => {
         if (isOpen) {
@@ -141,6 +145,39 @@ const PreviewModal = ({
             document.body.classList.remove('video-overlay-open');
         };
     }, [isOpen]);
+
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            setIsPdfFullscreen(
+                !!(document.fullscreenElement || document.webkitFullscreenElement)
+            );
+        };
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        return () => {
+            document.removeEventListener('fullscreenchange', handleFullscreenChange);
+            document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+        };
+    }, []);
+
+    const handlePdfFullscreen = () => {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            const container = pdfContainerRef.current;
+            if (container) {
+                if (container.requestFullscreen) {
+                    container.requestFullscreen();
+                } else if (container.webkitRequestFullscreen) {
+                    container.webkitRequestFullscreen();
+                }
+            }
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            }
+        }
+    };
 
     const recordPoster = React.useCallback((file, dataUrl) => {
         posterMapRef.current.set(file, dataUrl);
@@ -350,7 +387,7 @@ const PreviewModal = ({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 8 }}
                         transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-                        className="relative z-10 flex w-full h-[100dvh] sm:w-[90vw] sm:h-[90dvh] max-w-[1600px] flex-col overflow-hidden sm:rounded-[20px] bg-[#14161c] sm:bg-[#24262b] shadow-2xl sm:border border-white/5"
+                        className="relative z-10 flex w-full h-[100dvh] sm:w-[70vw] sm:h-[80vh] flex-col overflow-hidden sm:rounded-[20px] bg-[#14161c] sm:bg-[#24262b] shadow-2xl sm:border border-white/5"
                     >
                         {/* Desktop Header */}
                         <div className="hidden sm:flex shrink-0 items-center justify-between px-6 py-5 z-20">
@@ -360,8 +397,13 @@ const PreviewModal = ({
                                 </div>
                                 <div className="text-left">
                                     <h2 className="text-[16px] font-semibold text-white">Preview Transfer</h2>
-                                    <p className="text-[13px] text-zinc-400 mt-0.5">
-                                        {activeFile?.name || activeFile?.fileName} • {formatBytes(activeFile?.size)}
+                                    <p className="text-[13px] text-zinc-400 mt-0.5 flex items-center gap-1.5 min-w-0">
+                                        {(activeFile?._isFolder || (activeFile?.name || activeFile?.fileName || '').includes('/')) && (
+                                            <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                                        )}
+                                        <span className="truncate">
+                                            {activeFile?.name || activeFile?.fileName} • {formatBytes(activeFile?.size)}
+                                        </span>
                                     </p>
                                 </div>
                             </div>
@@ -432,6 +474,8 @@ const PreviewModal = ({
                                                                 onCapture={(dataUrl) => recordPoster(file, dataUrl)}
                                                             />
                                                         </div>
+                                                    ) : file._isFolder ? (
+                                                        <Folder className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70 text-blue-400'}`} />
                                                     ) : (
                                                         <FileIcon type={file.type} name={fileName} className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70'}`} />
                                                     )}
@@ -446,7 +490,7 @@ const PreviewModal = ({
                             )}
 
                             {/* Main Content */}
-                            <div className="flex-1 bg-transparent sm:bg-[#2a2c33] sm:rounded-2xl relative overflow-hidden flex items-center justify-center sm:border sm:border-white/5 sm:shadow-inner">
+                            <div className="flex-1 bg-transparent sm:bg-[#2a2c33] sm:rounded-2xl relative overflow-y-auto sm:overflow-hidden flex flex-col sm:flex-row items-center justify-start sm:justify-center p-2 sm:p-0 sm:border sm:border-white/5 sm:shadow-inner">
                                 {/* Download Active File Button */}
                                 {!isDownloadAble && transferId && (
                                     <button
@@ -505,7 +549,7 @@ const PreviewModal = ({
                                         animate={{ opacity: 1, scale: 1 }}
                                         exit={{ opacity: 0, scale: 1.02 }}
                                         transition={{ duration: 0.2 }}
-                                        className="w-full h-full flex flex-col items-center justify-center p-4 sm:p-8"
+                                        className="w-full min-h-full sm:h-full flex flex-col items-center justify-start sm:justify-center p-4 sm:p-8 shrink-0"
                                     >
                                         {activeImageData ? (
                                             <img
@@ -514,16 +558,46 @@ const PreviewModal = ({
                                                 className="max-w-[90%] max-h-[80%] w-auto object-contain rounded-xl drop-shadow-2xl"
                                             />
                                         ) : activePdfData ? (
-                                            <iframe
-                                                src={`${activePdfData}#toolbar=0&view=FitH`}
-                                                title="PDF Preview"
-                                                className="w-full h-full max-w-full rounded-none sm:rounded-xl bg-white border border-white/10 shadow-2xl"
-                                            />
+                                            <div 
+                                                ref={pdfContainerRef}
+                                                className="w-full h-full relative flex flex-col bg-[#14161c] sm:rounded-xl overflow-hidden shadow-2xl border border-zinc-800"
+                                            >
+                                                <div className="flex-1 w-full min-h-0 bg-[#14161c]">
+                                                    <iframe
+                                                        key={isPdfFullscreen ? 'fullscreen' : 'normal'}
+                                                        src={`${activePdfData}${isPdfFullscreen ? '#pagemode=thumbs&view=FitH' : '#toolbar=0&view=FitH'}`}
+                                                        title="PDF Preview"
+                                                        className="w-full h-full border-none bg-[#14161c]"
+                                                    />
+                                                </div>
+                                                <div className="h-12 w-full bg-[#1c1e24] border-t border-white/5 flex items-center justify-between px-4 shrink-0">
+                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                        {(activeFile?._isFolder || (activeFile?.name || activeFile?.fileName || '').includes('/')) && (
+                                                            <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                                                        )}
+                                                        <span className="text-[12px] sm:text-[13px] text-zinc-400 font-semibold truncate pr-4">
+                                                            {activeFile?.name || activeFile?.fileName}
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handlePdfFullscreen}
+                                                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-white transition-all active:scale-90 border border-white/5 shadow-md cursor-pointer"
+                                                        title={isPdfFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                                    >
+                                                        {isPdfFullscreen ? (
+                                                            <Minimize2 className="h-4 w-4" />
+                                                        ) : (
+                                                            <Maximize2 className="h-4 w-4" />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </div>
                                         ) : activeAudioData ? (
-                                            <AudioPlayer 
-                                                src={activeAudioData} 
-                                                title={activeFile?.name || activeFile?.fileName} 
-                                                size={activeFile?.size} 
+                                            <AudioPlayer
+                                                src={activeAudioData}
+                                                title={activeFile?.name || activeFile?.fileName}
+                                                size={activeFile?.size}
                                             />
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 min-h-0">

@@ -33,7 +33,7 @@ const MethodSelector = ({ selectedMethod, setSelectedMethod }) => {
             className="mb-2 mt-2"
         >
             <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest mb-1.5">How to share?</p>
-            <div className="flex gap-2">
+            <div className="flex gap-2 px-0.5 py-0.5">
                 {TRANSFER_METHODS.map(({ id, label, icon: Icon, lightBg, lightText, ring }) => {
                     const isActive = selectedMethod === id;
                     return (

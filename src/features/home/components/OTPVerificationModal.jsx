@@ -107,7 +107,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
     const isComplete = otp.join('').length === 6;
 
     return (
-        <div className="flex flex-col items-center justify-center px-1 sm:px-6 py-4 text-center h-full">
+        <div className="flex flex-col items-center justify-center px-5 py-4 text-center h-full">
             <button 
                 onClick={onCancel}
                 className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-50 cursor-pointer"
@@ -128,8 +128,8 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                 {email}
             </p>
 
-            <form onSubmit={handleSubmit} className="w-full max-w-[280px] sm:max-w-[300px]">
-                <div className="flex justify-between gap-1 sm:gap-2 mb-6 sm:mb-8">
+            <form onSubmit={handleSubmit} className="w-full max-w-[260px]">
+                <div className="flex justify-center gap-2 mb-6 sm:mb-8">
                     {otp.map((data, index) => (
                         <input
                             key={index}
@@ -140,7 +140,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                             onChange={(e) => handleChange(e.target, index)}
                             onKeyDown={(e) => handleKeyDown(e, index)}
                             onPaste={handlePaste}
-                            className="w-8 h-10 sm:w-10 sm:h-12 text-center text-lg sm:text-xl font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
+                            className="w-9 h-11 text-center text-lg font-bold bg-gray-50 dark:bg-zinc-800 border-2 border-gray-100 dark:border-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:bg-white dark:focus:bg-zinc-800 rounded-xl outline-none transition-all dark:text-white"
                         />
                     ))}
                 </div>

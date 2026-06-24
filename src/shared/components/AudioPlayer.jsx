@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Music } from 'lucide-react';
 
 const SkipBack15Icon = () => (
-    <svg className="w-8 h-8 text-zinc-400 hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-zinc-400 hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3.5 11a9 9 0 1 1 2.87 6.64L3.5 20H8" />
         <text
             x="12.5"
@@ -21,7 +21,7 @@ const SkipBack15Icon = () => (
 );
 
 const SkipForward15Icon = () => (
-    <svg className="w-8 h-8 text-zinc-400 hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-zinc-400 hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20.5 11a9 9 0 1 0-2.87 6.64L20.5 20H16" />
         <text
             x="11.5"
@@ -74,6 +74,11 @@ const generatePseudoRandomPeaks = (seedString) => {
 
 const AudioPlayer = ({ src, title, size }) => {
     const audioRef = useRef(null);
+    const volumeRef = useRef(null);
+    const containerRef = useRef(null);
+    const titleRef = useRef(null);
+    const [scrollDist, setScrollDist] = useState(0);
+    const [isOverflowing, setIsOverflowing] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTimeSec, setCurrentTimeSec] = useState(0);
     const [peaks, setPeaks] = useState([]);
@@ -189,11 +194,6 @@ const AudioPlayer = ({ src, title, size }) => {
     };
 
     const [audioBlobUrl, setAudioBlobUrl] = useState('');
-    const audioContextRef = useRef(null);
-    const analyserRef = useRef(null);
-    const sourceRef = useRef(null);
-    const animationRef = useRef(null);
-    const [realTimeAmplitudes, setRealTimeAmplitudes] = useState([]);
 
     // Fetch and decode audio to get exact peaks
     useEffect(() => {
@@ -288,86 +288,48 @@ const AudioPlayer = ({ src, title, size }) => {
         }
     }, [volume, isMuted, audioBlobUrl]);
 
-    // Clean up AudioContext on unmount
     useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (volumeRef.current && !volumeRef.current.contains(event.target)) {
+                setShowVolumeSlider(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('touchstart', handleClickOutside);
         return () => {
-            if (audioContextRef.current) {
-                audioContextRef.current.close().catch(() => {});
-            }
-            if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
-            }
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('touchstart', handleClickOutside);
         };
     }, []);
 
-    const updateAnalyser = () => {
-        if (!analyserRef.current) return;
-
-        const bufferLength = analyserRef.current.frequencyBinCount;
-        const dataArray = new Uint8Array(bufferLength);
-        analyserRef.current.getByteFrequencyData(dataArray);
-
-        const numBars = DEFAULT_PEAKS.length;
-        const newAmplitudes = [];
-
-        for (let i = 0; i < numBars; i++) {
-            // Map index to frequency bin index (focusing on low/mid frequencies for better response)
-            const binIndex = Math.floor((i / numBars) * (bufferLength * 0.7));
-            const value = dataArray[binIndex] || 0;
-            // Generate multiplier scaling between 0.6 and 1.8
-            const multiplier = 0.6 + (value / 255) * 1.2;
-            newAmplitudes.push(multiplier);
-        }
-
-        setRealTimeAmplitudes(newAmplitudes);
-        animationRef.current = requestAnimationFrame(updateAnalyser);
-    };
-
-    const initVisualizer = () => {
-        if (!audioRef.current) return;
-        if (audioContextRef.current) {
-            if (audioContextRef.current.state === 'suspended') {
-                audioContextRef.current.resume();
-            }
-            return;
-        }
-
-        try {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            const ctx = new AudioContextClass();
-            const analyser = ctx.createAnalyser();
-            analyser.fftSize = 256;
-
-            const source = ctx.createMediaElementSource(audioRef.current);
-            source.connect(analyser);
-            analyser.connect(ctx.destination);
-
-            audioContextRef.current = ctx;
-            analyserRef.current = analyser;
-            sourceRef.current = source;
-        } catch (e) {
-            console.error("Error initializing AudioContext analyser:", e);
-        }
+    const handleVolumeBtnClick = (e) => {
+        e.stopPropagation();
+        setShowVolumeSlider((prev) => !prev);
     };
 
     useEffect(() => {
-        if (isPlaying) {
-            initVisualizer();
-            if (animationRef.current) cancelAnimationFrame(animationRef.current);
-            animationRef.current = requestAnimationFrame(updateAnalyser);
-        } else {
-            if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
-                animationRef.current = null;
-            }
-            setRealTimeAmplitudes([]);
-        }
-        return () => {
-            if (animationRef.current) {
-                cancelAnimationFrame(animationRef.current);
+        const checkOverflow = () => {
+            if (containerRef.current && titleRef.current) {
+                const containerWidth = containerRef.current.clientWidth;
+                const titleWidth = titleRef.current.scrollWidth;
+                if (titleWidth > containerWidth) {
+                    setIsOverflowing(true);
+                    setScrollDist(containerWidth - titleWidth - 8);
+                } else {
+                    setIsOverflowing(false);
+                    setScrollDist(0);
+                }
             }
         };
-    }, [isPlaying]);
+        const timer = setTimeout(checkOverflow, 150);
+        window.addEventListener('resize', checkOverflow);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('resize', checkOverflow);
+        };
+    }, [title]);
+
+
 
     const fallbackPeaks = React.useMemo(() => {
         return generatePseudoRandomPeaks(title || src || 'default');
@@ -388,7 +350,7 @@ const AudioPlayer = ({ src, title, size }) => {
 
     const renderTimeMarkers = () => {
         if (!duration) return (
-            <div className="flex justify-between text-[11px] text-zinc-500 mt-2 px-1 font-semibold tracking-wider">
+            <div className="flex justify-between text-[9px] sm:text-[11px] text-zinc-500 mt-1 sm:mt-2 px-1 font-semibold tracking-wider">
                 <span>00:00</span>
                 <span>00:30</span>
                 <span>01:00</span>
@@ -402,7 +364,7 @@ const AudioPlayer = ({ src, title, size }) => {
             markers.push(formatTime(time).split('.')[0]);
         }
         return (
-            <div className="flex justify-between text-[11px] text-zinc-500 mt-2 px-1 font-semibold tracking-wider">
+            <div className="flex justify-between text-[9px] sm:text-[11px] text-zinc-500 mt-1 sm:mt-2 px-1 font-semibold tracking-wider">
                 {markers.map((m, idx) => (
                     <span key={idx}>{m}</span>
                 ))}
@@ -411,7 +373,17 @@ const AudioPlayer = ({ src, title, size }) => {
     };
 
     return (
-        <div className="w-full max-w-4xl mx-auto bg-[#141519] border border-white/10 rounded-2xl overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.5)] flex flex-col font-sans select-none">
+        <div className="w-full max-w-4xl mx-auto bg-[#141519] border border-white/10 rounded-2xl overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.5)] flex flex-col font-sans select-none shrink-0">
+            <style>{`
+                @keyframes marquee-bounce {
+                    0%, 15% { transform: translateX(0); }
+                    85%, 100% { transform: translateX(var(--scroll-dist)); }
+                }
+                .animate-marquee-bounce {
+                    display: inline-block;
+                    animation: marquee-bounce 8s ease-in-out infinite alternate;
+                }
+            `}</style>
             {/* Audio element */}
             <audio
                 ref={audioRef}
@@ -424,20 +396,31 @@ const AudioPlayer = ({ src, title, size }) => {
             />
 
             {/* Header section */}
-            <div className="px-6 py-5 flex items-start justify-between border-b border-white/5">
-                <div className="text-left">
-                    <h2 className="text-[17px] font-bold text-white tracking-wide truncate max-w-lg">
-                        {title || 'Audio Track'}
-                    </h2>
-                    <p className="text-[12px] text-zinc-500 font-semibold tracking-wide mt-1.5 flex items-center gap-1.5">
+            <div className="px-4 py-3 sm:px-6 sm:py-5 flex items-center sm:items-start justify-between border-b border-white/5">
+                <div className="text-left min-w-0 flex-1 mr-3">
+                    <div 
+                        ref={containerRef}
+                        className="overflow-hidden whitespace-nowrap max-w-[180px] sm:max-w-lg w-full"
+                    >
+                        <span
+                            ref={titleRef}
+                            className={`inline-block font-bold text-white tracking-wide text-[14px] sm:text-[17px] ${
+                                isOverflowing ? 'animate-marquee-bounce' : ''
+                            }`}
+                            style={isOverflowing ? { '--scroll-dist': `${scrollDist}px` } : {}}
+                        >
+                            {title || 'Audio Track'}
+                        </span>
+                    </div>
+                    <p className="text-[10px] sm:text-[12px] text-zinc-500 font-semibold tracking-wide mt-1 sm:mt-1.5 flex flex-wrap items-center gap-1 sm:gap-1.5">
                         <span>Audio preview</span>
                         <span className="w-1 h-1 rounded-full bg-zinc-600" />
                         <span>Created {new Date().toLocaleDateString('en-GB')}</span>
-                        <span className="w-1 h-1 rounded-full bg-zinc-600" />
-                        <span>Preview only</span>
+                        <span className="hidden sm:inline w-1 h-1 rounded-full bg-zinc-600" />
+                        <span className="hidden sm:inline">Preview only</span>
                     </p>
                 </div>
-                <div className="px-3.5 py-1.5 rounded-full border border-white/10 bg-white/[0.02] text-[10px] font-black uppercase text-zinc-400 tracking-wider">
+                <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full border border-white/10 bg-white/[0.02] text-[9px] sm:text-[10px] font-black uppercase text-zinc-400 tracking-wider shrink-0">
                     {audioMetadata.format}
                 </div>
             </div>
@@ -452,11 +435,18 @@ const AudioPlayer = ({ src, title, size }) => {
                     { label: 'Loudness', val: audioMetadata.loudness },
                     { label: 'True peak', val: audioMetadata.truePeak }
                 ].map((item, idx) => (
-                    <div key={idx} className="flex flex-col p-4 border-r border-white/5 last:border-none text-left">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">
+                    <div 
+                        key={idx} 
+                        className={`flex flex-col p-2.5 sm:p-4 text-left ${
+                            (idx + 1) % 3 === 0 ? 'border-r-0 sm:border-r sm:last:border-r-0' : 'border-r border-white/5'
+                        } ${
+                            idx >= 3 ? 'border-t border-white/5 sm:border-t-0' : ''
+                        }`}
+                    >
+                        <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-zinc-500 truncate">
                             {item.label}
                         </span>
-                        <span className="text-[13px] font-bold text-white mt-1.5 tracking-wide">
+                        <span className="text-[11px] sm:text-[13px] font-bold text-white mt-0.5 sm:mt-1.5 tracking-wide truncate">
                             {item.val}
                         </span>
                     </div>
@@ -464,20 +454,20 @@ const AudioPlayer = ({ src, title, size }) => {
             </div>
 
             {/* Waveform Visualization Panel */}
-            <div className="px-8 py-10 relative flex flex-col justify-end bg-gradient-to-b from-[#141519] to-[#121316]">
+            <div className="px-4 py-4 sm:px-8 sm:py-10 relative flex flex-col justify-end bg-gradient-to-b from-[#141519] to-[#121316]">
                 {/* Waveform wrapper */}
                 <div
                     onClick={handleWaveformClick}
-                    className="h-28 flex items-center justify-between gap-[2px] w-full relative cursor-pointer group"
+                    className="h-16 sm:h-28 flex items-center justify-between gap-[1px] sm:gap-[2px] w-full relative cursor-pointer group"
                 >
                     {/* Pink comments markers dots */}
                     <div
-                        className="absolute top-2 w-2 h-2 rounded-full bg-[#bf5af2] shadow-[0_0_8px_#bf5af2] z-30"
+                        className="absolute top-1 sm:top-2 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#bf5af2] shadow-[0_0_8px_#bf5af2] z-30"
                         style={{ left: '20%' }}
                         title="Comment at 20%"
                     />
                     <div
-                        className="absolute top-2 w-2 h-2 rounded-full bg-[#bf5af2] shadow-[0_0_8px_#bf5af2] z-30"
+                        className="absolute top-1 sm:top-2 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#bf5af2] shadow-[0_0_8px_#bf5af2] z-30"
                         style={{ left: '65%' }}
                         title="Comment at 65%"
                     />
@@ -487,13 +477,8 @@ const AudioPlayer = ({ src, title, size }) => {
                         const barPct = idx / waveformPeaks.length;
                         const isPlayed = barPct <= currentProgressPct;
 
-                        // Real-time amplitude scaling if playing
-                        const dynamicMod = (isPlaying && realTimeAmplitudes[idx] !== undefined)
-                            ? realTimeAmplitudes[idx]
-                            : 1.0;
-
                         const currentVol = isMuted ? 0 : volume;
-                        let displayHeight = peak * currentVol * dynamicMod;
+                        let displayHeight = peak * currentVol;
 
                         // If volume is 0, make it a flat line (4% height)
                         if (currentVol === 0) {
@@ -505,7 +490,7 @@ const AudioPlayer = ({ src, title, size }) => {
                         return (
                             <div
                                 key={idx}
-                                className={`w-[3px] rounded-full transition-all duration-75 ${isDecoding ? 'animate-pulse bg-zinc-700/60' : isPlayed
+                                className={`w-[2px] sm:w-[3px] rounded-full transition-all duration-75 ${isDecoding ? 'animate-pulse bg-zinc-700/60' : isPlayed
                                     ? 'bg-[#e2e8f0]'
                                     : 'bg-[#3f4147] hover:bg-[#52555e]'
                                     }`}
@@ -516,11 +501,11 @@ const AudioPlayer = ({ src, title, size }) => {
 
                     {/* Blue dynamic playhead line */}
                     <div
-                        className="absolute top-[-8px] bottom-[-8px] w-[2px] bg-[#3b82f6] z-20 pointer-events-none transition-all duration-75 flex items-center justify-center"
+                        className="absolute top-[-4px] bottom-[-4px] sm:top-[-8px] sm:bottom-[-8px] w-[2px] bg-[#3b82f6] z-20 pointer-events-none transition-all duration-75 flex items-center justify-center"
                         style={{ left: `${currentProgressPct * 100}%` }}
                     >
-                        <div className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] absolute top-[-4px] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-[#3b82f6] absolute bottom-[-4px] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                        <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#3b82f6] absolute top-[-2px] sm:top-[-4px] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                        <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#3b82f6] absolute bottom-[-2px] sm:bottom-[-4px] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
                     </div>
                 </div>
 
@@ -529,15 +514,16 @@ const AudioPlayer = ({ src, title, size }) => {
             </div>
 
             {/* Time display & Status Level row */}
-            <div className="px-8 py-5 border-t border-b border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="text-[28px] font-black text-white tracking-tight tabular-nums select-text">
+            <div className="px-4 py-3 sm:px-8 sm:py-5 border-t border-b border-white/5 flex flex-row items-center justify-between gap-2 sm:gap-4">
+                <div className="text-[18px] sm:text-[28px] font-black text-white tracking-tight tabular-nums select-text">
                     {formatTime(currentTimeSec)}
                 </div>
-                <div className="flex items-center gap-4 font-semibold text-[11px] text-zinc-400">
-                    <span>Peak: -3.4 dB</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-700" />
-                    <span>RMS: -18.6 dB</span>
-                    <div className="flex items-center gap-1.5 bg-[#10b981]/10 border border-[#10b981]/25 text-[#10b981] dark:text-[#34d399] px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
+                <div className="flex flex-row items-center gap-2 sm:gap-4 font-semibold text-[9px] sm:text-[11px] text-zinc-400">
+                    <span className="hidden sm:inline">Peak: -3.4 dB</span>
+                    <span className="hidden sm:inline w-1.5 h-1.5 rounded-full bg-zinc-700" />
+                    <span className="hidden sm:inline">RMS: -18.6 dB</span>
+                    <span className="hidden sm:inline w-1.5 h-1.5 rounded-full bg-zinc-700" />
+                    <div className="flex items-center gap-1.5 bg-[#10b981]/10 border border-[#10b981]/25 text-[#10b981] dark:text-[#34d399] px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
                         No clipping detected
                     </div>
@@ -545,7 +531,7 @@ const AudioPlayer = ({ src, title, size }) => {
             </div>
 
             {/* Controls panel */}
-            <div className="py-6 flex items-center justify-center gap-12 border-b border-white/5">
+            <div className="py-3 sm:py-6 flex items-center justify-center gap-6 sm:gap-12 border-b border-white/5">
                 <button
                     onClick={() => handleSkip(-15)}
                     type="button"
@@ -559,9 +545,9 @@ const AudioPlayer = ({ src, title, size }) => {
                     className="transition-transform hover:scale-105 active:scale-95 focus:outline-none cursor-pointer text-white flex items-center justify-center"
                 >
                     {isPlaying ? (
-                        <Pause className="w-12 h-12 fill-white text-white" strokeWidth={1} />
+                        <Pause className="w-9 h-9 sm:w-12 sm:h-12 fill-white text-white" strokeWidth={1} />
                     ) : (
-                        <Play className="w-12 h-12 fill-white text-white" strokeWidth={1} />
+                        <Play className="w-9 h-9 sm:w-12 sm:h-12 fill-white text-white" strokeWidth={1} />
                     )}
                 </button>
                 <button
@@ -574,26 +560,25 @@ const AudioPlayer = ({ src, title, size }) => {
             </div>
 
             {/* Footer row */}
-            <div className="px-6 py-4 flex items-center justify-between bg-black/[0.15]">
-                <div className="text-zinc-500 text-[11px] font-semibold tracking-wide select-text">
+            <div className="px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between bg-black/[0.15]">
+                <div className="text-zinc-500 text-[9px] sm:text-[11px] font-semibold tracking-wide select-text truncate max-w-[220px] sm:max-w-none">
                     2 timestamp comments • Download access controlled by sender
                 </div>
 
                 <div className="flex items-center gap-4 relative">
                     {/* Volume controls */}
                     <div
+                        ref={volumeRef}
                         className="relative flex items-center justify-center"
-                        onMouseEnter={() => setShowVolumeSlider(true)}
-                        onMouseLeave={() => setShowVolumeSlider(false)}
                     >
                         <button
-                            onClick={handleMuteToggle}
+                            onClick={handleVolumeBtnClick}
                             className="text-zinc-400 hover:text-white transition-colors focus:outline-none cursor-pointer flex items-center justify-center"
                         >
                             {isMuted ? <VolumeX className="w-4.5 h-4.5 text-red-400" /> : <Volume2 className="w-4.5 h-4.5" />}
                         </button>
                         {showVolumeSlider && (
-                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-[#1d1f25] border border-white/10 px-2 py-3 rounded-lg shadow-2xl flex flex-col items-center z-50 h-28">
+                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-[#1d1f25] border border-white/10 px-2 py-3 rounded-lg shadow-2xl flex flex-col items-center z-50 h-36 gap-2">
                                 <input
                                     type="range"
                                     min="0"
@@ -607,15 +592,15 @@ const AudioPlayer = ({ src, title, size }) => {
                                         WebkitAppearance: 'slider-vertical'
                                     }}
                                 />
+                                <button
+                                    onClick={handleMuteToggle}
+                                    className="text-zinc-400 hover:text-white transition-colors focus:outline-none cursor-pointer flex items-center justify-center mt-1"
+                                >
+                                    {isMuted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                </button>
                             </div>
                         )}
                     </div>
-                    {/* <button className="text-zinc-400 hover:text-white transition-colors focus:outline-none cursor-pointer flex items-center justify-center">
-                        <Settings className="w-4.5 h-4.5" />
-                    </button>
-                    <button className="text-zinc-400 hover:text-white transition-colors focus:outline-none cursor-pointer flex items-center justify-center">
-                        <Maximize2 className="w-4.5 h-4.5" />
-                    </button> */}
                 </div>
             </div>
         </div>
