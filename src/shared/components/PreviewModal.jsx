@@ -594,11 +594,13 @@ const PreviewModal = ({
                                                 </div>
                                             </div>
                                         ) : activeAudioData ? (
-                                            <AudioPlayer
-                                                src={activeAudioData}
-                                                title={activeFile?.name || activeFile?.fileName}
-                                                size={activeFile?.size}
-                                            />
+                                            <div className="w-full flex items-center justify-center">
+                                                <AudioPlayer
+                                                    src={activeAudioData}
+                                                    title={activeFile?.name || activeFile?.fileName}
+                                                    size={activeFile?.size}
+                                                />
+                                            </div>
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
                                                 <div

@@ -39,12 +39,17 @@ const SkipForward15Icon = () => (
     </svg>
 );
 
-const DEFAULT_PEAKS = [
-    30, 45, 60, 40, 25, 35, 55, 75, 90, 80, 60, 40, 20, 30, 50, 70, 85, 95, 80, 65, 50, 35, 45,
-    60, 80, 70, 55, 40, 30, 45, 65, 80, 90, 85, 70, 50, 35, 25, 40, 55, 70, 85, 95, 90, 75, 60,
-    45, 30, 40, 60, 75, 70, 55, 40, 25, 35, 50, 70, 85, 80, 65, 50, 30, 45, 60, 80, 95, 90, 75,
-    55, 35, 20, 30, 50, 65, 75, 70, 50, 35, 25, 40, 60, 80, 70, 55, 35
-];
+const NUM_PEAKS = 180;
+
+const DEFAULT_PEAKS = Array.from({ length: NUM_PEAKS }, (_, i) => {
+    const v = Math.abs(
+        Math.sin(i * 0.21) * 0.5 +
+        Math.cos(i * 0.09) * 0.3 +
+        Math.sin(i * 0.41) * 0.2
+    );
+    const env = Math.sin((i / NUM_PEAKS) * Math.PI);
+    return Math.round(Math.max(8, Math.min(95, (v * 0.75 + 0.25) * env * 95)));
+});
 
 const generatePseudoRandomPeaks = (seedString) => {
     let hash = 0;
@@ -54,7 +59,7 @@ const generatePseudoRandomPeaks = (seedString) => {
     }
     
     const peaks = [];
-    const numPeaks = 87; // Matches DEFAULT_PEAKS.length
+    const numPeaks = NUM_PEAKS;
     
     for (let i = 0; i < numPeaks; i++) {
         // Deterministic pseudo-random shape with dynamic wave contours
@@ -195,7 +200,17 @@ const AudioPlayer = ({ src, title, size }) => {
 
     const [audioBlobUrl, setAudioBlobUrl] = useState('');
 
-    // Fetch and decode audio to get exact peaks
+    // Stable hash of src URL used as localStorage cache key
+    const getPeaksCacheKey = (url) => {
+        let hash = 0;
+        const str = String(url || '');
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        return `sbc_peaks_v1_${hash >>> 0}`;
+    };
+
+    // Fetch and decode audio to get exact peaks — with localStorage caching
     useEffect(() => {
         if (!src) {
             setPeaks([]);
@@ -205,15 +220,40 @@ const AudioPlayer = ({ src, title, size }) => {
 
         let isCancelled = false;
         let createdBlobUrl = '';
+
+        // ── Check cache first ──────────────────────────────────────────
+        try {
+            const cacheKey = getPeaksCacheKey(src);
+            const cached = window.localStorage.getItem(cacheKey);
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (Array.isArray(parsed) && parsed.length === NUM_PEAKS) {
+                    // Peaks already decoded before — use immediately, no visual switch
+                    setPeaks(parsed);
+                    setIsDecoding(false);
+                    // Still create blob URL for the audio element in the background
+                    fetch(src).then(r => r.blob()).then(blob => {
+                        if (!isCancelled) {
+                            createdBlobUrl = URL.createObjectURL(blob);
+                            setAudioBlobUrl(createdBlobUrl);
+                        }
+                    }).catch(() => { if (!isCancelled) setAudioBlobUrl(src); });
+                    return () => {
+                        isCancelled = true;
+                        if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl);
+                    };
+                }
+            }
+        } catch (_) { /* cache miss or parse error — fall through to decode */ }
+
+        // ── No cache — full decode ─────────────────────────────────────
         setIsDecoding(true);
         setPeaks([]);
 
         const loadAndDecodeAudio = async () => {
             try {
                 const response = await fetch(src);
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch audio: ${response.statusText}`);
-                }
+                if (!response.ok) throw new Error(`Failed to fetch audio: ${response.statusText}`);
                 const blob = await response.blob();
                 if (isCancelled) return;
 
@@ -231,37 +271,44 @@ const AudioPlayer = ({ src, title, size }) => {
 
                     const channelData = audioBuffer.getChannelData(0);
                     const sampleCount = channelData.length;
-                    const numberOfPeaks = DEFAULT_PEAKS.length;
+                    const numberOfPeaks = NUM_PEAKS;
                     const blockSize = Math.floor(sampleCount / numberOfPeaks) || 1;
                     const decodedPeaks = [];
 
                     for (let i = 0; i < numberOfPeaks; i++) {
                         const start = i * blockSize;
-                        let max = 0;
+                        let sumSq = 0;
+                        let count = 0;
                         for (let j = 0; j < blockSize && (start + j) < sampleCount; j++) {
-                            const val = Math.abs(channelData[start + j]);
-                            if (val > max) {
-                                max = val;
-                            }
+                            const val = channelData[start + j];
+                            sumSq += val * val;
+                            count++;
                         }
-                        decodedPeaks.push(max);
+                        // RMS energy per block — represents perceived loudness
+                        decodedPeaks.push(count > 0 ? Math.sqrt(sumSq / count) : 0);
                     }
 
                     const maxPeak = Math.max(...decodedPeaks) || 1;
                     const normalizedPeaks = decodedPeaks.map(p => {
-                        const norm = (p / maxPeak) * 95;
-                        return Math.max(10, norm);
+                        const linear = p / maxPeak;
+                        const curved = Math.pow(linear, 0.45);
+                        return Math.max(6, Math.min(95, curved * 90));
                     });
 
                     if (!isCancelled) {
                         setPeaks(normalizedPeaks);
                         setIsDecoding(false);
+                        // Save to cache so next open is instant
+                        try {
+                            const cacheKey = getPeaksCacheKey(src);
+                            window.localStorage.setItem(cacheKey, JSON.stringify(normalizedPeaks));
+                        } catch (_) { /* quota exceeded — skip caching silently */ }
                     }
                 } else {
                     throw new Error('Web Audio not supported');
                 }
             } catch (err) {
-                console.error("Error decoding audio for visualizer:", err);
+                console.error('Error decoding audio for visualizer:', err);
                 if (!isCancelled) {
                     setIsDecoding(false);
                     setAudioBlobUrl(src);
@@ -454,63 +501,96 @@ const AudioPlayer = ({ src, title, size }) => {
             </div>
 
             {/* Waveform Visualization Panel */}
-            <div className="px-4 py-4 sm:px-8 sm:py-10 relative flex flex-col justify-end bg-gradient-to-b from-[#141519] to-[#121316]">
-                {/* Waveform wrapper */}
+            <div className="px-4 pt-4 pb-0 sm:px-6 sm:pt-6 relative flex flex-col bg-[#141519]">
+                {/* Waveform inner panel — dark contained box */}
                 <div
                     onClick={handleWaveformClick}
-                    className="h-16 sm:h-28 flex items-center justify-between gap-[1px] sm:gap-[2px] w-full relative cursor-pointer group"
+                    className="relative w-full cursor-pointer select-none rounded-xl overflow-hidden"
+                    style={{ height: '110px', background: '#0c0d0f' }}
                 >
-                    {/* Pink comments markers dots */}
-                    <div
-                        className="absolute top-1 sm:top-2 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#bf5af2] shadow-[0_0_8px_#bf5af2] z-30"
-                        style={{ left: '20%' }}
-                        title="Comment at 20%"
-                    />
-                    <div
-                        className="absolute top-1 sm:top-2 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#bf5af2] shadow-[0_0_8px_#bf5af2] z-30"
-                        style={{ left: '65%' }}
-                        title="Comment at 65%"
-                    />
-
-                    {/* Bars loop */}
-                    {waveformPeaks.map((peak, idx) => {
-                        const barPct = idx / waveformPeaks.length;
-                        const isPlayed = barPct <= currentProgressPct;
-
-                        const currentVol = isMuted ? 0 : volume;
-                        let displayHeight = peak * currentVol;
-
-                        // If volume is 0, make it a flat line (4% height)
-                        if (currentVol === 0) {
-                            displayHeight = 4;
-                        } else {
-                            displayHeight = Math.max(6, Math.min(100, displayHeight));
-                        }
-
-                        return (
-                            <div
-                                key={idx}
-                                className={`w-[2px] sm:w-[3px] rounded-full transition-all duration-75 ${isDecoding ? 'animate-pulse bg-zinc-700/60' : isPlayed
-                                    ? 'bg-[#e2e8f0]'
-                                    : 'bg-[#3f4147] hover:bg-[#52555e]'
-                                    }`}
-                                style={{ height: `${displayHeight}%` }}
-                            />
-                        );
-                    })}
-
-                    {/* Blue dynamic playhead line */}
-                    <div
-                        className="absolute top-[-4px] bottom-[-4px] sm:top-[-8px] sm:bottom-[-8px] w-[2px] bg-[#3b82f6] z-20 pointer-events-none transition-all duration-75 flex items-center justify-center"
-                        style={{ left: `${currentProgressPct * 100}%` }}
+                    <svg
+                        width="100%"
+                        height="110"
+                        viewBox={`0 0 ${waveformPeaks.length * 3} 110`}
+                        preserveAspectRatio="none"
+                        className="absolute inset-0 w-full h-full"
                     >
-                        <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#3b82f6] absolute top-[-2px] sm:top-[-4px] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                        <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#3b82f6] absolute bottom-[-2px] sm:bottom-[-4px] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                    </div>
+                        <defs>
+                            <clipPath id="played-clip">
+                                <rect x="0" y="0" width={`${currentProgressPct * waveformPeaks.length * 3}`} height="110" />
+                            </clipPath>
+                            <clipPath id="unplayed-clip">
+                                <rect x={`${currentProgressPct * waveformPeaks.length * 3}`} y="0" width={`${(1 - currentProgressPct) * waveformPeaks.length * 3}`} height="110" />
+                            </clipPath>
+                        </defs>
+
+                        {/* Unplayed bars — dark orange/amber */}
+                        <g clipPath="url(#unplayed-clip)">
+                            {waveformPeaks.map((peak, idx) => {
+                                const currentVol = isMuted ? 0 : volume;
+                                const halfH = currentVol === 0 ? 2 : Math.max(3, (peak / 100) * 50 * (0.35 + currentVol * 0.65));
+                                const cx = idx * 3 + 0.5;
+                                return (
+                                    <g key={idx}>
+                                        <rect x={cx} y={55 - halfH} width="2" height={halfH} rx="1"
+                                            fill={isDecoding ? '#2a1a00' : '#92400e'}
+                                        />
+                                        <rect x={cx} y={55} width="2" height={halfH * 0.7} rx="1"
+                                            fill={isDecoding ? '#2a1a00' : '#78350f'}
+                                        />
+                                    </g>
+                                );
+                            })}
+                        </g>
+
+                        {/* Played bars — bright orange */}
+                        <g clipPath="url(#played-clip)">
+                            {waveformPeaks.map((peak, idx) => {
+                                const currentVol = isMuted ? 0 : volume;
+                                const halfH = currentVol === 0 ? 2 : Math.max(3, (peak / 100) * 50 * (0.35 + currentVol * 0.65));
+                                const cx = idx * 3 + 0.5;
+                                return (
+                                    <g key={idx}>
+                                        <rect x={cx} y={55 - halfH} width="2" height={halfH} rx="1"
+                                            fill="#f59e0b"
+                                        />
+                                        <rect x={cx} y={55} width="2" height={halfH * 0.7} rx="1"
+                                            fill="#d97706"
+                                        />
+                                    </g>
+                                );
+                            })}
+                        </g>
+
+                        {/* Playhead: bright white vertical line */}
+                        {duration > 0 && (
+                            <g transform={`translate(${currentProgressPct * waveformPeaks.length * 3}, 0)`}>
+                                <rect x="-0.75" y="0" width="1.5" height="110" fill="white" opacity="0.9" />
+                            </g>
+                        )}
+                    </svg>
+
+                    {/* Blue teardrop handle at bottom of playhead */}
+                    {duration > 0 && (
+                        <div
+                            className="absolute bottom-[-1px] pointer-events-none z-20"
+                            style={{ left: `calc(${currentProgressPct * 100}% - 7px)` }}
+                        >
+                            <svg width="14" height="18" viewBox="0 0 14 18" fill="none">
+                                <circle cx="7" cy="7" r="6" fill="#3b82f6" />
+                                <path d="M7 13 L3.5 18 L10.5 18 Z" fill="#3b82f6" />
+                            </svg>
+                        </div>
+                    )}
+
+                    {/* Center axis hairline */}
+                    <div className="absolute left-0 right-0 pointer-events-none" style={{ top: '54px', height: '1px', background: 'rgba(255,255,255,0.03)' }} />
                 </div>
 
                 {/* Subdivisions indicators */}
-                {renderTimeMarkers()}
+                <div className="pb-3 sm:pb-4">
+                    {renderTimeMarkers()}
+                </div>
             </div>
 
             {/* Time display & Status Level row */}

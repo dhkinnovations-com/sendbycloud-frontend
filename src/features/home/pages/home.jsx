@@ -345,13 +345,11 @@ const Home = ({ isNavOpen }) => {
             setOtpSending(false);
         }
     };
-    const activeTransferId = transferId || newTransferId;
-
     useEffect(() => {
-        if (activeTransferId && !isDownloadingRef.current) {
-            getDownloadDetails({ id: activeTransferId });
+        if (transferId && !isDownloadingRef.current) {
+            getDownloadDetails({ id: transferId });
         }
-    }, [activeTransferId]);
+    }, [transferId]);
 
     const {
         downloads,

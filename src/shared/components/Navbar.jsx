@@ -95,8 +95,10 @@ const Navbar = ({ onMenuToggle }) => {
         return null;
     };
 
+    const token = useSelector((state) => state.auth.token);
+    const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
     const persistedAuth = getPersistedAuthState();
-    const hasTokenInLocalStorage = Boolean(tokenFromLocalStorageKey) || Boolean(persistedAuth?.token);
+    const hasTokenInLocalStorage = Boolean(token) || isAuthenticated;
     const profileImageUrl = getProfileImageUrl();
     const displayName = nameFromLocalStorageKey || currentUser?.name || currentUser?.user?.name || 'User';
 
@@ -131,13 +133,13 @@ const Navbar = ({ onMenuToggle }) => {
         try {
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());
-            if (persistor) {
-                await persistor.purge();
-            }
+            
             const termsAgreed = window.localStorage.getItem('sbc_agreed_to_terms');
             const cookieConsent = window.localStorage.getItem('sbc_cookie_consent');
+            
             window.localStorage.clear();
             window.sessionStorage.clear();
+            
             const keys = Object.keys(localStorage);
             for (const key of keys) {
                 localStorage.removeItem(key);
@@ -147,6 +149,9 @@ const Navbar = ({ onMenuToggle }) => {
             if (termsAgreed) window.localStorage.setItem('sbc_agreed_to_terms', termsAgreed);
             if (cookieConsent) window.localStorage.setItem('sbc_cookie_consent', cookieConsent);
 
+            if (persistor) {
+                persistor.purge();
+            }
         } catch (error) {
             console.error("Logout storage clearing error:", error);
         }
