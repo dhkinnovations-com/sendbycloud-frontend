@@ -21,6 +21,39 @@ import AudioPlayer from './AudioPlayer';
 import { MarkdownViewer, ExcelViewer, DocxViewer } from './DocumentViewers';
 import { BASE_URL, home_url } from '../../app/constant';
 
+const FilePath = ({ path, isFolder, suffix, className = "flex items-center gap-1.5 truncate" }) => {
+    if (!path) return <span className={className}>Unknown Item{suffix}</span>;
+    const parts = path.split('/');
+    if (parts.length === 1) {
+        return (
+            <span className={className}>
+                {isFolder && <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />}
+                <span className="truncate">{parts[0]}</span>
+                {suffix && <span className="shrink-0">{suffix}</span>}
+            </span>
+        );
+    }
+    
+    return (
+        <span className={className}>
+            {parts.map((part, index) => (
+                <React.Fragment key={index}>
+                    {index < parts.length - 1 ? (
+                        <span className="flex items-center gap-1 shrink-0">
+                            <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                            <span className="truncate max-w-[120px]">{part}</span>
+                            <span className="text-zinc-500">/</span>
+                        </span>
+                    ) : (
+                        <span className="truncate">{part}</span>
+                    )}
+                </React.Fragment>
+            ))}
+            {suffix && <span className="shrink-0">{suffix}</span>}
+        </span>
+    );
+};
+
 const FileIcon = ({ name, className = '' }) => {
     const extension = (name || '').split('.').pop().toLowerCase();
 
@@ -455,14 +488,13 @@ const PreviewModal = ({
                                 </div>
                                 <div className="text-left">
                                     <h2 className="text-[16px] font-semibold text-white">Preview Transfer</h2>
-                                    <p className="text-[13px] text-zinc-400 mt-0.5 flex items-center gap-1.5 min-w-0">
-                                        {(activeFile?._isFolder || (activeFile?.name || activeFile?.fileName || '').includes('/')) && (
-                                            <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
-                                        )}
-                                        <span className="truncate">
-                                            {activeFile?.name || activeFile?.fileName} • {formatBytes(activeFile?.size)}
-                                        </span>
-                                    </p>
+                                    <div className="text-[13px] text-zinc-400 mt-0.5 flex items-center min-w-0">
+                                        <FilePath 
+                                            path={activeFile?.name || activeFile?.fileName} 
+                                            isFolder={activeFile?._isFolder}
+                                            suffix={` • ${formatBytes(activeFile?.size)}`}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
@@ -486,7 +518,9 @@ const PreviewModal = ({
                             </button>
                             <div className="flex-1 text-center min-w-0 px-2">
                                 <h3 className="text-[10px] font-bold text-zinc-500 tracking-widest uppercase mb-0.5">Preview Transfer</h3>
-                                <h2 className="text-[15px] font-semibold text-white truncate px-4">{activeFile?.name || activeFile?.fileName}</h2>
+                                <div className="text-[15px] font-semibold text-white px-4 flex justify-center">
+                                    <FilePath path={activeFile?.name || activeFile?.fileName} isFolder={activeFile?._isFolder} className="flex items-center gap-1.5 truncate max-w-full" />
+                                </div>
                                 <p className="text-[12px] text-zinc-400 mt-0.5 font-medium">
                                     {formatBytes(activeFile?.size)} • {activeFileIndex + 1} of {displayFiles.length} files
                                 </p>
@@ -657,13 +691,12 @@ const PreviewModal = ({
                                                     )}
                                                 </div>
                                                 <div className="h-12 w-full bg-[#1c1e24] border-t border-white/5 flex items-center justify-between px-4 shrink-0">
-                                                    <div className="flex items-center gap-1.5 min-w-0">
-                                                        {(activeFile?._isFolder || (activeFile?.name || activeFile?.fileName || '').includes('/')) && (
-                                                            <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
-                                                        )}
-                                                        <span className="text-[12px] sm:text-[13px] text-zinc-400 font-semibold truncate pr-4">
-                                                            {activeFile?.name || activeFile?.fileName}
-                                                        </span>
+                                                    <div className="flex items-center min-w-0 pr-4">
+                                                        <FilePath 
+                                                            path={activeFile?.name || activeFile?.fileName} 
+                                                            isFolder={activeFile?._isFolder} 
+                                                            className="flex items-center gap-1.5 truncate text-[12px] sm:text-[13px] text-zinc-400 font-semibold"
+                                                        />
                                                     </div>
                                                     <button
                                                         type="button"
@@ -717,9 +750,13 @@ const PreviewModal = ({
                                                         <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className="w-10 h-10 sm:w-12 sm:h-12" />
                                                     )}
                                                 </div>
-                                                <h2 className="text-lg sm:text-xl font-bold text-white mb-2 text-center max-w-[200px] sm:max-w-md truncate">
-                                                    {activeFile?.name || activeFile?.fileName || 'Unknown Item'}
-                                                </h2>
+                                                <div className="mb-2 text-center max-w-[200px] sm:max-w-md flex justify-center w-full">
+                                                    <FilePath 
+                                                        path={activeFile?.name || activeFile?.fileName} 
+                                                        isFolder={activeFile?._isFolder} 
+                                                        className="flex items-center gap-1.5 truncate text-lg sm:text-xl font-bold text-white" 
+                                                    />
+                                                </div>
                                                 <p className="text-zinc-500 font-medium text-sm sm:text-base mt-1">
                                                     {activeFile?._isFolder ?
                                                         `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}`

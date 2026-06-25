@@ -291,7 +291,7 @@ const AudioPlayer = ({ src, title, size }) => {
     return (
         <div
             ref={containerRef}
-            className="w-full max-w-4xl mx-auto bg-[#18191f] border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_32px_64px_rgba(0,0,0,0.6)] flex flex-col font-sans select-none"
+            className={`w-full max-w-4xl mx-auto bg-[#18191f] border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_32px_64px_rgba(0,0,0,0.6)] flex flex-col font-sans select-none ${isFullscreen ? 'justify-center' : ''}`}
             style={{ minWidth: 0 }}
         >
             {/* Hidden audio element */}
