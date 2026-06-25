@@ -1,9 +1,24 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, ImageIcon, Music, Video, File as LucideFile, DownloadCloud, ChevronLeft, ChevronRight, Cloud, Folder, Maximize2, Minimize2 } from 'lucide-react';
+import {
+    X,
+    FileText,
+    ImageIcon,
+    Music,
+    Video,
+    File as LucideFile,
+    DownloadCloud,
+    ChevronLeft,
+    ChevronRight,
+    Cloud,
+    Folder,
+    Maximize2,
+    Minimize2
+} from 'lucide-react';
 
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
+import { MarkdownViewer, ExcelViewer, DocxViewer } from './DocumentViewers';
 import { BASE_URL, home_url } from '../../app/constant';
 
 const FileIcon = ({ name, className = '' }) => {
@@ -127,9 +142,9 @@ const PreviewModal = ({
 }) => {
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isPreparing, setIsPreparing] = React.useState(false);
-    const [isPdfFullscreen, setIsPdfFullscreen] = React.useState(false);
+    const [isDocumentFullscreen, setIsDocumentFullscreen] = React.useState(false);
     const posterMapRef = React.useRef(new Map());
-    const pdfContainerRef = React.useRef(null);
+    const documentContainerRef = React.useRef(null);
 
 
 
@@ -148,7 +163,7 @@ const PreviewModal = ({
 
     useEffect(() => {
         const handleFullscreenChange = () => {
-            setIsPdfFullscreen(
+            setIsDocumentFullscreen(
                 !!(document.fullscreenElement || document.webkitFullscreenElement)
             );
         };
@@ -160,9 +175,9 @@ const PreviewModal = ({
         };
     }, []);
 
-    const handlePdfFullscreen = () => {
+    const handleDocumentFullscreen = () => {
         if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-            const container = pdfContainerRef.current;
+            const container = documentContainerRef.current;
             if (container) {
                 if (container.requestFullscreen) {
                     container.requestFullscreen();
@@ -271,6 +286,24 @@ const PreviewModal = ({
         return mimeType.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension);
     };
 
+    const isDoc = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        return ['doc', 'docx'].includes(extension);
+    };
+
+    const isExcel = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        return ['xls', 'xlsx', 'csv'].includes(extension);
+    };
+
+    const isMarkdown = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        return ['md', 'markdown', 'txt'].includes(extension);
+    };
+
     const getPreviewUrl = (file, isThumbnail = false) => {
         if (!file) return null;
         const width = isThumbnail ? 240 : 1200;
@@ -300,6 +333,25 @@ const PreviewModal = ({
     let activeVideoData = null;
     let activePdfData = null;
     let activeAudioData = null;
+    let activeDocData = null;
+    let activeExcelData = null;
+    let activeMdData = null;
+
+    const isPublicUrl = (url) => {
+        if (!url) return false;
+        if (url.startsWith('blob:')) return false;
+        try {
+            const parsedUrl = new URL(url, window.location.origin);
+            const hostname = parsedUrl.hostname;
+            if (hostname === 'localhost' || hostname === '127.0.0.1') return false;
+            if (hostname.startsWith('192.168.')) return false;
+            if (hostname.startsWith('10.')) return false;
+            if (hostname.match(/^172\.(1[6-9]|2[0-9]|3[0-1])\./)) return false;
+            return true;
+        } catch (e) {
+            return false;
+        }
+    };
 
     if (activeFile) {
         const name = activeFile.name || activeFile.fileName;
@@ -310,6 +362,12 @@ const PreviewModal = ({
             activePdfData = url;
         } else if (isAudio(activeFile)) {
             activeAudioData = url;
+        } else if (isDoc(activeFile)) {
+            activeDocData = url;
+        } else if (isExcel(activeFile)) {
+            activeExcelData = url;
+        } else if (isMarkdown(activeFile)) {
+            activeMdData = url;
         } else if (isVideo(activeFile)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
             const hlsMaster = activeFile?.qualities?.find(q => q.label === 'HLS_Master');
@@ -501,14 +559,24 @@ const PreviewModal = ({
                                             } else {
                                                 setIsPreparing(true);
                                                 try {
-                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                    const data = await response.json();
+                                                    const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                    const fileKey = activeFile?.key || activeFile?.objectKey;
+                                                    const fileName = activeFile?.name || activeFile?.fileName || '';
+                                                    const hasFolder = fileName.includes('/');
 
-                                                    if (data.status) {
-                                                        const { downloadToDisk } = await import('../services/downloadToDisk');
-                                                        const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
-                                                        if (targetFile?.url) {
-                                                            await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
+                                                    if (hasFolder && fileKey) {
+                                                        // File lives inside a folder — download as ZIP preserving structure
+                                                        const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
+                                                        await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
+                                                    } else {
+                                                        // Plain file — direct download via signed URL
+                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                        const data = await response.json();
+                                                        if (data.status) {
+                                                            const targetFile = data.files?.find(f => f.objectKey === fileKey);
+                                                            if (targetFile?.url) {
+                                                                await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || fileName });
+                                                            }
                                                         }
                                                     }
                                                 } catch (err) {
@@ -557,18 +625,36 @@ const PreviewModal = ({
                                                 alt="Preview"
                                                 className="max-w-[90%] max-h-[80%] w-auto object-contain rounded-xl drop-shadow-2xl"
                                             />
-                                        ) : activePdfData ? (
-                                            <div 
-                                                ref={pdfContainerRef}
+                                        ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
+                                            <div
+                                                ref={documentContainerRef}
                                                 className="w-full h-full relative flex flex-col bg-[#14161c] sm:rounded-xl overflow-hidden shadow-2xl border border-zinc-800"
                                             >
-                                                <div className="flex-1 w-full min-h-0 bg-[#14161c]">
-                                                    <iframe
-                                                        key={isPdfFullscreen ? 'fullscreen' : 'normal'}
-                                                        src={`${activePdfData}${isPdfFullscreen ? '#pagemode=thumbs&view=FitH' : '#toolbar=0&view=FitH'}`}
-                                                        title="PDF Preview"
-                                                        className="w-full h-full border-none bg-[#14161c]"
-                                                    />
+                                                <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
+                                                    {activePdfData ? (
+                                                        <div className="relative w-full h-full overflow-hidden">
+                                                            <iframe
+                                                                key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
+                                                                src={`${activePdfData}${isDocumentFullscreen ? '#pagemode=thumbs&view=FitH' : '#toolbar=0&view=FitH'}`}
+                                                                title="Document Preview"
+                                                                className="absolute inset-0 border-none bg-[#14161c]"
+                                                                style={{ width: 'calc(100% + 20px)', height: '100%', colorScheme: 'dark' }}
+                                                            />
+                                                        </div>
+                                                    ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData) && isPublicUrl(activeDocData || activeExcelData || activeMdData)) ? (
+                                                        <iframe
+                                                            key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
+                                                            src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData)}`}
+                                                            title="Document Preview"
+                                                            className="w-full h-full border-none bg-white"
+                                                        />
+                                                    ) : activeDocData ? (
+                                                        <DocxViewer url={activeDocData} />
+                                                    ) : activeExcelData ? (
+                                                        <ExcelViewer url={activeExcelData} />
+                                                    ) : (
+                                                        <MarkdownViewer url={activeMdData} />
+                                                    )}
                                                 </div>
                                                 <div className="h-12 w-full bg-[#1c1e24] border-t border-white/5 flex items-center justify-between px-4 shrink-0">
                                                     <div className="flex items-center gap-1.5 min-w-0">
@@ -581,11 +667,11 @@ const PreviewModal = ({
                                                     </div>
                                                     <button
                                                         type="button"
-                                                        onClick={handlePdfFullscreen}
+                                                        onClick={handleDocumentFullscreen}
                                                         className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-white transition-all active:scale-90 border border-white/5 shadow-md cursor-pointer"
-                                                        title={isPdfFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                                        title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
                                                     >
-                                                        {isPdfFullscreen ? (
+                                                        {isDocumentFullscreen ? (
                                                             <Minimize2 className="h-4 w-4" />
                                                         ) : (
                                                             <Maximize2 className="h-4 w-4" />
@@ -601,6 +687,7 @@ const PreviewModal = ({
                                                     size={activeFile?.size}
                                                 />
                                             </div>
+
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
                                                 <div
@@ -743,27 +830,36 @@ const PreviewModal = ({
                                             } else {
                                                 setIsPreparing(true);
                                                 try {
-                                                    // Fetch the download URL from backend which has Content-Disposition: attachment
-                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                    const data = await response.json();
+                                                    const { downloadToDisk } = await import('../services/downloadToDisk');
 
-                                                    if (data.status) {
-                                                        const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                    // Download single file
+                                                    if (displayFiles.length === 1 && !activeFile?._isFolder) {
+                                                        const fileKey = activeFile?.key || activeFile?.objectKey;
+                                                        const fileName = activeFile?.name || activeFile?.fileName || '';
+                                                        const hasFolder = fileName.includes('/');
 
-                                                        // Download single file
-                                                        if (displayFiles.length === 1 && !activeFile?._isFolder) {
-                                                            const targetFile = data.files?.find(f => f.objectKey === activeFile?.key || f.objectKey === activeFile?.objectKey);
-                                                            if (targetFile?.url) {
-                                                                await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || activeFile?.name });
+                                                        if (hasFolder && fileKey) {
+                                                            // File lives inside a folder — preserve folder structure in ZIP
+                                                            const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
+                                                            await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
+                                                        } else {
+                                                            // Plain file — direct signed URL
+                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                            const data = await response.json();
+                                                            if (data.status) {
+                                                                const targetFile = data.files?.find(f => f.objectKey === fileKey);
+                                                                if (targetFile?.url) {
+                                                                    await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || fileName });
+                                                                }
                                                             }
                                                         }
-                                                        // Download all (ZIP)
-                                                        else {
-                                                            const zipDownloadUrl = password
-                                                                ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
-                                                                : `${BASE_URL}/api/download/download-zip/${transferId}`;
-                                                            await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
-                                                        }
+                                                    }
+                                                    // Download all (ZIP)
+                                                    else {
+                                                        const zipDownloadUrl = password
+                                                            ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
+                                                            : `${BASE_URL}/api/download/download-zip/${transferId}`;
+                                                        await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
                                                     }
                                                 } catch (err) {
                                                     console.error("Failed to download native file:", err);

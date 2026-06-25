@@ -49,7 +49,7 @@ const AppContent = () => {
     if (!loginTimestamp) return;
 
     const checkLogout = () => {
-      const SIX_HOURS = 6 * 60 * 60 * 1000;
+      const SIX_HOURS = 10 * 60 * 1000; 
       if (Date.now() - loginTimestamp > SIX_HOURS) {
         dispatch(logOut());
         if (typeof window !== 'undefined') {
@@ -62,7 +62,7 @@ const AppContent = () => {
     };
 
     checkLogout();
-    const interval = setInterval(checkLogout, 60000); // Check every minute
+    const interval = setInterval(checkLogout, 60000); 
     return () => clearInterval(interval);
   }, [loginTimestamp, dispatch]);
 

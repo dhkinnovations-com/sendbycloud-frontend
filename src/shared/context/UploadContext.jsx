@@ -149,8 +149,15 @@ export const UploadProvider = ({ children }) => {
         }
     }, [senderEmail, user?.email]);
 
+    // macOS / Windows hidden system files that must never be shown or uploaded
+    const IGNORED_FILENAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini', '.localized', '.spotlight-v100']);
+    const isSystemFile = (file) => {
+        const base = (file.name || '').split('/').pop().toLowerCase();
+        return base.startsWith('._') || IGNORED_FILENAMES.has(base) || base.startsWith('.') && base.length <= 2;
+    };
+
     const handleFiles = (files) => {
-        const newFiles = Array.from(files);
+        const newFiles = Array.from(files).filter(f => !isSystemFile(f)); // strip OS junk files
         const folderMap = {};
         const standaloneFiles = [];
         let duplicatesSkipped = 0;

@@ -1,4 +1,8 @@
-import { useState, useRef, useCallback } from 'react';
+import {
+    useState,
+    useRef,
+    useCallback
+} from 'react';
 import { useDispatch } from 'react-redux';
 import {
     useInitiateMultipartMutation,
@@ -30,7 +34,6 @@ export const useFileTransfer = ({
     setMessage,
     password,
     price,
-    isSellMode,
     remainingBytes,
     refetchStorage,
     transferBackgroundForSendRef,
@@ -138,7 +141,7 @@ export const useFileTransfer = ({
             } else if (speedMbps < 600) {
                 nextLimit = isMobile ? 7 : 32;
             } else {
-                nextLimit = isMobile ? 8 : 40; // 600Mbps+
+                nextLimit = isMobile ? 8 : 40;
             }
 
             chunkSizeRef.current = nextChunkSize;
@@ -182,8 +185,15 @@ export const useFileTransfer = ({
 
             xhr.upload.addEventListener('progress', (event) => {
                 if (isUploadCancelled() || !event.lengthComputable) return;
-                const delta = event.loaded - lastLoaded;
-                lastLoaded = event.loaded;
+
+                // Safari sometimes reports event.loaded > chunk.size (e.g., due to headers/SSL overhead)
+                let currentLoaded = event.loaded;
+                if (currentLoaded > chunk.size) {
+                    currentLoaded = chunk.size;
+                }
+
+                const delta = currentLoaded - lastLoaded;
+                lastLoaded = currentLoaded;
                 committedBytes += delta;
                 onProgressDelta(delta);
             });
@@ -191,8 +201,25 @@ export const useFileTransfer = ({
             xhr.onreadystatechange = () => {
                 if (xhr.readyState !== 4) return;
 
+                // status === 0 means the request was aborted or a network-level failure.
+                // Safari fires status=0 for network errors too — NOT just cancellations.
+                // Only treat it as a cancel if we explicitly set the abort flag.
                 if (xhr.status === 0) {
-                    reject(new Error('UPLOAD_CANCELLED'));
+                    if (isUploadCancelled()) {
+                        reject(new Error('UPLOAD_CANCELLED'));
+                        return;
+                    }
+                    // Safari network error — roll back progress and retry
+                    if (committedBytes > 0) onProgressDelta(-committedBytes);
+                    if (retryCount < 3) {
+                        resolve(
+                            uploadFilePart(
+                                file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1
+                            )
+                        );
+                    } else {
+                        reject(new Error('Network error (status 0) after 3 retries'));
+                    }
                     return;
                 }
 
@@ -539,9 +566,9 @@ export const useFileTransfer = ({
                     if (now - lastUpdateRef.current < 300 && uploadedBytesRef.current < totalBytes) return;
                     lastUpdateRef.current = now;
 
-                    const totalUploaded = uploadedBytesRef.current;
+                    const totalUploaded = Math.min(uploadedBytesRef.current, totalBytes);
                     setUploadedBytes(totalUploaded);
-                    setUploadProgress(Math.round((totalUploaded / totalBytes) * 100));
+                    setUploadProgress(Math.min(100, Math.round((totalUploaded / totalBytes) * 100)));
 
                     // Add sample to sliding window
                     const samples = speedSamplesRef.current;
@@ -601,10 +628,10 @@ export const useFileTransfer = ({
 
             const hasFolder = uploadedFiles.some(item => item._isFolder);
             const tTypeLower = String(transferType || '').toLowerCase();
-            const uploadType = 
-                tTypeLower === 'video' || tTypeLower === 'videos' ? 'Videos' : 
-                (tTypeLower === 'folders' || tTypeLower === 'folder' || hasFolder) ? 'Folder' : 
-                'File';
+            const uploadType =
+                tTypeLower === 'video' || tTypeLower === 'videos' ? 'Videos' :
+                    (tTypeLower === 'folders' || tTypeLower === 'folder' || hasFolder) ? 'Folder' :
+                        'File';
 
             const bgSnap = transferBackgroundForSendRef?.current || {};
 

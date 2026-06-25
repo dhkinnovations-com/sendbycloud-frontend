@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import  { useEffect } from 'react';
 import Footer from '../../../shared/components/Footer';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';

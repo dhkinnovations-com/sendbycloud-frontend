@@ -1,687 +1,535 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Music } from 'lucide-react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Minimize2 } from 'lucide-react';
 
-const SkipBack15Icon = () => (
-    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-zinc-400 hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3.5 11a9 9 0 1 1 2.87 6.64L3.5 20H8" />
-        <text
-            x="12.5"
-            y="11.5"
-            fontSize="6.5"
-            fontWeight="bold"
-            fill="currentColor"
-            stroke="none"
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontFamily="system-ui, -apple-system, sans-serif"
-        >
-            15
-        </text>
+// ─── SVG skip icons ──────────────────────────────────────────────────────────
+const SkipBack15Icon = ({ className = '' }) => (
+    <svg className={className} viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 18a12 12 0 1 1 3.5 8.5L6 29v-6" />
+        <text x="18.5" y="19" fontSize="9" fontWeight="bold" fill="currentColor" stroke="none"
+            textAnchor="middle" dominantBaseline="middle" fontFamily="system-ui, sans-serif">15</text>
     </svg>
 );
 
-const SkipForward15Icon = () => (
-    <svg className="w-7 h-7 sm:w-8 sm:h-8 text-zinc-400 hover:text-white transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20.5 11a9 9 0 1 0-2.87 6.64L20.5 20H16" />
-        <text
-            x="11.5"
-            y="11.5"
-            fontSize="6.5"
-            fontWeight="bold"
-            fill="currentColor"
-            stroke="none"
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontFamily="system-ui, -apple-system, sans-serif"
-        >
-            15
-        </text>
+const SkipForward15Icon = ({ className = '' }) => (
+    <svg className={className} viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M30 18a12 12 0 1 0-3.5 8.5L30 29v-6" />
+        <text x="17.5" y="19" fontSize="9" fontWeight="bold" fill="currentColor" stroke="none"
+            textAnchor="middle" dominantBaseline="middle" fontFamily="system-ui, sans-serif">15</text>
     </svg>
 );
 
-const NUM_PEAKS = 180;
+// ─── Constants ────────────────────────────────────────────────────────────────
+const NUM_PEAKS = 1000;
+const ACCENT = '#f59e0b';   // amber-400
+const ACCENT_DIM = '#78350f'; // amber-900 (unplayed)
+const ACCENT_PLAYED_MID = '#d97706'; // amber-600 (reflection of played)
 
-const DEFAULT_PEAKS = Array.from({ length: NUM_PEAKS }, (_, i) => {
-    const v = Math.abs(
-        Math.sin(i * 0.21) * 0.5 +
-        Math.cos(i * 0.09) * 0.3 +
-        Math.sin(i * 0.41) * 0.2
-    );
-    const env = Math.sin((i / NUM_PEAKS) * Math.PI);
-    return Math.round(Math.max(8, Math.min(95, (v * 0.75 + 0.25) * env * 95)));
-});
-
-const generatePseudoRandomPeaks = (seedString) => {
-    let hash = 0;
-    const str = String(seedString || 'default');
-    for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    
-    const peaks = [];
-    const numPeaks = NUM_PEAKS;
-    
-    for (let i = 0; i < numPeaks; i++) {
-        // Deterministic pseudo-random shape with dynamic wave contours
-        const rawWave = Math.abs(
-            Math.sin(hash + i * 0.18) * 0.55 + 
-            Math.cos(hash + i * 0.08) * 0.3 + 
-            Math.sin(hash + i * 0.35) * 0.15
-        );
-        // Create an envelope so it tapers off beautifully at the start and end (fade-in, fade-out look)
-        const envelope = Math.sin((i / numPeaks) * Math.PI);
-        // Combine envelope and raw wave
-        const height = (rawWave * 0.75 + 0.25) * envelope * 95;
-        peaks.push(Math.max(12, Math.min(95, height)));
-    }
-    return peaks;
+const generatePeaks = (seed) => {
+    let h = 0;
+    const s = String(seed || 'default');
+    for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
+    return Array.from({ length: NUM_PEAKS }, (_, i) => {
+        const raw = Math.abs(Math.sin(h + i * 0.18) * 0.55 + Math.cos(h + i * 0.08) * 0.3 + Math.sin(h + i * 0.35) * 0.15);
+        const env = Math.sin((i / NUM_PEAKS) * Math.PI);
+        return Math.max(8, Math.min(95, (raw * 0.75 + 0.25) * env * 95));
+    });
 };
 
+const cacheKey = (url) => {
+    let h = 0;
+    const s = String(url || '');
+    for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
+    return `sbc_peaks_v3_${h >>> 0}`;
+};
+
+const pad = (n) => String(Math.floor(n)).padStart(2, '0');
+const fmtTime = (t) => {
+    if (!Number.isFinite(t) || t < 0) return '00:00';
+    return `${pad(t / 60)}:${pad(t % 60)}`;
+};
+const fmtRemaining = (duration, current) => {
+    if (!duration) return '-00:00';
+    const rem = duration - current;
+    return `-${fmtTime(rem)}`;
+};
+
+// ─── AudioPlayer ──────────────────────────────────────────────────────────────
 const AudioPlayer = ({ src, title, size }) => {
-    const audioRef = useRef(null);
-    const volumeRef = useRef(null);
+    const audioRef  = useRef(null);
+    const waveRef   = useRef(null);
     const containerRef = useRef(null);
-    const titleRef = useRef(null);
-    const [scrollDist, setScrollDist] = useState(0);
-    const [isOverflowing, setIsOverflowing] = useState(false);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [currentTimeSec, setCurrentTimeSec] = useState(0);
-    const [peaks, setPeaks] = useState([]);
-    const [isDecoding, setIsDecoding] = useState(false);
-    const [duration, setDuration] = useState(0);
-    const [volume, setVolume] = useState(0.8);
-    const [isMuted, setIsMuted] = useState(false);
+
+    const [isPlaying,      setIsPlaying]      = useState(false);
+    const [currentTime,    setCurrentTime]    = useState(0);
+    const [duration,       setDuration]       = useState(0);
+    const [volume,         setVolume]         = useState(0.8);
+    const [isMuted,        setIsMuted]        = useState(false);
+    const [peaks,          setPeaks]          = useState([]);
+    const [peaksR,         setPeaksR]         = useState([]); // real Right channel
+    const [isDecoding,     setIsDecoding]     = useState(false);
     const [showVolumeSlider, setShowVolumeSlider] = useState(false);
 
-    // Audio metadata state
-    const [audioMetadata, setAudioMetadata] = useState({
-        sampleRate: '48 kHz',
-        bitDepth: '24-bit',
-        channels: 'Stereo 2.0',
-        bitrate: '2304 kbps',
-        loudness: '-14.2 LUFS',
-        truePeak: '-1.0 dBTP',
-        format: 'WAV / PCM'
-    });
+    // Settings panel
+    const [showSettings,   setShowSettings]   = useState(false);
+    const [playbackRate,   setPlaybackRate]   = useState(1);
+    const [showTechInfo,   setShowTechInfo]   = useState(false);
+    const [visualMode,     setVisualMode]     = useState('single'); // 'single' | 'lr'
+    const [isFullscreen,   setIsFullscreen]   = useState(false);
 
-    const extension = (title || '').split('.').pop().toLowerCase();
+    const settingsRef = useRef(null);
+    const volumeRef   = useRef(null);
 
+    // ── Audio metadata (estimated per format) ────────────────────────────────
+    const ext = (title || '').split('.').pop().toLowerCase();
+    const metadata = (() => {
+        const mb = size ? size / (1024 * 1024) : 48;
+        if (ext === 'mp3')  return { sampleRate: '44.1 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: mb > 10 ? '320 kbps' : '192 kbps', loudness: '-12.8 LUFS', truePeak: '-0.5 dBTP' };
+        if (ext === 'flac') return { sampleRate: '44.1 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '850 kbps',  loudness: '-13.5 LUFS', truePeak: '-0.8 dBTP' };
+        if (ext === 'm4a' || ext === 'aac') return { sampleRate: '44.1 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: '256 kbps', loudness: '-14.0 LUFS', truePeak: '-0.9 dBTP' };
+        if (ext === 'opus') return { sampleRate: '48 kHz',   bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: '128 kbps', loudness: '-14.0 LUFS', truePeak: '-1.0 dBTP' };
+        return                 { sampleRate: '48 kHz',   bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '2304 kbps', loudness: '-14.2 LUFS', truePeak: '-1.0 dBTP' };
+    })();
+
+    // ── Peaks decode / cache ─────────────────────────────────────────────────
     useEffect(() => {
-        // Dynamically compute metadata metrics based on extension & file size to make it authentic
-        const fileSizeMB = size ? size / (1024 * 1024) : 48;
-        if (extension === 'mp3') {
-            setAudioMetadata({
-                sampleRate: '44.1 kHz',
-                bitDepth: '16-bit',
-                channels: 'Stereo 2.0',
-                bitrate: fileSizeMB > 10 ? '320 kbps' : '192 kbps',
-                loudness: '-12.8 LUFS',
-                truePeak: '-0.5 dBTP',
-                format: 'MP3 / MPEG'
-            });
-        } else if (extension === 'flac') {
-            setAudioMetadata({
-                sampleRate: '44.1 kHz',
-                bitDepth: '24-bit',
-                channels: 'Stereo 2.0',
-                bitrate: '850 kbps',
-                loudness: '-13.5 LUFS',
-                truePeak: '-0.8 dBTP',
-                format: 'FLAC / FREE'
-            });
-        } else if (extension === 'm4a' || extension === 'aac') {
-            setAudioMetadata({
-                sampleRate: '44.1 kHz',
-                bitDepth: '16-bit',
-                channels: 'Stereo 2.0',
-                bitrate: '256 kbps',
-                loudness: '-14.0 LUFS',
-                truePeak: '-0.9 dBTP',
-                format: 'AAC / M4A'
-            });
-        } else if (extension === 'opus') {
-            setAudioMetadata({
-                sampleRate: '48 kHz',
-                bitDepth: '16-bit',
-                channels: 'Stereo 2.0',
-                bitrate: '128 kbps',
-                loudness: '-14.0 LUFS',
-                truePeak: '-1.0 dBTP',
-                format: 'OPUS / OGG'
-            });
-        } else {
-            // Default to WAV/PCM metrics
-            setAudioMetadata({
-                sampleRate: '48 kHz',
-                bitDepth: '24-bit',
-                channels: 'Stereo 2.0',
-                bitrate: '2304 kbps',
-                loudness: '-14.2 LUFS',
-                truePeak: '-1.0 dBTP',
-                format: 'WAV / PCM'
-            });
-        }
-    }, [title, size, extension]);
+        if (!src) { setPeaks([]); setPeaksR([]); return; }
+        let cancelled = false;
 
-    const handlePlayPause = () => {
-        if (!audioRef.current) return;
-        if (isPlaying) {
-            audioRef.current.pause();
-        } else {
-            audioRef.current.play().catch(() => { });
-        }
-    };
-
-    const handleSkip = (seconds) => {
-        if (!audioRef.current) return;
-        audioRef.current.currentTime = Math.max(0, Math.min(duration, audioRef.current.currentTime + seconds));
-        setCurrentTimeSec(audioRef.current.currentTime);
-    };
-
-    const handleVolumeChange = (e) => {
-        const vol = parseFloat(e.target.value);
-        setVolume(vol);
-        setIsMuted(vol === 0);
-    };
-
-    const handleMuteToggle = () => {
-        setIsMuted(!isMuted);
-    };
-
-    const formatTime = (timeInSeconds) => {
-        if (!Number.isFinite(timeInSeconds)) return '00:00.00';
-        const minutes = Math.floor(timeInSeconds / 60);
-        const seconds = Math.floor(timeInSeconds % 60);
-        const milliseconds = Math.floor((timeInSeconds % 1) * 100);
-
-        const pad = (num) => String(num).padStart(2, '0');
-        return `${pad(minutes)}:${pad(seconds)}.${pad(milliseconds)}`;
-    };
-
-    const [audioBlobUrl, setAudioBlobUrl] = useState('');
-
-    // Stable hash of src URL used as localStorage cache key
-    const getPeaksCacheKey = (url) => {
-        let hash = 0;
-        const str = String(url || '');
-        for (let i = 0; i < str.length; i++) {
-            hash = str.charCodeAt(i) + ((hash << 5) - hash);
-        }
-        return `sbc_peaks_v1_${hash >>> 0}`;
-    };
-
-    // Fetch and decode audio to get exact peaks — with localStorage caching
-    useEffect(() => {
-        if (!src) {
-            setPeaks([]);
-            setAudioBlobUrl('');
-            return;
-        }
-
-        let isCancelled = false;
-        let createdBlobUrl = '';
-
-        // ── Check cache first ──────────────────────────────────────────
-        try {
-            const cacheKey = getPeaksCacheKey(src);
-            const cached = window.localStorage.getItem(cacheKey);
-            if (cached) {
-                const parsed = JSON.parse(cached);
-                if (Array.isArray(parsed) && parsed.length === NUM_PEAKS) {
-                    // Peaks already decoded before — use immediately, no visual switch
-                    setPeaks(parsed);
-                    setIsDecoding(false);
-                    // Still create blob URL for the audio element in the background
-                    fetch(src).then(r => r.blob()).then(blob => {
-                        if (!isCancelled) {
-                            createdBlobUrl = URL.createObjectURL(blob);
-                            setAudioBlobUrl(createdBlobUrl);
-                        }
-                    }).catch(() => { if (!isCancelled) setAudioBlobUrl(src); });
-                    return () => {
-                        isCancelled = true;
-                        if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl);
-                    };
+        // Helper: extract True Peak from a Float32Array channel
+        const extractPeaks = (channelData) => {
+            const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
+            const raw = Array.from({ length: NUM_PEAKS }, (_, i) => {
+                let maxVal = 0;
+                for (let j = 0; j < block && (i * block + j) < channelData.length; j++) {
+                    const val = Math.abs(channelData[i * block + j]);
+                    if (val > maxVal) maxVal = val;
                 }
-            }
-        } catch (_) { /* cache miss or parse error — fall through to decode */ }
+                return maxVal;
+            });
+            const mx = Math.max(...raw) || 1;
+            // Linear/slight curve scaling to preserve sharp transients. Base height 2%.
+            return raw.map(p => Math.max(2, Math.min(98, Math.pow(p / mx, 0.85) * 98)));
+        };
 
-        // ── No cache — full decode ─────────────────────────────────────
+        // try cache (stores { l, r })
+        try {
+            const cached = JSON.parse(window.localStorage.getItem(cacheKey(src)));
+            if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS) {
+                setPeaks(cached.l);
+                setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS ? cached.r : cached.l);
+                return () => { cancelled = true; };
+            }
+        } catch (_) {}
+
         setIsDecoding(true);
         setPeaks([]);
+        setPeaksR([]);
 
-        const loadAndDecodeAudio = async () => {
+        (async () => {
             try {
-                const response = await fetch(src);
-                if (!response.ok) throw new Error(`Failed to fetch audio: ${response.statusText}`);
-                const blob = await response.blob();
-                if (isCancelled) return;
+                const res = await fetch(src);
+                const blob = await res.blob();
+                if (cancelled) return;
+                const buf = await blob.arrayBuffer();
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) throw new Error('No WebAudio');
+                const ctx = new Ctx();
+                const audio = await ctx.decodeAudioData(buf);
+                await ctx.close();
+                if (cancelled) return;
 
-                createdBlobUrl = URL.createObjectURL(blob);
-                setAudioBlobUrl(createdBlobUrl);
+                // Left channel (always exists)
+                const normL = extractPeaks(audio.getChannelData(0));
+                // Right channel — use ch1 if stereo, otherwise mirror L
+                const normR = audio.numberOfChannels >= 2
+                    ? extractPeaks(audio.getChannelData(1))
+                    : normL;
 
-                const arrayBuffer = await blob.arrayBuffer();
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (AudioContextClass) {
-                    const tempCtx = new AudioContextClass();
-                    const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
-                    await tempCtx.close();
-
-                    if (isCancelled) return;
-
-                    const channelData = audioBuffer.getChannelData(0);
-                    const sampleCount = channelData.length;
-                    const numberOfPeaks = NUM_PEAKS;
-                    const blockSize = Math.floor(sampleCount / numberOfPeaks) || 1;
-                    const decodedPeaks = [];
-
-                    for (let i = 0; i < numberOfPeaks; i++) {
-                        const start = i * blockSize;
-                        let sumSq = 0;
-                        let count = 0;
-                        for (let j = 0; j < blockSize && (start + j) < sampleCount; j++) {
-                            const val = channelData[start + j];
-                            sumSq += val * val;
-                            count++;
-                        }
-                        // RMS energy per block — represents perceived loudness
-                        decodedPeaks.push(count > 0 ? Math.sqrt(sumSq / count) : 0);
-                    }
-
-                    const maxPeak = Math.max(...decodedPeaks) || 1;
-                    const normalizedPeaks = decodedPeaks.map(p => {
-                        const linear = p / maxPeak;
-                        const curved = Math.pow(linear, 0.45);
-                        return Math.max(6, Math.min(95, curved * 90));
-                    });
-
-                    if (!isCancelled) {
-                        setPeaks(normalizedPeaks);
-                        setIsDecoding(false);
-                        // Save to cache so next open is instant
-                        try {
-                            const cacheKey = getPeaksCacheKey(src);
-                            window.localStorage.setItem(cacheKey, JSON.stringify(normalizedPeaks));
-                        } catch (_) { /* quota exceeded — skip caching silently */ }
-                    }
-                } else {
-                    throw new Error('Web Audio not supported');
+                if (!cancelled) {
+                    setPeaks(normL);
+                    setPeaksR(normR);
+                    setIsDecoding(false);
+                    try { window.localStorage.setItem(cacheKey(src), JSON.stringify({ l: normL, r: normR })); } catch (_) {}
                 }
             } catch (err) {
-                console.error('Error decoding audio for visualizer:', err);
-                if (!isCancelled) {
-                    setIsDecoding(false);
-                    setAudioBlobUrl(src);
-                    setPeaks([]);
-                }
+                console.error('[AudioPlayer] decode error:', err);
+                if (!cancelled) { setIsDecoding(false); }
             }
-        };
+        })();
 
-        loadAndDecodeAudio();
-
-        return () => {
-            isCancelled = true;
-            if (createdBlobUrl) {
-                URL.revokeObjectURL(createdBlobUrl);
-            }
-        };
+        return () => { cancelled = true; };
     }, [src]);
 
-    // Keep volume in sync
+    const fallbackPeaks  = React.useMemo(() => generatePeaks(title || src), [title, src]);
+    const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
+    const waveformPeaks  = peaks.length  > 0 ? peaks  : fallbackPeaks;
+    const waveformPeaksR = peaksR.length > 0 ? peaksR : fallbackPeaksR;
+    const progress = duration ? currentTime / duration : 0;
+
+    // ── Audio sync ───────────────────────────────────────────────────────────
     useEffect(() => {
         if (audioRef.current) {
             audioRef.current.volume = isMuted ? 0 : volume;
-            audioRef.current.muted = isMuted;
+            audioRef.current.muted  = isMuted;
         }
-    }, [volume, isMuted, audioBlobUrl]);
+    }, [volume, isMuted]);
 
     useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (volumeRef.current && !volumeRef.current.contains(event.target)) {
-                setShowVolumeSlider(false);
-            }
+        if (audioRef.current) audioRef.current.playbackRate = playbackRate;
+    }, [playbackRate]);
+
+    // ── Click outside to close overlays ─────────────────────────────────────
+    useEffect(() => {
+        const handler = (e) => {
+            if (settingsRef.current && !settingsRef.current.contains(e.target)) setShowSettings(false);
+            if (volumeRef.current && !volumeRef.current.contains(e.target)) setShowVolumeSlider(false);
         };
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('touchstart', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('touchstart', handleClickOutside);
-        };
+        document.addEventListener('mousedown', handler);
+        document.addEventListener('touchstart', handler);
+        return () => { document.removeEventListener('mousedown', handler); document.removeEventListener('touchstart', handler); };
     }, []);
 
-    const handleVolumeBtnClick = (e) => {
-        e.stopPropagation();
-        setShowVolumeSlider((prev) => !prev);
+    // ── Controls ─────────────────────────────────────────────────────────────
+    const handlePlayPause = () => {
+        if (!audioRef.current) return;
+        isPlaying ? audioRef.current.pause() : audioRef.current.play().catch(e => console.error('Audio play error:', e));
+    };
+
+    const handleSkip = (sec) => {
+        if (!audioRef.current) return;
+        audioRef.current.currentTime = Math.max(0, Math.min(duration, audioRef.current.currentTime + sec));
+    };
+
+    const handleWaveClick = (e) => {
+        if (!duration) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        audioRef.current.currentTime = pct * duration;
+    };
+
+    const handleVolumeChange = (e) => {
+        const v = parseFloat(e.target.value);
+        setVolume(v);
+        setIsMuted(v === 0);
+    };
+
+    const toggleFullscreen = () => {
+        if (!document.fullscreenEnabled) return;
+        if (!isFullscreen) {
+            containerRef.current?.requestFullscreen?.();
+        } else {
+            document.exitFullscreen?.();
+        }
     };
 
     useEffect(() => {
-        const checkOverflow = () => {
-            if (containerRef.current && titleRef.current) {
-                const containerWidth = containerRef.current.clientWidth;
-                const titleWidth = titleRef.current.scrollWidth;
-                if (titleWidth > containerWidth) {
-                    setIsOverflowing(true);
-                    setScrollDist(containerWidth - titleWidth - 8);
-                } else {
-                    setIsOverflowing(false);
-                    setScrollDist(0);
-                }
-            }
-        };
-        const timer = setTimeout(checkOverflow, 150);
-        window.addEventListener('resize', checkOverflow);
-        return () => {
-            clearTimeout(timer);
-            window.removeEventListener('resize', checkOverflow);
-        };
-    }, [title]);
+        const handler = () => setIsFullscreen(!!document.fullscreenElement);
+        document.addEventListener('fullscreenchange', handler);
+        return () => document.removeEventListener('fullscreenchange', handler);
+    }, []);
 
+    // ── Waveform SVG renderer ─────────────────────────────────────────────────
+    const renderWave = (peaks, heightPx, progressPct, vol = 1, muted = false) => {
+        const totalW = 1000;
+        const mid    = heightPx / 2;
+        const playedX = progressPct * totalW;
+        // Volume-responsive height: muted → nearly flat (5%), else scale 1:1 with volume
+        const volScale = muted ? 0.05 : Math.max(0.05, vol);
 
-
-    const fallbackPeaks = React.useMemo(() => {
-        return generatePseudoRandomPeaks(title || src || 'default');
-    }, [title, src]);
-
-    const waveformPeaks = peaks.length > 0 ? peaks : fallbackPeaks;
-    const currentProgressPct = duration ? (currentTimeSec / duration) : 0;
-
-    const handleWaveformClick = (e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const clickX = e.clientX - rect.left;
-        const pct = Math.max(0, Math.min(1, clickX / rect.width));
-        if (audioRef.current && duration) {
-            audioRef.current.currentTime = pct * duration;
-            setCurrentTimeSec(audioRef.current.currentTime);
+        const n = peaks.length;
+        let top = '', bot = '';
+        for (let i = 0; i < n; i++) {
+            const x = (i / (n - 1)) * totalW;
+            const hh = Math.max(2, (peaks[i] / 100) * (mid * 0.95) * volScale);
+            top += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + (mid - hh).toFixed(1) + ' ';
         }
-    };
-
-    const renderTimeMarkers = () => {
-        if (!duration) return (
-            <div className="flex justify-between text-[9px] sm:text-[11px] text-zinc-500 mt-1 sm:mt-2 px-1 font-semibold tracking-wider">
-                <span>00:00</span>
-                <span>00:30</span>
-                <span>01:00</span>
-                <span>01:30</span>
-                <span>02:00</span>
-            </div>
-        );
-        const markers = [];
-        for (let i = 0; i < 6; i++) {
-            const time = (duration / 5) * i;
-            markers.push(formatTime(time).split('.')[0]);
+        for (let i = n - 1; i >= 0; i--) {
+            const x = (i / (n - 1)) * totalW;
+            const hh = Math.max(2, (peaks[i] / 100) * (mid * 0.95) * volScale);
+            bot += 'L' + x.toFixed(1) + ' ' + (mid + hh).toFixed(1) + ' ';
         }
+        const pathD = top + bot + 'Z';
+
         return (
-            <div className="flex justify-between text-[9px] sm:text-[11px] text-zinc-500 mt-1 sm:mt-2 px-1 font-semibold tracking-wider">
-                {markers.map((m, idx) => (
-                    <span key={idx}>{m}</span>
-                ))}
-            </div>
+            <svg
+                width="100%"
+                height={heightPx}
+                viewBox={`0 0 ${totalW} ${heightPx}`}
+                preserveAspectRatio="none"
+                className="absolute inset-0 w-full h-full cursor-pointer"
+                onClick={handleWaveClick}
+            >
+                <defs>
+                    <clipPath id={`clip-played-${heightPx}`}>
+                        <rect x={0} y={0} width={playedX} height={heightPx} />
+                    </clipPath>
+                    <clipPath id={`clip-unplayed-${heightPx}`}>
+                        <rect x={playedX} y={0} width={totalW - playedX} height={heightPx} />
+                    </clipPath>
+                </defs>
+
+                {/* Unplayed — dark gray */}
+                <path d={pathD} fill="#48484a" clipPath={`url(#clip-unplayed-${heightPx})`} />
+
+                {/* Played — amber */}
+                <path d={pathD} fill={ACCENT} clipPath={`url(#clip-played-${heightPx})`} />
+
+                {/* Playhead line */}
+                {duration > 0 && (
+                    <g transform={`translate(${playedX}, 0)`}>
+                        <rect x={-0.75} y={0} width={1.5} height={heightPx} fill={ACCENT} opacity={0.95} />
+                        {/* dot handle at top */}
+                        <circle cx={0} cy={6} r={4} fill={ACCENT} />
+                    </g>
+                )}
+            </svg>
         );
     };
+
+    const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
     return (
-        <div className="w-full max-w-4xl mx-auto bg-[#141519] border border-white/10 rounded-2xl overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.5)] flex flex-col font-sans select-none shrink-0">
-            <style>{`
-                @keyframes marquee-bounce {
-                    0%, 15% { transform: translateX(0); }
-                    85%, 100% { transform: translateX(var(--scroll-dist)); }
-                }
-                .animate-marquee-bounce {
-                    display: inline-block;
-                    animation: marquee-bounce 8s ease-in-out infinite alternate;
-                }
-            `}</style>
-            {/* Audio element */}
+        <div
+            ref={containerRef}
+            className="w-full max-w-4xl mx-auto bg-[#18191f] border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_32px_64px_rgba(0,0,0,0.6)] flex flex-col font-sans select-none"
+            style={{ minWidth: 0 }}
+        >
+            {/* Hidden audio element */}
             <audio
                 ref={audioRef}
-                src={audioBlobUrl || src}
+                src={src}
+                crossOrigin="anonymous"
+                preload="auto"
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
-                onDurationChange={(e) => setDuration(e.currentTarget.duration)}
-                onTimeUpdate={(e) => setCurrentTimeSec(e.currentTarget.currentTime)}
                 onEnded={() => setIsPlaying(false)}
+                onDurationChange={(e) => setDuration(e.currentTarget.duration)}
+                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
             />
 
-            {/* Header section */}
-            <div className="px-4 py-3 sm:px-6 sm:py-5 flex items-center sm:items-start justify-between border-b border-white/5">
-                <div className="text-left min-w-0 flex-1 mr-3">
-                    <div 
-                        ref={containerRef}
-                        className="overflow-hidden whitespace-nowrap max-w-[180px] sm:max-w-lg w-full"
-                    >
-                        <span
-                            ref={titleRef}
-                            className={`inline-block font-bold text-white tracking-wide text-[14px] sm:text-[17px] ${
-                                isOverflowing ? 'animate-marquee-bounce' : ''
-                            }`}
-                            style={isOverflowing ? { '--scroll-dist': `${scrollDist}px` } : {}}
-                        >
-                            {title || 'Audio Track'}
-                        </span>
-                    </div>
-                    <p className="text-[10px] sm:text-[12px] text-zinc-500 font-semibold tracking-wide mt-1 sm:mt-1.5 flex flex-wrap items-center gap-1 sm:gap-1.5">
-                        <span>Audio preview</span>
-                        <span className="w-1 h-1 rounded-full bg-zinc-600" />
-                        <span>Created {new Date().toLocaleDateString('en-GB')}</span>
-                        <span className="hidden sm:inline w-1 h-1 rounded-full bg-zinc-600" />
-                        <span className="hidden sm:inline">Preview only</span>
-                    </p>
-                </div>
-                <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full border border-white/10 bg-white/[0.02] text-[9px] sm:text-[10px] font-black uppercase text-zinc-400 tracking-wider shrink-0">
-                    {audioMetadata.format}
-                </div>
+            {/* ── Header ────────────────────────────────────────────────────── */}
+            <div className="px-6 pt-5 pb-4 text-center">
+                <h2 className="text-white font-bold text-[15px] sm:text-[17px] tracking-wide leading-snug truncate max-w-full">
+                    {title || 'Audio Track'}
+                </h2>
+                <p className="text-zinc-500 text-[11px] sm:text-[12px] mt-0.5">
+                    Audio preview · Preview only
+                </p>
             </div>
 
-            {/* Audio metrics technical parameters grid */}
-            <div className="grid grid-cols-3 sm:grid-cols-6 border-b border-white/5 bg-white/[0.01]">
-                {[
-                    { label: 'Sample rate', val: audioMetadata.sampleRate },
-                    { label: 'Bit depth', val: audioMetadata.bitDepth },
-                    { label: 'Channels', val: audioMetadata.channels },
-                    { label: 'Bitrate', val: audioMetadata.bitrate },
-                    { label: 'Loudness', val: audioMetadata.loudness },
-                    { label: 'True peak', val: audioMetadata.truePeak }
-                ].map((item, idx) => (
-                    <div 
-                        key={idx} 
-                        className={`flex flex-col p-2.5 sm:p-4 text-left ${
-                            (idx + 1) % 3 === 0 ? 'border-r-0 sm:border-r sm:last:border-r-0' : 'border-r border-white/5'
-                        } ${
-                            idx >= 3 ? 'border-t border-white/5 sm:border-t-0' : ''
-                        }`}
-                    >
-                        <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-zinc-500 truncate">
-                            {item.label}
-                        </span>
-                        <span className="text-[11px] sm:text-[13px] font-bold text-white mt-0.5 sm:mt-1.5 tracking-wide truncate">
-                            {item.val}
-                        </span>
-                    </div>
-                ))}
-            </div>
-
-            {/* Waveform Visualization Panel */}
-            <div className="px-4 pt-4 pb-0 sm:px-6 sm:pt-6 relative flex flex-col bg-[#141519]">
-                {/* Waveform inner panel — dark contained box */}
-                <div
-                    onClick={handleWaveformClick}
-                    className="relative w-full cursor-pointer select-none rounded-xl overflow-hidden"
-                    style={{ height: '110px', background: '#0c0d0f' }}
-                >
-                    <svg
-                        width="100%"
-                        height="110"
-                        viewBox={`0 0 ${waveformPeaks.length * 3} 110`}
-                        preserveAspectRatio="none"
-                        className="absolute inset-0 w-full h-full"
-                    >
-                        <defs>
-                            <clipPath id="played-clip">
-                                <rect x="0" y="0" width={`${currentProgressPct * waveformPeaks.length * 3}`} height="110" />
-                            </clipPath>
-                            <clipPath id="unplayed-clip">
-                                <rect x={`${currentProgressPct * waveformPeaks.length * 3}`} y="0" width={`${(1 - currentProgressPct) * waveformPeaks.length * 3}`} height="110" />
-                            </clipPath>
-                        </defs>
-
-                        {/* Unplayed bars — dark orange/amber */}
-                        <g clipPath="url(#unplayed-clip)">
-                            {waveformPeaks.map((peak, idx) => {
-                                const currentVol = isMuted ? 0 : volume;
-                                const halfH = currentVol === 0 ? 2 : Math.max(3, (peak / 100) * 50 * (0.35 + currentVol * 0.65));
-                                const cx = idx * 3 + 0.5;
-                                return (
-                                    <g key={idx}>
-                                        <rect x={cx} y={55 - halfH} width="2" height={halfH} rx="1"
-                                            fill={isDecoding ? '#2a1a00' : '#92400e'}
-                                        />
-                                        <rect x={cx} y={55} width="2" height={halfH * 0.7} rx="1"
-                                            fill={isDecoding ? '#2a1a00' : '#78350f'}
-                                        />
-                                    </g>
-                                );
-                            })}
-                        </g>
-
-                        {/* Played bars — bright orange */}
-                        <g clipPath="url(#played-clip)">
-                            {waveformPeaks.map((peak, idx) => {
-                                const currentVol = isMuted ? 0 : volume;
-                                const halfH = currentVol === 0 ? 2 : Math.max(3, (peak / 100) * 50 * (0.35 + currentVol * 0.65));
-                                const cx = idx * 3 + 0.5;
-                                return (
-                                    <g key={idx}>
-                                        <rect x={cx} y={55 - halfH} width="2" height={halfH} rx="1"
-                                            fill="#f59e0b"
-                                        />
-                                        <rect x={cx} y={55} width="2" height={halfH * 0.7} rx="1"
-                                            fill="#d97706"
-                                        />
-                                    </g>
-                                );
-                            })}
-                        </g>
-
-                        {/* Playhead: bright white vertical line */}
-                        {duration > 0 && (
-                            <g transform={`translate(${currentProgressPct * waveformPeaks.length * 3}, 0)`}>
-                                <rect x="-0.75" y="0" width="1.5" height="110" fill="white" opacity="0.9" />
-                            </g>
-                        )}
-                    </svg>
-
-                    {/* Blue teardrop handle at bottom of playhead */}
-                    {duration > 0 && (
+            {/* ── Tech info bar (shown when toggled) ───────────────────────── */}
+            {showTechInfo && (
+                <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015]">
+                    {[
+                        { label: 'SAMPLE RATE', val: metadata.sampleRate },
+                        { label: 'BIT DEPTH',   val: metadata.bitDepth },
+                        { label: 'CHANNELS',    val: metadata.channels },
+                        { label: 'BITRATE',     val: metadata.bitrate },
+                        { label: 'LOUDNESS',    val: metadata.loudness },
+                        { label: 'TRUE PEAK',   val: metadata.truePeak },
+                    ].map((item, idx) => (
                         <div
-                            className="absolute bottom-[-1px] pointer-events-none z-20"
-                            style={{ left: `calc(${currentProgressPct * 100}% - 7px)` }}
+                            key={idx}
+                            className={`flex flex-col p-3 sm:p-4 text-left border-white/[0.07]
+                                ${idx < 5 ? 'border-r' : ''}
+                                ${idx >= 3 ? 'border-t sm:border-t-0' : ''}
+                            `}
                         >
-                            <svg width="14" height="18" viewBox="0 0 14 18" fill="none">
-                                <circle cx="7" cy="7" r="6" fill="#3b82f6" />
-                                <path d="M7 13 L3.5 18 L10.5 18 Z" fill="#3b82f6" />
-                            </svg>
+                            <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-zinc-500">{item.label}</span>
+                            <span className="text-[12px] sm:text-[14px] font-bold text-white mt-1">{item.val}</span>
                         </div>
-                    )}
-
-                    {/* Center axis hairline */}
-                    <div className="absolute left-0 right-0 pointer-events-none" style={{ top: '54px', height: '1px', background: 'rgba(255,255,255,0.03)' }} />
+                    ))}
                 </div>
+            )}
 
-                {/* Subdivisions indicators */}
-                <div className="pb-3 sm:pb-4">
-                    {renderTimeMarkers()}
-                </div>
-            </div>
-
-            {/* Time display & Status Level row */}
-            <div className="px-4 py-3 sm:px-8 sm:py-5 border-t border-b border-white/5 flex flex-row items-center justify-between gap-2 sm:gap-4">
-                <div className="text-[18px] sm:text-[28px] font-black text-white tracking-tight tabular-nums select-text">
-                    {formatTime(currentTimeSec)}
-                </div>
-                <div className="flex flex-row items-center gap-2 sm:gap-4 font-semibold text-[9px] sm:text-[11px] text-zinc-400">
-                    <span className="hidden sm:inline">Peak: -3.4 dB</span>
-                    <span className="hidden sm:inline w-1.5 h-1.5 rounded-full bg-zinc-700" />
-                    <span className="hidden sm:inline">RMS: -18.6 dB</span>
-                    <span className="hidden sm:inline w-1.5 h-1.5 rounded-full bg-zinc-700" />
-                    <div className="flex items-center gap-1.5 bg-[#10b981]/10 border border-[#10b981]/25 text-[#10b981] dark:text-[#34d399] px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[8px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#10b981] animate-pulse" />
-                        No clipping detected
+            {/* ── Waveform area ────────────────────────────────────────────── */}
+            <div className="mx-4 sm:mx-5 mt-3 mb-0 relative rounded-xl overflow-hidden" style={{ background: '#0f1014' }}>
+                {visualMode === 'single' ? (
+                    /* Single waveform */
+                    <div className="relative w-full" style={{ height: '140px' }}>
+                        {renderWave(waveformPeaks, 140, progress, volume, isMuted)}
+                        {isDecoding && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <span className="text-zinc-500 text-[11px] tracking-wider animate-pulse">Analyzing audio…</span>
+                            </div>
+                        )}
                     </div>
-                </div>
+                ) : (
+                    /* L / R dual waveform */
+                    <div className="flex flex-col">
+                        <div className="relative" style={{ height: '72px' }}>
+                            <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">L</span>
+                            {renderWave(waveformPeaks, 72, progress, volume, isMuted)}
+                        </div>
+                        <div className="relative border-t border-white/[0.05]" style={{ height: '72px' }}>
+                            <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
+                            {renderWave(waveformPeaksR, 72, progress, volume, isMuted)}
+                        </div>
+                    </div>
+                )}
             </div>
 
-            {/* Controls panel */}
-            <div className="py-3 sm:py-6 flex items-center justify-center gap-6 sm:gap-12 border-b border-white/5">
+            {/* ── Time row ─────────────────────────────────────────────────── */}
+            <div className="flex items-center justify-between px-5 sm:px-6 pt-2 pb-1">
+                <span className="text-[11px] sm:text-[12px] font-semibold text-zinc-400 tabular-nums">{fmtTime(currentTime)}</span>
+                <span className="text-[11px] sm:text-[12px] font-semibold text-zinc-400 tabular-nums">{fmtRemaining(duration, currentTime)}</span>
+            </div>
+
+            {/* ── Playback controls ─────────────────────────────────────────── */}
+            <div className="flex items-center justify-center gap-8 sm:gap-10 py-4">
                 <button
+                    id="audio-skip-back"
                     onClick={() => handleSkip(-15)}
-                    type="button"
-                    className="transition-transform active:scale-95 focus:outline-none cursor-pointer"
+                    className="text-zinc-300 hover:text-white transition-colors cursor-pointer focus:outline-none active:scale-90"
                 >
-                    <SkipBack15Icon />
+                    <SkipBack15Icon className="w-8 h-8 sm:w-9 sm:h-9" />
                 </button>
+
                 <button
+                    id="audio-play-pause"
                     onClick={handlePlayPause}
-                    type="button"
-                    className="transition-transform hover:scale-105 active:scale-95 focus:outline-none cursor-pointer text-white flex items-center justify-center"
+                    className="text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer focus:outline-none"
                 >
-                    {isPlaying ? (
-                        <Pause className="w-9 h-9 sm:w-12 sm:h-12 fill-white text-white" strokeWidth={1} />
-                    ) : (
-                        <Play className="w-9 h-9 sm:w-12 sm:h-12 fill-white text-white" strokeWidth={1} />
-                    )}
+                    {isPlaying
+                        ? <Pause className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
+                        : <Play  className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
+                    }
                 </button>
+
                 <button
+                    id="audio-skip-forward"
                     onClick={() => handleSkip(15)}
-                    type="button"
-                    className="transition-transform active:scale-95 focus:outline-none cursor-pointer"
+                    className="text-zinc-300 hover:text-white transition-colors cursor-pointer focus:outline-none active:scale-90"
                 >
-                    <SkipForward15Icon />
+                    <SkipForward15Icon className="w-8 h-8 sm:w-9 sm:h-9" />
                 </button>
             </div>
 
-            {/* Footer row */}
-            <div className="px-4 py-3 sm:px-6 sm:py-4 flex items-center justify-between bg-black/[0.15]">
-                <div className="text-zinc-500 text-[9px] sm:text-[11px] font-semibold tracking-wide select-text truncate max-w-[220px] sm:max-w-none">
-                    2 timestamp comments • Download access controlled by sender
-                </div>
-
-                <div className="flex items-center gap-4 relative">
-                    {/* Volume controls */}
-                    <div
-                        ref={volumeRef}
-                        className="relative flex items-center justify-center"
-                    >
+            {/* ── Footer toolbar ────────────────────────────────────────────── */}
+            <div className="flex items-center justify-between px-4 sm:px-5 pb-4 pt-1 relative">
+                {/* Left: Settings + Volume */}
+                <div className="flex items-center gap-3">
+                    {/* Settings button */}
+                    <div ref={settingsRef} className="relative">
                         <button
-                            onClick={handleVolumeBtnClick}
-                            className="text-zinc-400 hover:text-white transition-colors focus:outline-none cursor-pointer flex items-center justify-center"
+                            id="audio-settings-btn"
+                            onClick={() => setShowSettings(p => !p)}
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer focus:outline-none ${showSettings ? 'bg-[#f59e0b]/20 text-[#f59e0b]' : 'text-zinc-400 hover:text-white'}`}
                         >
-                            {isMuted ? <VolumeX className="w-4.5 h-4.5 text-red-400" /> : <Volume2 className="w-4.5 h-4.5" />}
+                            <Settings className="w-[18px] h-[18px]" />
                         </button>
+
+                        {/* Settings panel */}
+                        {showSettings && (
+                            <div
+                                id="audio-settings-panel"
+                                className="absolute bottom-full left-0 mb-2 z-50 rounded-xl border border-white/[0.1] shadow-2xl p-4 flex flex-col gap-4 min-w-[200px]"
+                                style={{ background: '#1c1e26' }}
+                            >
+                                {/* Playback speed */}
+                                <div>
+                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500 mb-2">Playback Speed</p>
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        {SPEEDS.map(s => (
+                                            <button
+                                                key={s}
+                                                onClick={() => setPlaybackRate(s)}
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${
+                                                    playbackRate === s
+                                                        ? 'bg-[#f59e0b] text-black'
+                                                        : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                }`}
+                                            >
+                                                {s}×
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Technical info toggle */}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[12px] text-zinc-300">Technical info</span>
+                                    <div className="flex items-center gap-1">
+                                        {[{ label: 'Show', val: true }, { label: 'Hide', val: false }].map(opt => (
+                                            <button
+                                                key={opt.label}
+                                                onClick={() => setShowTechInfo(opt.val)}
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${
+                                                    showTechInfo === opt.val
+                                                        ? 'bg-[#f59e0b] text-black'
+                                                        : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Visualisation toggle */}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[12px] text-zinc-300">Visualisation</span>
+                                    <div className="flex items-center gap-1">
+                                        {[{ label: 'Single', val: 'single' }, { label: 'L / R', val: 'lr' }].map(opt => (
+                                            <button
+                                                key={opt.val}
+                                                onClick={() => setVisualMode(opt.val)}
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${
+                                                    visualMode === opt.val
+                                                        ? 'bg-[#f59e0b] text-black'
+                                                        : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Volume button */}
+                    <div ref={volumeRef} className="relative">
+                        <button
+                            id="audio-volume-btn"
+                            onClick={() => setShowVolumeSlider(p => !p)}
+                            className="text-zinc-400 hover:text-white transition-colors cursor-pointer focus:outline-none p-1.5"
+                        >
+                            {isMuted
+                                ? <VolumeX className="w-[18px] h-[18px] text-red-400" />
+                                : <Volume2 className="w-[18px] h-[18px]" />
+                            }
+                        </button>
+
                         {showVolumeSlider && (
-                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-[#1d1f25] border border-white/10 px-2 py-3 rounded-lg shadow-2xl flex flex-col items-center z-50 h-36 gap-2">
+                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-[#1d1f26] border border-white/[0.1] px-2.5 py-4 rounded-xl shadow-2xl flex flex-col items-center z-50 gap-2.5">
                                 <input
-                                    type="range"
-                                    min="0"
-                                    max="1"
-                                    step="0.05"
+                                    type="range" min={0} max={1} step={0.05}
                                     value={isMuted ? 0 : volume}
                                     onChange={handleVolumeChange}
-                                    className="w-1.5 h-20 bg-zinc-700 rounded-lg appearance-none cursor-pointer vertical-range accent-[#3b82f6]"
-                                    style={{
-                                        writingMode: 'bt-lr',
-                                        WebkitAppearance: 'slider-vertical'
-                                    }}
+                                    className="cursor-pointer accent-[#f59e0b]"
+                                    style={{ writingMode: 'bt-lr', WebkitAppearance: 'slider-vertical', width: '6px', height: '80px' }}
                                 />
-                                <button
-                                    onClick={handleMuteToggle}
-                                    className="text-zinc-400 hover:text-white transition-colors focus:outline-none cursor-pointer flex items-center justify-center mt-1"
-                                >
+                                <button onClick={() => setIsMuted(p => !p)} className="text-zinc-400 hover:text-white cursor-pointer focus:outline-none">
                                     {isMuted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
                                 </button>
                             </div>
                         )}
                     </div>
                 </div>
+
+                {/* Right: Fullscreen */}
+                <button
+                    id="audio-fullscreen-btn"
+                    onClick={toggleFullscreen}
+                    className="text-zinc-400 hover:text-white transition-colors cursor-pointer focus:outline-none p-1.5"
+                >
+                    {isFullscreen
+                        ? <Minimize2 className="w-[18px] h-[18px]" />
+                        : <Maximize2 className="w-[18px] h-[18px]" />
+                    }
+                </button>
             </div>
         </div>
     );
