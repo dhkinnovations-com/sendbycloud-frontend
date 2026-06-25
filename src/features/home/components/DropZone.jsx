@@ -198,7 +198,7 @@ const DropZone = ({
                                         <Link className="w-4 h-4" strokeWidth={2.5} />
                                     </div>
                                     <h3 className="text-[13px] font-bold text-gray-900 dark:text-white mb-1">Login Required</h3>
-        
+
                                     <div className="flex w-full gap-1 ">
                                         <button
                                             onClick={() => setShowLoginModal(false)}

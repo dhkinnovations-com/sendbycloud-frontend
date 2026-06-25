@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storage }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
-    const remainingText = isLoggedIn 
+    const remainingText = isLoggedIn
         ? (storage?.remaining ? formatBytes(storage.remaining) : '30 GB')
         : '7 GB';
 
