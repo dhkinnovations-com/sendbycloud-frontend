@@ -1,5 +1,5 @@
 import React, { useEffect, Suspense, lazy } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
@@ -41,6 +41,7 @@ const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 const AppContent = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [isNavOpen, setIsNavOpen] = React.useState(false);
   const dispatch = useDispatch();
   const loginTimestamp = useSelector(selectLoginTimestamp);
@@ -49,10 +50,11 @@ const AppContent = () => {
     if (!loginTimestamp) return;
 
     const checkLogout = () => {
-      const SIX_HOURS = 10 * 60 * 1000; 
-      if (Date.now() - loginTimestamp > SIX_HOURS) {
+      const ONE_HOUR = 60 * 60 * 1000; 
+      if (Date.now() - loginTimestamp > ONE_HOUR) {
         dispatch(logOut());
         if (typeof window !== 'undefined') {
+          window.localStorage.removeItem('persist:root');
           window.localStorage.removeItem('token');
           window.localStorage.removeItem('name');
           window.localStorage.removeItem('profileImage');

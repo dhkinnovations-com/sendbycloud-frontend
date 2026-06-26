@@ -114,6 +114,7 @@ export const UploadProvider = ({ children }) => {
         message,
         setMessage,
         password,
+        setPassword,
         price,
         isSellMode,
         remainingBytes,

@@ -33,6 +33,7 @@ export const useFileTransfer = ({
     message,
     setMessage,
     password,
+    setPassword,
     price,
     remainingBytes,
     refetchStorage,
@@ -671,10 +672,10 @@ export const useFileTransfer = ({
                 alert('Transfer successful!');
             }
 
-            // Always clear uploader state on success as requested
             setUploadedFiles([]);
             setRecipients([]);
             setMessage('');
+            if (setPassword) setPassword('');
             speedTestDoneRef.current = false;
 
             // Refresh uploads and videos lists immediately

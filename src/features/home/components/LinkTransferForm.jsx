@@ -122,7 +122,7 @@ const LinkTransferForm = ({
                                 onClick={() => {
                                     if ((v === '3' || v === '7') && !isAuthenticated) {
                                         if (onExpiryWarning) {
-                                            onExpiryWarning();
+                                            onExpiryWarning(v);
                                         } else {
                                             alert("Please sign in to get more days expiry.");
                                         }
