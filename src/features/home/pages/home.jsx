@@ -447,12 +447,12 @@ const Home = ({ isNavOpen }) => {
                         let file = null;
                         if (key) {
                             for (const f of response.files) {
-                                if (f.key === key) {
+                                if (f.key === key || f.objectKey === key) {
                                     file = f;
                                     break;
                                 }
                                 if (f.qualities) {
-                                    const qualityFile = f.qualities.find(q => q.key === key);
+                                    const qualityFile = f.qualities.find(q => q.key === key || q.objectKey === key);
                                     if (qualityFile) {
 
                                         if (key.endsWith('.m3u8')) {

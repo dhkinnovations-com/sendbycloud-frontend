@@ -589,30 +589,26 @@ const PreviewModal = ({
                                         type="button"
                                         onClick={async () => {
                                             if (onDownload) {
-                                                handleDownloadClick(activeFile?.key);
+                                                handleDownloadClick(activeFile?.key || activeFile?.objectKey);
                                             } else {
                                                 setIsPreparing(true);
                                                 try {
                                                     const { downloadToDisk } = await import('../services/downloadToDisk');
                                                     const fileKey = activeFile?.key || activeFile?.objectKey;
                                                     const fileName = activeFile?.name || activeFile?.fileName || '';
-                                                    const hasFolder = fileName.includes('/');
 
-                                                    if (hasFolder && fileKey) {
-                                                        // File lives inside a folder — download as ZIP preserving structure
-                                                        const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
-                                                        await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
-                                                    } else {
-                                                        // Plain file — direct download via signed URL
-                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                        const data = await response.json();
-                                                        if (data.status) {
-                                                            const targetFile = data.files?.find(f => f.objectKey === fileKey);
-                                                            if (targetFile?.url) {
-                                                                await downloadToDisk({ url: targetFile.url, fileName: targetFile.fileName || fileName });
-                                                            }
+                                                    // Plain file — direct download via signed URL, ignoring folder structure for single file download
+                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                    const data = await response.json();
+                                                    if (data.status) {
+                                                        const targetFile = data.files?.find(f => f.objectKey === fileKey);
+                                                        if (targetFile?.url) {
+                                                            const fullFileName = targetFile.fileName || fileName;
+                                                            const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
+                                                            await downloadToDisk({ url: targetFile.url, fileName: baseName });
                                                         }
                                                     }
+
                                                 } catch (err) {
                                                     console.error("Native download failed:", err);
                                                 } finally {

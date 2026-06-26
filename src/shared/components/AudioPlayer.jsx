@@ -19,7 +19,7 @@ const SkipForward15Icon = ({ className = '' }) => (
 );
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const NUM_PEAKS = 1000;
+const NUM_PEAKS = 800;
 const ACCENT = '#f59e0b';   // amber-400
 const ACCENT_DIM = '#78350f'; // amber-900 (unplayed)
 const ACCENT_PLAYED_MID = '#d97706'; // amber-600 (reflection of played)
@@ -29,9 +29,12 @@ const generatePeaks = (seed) => {
     const s = String(seed || 'default');
     for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
     return Array.from({ length: NUM_PEAKS }, (_, i) => {
+        // High frequency chaotic noise
+        const noise = Math.abs(Math.sin(h * i * 1.34) * 0.8 + Math.cos(h * i * 2.7) * 0.2);
         const raw = Math.abs(Math.sin(h + i * 0.18) * 0.55 + Math.cos(h + i * 0.08) * 0.3 + Math.sin(h + i * 0.35) * 0.15);
         const env = Math.sin((i / NUM_PEAKS) * Math.PI);
-        return Math.max(8, Math.min(95, (raw * 0.75 + 0.25) * env * 95));
+        const combined = (raw * 0.4 + noise * 0.6);
+        return Math.max(8, Math.min(95, (combined * 0.8 + 0.2) * env * 95));
     });
 };
 
@@ -39,7 +42,7 @@ const cacheKey = (url) => {
     let h = 0;
     const s = String(url || '');
     for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
-    return `sbc_peaks_v3_${h >>> 0}`;
+    return `sbc_peaks_v6_${h >>> 0}`;
 };
 
 const pad = (n) => String(Math.floor(n)).padStart(2, '0');
@@ -55,39 +58,39 @@ const fmtRemaining = (duration, current) => {
 
 // ─── AudioPlayer ──────────────────────────────────────────────────────────────
 const AudioPlayer = ({ src, title, size }) => {
-    const audioRef  = useRef(null);
-    const waveRef   = useRef(null);
+    const audioRef = useRef(null);
+    const waveRef = useRef(null);
     const containerRef = useRef(null);
 
-    const [isPlaying,      setIsPlaying]      = useState(false);
-    const [currentTime,    setCurrentTime]    = useState(0);
-    const [duration,       setDuration]       = useState(0);
-    const [volume,         setVolume]         = useState(0.8);
-    const [isMuted,        setIsMuted]        = useState(false);
-    const [peaks,          setPeaks]          = useState([]);
-    const [peaksR,         setPeaksR]         = useState([]); // real Right channel
-    const [isDecoding,     setIsDecoding]     = useState(false);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [volume, setVolume] = useState(0.8);
+    const [isMuted, setIsMuted] = useState(false);
+    const [peaks, setPeaks] = useState([]);
+    const [peaksR, setPeaksR] = useState([]); // real Right channel
+    const [isDecoding, setIsDecoding] = useState(false);
     const [showVolumeSlider, setShowVolumeSlider] = useState(false);
 
     // Settings panel
-    const [showSettings,   setShowSettings]   = useState(false);
-    const [playbackRate,   setPlaybackRate]   = useState(1);
-    const [showTechInfo,   setShowTechInfo]   = useState(false);
-    const [visualMode,     setVisualMode]     = useState('single'); // 'single' | 'lr'
-    const [isFullscreen,   setIsFullscreen]   = useState(false);
+    const [showSettings, setShowSettings] = useState(false);
+    const [playbackRate, setPlaybackRate] = useState(1);
+    const [showTechInfo, setShowTechInfo] = useState(false);
+    const [visualMode, setVisualMode] = useState('single'); // 'single' | 'lr'
+    const [isFullscreen, setIsFullscreen] = useState(false);
 
     const settingsRef = useRef(null);
-    const volumeRef   = useRef(null);
+    const volumeRef = useRef(null);
 
     // ── Audio metadata (estimated per format) ────────────────────────────────
     const ext = (title || '').split('.').pop().toLowerCase();
     const metadata = (() => {
         const mb = size ? size / (1024 * 1024) : 48;
-        if (ext === 'mp3')  return { sampleRate: '44.1 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: mb > 10 ? '320 kbps' : '192 kbps', loudness: '-12.8 LUFS', truePeak: '-0.5 dBTP' };
-        if (ext === 'flac') return { sampleRate: '44.1 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '850 kbps',  loudness: '-13.5 LUFS', truePeak: '-0.8 dBTP' };
+        if (ext === 'mp3') return { sampleRate: '44.1 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: mb > 10 ? '320 kbps' : '192 kbps', loudness: '-12.8 LUFS', truePeak: '-0.5 dBTP' };
+        if (ext === 'flac') return { sampleRate: '44.1 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '850 kbps', loudness: '-13.5 LUFS', truePeak: '-0.8 dBTP' };
         if (ext === 'm4a' || ext === 'aac') return { sampleRate: '44.1 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: '256 kbps', loudness: '-14.0 LUFS', truePeak: '-0.9 dBTP' };
-        if (ext === 'opus') return { sampleRate: '48 kHz',   bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: '128 kbps', loudness: '-14.0 LUFS', truePeak: '-1.0 dBTP' };
-        return                 { sampleRate: '48 kHz',   bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '2304 kbps', loudness: '-14.2 LUFS', truePeak: '-1.0 dBTP' };
+        if (ext === 'opus') return { sampleRate: '48 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: '128 kbps', loudness: '-14.0 LUFS', truePeak: '-1.0 dBTP' };
+        return { sampleRate: '48 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '2304 kbps', loudness: '-14.2 LUFS', truePeak: '-1.0 dBTP' };
     })();
 
     // ── Peaks decode / cache ─────────────────────────────────────────────────
@@ -99,12 +102,11 @@ const AudioPlayer = ({ src, title, size }) => {
         const extractPeaks = (channelData) => {
             const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
             const raw = Array.from({ length: NUM_PEAKS }, (_, i) => {
-                let maxVal = 0;
+                let sum = 0;
                 for (let j = 0; j < block && (i * block + j) < channelData.length; j++) {
-                    const val = Math.abs(channelData[i * block + j]);
-                    if (val > maxVal) maxVal = val;
+                    sum += Math.abs(channelData[i * block + j]);
                 }
-                return maxVal;
+                return sum / block;
             });
             const mx = Math.max(...raw) || 1;
             // Linear/slight curve scaling to preserve sharp transients. Base height 2%.
@@ -119,7 +121,7 @@ const AudioPlayer = ({ src, title, size }) => {
                 setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS ? cached.r : cached.l);
                 return () => { cancelled = true; };
             }
-        } catch (_) {}
+        } catch (_) { }
 
         setIsDecoding(true);
         setPeaks([]);
@@ -149,7 +151,7 @@ const AudioPlayer = ({ src, title, size }) => {
                     setPeaks(normL);
                     setPeaksR(normR);
                     setIsDecoding(false);
-                    try { window.localStorage.setItem(cacheKey(src), JSON.stringify({ l: normL, r: normR })); } catch (_) {}
+                    try { window.localStorage.setItem(cacheKey(src), JSON.stringify({ l: normL, r: normR })); } catch (_) { }
                 }
             } catch (err) {
                 console.error('[AudioPlayer] decode error:', err);
@@ -160,9 +162,9 @@ const AudioPlayer = ({ src, title, size }) => {
         return () => { cancelled = true; };
     }, [src]);
 
-    const fallbackPeaks  = React.useMemo(() => generatePeaks(title || src), [title, src]);
+    const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
     const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
-    const waveformPeaks  = peaks.length  > 0 ? peaks  : fallbackPeaks;
+    const waveformPeaks = peaks.length > 0 ? peaks : fallbackPeaks;
     const waveformPeaksR = peaksR.length > 0 ? peaksR : fallbackPeaksR;
     const progress = duration ? currentTime / duration : 0;
 
@@ -170,7 +172,7 @@ const AudioPlayer = ({ src, title, size }) => {
     useEffect(() => {
         if (audioRef.current) {
             audioRef.current.volume = isMuted ? 0 : volume;
-            audioRef.current.muted  = isMuted;
+            audioRef.current.muted = isMuted;
         }
     }, [volume, isMuted]);
 
@@ -203,7 +205,7 @@ const AudioPlayer = ({ src, title, size }) => {
     const handleWaveClick = (e) => {
         if (!duration) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         audioRef.current.currentTime = pct * duration;
     };
 
@@ -231,24 +233,18 @@ const AudioPlayer = ({ src, title, size }) => {
     // ── Waveform SVG renderer ─────────────────────────────────────────────────
     const renderWave = (peaks, heightPx, progressPct, vol = 1, muted = false) => {
         const totalW = 1000;
-        const mid    = heightPx / 2;
+        const mid = heightPx / 2;
         const playedX = progressPct * totalW;
         // Volume-responsive height: muted → nearly flat (5%), else scale 1:1 with volume
         const volScale = muted ? 0.05 : Math.max(0.05, vol);
 
         const n = peaks.length;
-        let top = '', bot = '';
+        let pathD = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
             const hh = Math.max(2, (peaks[i] / 100) * (mid * 0.95) * volScale);
-            top += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + (mid - hh).toFixed(1) + ' ';
+            pathD += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
-        for (let i = n - 1; i >= 0; i--) {
-            const x = (i / (n - 1)) * totalW;
-            const hh = Math.max(2, (peaks[i] / 100) * (mid * 0.95) * volScale);
-            bot += 'L' + x.toFixed(1) + ' ' + (mid + hh).toFixed(1) + ' ';
-        }
-        const pathD = top + bot + 'Z';
 
         return (
             <svg
@@ -269,17 +265,18 @@ const AudioPlayer = ({ src, title, size }) => {
                 </defs>
 
                 {/* Unplayed — dark gray */}
-                <path d={pathD} fill="#48484a" clipPath={`url(#clip-unplayed-${heightPx})`} />
+                <path d={pathD} stroke="#48484a" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-unplayed-${heightPx})`} />
 
                 {/* Played — amber */}
-                <path d={pathD} fill={ACCENT} clipPath={`url(#clip-played-${heightPx})`} />
+                <path d={pathD} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
 
                 {/* Playhead line */}
                 {duration > 0 && (
                     <g transform={`translate(${playedX}, 0)`}>
                         <rect x={-0.75} y={0} width={1.5} height={heightPx} fill={ACCENT} opacity={0.95} />
-                        {/* dot handle at top */}
-                        <circle cx={0} cy={6} r={4} fill={ACCENT} />
+                        {/* dot handle at top and bottom */}
+                        <circle cx={0} cy={0} r={4} fill={ACCENT} />
+                        <circle cx={0} cy={heightPx} r={4} fill={ACCENT} />
                     </g>
                 )}
             </svg>
@@ -322,11 +319,11 @@ const AudioPlayer = ({ src, title, size }) => {
                 <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015]">
                     {[
                         { label: 'SAMPLE RATE', val: metadata.sampleRate },
-                        { label: 'BIT DEPTH',   val: metadata.bitDepth },
-                        { label: 'CHANNELS',    val: metadata.channels },
-                        { label: 'BITRATE',     val: metadata.bitrate },
-                        { label: 'LOUDNESS',    val: metadata.loudness },
-                        { label: 'TRUE PEAK',   val: metadata.truePeak },
+                        { label: 'BIT DEPTH', val: metadata.bitDepth },
+                        { label: 'CHANNELS', val: metadata.channels },
+                        { label: 'BITRATE', val: metadata.bitrate },
+                        { label: 'LOUDNESS', val: metadata.loudness },
+                        { label: 'TRUE PEAK', val: metadata.truePeak },
                     ].map((item, idx) => (
                         <div
                             key={idx}
@@ -392,7 +389,7 @@ const AudioPlayer = ({ src, title, size }) => {
                 >
                     {isPlaying
                         ? <Pause className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
-                        : <Play  className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
+                        : <Play className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
                     }
                 </button>
 
@@ -434,11 +431,10 @@ const AudioPlayer = ({ src, title, size }) => {
                                             <button
                                                 key={s}
                                                 onClick={() => setPlaybackRate(s)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${
-                                                    playbackRate === s
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${playbackRate === s
                                                         ? 'bg-[#f59e0b] text-black'
                                                         : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
-                                                }`}
+                                                    }`}
                                             >
                                                 {s}×
                                             </button>
@@ -454,11 +450,10 @@ const AudioPlayer = ({ src, title, size }) => {
                                             <button
                                                 key={opt.label}
                                                 onClick={() => setShowTechInfo(opt.val)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${
-                                                    showTechInfo === opt.val
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${showTechInfo === opt.val
                                                         ? 'bg-[#f59e0b] text-black'
                                                         : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
-                                                }`}
+                                                    }`}
                                             >
                                                 {opt.label}
                                             </button>
@@ -474,11 +469,10 @@ const AudioPlayer = ({ src, title, size }) => {
                                             <button
                                                 key={opt.val}
                                                 onClick={() => setVisualMode(opt.val)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${
-                                                    visualMode === opt.val
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${visualMode === opt.val
                                                         ? 'bg-[#f59e0b] text-black'
                                                         : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
-                                                }`}
+                                                    }`}
                                             >
                                                 {opt.label}
                                             </button>
