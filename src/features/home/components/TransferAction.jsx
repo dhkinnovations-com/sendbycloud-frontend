@@ -8,14 +8,15 @@ const TransferAction = ({
     isSuccess,
     onTransfer,
     onSettingsOpen,
-    isSettingsOpen
+    isSettingsOpen,
+    isDisabled
 }) => {
     return (
         <div className="flex items-center gap-2 mt-auto pt-3 border-t border-gray-100 dark:border-zinc-800">
             <button
-                disabled={isUploading}
+                disabled={isUploading || isDisabled}
                 onClick={onTransfer}
-                className={`relative flex-1 h-10 rounded-xl font-extrabold text-[13px] tracking-tight transition-all duration-300 transform active:scale-95 shadow-md flex items-center justify-center overflow-hidden group cursor-pointer ${isUploading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e]' : isSuccess ? 'bg-emerald-500 text-white' : 'bg-[#2e3d8e] text-white hover:bg-blue-800 hover:shadow-lg hover:shadow-blue-500/20'}`}
+                className={`relative flex-1 h-10 rounded-xl font-extrabold text-[13px] tracking-tight transition-all duration-300 transform active:scale-95 shadow-md flex items-center justify-center overflow-hidden group ${isUploading ? 'bg-blue-50 dark:bg-blue-900/20 text-[#2e3d8e] cursor-default' : isSuccess ? 'bg-emerald-500 text-white cursor-default' : isDisabled ? 'bg-gray-300 dark:bg-zinc-700 text-gray-500 dark:text-zinc-500 cursor-not-allowed shadow-none' : 'bg-[#2e3d8e] text-white hover:bg-blue-800 hover:shadow-lg hover:shadow-blue-500/20 cursor-pointer'}`}
             >
                 {/* Uploading State: Progress Bar Background */}
                 {isUploading && (
@@ -45,7 +46,7 @@ const TransferAction = ({
                 </div>
 
                 {/* Shine effect on hover */}
-                {!isUploading && !isSuccess && (
+                {!isUploading && !isSuccess && !isDisabled && (
                     <div className="absolute inset-y-0 -left-full w-1/2 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-30deg] group-hover:animate-[shine_1.5s_infinite]" />
                 )}
             </button>

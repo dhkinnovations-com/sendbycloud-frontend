@@ -648,7 +648,7 @@ export const useFileTransfer = ({
                     selfDestruct,
                     message: message || undefined,
                     msg: message || undefined,
-                    downloadable: (tTypeLower === 'video' || tTypeLower === 'videos') ? isDownloadAble : false,
+                    downloadable: isDownloadAble,
                     type: (tTypeLower === 'video' || tTypeLower === 'videos') ? 'Video' : 'File',
                     uploadType,
                     background: bgSnap.background || '',
@@ -659,7 +659,7 @@ export const useFileTransfer = ({
                 params: {
                     getShareableLink: selectedMethod === 'link',
                     selfDestruct,
-                    isDownloadAble: (tTypeLower === 'video' || tTypeLower === 'videos') ? isDownloadAble : false
+                    isDownloadAble: isDownloadAble
                 }
             }).unwrap();
 

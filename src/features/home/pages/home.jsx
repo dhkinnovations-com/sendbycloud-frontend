@@ -252,11 +252,7 @@ const Home = ({ isNavOpen }) => {
         transferQueryArg,
         { skip: !transferId || isDownloadingRef.current }
     );
-    const isRestrictedToDownload = isDownloadAbleFromQuery ||
-        transferData?.isDownloadAble ||
-        transferData?.transferDetails?.isDownloadAble ||
-        transferData?.downloadable ||
-        transferData?.transferDetails?.downloadable;
+    // (Moved to below whoamiData initialization to avoid ReferenceError)
 
     const buildZipDownloadUrl = useCallback((shortId, zipPassword = '') => {
         if (!shortId) return null;
@@ -290,6 +286,22 @@ const Home = ({ isNavOpen }) => {
     const { data: whoamiData } = useWhoamiQuery(undefined, {
         skip: !isAuthenticated
     });
+
+    const isOwner = isAuthenticated && whoamiData?.user?.id && (
+        whoamiData.user.id === transferData?.senderId ||
+        whoamiData.user.id === transferData?.transferDetails?.senderId ||
+        whoamiData.user.email === transferData?.senderEmail ||
+        whoamiData.user.email === transferData?.transferDetails?.senderEmail
+    );
+
+    const isDownloadRestrictedBySettings = 
+        searchParams.get('isDownloadAble') === 'true' ||
+        transferData?.isDownloadAble === true ||
+        transferData?.transferDetails?.isDownloadAble === true ||
+        transferData?.downloadable === true ||
+        transferData?.transferDetails?.downloadable === true;
+
+    const isRestrictedToDownload = isDownloadRestrictedBySettings && !isOwner;
 
     useEffect(() => {
         if (whoamiData?.user?.profilePicture) {
@@ -726,7 +738,7 @@ const Home = ({ isNavOpen }) => {
                                     setRecipients([]);
                                     setMessage('');
                                     setSelfDestruct(false);
-                                    setIsDownloadAble(false);
+                                    setIsDownloadAble(true);
                                 }}
                             />
                         ) : isBackgroundImportSuccess ? (
@@ -738,7 +750,7 @@ const Home = ({ isNavOpen }) => {
                                     setRecipients([]);
                                     setMessage('');
                                     setSelfDestruct(false);
-                                    setIsDownloadAble(false);
+                                    setIsDownloadAble(true);
                                 }}
                             />
                         ) : transferId ? (
@@ -905,6 +917,7 @@ const Home = ({ isNavOpen }) => {
                                         onTransfer={startTransferProcess}
                                         onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                         isSettingsOpen={isSettingsOpen}
+                                        isDisabled={!isAuthenticated && expiresIn === '7'}
                                     />
                                 )}
                             </div>

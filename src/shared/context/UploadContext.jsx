@@ -9,7 +9,10 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../store/authSlice';
 import { useFileTransfer } from '../../features/home/hooks/useFileTransfer';
-import { useUserStorageQuery, useSettingsApiQuery } from '../../features/auth/api/auth';
+import {
+    useUserStorageQuery,
+    useSettingsApiQuery
+} from '../../features/auth/api/auth';
 
 const UploadContext = createContext(null);
 
