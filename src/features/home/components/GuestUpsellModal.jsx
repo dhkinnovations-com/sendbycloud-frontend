@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 const GuestUpsellModal = ({ isOpen, days, onClose }) => {
     const navigate = useNavigate();
-    const displayDays = days || '7';
+    const displayDays = '7';
 
     return (
         <AnimatePresence>
@@ -12,13 +12,13 @@ const GuestUpsellModal = ({ isOpen, days, onClose }) => {
                 <>
                     {/* Modal Container */}
                     <motion.div
-                        initial={{ opacity: 0, x: -30 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -30 }}
+                        initial={{ opacity: 0, y: 30 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 30 }}
                         transition={{ type: 'spring', stiffness: 60, damping: 15, mass: 1 }}
-                        className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-0 left-0 w-full sm:w-[320px] sm:left-full sm:ml-4 z-[30] pointer-events-auto"
+                        className="fixed sm:absolute bottom-4 sm:bottom-auto sm:top-0 left-4 right-4 sm:left-full sm:right-auto w-[calc(100%-32px)] sm:w-[320px] sm:ml-4 z-[50] pointer-events-auto"
                     >
-                        <div className="bg-white dark:bg-[#1c1d21] rounded-t-[24px] sm:rounded-[24px] p-[20px] sm:p-[24px] shadow-[0_24px_64px_rgba(0,0,0,0.15),0_8px_24px_rgba(0,0,0,0.1)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55),0_8px_24px_rgba(0,0,0,0.35)] w-full border border-black/5 dark:border-white/5 relative">
+                        <div className="bg-white dark:bg-[#1c1d21] rounded-[24px] p-[20px] sm:p-[24px] shadow-[0_24px_64px_rgba(0,0,0,0.15),0_8px_24px_rgba(0,0,0,0.1)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55),0_8px_24px_rgba(0,0,0,0.35)] w-full border border-black/5 dark:border-white/5 relative">
                             {/* Close button */}
                             <button
                                 onClick={onClose}

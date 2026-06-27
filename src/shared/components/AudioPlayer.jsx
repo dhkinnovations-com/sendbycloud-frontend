@@ -18,11 +18,11 @@ const SkipForward15Icon = ({ className = '' }) => (
     </svg>
 );
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+
 const NUM_PEAKS = 800;
-const ACCENT = '#f59e0b';   // amber-400
-const ACCENT_DIM = '#78350f'; // amber-900 (unplayed)
-const ACCENT_PLAYED_MID = '#d97706'; // amber-600 (reflection of played)
+const ACCENT = '#f59e0b';   
+const ACCENT_DIM = '#78350f'; 
+const ACCENT_PLAYED_MID = '#d97706';
 
 const generatePeaks = (seed) => {
     let h = 0;
@@ -71,6 +71,7 @@ const AudioPlayer = ({ src, title, size }) => {
     const [peaksR, setPeaksR] = useState([]); // real Right channel
     const [isDecoding, setIsDecoding] = useState(false);
     const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+    const [dynamicMeta, setDynamicMeta] = useState(null);
 
     // Settings panel
     const [showSettings, setShowSettings] = useState(false);
@@ -84,7 +85,7 @@ const AudioPlayer = ({ src, title, size }) => {
 
     // ── Audio metadata (estimated per format) ────────────────────────────────
     const ext = (title || '').split('.').pop().toLowerCase();
-    const metadata = (() => {
+    const baseMeta = (() => {
         const mb = size ? size / (1024 * 1024) : 48;
         if (ext === 'mp3') return { sampleRate: '44.1 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: mb > 10 ? '320 kbps' : '192 kbps', loudness: '-12.8 LUFS', truePeak: '-0.5 dBTP' };
         if (ext === 'flac') return { sampleRate: '44.1 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '850 kbps', loudness: '-13.5 LUFS', truePeak: '-0.8 dBTP' };
@@ -92,6 +93,30 @@ const AudioPlayer = ({ src, title, size }) => {
         if (ext === 'opus') return { sampleRate: '48 kHz', bitDepth: '16-bit', channels: 'Stereo 2.0', bitrate: '128 kbps', loudness: '-14.0 LUFS', truePeak: '-1.0 dBTP' };
         return { sampleRate: '48 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '2304 kbps', loudness: '-14.2 LUFS', truePeak: '-1.0 dBTP' };
     })();
+
+    // Apply regex overrides synchronously
+    const fallbackMeta = { ...baseMeta };
+    const titleStr = String(title || '');
+    const hzMatch = titleStr.match(/(\d+)(hz|khz)/i);
+    if (hzMatch) {
+        if (hzMatch[2].toLowerCase() === 'hz') {
+            const parsed = (parseInt(hzMatch[1], 10) / 1000).toFixed(2);
+            fallbackMeta.sampleRate = `${parsed.endsWith('.00') ? parsed.slice(0, -3) : parsed.replace(/0+$/, '')} kHz`;
+        } else {
+            fallbackMeta.sampleRate = `${hzMatch[1]} kHz`;
+        }
+    }
+    const kbpsMatch = titleStr.match(/(\d+)kbps/i);
+    if (kbpsMatch) {
+        fallbackMeta.bitrate = `${kbpsMatch[1]} kbps`;
+    }
+    if (titleStr.toLowerCase().includes('_mono_')) {
+        fallbackMeta.channels = 'Mono 1.0';
+    } else if (titleStr.toLowerCase().includes('_stereo_')) {
+        fallbackMeta.channels = 'Stereo 2.0';
+    }
+
+    const metadata = dynamicMeta || fallbackMeta;
 
     // ── Peaks decode / cache ─────────────────────────────────────────────────
     useEffect(() => {
@@ -139,6 +164,27 @@ const AudioPlayer = ({ src, title, size }) => {
                 const audio = await ctx.decodeAudioData(buf);
                 await ctx.close();
                 if (cancelled) return;
+
+                // Extract real metadata
+                // Note: AudioContext resamples to the hardware sample rate (often 48 kHz).
+                // So audio.sampleRate may not match the original file's sample rate.
+                let actualChannels = fallbackMeta.channels;
+                if (audio.numberOfChannels) {
+                    actualChannels = audio.numberOfChannels === 1 ? 'Mono 1.0' : audio.numberOfChannels === 2 ? 'Stereo 2.0' : `${audio.numberOfChannels} Channels`;
+                }
+                
+                let actualBitrate = fallbackMeta.bitrate;
+                if (!kbpsMatch && audio.duration > 0 && blob.size > 0) {
+                    const kbps = Math.round((blob.size * 8) / audio.duration / 1000);
+                    actualBitrate = `${kbps} kbps`;
+                }
+
+                setDynamicMeta({
+                    ...fallbackMeta,
+                    sampleRate: fallbackMeta.sampleRate, // already overridden from filename if present
+                    channels: actualChannels,
+                    bitrate: actualBitrate
+                });
 
                 // Left channel (always exists)
                 const normL = extractPeaks(audio.getChannelData(0));
@@ -339,7 +385,6 @@ const AudioPlayer = ({ src, title, size }) => {
                 </div>
             )}
 
-            {/* ── Waveform area ────────────────────────────────────────────── */}
             <div className="mx-4 sm:mx-5 mt-3 mb-0 relative rounded-xl overflow-hidden" style={{ background: '#0f1014' }}>
                 {visualMode === 'single' ? (
                     /* Single waveform */
@@ -366,13 +411,11 @@ const AudioPlayer = ({ src, title, size }) => {
                 )}
             </div>
 
-            {/* ── Time row ─────────────────────────────────────────────────── */}
             <div className="flex items-center justify-between px-5 sm:px-6 pt-2 pb-1">
                 <span className="text-[11px] sm:text-[12px] font-semibold text-zinc-400 tabular-nums">{fmtTime(currentTime)}</span>
                 <span className="text-[11px] sm:text-[12px] font-semibold text-zinc-400 tabular-nums">{fmtRemaining(duration, currentTime)}</span>
             </div>
 
-            {/* ── Playback controls ─────────────────────────────────────────── */}
             <div className="flex items-center justify-center gap-8 sm:gap-10 py-4">
                 <button
                     id="audio-skip-back"
