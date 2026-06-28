@@ -3,9 +3,6 @@ export const privacyData = [
         "id": "intro",
         "title": "Introduction",
         "content": [
-            "SENDBYCLOUD",
-            "PRIVACY POLICY",
-            "Effective Date: [INSERT DATE]      Last Updated: [INSERT DATE]",
             "IMPORTANT — PLEASE READ THIS POLICY CAREFULLY  This Privacy Policy governs all collection, use, storage, disclosure, and processing of your personal data by SendByCloud. By accessing or using the Platform, you acknowledge that you have read and understood this Policy. Where the law requires your consent for any particular processing, that processing is carried out only on the basis of your consent. If you do not agree, you must discontinue use of the Platform. This Policy is incorporated by reference into the Terms of Use."
         ]
     },
@@ -406,7 +403,7 @@ export const privacyData = [
         "title": "ACKNOWLEDGEMENT",
         "content": [
             "ACKNOWLEDGEMENT OF PRIVACY POLICY  BY USING THE SENDBYCLOUD PLATFORM, YOU CONFIRM THAT YOU HAVE READ AND UNDERSTOOD THIS PRIVACY POLICY. WHERE THE LAW REQUIRES YOUR CONSENT FOR A PARTICULAR PROCESSING ACTIVITY, THAT PROCESSING IS CARRIED OUT ONLY ON THE BASIS OF YOUR CONSENT. IF YOU DO NOT AGREE TO THIS POLICY, PLEASE DISCONTINUE USE OF THE PLATFORM AND CONTACT US TO REQUEST DELETION OF YOUR ACCOUNT AND DATA.",
-            "This Privacy Policy was last reviewed on [INSERT DATE].",
+            "This Privacy Policy was last reviewed on 16th June 2026.",
             "© 2026 SendByCloud. All Rights Reserved."
         ]
     }

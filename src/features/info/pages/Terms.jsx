@@ -193,16 +193,14 @@ const Terms = () => {
                         initial="hidden" animate="visible" variants={containerVariants}
                         className="max-w-[1000px] mx-auto text-center"
                     >
-                        <motion.span variants={itemVariants} className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-6">
-                            Terms of service
-                        </motion.span>
+                        {/* Top small header removed as per user request */}
                         
                         <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,84px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
                             Terms of <em className="italic text-blue-600 dark:text-[#4f6ef7] font-semibold pr-2">Service.</em>
                         </motion.h1>
                         
                         <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16 June 2025</strong>
+                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16th June 2026</strong>
                         </motion.p>
                     </motion.div>
                 </section>
@@ -228,12 +226,7 @@ const Terms = () => {
                                 >
                                     {isIntro ? (
                                         <div className="space-y-4">
-                                            <span className="block text-[12px] font-black tracking-widest text-slate-400 dark:text-[#9ba3c4] uppercase mb-0.5">
-                                                {section.content[0]}
-                                            </span>
-                                            <span className="block text-[12px] font-black tracking-widest text-slate-400 dark:text-[#9ba3c4] uppercase mb-4">
-                                                {section.content[1]}
-                                            </span>
+                                            {/* Top info badge removed as per user request */}
                                             {/* Render introduction text */}
                                             {renderParagraph(section.content[2])}
                                         </div>

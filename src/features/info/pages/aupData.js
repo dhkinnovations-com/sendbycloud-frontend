@@ -3,9 +3,6 @@ export const aupData = [
         "id": "intro",
         "title": "Introduction",
         "content": [
-            "SENDBYCLOUD",
-            "ACCEPTABLE USE POLICY",
-            "& FREE TIER FAIR USE POLICY",
             "BINDING LEGAL DOCUMENT — READ CAREFULLY  This Acceptable Use Policy (“AUP”) and Free Tier Fair Use Policy (“Fair Use Policy”) are binding components of your agreement with SendByCloud and are incorporated by reference into the Terms of Use. Breach of either Policy may result in suspension or termination of your Account, removal of Content, disabling of Delivery Links, and (for paid links) holding or reversal of payouts, in addition to any other remedies available to SendByCloud."
         ]
     },
@@ -191,7 +188,7 @@ export const aupData = [
     },
     {
         "id": "part",
-        "title": "PART TWO — FREE TIER FAIR USE POLICY",
+        "title": "FREE TIER FAIR USE POLICY",
         "content": []
     },
     {
@@ -378,9 +375,9 @@ export const aupData = [
             "Legal / Notices",
             "legal@sendbycloud.com",
             "Grievance Officer",
-            "[NAME]  |  grievance@sendbycloud.com  |  [PHONE]",
+            "grievance@sendbycloud.com",
             "Registered Address",
-            "[REGISTERED ADDRESS, INDIA]",
+            "Mumbai, India",
             "Platform",
             "https://www.sendbycloud.com"
         ]
@@ -390,7 +387,7 @@ export const aupData = [
         "title": "ACKNOWLEDGEMENT AND ACCEPTANCE",
         "content": [
             "ACKNOWLEDGEMENT OF AUP AND FAIR USE POLICY  BY ACCESSING OR USING THE SENDBYCLOUD PLATFORM IN ANY MANNER, INCLUDING AS A REGISTERED FREE TIER USER OR A GUEST USER, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO COMPLY WITH THIS ACCEPTABLE USE POLICY AND FREE TIER FAIR USE POLICY IN THEIR ENTIRETY, INCLUDING THE PAID-LINK, COPYRIGHT/TAKEDOWN, FREE TIER EXPIRY, AND ENFORCEMENT PROVISIONS. IF YOU DO NOT AGREE, YOU MUST IMMEDIATELY CEASE ALL USE OF THE PLATFORM AND, IF APPLICABLE, REQUEST TERMINATION OF YOUR ACCOUNT.",
-            "This AUP and Fair Use Policy were last updated on [INSERT DATE].",
+            "This AUP and Fair Use Policy were last updated on 16th June 2026.",
             "© 2026 SendByCloud. All Rights Reserved."
         ]
     }

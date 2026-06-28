@@ -98,7 +98,7 @@ const Navbar = ({ onMenuToggle }) => {
     const token = useSelector((state) => state.auth.token);
     const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
     const persistedAuth = getPersistedAuthState();
-    const hasTokenInLocalStorage = Boolean(token) || isAuthenticated;
+    const hasTokenInLocalStorage = isAuthenticated;
     const profileImageUrl = getProfileImageUrl();
     const displayName = nameFromLocalStorageKey || currentUser?.name || currentUser?.user?.name || 'User';
 

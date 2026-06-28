@@ -45,7 +45,7 @@ export const termsData = [
             "“Objectionable Content” means any Content that violates Applicable Law, infringes third-party rights, constitutes hate speech, incites violence, constitutes child sexual abuse material (“CSAM”), contains malware or malicious code, or otherwise violates the Acceptable Use Policy set out in Section 8.",
             "“Platform” means the SendByCloud cloud storage, smart file-sharing, file-delivery, preview, video-streaming, feedback, analytics, and (where introduced) payment-on-link SaaS platform, accessible at www.sendbycloud.com, encompassing all features, modules, tools, APIs, interfaces, applications, and services made available by SendByCloud, as modified and updated from time to time.",
             "“Platform IP” means has the meaning ascribed to it in Section 11.1.",
-            "“Privacy Policy” means the SendByCloud Privacy Policy available at [Insert Privacy Policy URL], which is incorporated into these Terms by reference.",
+            "“Privacy Policy” means the SendByCloud Privacy Policy available at https://sendbycloud.com/privacy, which is incorporated into these Terms by reference.",
             "“Prohibited Activities” means has the meaning ascribed to it in Section 8.2.",
             "“Registered User” means a User who has created an Account on the Platform and who, subject to their Subscription Plan, receives an account, dashboard, basic history, storage, and file-management features.",
             "“Services” means the file upload, hosting, storage, delivery, streaming, preview, collaboration, feedback, analytics, password-protection, expiry-control, download-management, and all related features and functionalities offered through the Platform, together with any Monetisation Features if and when introduced.",
@@ -343,7 +343,7 @@ export const termsData = [
         "id": "section-18",
         "title": "DATA PROCESSING, PRIVACY, AND PERSONAL DATA",
         "content": [
-            "Your access to and use of the Platform, including the collection, processing, storage, sharing, retention, transfer, and protection of personal data and other information (including recipient and access tracking under Section 12.6), shall be governed by the Privacy Policy, which is incorporated into these Terms by reference and forms an integral part hereof. The Privacy Policy may be accessed at: [Insert Privacy Policy URL]. By accessing or using the Platform, you acknowledge that you have read, understood, and agreed to the Privacy Policy. In the event of any inconsistency between these Terms and the Privacy Policy in relation to the processing of personal data, the Privacy Policy shall prevail to the extent of the inconsistency."
+            "Your access to and use of the Platform, including the collection, processing, storage, sharing, retention, transfer, and protection of personal data and other information (including recipient and access tracking under Section 12.6), shall be governed by the Privacy Policy, which is incorporated into these Terms by reference and forms an integral part hereof. The Privacy Policy may be accessed at: https://sendbycloud.com/privacy. By accessing or using the Platform, you acknowledge that you have read, understood, and agreed to the Privacy Policy. In the event of any inconsistency between these Terms and the Privacy Policy in relation to the processing of personal data, the Privacy Policy shall prevail to the extent of the inconsistency."
         ]
     },
     {
@@ -560,7 +560,7 @@ export const termsData = [
         "title": "ACKNOWLEDGEMENT OF TERMS",
         "content": [
             "ACKNOWLEDGEMENT  BY ACCESSING OR USING THE SENDBYCLOUD PLATFORM IN ANY MANNER, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS OF USE IN THEIR ENTIRETY, INCLUDING THE ARBITRATION AGREEMENT, CLASS-ACTION WAIVER, LIMITATION OF LIABILITY, AND INDEMNIFICATION PROVISIONS, IN EACH CASE SUBJECT TO ANY MANDATORY RIGHTS YOU HAVE UNDER THE LAWS OF YOUR OWN JURISDICTION. IF YOU DO NOT AGREE, YOU MUST IMMEDIATELY CEASE ALL USE OF THE PLATFORM.",
-            "These Terms of Use were last reviewed and updated on [INSERT DATE]. The current version supersedes all prior versions."
+            "These Terms of Use were last reviewed and updated on 16th June 2026. The current version supersedes all prior versions."
         ]
     }
 ];

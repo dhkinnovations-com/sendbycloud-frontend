@@ -180,6 +180,67 @@ const Privacy = () => {
         );
     };
 
+    // Render processing purposes table for Section 4
+    const renderProcessingTable = (content) => {
+        let tableEndIndex = content.length;
+        for (let i = 5; i < content.length; i++) {
+            if (/^\d+\.\d+/.test(content[i])) { // matches "4.2"
+                tableEndIndex = i;
+                break;
+            }
+        }
+
+        const headers = content.slice(2, 5);
+        const tableData = content.slice(5, tableEndIndex);
+        
+        const rows = [];
+        for (let i = 0; i < tableData.length; i += 3) {
+            rows.push({
+                purpose: tableData[i],
+                details: tableData[i + 1],
+                lawfulBasis: tableData[i + 2]
+            });
+        }
+
+        const preTable = content.slice(0, 2);
+        const postTable = content.slice(tableEndIndex);
+
+        return (
+            <>
+                {preTable.map((p, i) => <React.Fragment key={`pre-${i}`}>{renderParagraph(p)}</React.Fragment>)}
+                
+                <div className="overflow-x-auto w-full my-6 border border-slate-200 dark:border-white/10 rounded-xl shadow-sm">
+                    <table className="w-full text-left border-collapse min-w-[700px]">
+                        <thead className="bg-[#1e293b] text-white">
+                            <tr>
+                                <th className="py-3 px-4 font-semibold text-[14px] w-[25%] border-r border-white/10">{headers[0]}</th>
+                                <th className="py-3 px-4 font-semibold text-[14px] w-[50%] border-r border-white/10">{headers[1]}</th>
+                                <th className="py-3 px-4 font-semibold text-[14px] w-[25%]">{headers[2]}</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 dark:divide-white/10">
+                            {rows.map((row, idx) => (
+                                <tr key={idx} className="bg-white dark:bg-zinc-900/50 hover:bg-slate-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                    <td className="py-3 px-4 text-[14px] font-medium text-slate-900 dark:text-white border-r border-slate-200 dark:border-white/10 align-top">
+                                        {renderFormattedText(row.purpose)}
+                                    </td>
+                                    <td className="py-3 px-4 text-[14px] text-slate-650 dark:text-[#8b92b3] border-r border-slate-200 dark:border-white/10 align-top">
+                                        {renderFormattedText(row.details)}
+                                    </td>
+                                    <td className="py-3 px-4 text-[14px] text-slate-650 dark:text-[#8b92b3] align-top italic">
+                                        {renderFormattedText(row.lawfulBasis)}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                {postTable.map((p, i) => <React.Fragment key={`post-${i}`}>{renderParagraph(p)}</React.Fragment>)}
+            </>
+        );
+    };
+
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-blue-500/30 overflow-x-hidden pt-24">
             
@@ -202,7 +263,7 @@ const Privacy = () => {
                         </motion.h1>
                         
                         <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16 June 2025</strong>
+                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16th June 2026</strong>
                         </motion.p>
                     </motion.div>
                 </section>
@@ -218,6 +279,7 @@ const Privacy = () => {
                         {privacyData && privacyData.map((section, index) => {
                             const isIntro = section.id === 'intro';
                             const isContactSection = section.id === 'section-16' || section.id === 'section-31';
+                            const isProcessingSection = section.id === 'section-4';
 
                             return (
                                 <motion.div
@@ -248,7 +310,9 @@ const Privacy = () => {
                                             </div>
 
                                             <div className="space-y-4">
-                                                {isContactSection && section.title.includes("Contact") && Array.isArray(section.content) && section.content.length > 2 && section.content[1].length < 50 ? (
+                                                {isProcessingSection ? (
+                                                    renderProcessingTable(section.content)
+                                                ) : isContactSection && section.title.includes("Contact") && Array.isArray(section.content) && section.content.length > 2 && section.content[1].length < 50 ? (
                                                     <>
                                                         <p className="text-[15px] text-slate-650 dark:text-[#8b92b3] leading-relaxed mb-6">
                                                             {renderFormattedText(section.content[0])}
