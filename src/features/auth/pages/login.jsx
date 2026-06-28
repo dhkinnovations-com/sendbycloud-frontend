@@ -166,7 +166,7 @@ const Login = () => {
 
             completeLogin(userData);
         } catch (err) {
-            setErrorMsg(err?.data?.message || err?.error || 'Login failed. Please check your credentials.');
+            setErrorMsg(err?.data?.msg || err?.data?.message || err?.error || 'Login failed. Please check your credentials.');
         }
     };
 

@@ -70,9 +70,9 @@ const makeHlsConfig = (xhrSetup) => ({
 
     enableWorker: true,
     lowLatencyMode: false,
-    progressive: true,        
+    progressive: true,
     appendErrorMaxRetry: 8,
-    startFragPrefetch: true,  
+    startFragPrefetch: true,
     xhrSetup,
 });
 
