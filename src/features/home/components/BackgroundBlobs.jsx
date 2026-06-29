@@ -88,6 +88,7 @@ const BackgroundMedia = ({
                 muted
                 loop={isTransferBg || slot <= 0}
                 playsInline
+                webkit-playsinline="true"
                 controls={false}
                 preload="auto"
                 disablePictureInPicture
@@ -523,18 +524,22 @@ const BackgroundBlobs = ({ transferDetails }) => {
             }
 
             const nextPoolIds = nextPool.map(resolveBackgroundIdentity).filter(Boolean);
+            const nextPoolSet = new Set(nextPoolIds);
             let bag = shuffleBagRef.current;
-            
-            const isBagValid = bag.length > 0 && bag.every(id => nextPoolIds.includes(id));
+
+            // Bag is only valid when it covers the exact same set as the current pool.
+            // A partial bag (subset) is treated as stale so we refill and don't skip items.
+            const bagSet = new Set(bag);
+            const isBagValid =
+                bag.length > 0 &&
+                bag.every(id => nextPoolSet.has(id)) &&
+                nextPoolIds.every(id => bagSet.has(id) || id === currentId);
 
             if (!isBagValid) {
-                let newBag = shuffleArray(nextPoolIds);
-                if (newBag.length > 1 && newBag[0] === currentId) {
-                    const temp = newBag[0];
-                    newBag[0] = newBag[newBag.length - 1];
-                    newBag[newBag.length - 1] = temp;
-                }
-                bag = newBag;
+                // Exclude the currently-playing item so it can't repeat immediately.
+                // It will re-enter the bag on the NEXT refill (after all others play).
+                const candidates = nextPoolIds.filter(id => id !== currentId);
+                bag = shuffleArray(candidates.length > 0 ? candidates : nextPoolIds);
             }
 
             const nextId = bag.shift();
@@ -801,20 +806,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         : `opacity ${crossfadeMs}ms ease-out`,
                 }}
             >
-                <style>
-                    {`
-                    video.hide-safari-play-btn::-webkit-media-controls,
-                    video.hide-safari-play-btn::-webkit-media-controls-enclosure,
-                    video.hide-safari-play-btn::-webkit-media-controls-panel,
-                    video.hide-safari-play-btn::-webkit-media-controls-overlay-play-button,
-                    video.hide-safari-play-btn::-webkit-media-controls-start-playback-button {
-                        display: none !important;
-                        -webkit-appearance: none !important;
-                        opacity: 0 !important;
-                        pointer-events: none !important;
-                    }
-                    `}
-                </style>
                 {showFloor && (
                     <div
                         key={`floor-${floorBg.url}`}
@@ -873,6 +864,28 @@ const BackgroundBlobs = ({ transferDetails }) => {
             className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
             style={{ isolation: 'isolate', transform: 'translateZ(0)', WebkitTransform: 'translateZ(0)' }}
         >
+            {/* Safari: hide all native video media controls including the play/pause overlay button */}
+            <style>{`
+                video.hide-safari-play-btn,
+                video.hide-safari-play-btn::-webkit-media-controls,
+                video.hide-safari-play-btn::-webkit-media-controls-enclosure,
+                video.hide-safari-play-btn::-webkit-media-controls-panel,
+                video.hide-safari-play-btn::-webkit-media-controls-play-button,
+                video.hide-safari-play-btn::-webkit-media-controls-overlay-play-button,
+                video.hide-safari-play-btn::-webkit-media-controls-start-playback-button,
+                video.hide-safari-play-btn::-webkit-media-controls-fullscreen-button,
+                video.hide-safari-play-btn::-webkit-media-controls-timeline,
+                video.hide-safari-play-btn::-webkit-media-controls-current-time-display,
+                video.hide-safari-play-btn::-webkit-media-controls-time-remaining-display,
+                video.hide-safari-play-btn::-webkit-media-controls-mute-button,
+                video.hide-safari-play-btn::-webkit-media-controls-volume-slider {
+                    display: none !important;
+                    -webkit-appearance: none !important;
+                    opacity: 0 !important;
+                    visibility: hidden !important;
+                    pointer-events: none !important;
+                }
+            `}</style>
             {href ? (
                 <a href={href} target="_blank" rel="noopener noreferrer" className="block w-full h-full">
                     {renderBackground()}
