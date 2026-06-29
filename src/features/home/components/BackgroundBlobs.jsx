@@ -861,9 +861,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
             className={`fixed inset-0 z-0 bg-transparent ${href ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
             style={{ isolation: 'isolate', transform: 'translateZ(0)', WebkitTransform: 'translateZ(0)' }}
         >
-            {/* Safari: hide all native video media controls including the play/pause overlay button */}
+            {/* Safari: hide native media controls overlay (play/pause button etc.) */}
             <style>{`
-                video.hide-safari-play-btn,
                 video.hide-safari-play-btn::-webkit-media-controls,
                 video.hide-safari-play-btn::-webkit-media-controls-enclosure,
                 video.hide-safari-play-btn::-webkit-media-controls-panel,
