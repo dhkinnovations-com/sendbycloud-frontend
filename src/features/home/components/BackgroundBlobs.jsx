@@ -527,17 +527,14 @@ const BackgroundBlobs = ({ transferDetails }) => {
             const nextPoolSet = new Set(nextPoolIds);
             let bag = shuffleBagRef.current;
 
-            // Bag is only valid when it covers the exact same set as the current pool.
-            // A partial bag (subset) is treated as stale so we refill and don't skip items.
-            const bagSet = new Set(bag);
-            const isBagValid =
-                bag.length > 0 &&
-                bag.every(id => nextPoolSet.has(id)) &&
-                nextPoolIds.every(id => bagSet.has(id) || id === currentId);
+            // A partial bag (mid-cycle) is valid as long as all remaining items are still in the pool.
+            // Only refill when the bag drains to zero (full cycle done) or the pool changed entirely.
+            const isBagValid = bag.length > 0 && bag.every(id => nextPoolSet.has(id));
 
             if (!isBagValid) {
-                // Exclude the currently-playing item so it can't repeat immediately.
-                // It will re-enter the bag on the NEXT refill (after all others play).
+                // Bag is empty (cycle done) or pool changed — refill.
+                // Exclude currentId so the just-played bg cannot repeat immediately;
+                // it re-enters naturally on the NEXT cycle refill.
                 const candidates = nextPoolIds.filter(id => id !== currentId);
                 bag = shuffleArray(candidates.length > 0 ? candidates : nextPoolIds);
             }
