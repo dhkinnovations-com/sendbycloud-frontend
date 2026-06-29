@@ -72,7 +72,7 @@ const UploadsTab = () => {
         const hasActiveImports = uploadsData?.activeImports?.length > 0;
         const hasActiveTranscodes = uploadsData?.data?.some(upload =>
             (upload.uploadType === 'Videos' || upload.type === 'Video') && (
-                !upload.files || upload.files.length === 0 || upload.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+                !upload.files || upload.files.length === 0 || upload.files.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
             )
         );
 
@@ -411,9 +411,9 @@ const UploadsTab = () => {
                     </div>
                 ) : uploads.map((upload, idx) => {
                     const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') && (
-                        !upload.files || upload.files.length === 0 || upload.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+                        !upload.files || upload.files.length === 0 || upload.files.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
                     );
-                    const transcodingFiles = upload.files?.filter(f => !f.qualities?.some(q => q.label === 'HLS_Master')) || [];
+                    const transcodingFiles = upload.files?.filter(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100) || [];
                     const avgProgress = transcodingFiles.length > 0
                         ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
                         : 0;

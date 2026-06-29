@@ -38,8 +38,7 @@
       --border-2:     rgba(255,255,255,0.10);
     }
 
-    
-    
+  
     .about-page-wrapper {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);

@@ -83,11 +83,12 @@ const BackgroundMedia = ({
         return (
             <video
                 src={url}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover hide-safari-play-btn"
                 autoPlay
                 muted
                 loop={isTransferBg || slot <= 0}
                 playsInline
+                controls={false}
                 preload="auto"
                 disablePictureInPicture
                 disableRemotePlayback
@@ -184,6 +185,15 @@ const resolveBackgroundIdentity = (bg) => {
     return raw === undefined || raw === null ? '' : String(raw);
 };
 
+const shuffleArray = (array) => {
+    const arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+};
+
 const USER_BG_STORAGE_KEY = 'sbc_user_bg_id';
 
 const pickRandomBackground = (pool, excludeIdentity = '') => {
@@ -217,13 +227,7 @@ const buildPlaybackPool = (userList, globalList) => {
     return { pool, userPool: userActive, globalPool, hasUserBgs: true };
 };
 
-const advancePlaybackRandomly = (pool, prevIdentity) => {
-    if (!pool?.length) return '';
-    if (pool.length === 1) return resolveBackgroundIdentity(pool[0]);
-    const prev = prevIdentity != null ? String(prevIdentity) : '';
-    const next = pickRandomBackground(pool, prev);
-    return next ? resolveBackgroundIdentity(next) : '';
-};
+
 
 const resolveBackgroundUrl = (bg) => {
     if (!bg) return '';
@@ -264,6 +268,7 @@ const getInitialPlaybackId = (playbackPool, userPool = []) => {
 
 const BackgroundBlobs = ({ transferDetails }) => {
     const isMobileViewport = useIsMobileViewport();
+    const shuffleBagRef = useRef([]);
     const crossfadeMs = isMobileViewport ? CROSSFADE_MS_MOBILE : CROSSFADE_MS_DESKTOP;
     const reduxToken = useSelector(selectCurrentToken);
     const hasToken =
@@ -271,22 +276,37 @@ const BackgroundBlobs = ({ transferDetails }) => {
         (typeof window !== 'undefined' ? Boolean(window.localStorage.getItem('token')) : false);
 
     const { syncTransferBackgroundForSend } = useUpload();
-    const isTransferBg = Boolean(transferDetails?.background);
+    const hasTransferBg = Boolean(transferDetails?.background);
 
     const { data: userBgsData, isLoading: isLoadingUserBgs } = useAllBgQuery(
         { page: 1, limit: 50 },
-        { skip: isTransferBg || !hasToken }
+        { skip: hasTransferBg || !hasToken }
     );
 
-    const { data: globalBgsData, isLoading: isLoadingGlobalBgs } = useGlobalBgQuery(
-        undefined,
-        { skip: isTransferBg }
-    );
+    const { data: globalBgsData, isLoading: isLoadingGlobalBgs } = useGlobalBgQuery();
+
+    const transferBgObj = useMemo(() => {
+        if (!hasTransferBg) return null;
+        return {
+            _id: 'transfer-bg-id',
+            id: 'transfer-bg-id',
+            url: transferDetails.background,
+            type: transferDetails.backgroundType,
+            link: transferDetails.backgroundLink,
+            CTAText: transferDetails.CTAText,
+            duration: transferDetails.backgroundDuration,
+            originalDuration: transferDetails.backgroundOrignalDuration,
+            orignalDuration: transferDetails.backgroundOrignalDuration,
+            ctaNewTab: true,
+            isActive: true,
+        };
+    }, [hasTransferBg, transferDetails]);
 
     const userBgs = useMemo(() => {
+        if (transferBgObj) return [transferBgObj];
         const d = userBgsData?.data || userBgsData;
         return Array.isArray(d) ? d : [];
-    }, [userBgsData]);
+    }, [userBgsData, transferBgObj]);
 
     const globalBgs = useMemo(() => {
         const d = globalBgsData?.data || globalBgsData;
@@ -374,23 +394,22 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
     }, [displayCycle, videoCycle, playbackIdentity]);
 
-    const prevTransferBgRef = useRef(isTransferBg);
+    const prevTransferBgRef = useRef(hasTransferBg);
 
     useEffect(() => {
         const wasTransferBg = prevTransferBgRef.current;
-        prevTransferBgRef.current = isTransferBg;
+        prevTransferBgRef.current = hasTransferBg;
 
-        if (isTransferBg && !wasTransferBg) {
+        if (hasTransferBg && !wasTransferBg) {
             setVideoCycle(0);
             setPlaybackIdentity('');
         }
-    }, [isTransferBg]);
+    }, [hasTransferBg]);
 
     const initialBgSetRef = useRef(false);
 
     useEffect(() => {
-        if (isTransferBg) return;
-        if (isLoadingGlobalBgs || (hasToken && isLoadingUserBgs)) return;
+        if (isLoadingGlobalBgs || (hasToken && !hasTransferBg && isLoadingUserBgs)) return;
         if (!playbackPool.length) return;
 
         const pid = playbackIdentity;
@@ -399,7 +418,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
             initialBgSetRef.current = true;
             setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool));
         }
-    }, [isTransferBg, playbackPool, userPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
+    }, [hasTransferBg, playbackPool, userPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
 
     useEffect(() => {
         if (playbackIdentity && typeof window !== 'undefined') {
@@ -408,25 +427,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [playbackIdentity]);
 
     const currentBg = useMemo(() => {
-        if (transferDetails?.background) {
-            return {
-                url: transferDetails.background,
-                type: transferDetails.backgroundType,
-                link: transferDetails.backgroundLink,
-                CTAText: transferDetails.CTAText,
-                duration: transferDetails.backgroundDuration,
-                orignalDuration: transferDetails.backgroundOrignalDuration,
-                ctaNewTab: true,
-            };
-        }
         const pid = playbackIdentity;
         if (!pid || !playbackPool.length) return undefined;
         return playbackPool.find((b) => resolveBackgroundIdentity(b) === pid);
     }, [
-        transferDetails?.background,
-        transferDetails?.backgroundType,
-        transferDetails?.backgroundLink,
-        transferDetails?.CTAText,
         playbackPool,
         playbackIdentity,
     ]);
@@ -455,24 +459,14 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const displayUrl = displayBg?.url || '';
 
-    const bridgePlaybackGap = !isTransferBg && Boolean(displayUrl && bgUrl && displayUrl !== bgUrl);
+    const bridgePlaybackGap = Boolean(displayUrl && bgUrl && displayUrl !== bgUrl);
     const bridgeGapRef = useRef(false);
     bridgeGapRef.current = bridgePlaybackGap;
 
     useEffect(() => {
         if (!syncTransferBackgroundForSend) return;
 
-        if (isTransferBg) {
-            if (!displayBg?.url) {
-                syncTransferBackgroundForSend(null);
-                return;
-            }
-            syncTransferBackgroundForSend({
-                url: displayBg.url,
-                type: displayBg.type,
-                link: displayBg.link,
-                ctaLink: displayBg.ctaLink,
-            });
+        if (hasTransferBg) {
             return;
         }
 
@@ -499,16 +493,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
             link: displayBg.link,
             ctaLink: displayBg.ctaLink,
         });
-    }, [displayBg, syncTransferBackgroundForSend, hasUserBgs, userBgForSend, isTransferBg]);
+    }, [displayBg, syncTransferBackgroundForSend, hasUserBgs, userBgForSend, hasTransferBg]);
 
 
 
     const triggerAdvance = useCallback((currentIdentity) => {
-        if (isTransferBg) {
-            setVideoCycle((c) => c + 1);
-            return;
-        }
-
         const pool = poolRef.current;
         if (!pool?.length) return;
 
@@ -526,21 +515,39 @@ const BackgroundBlobs = ({ transferDetails }) => {
                 uPool.length > 0 &&
                 uPool.some((b) => resolveBackgroundIdentity(b) === currentId);
 
+            let nextPool = pool;
             if (isCurrentUserBg && uPool.length > 1) {
-                return advancePlaybackRandomly(uPool, currentId);
+                nextPool = uPool;
+            } else {
+                nextPool = (gPool && gPool.length > 0) ? gPool : pool;
             }
 
-            const nextPool = (gPool && gPool.length > 0) ? gPool : pool;
-            return advancePlaybackRandomly(nextPool, currentId);
+            const nextPoolIds = nextPool.map(resolveBackgroundIdentity).filter(Boolean);
+            let bag = shuffleBagRef.current;
+            
+            const isBagValid = bag.length > 0 && bag.every(id => nextPoolIds.includes(id));
+
+            if (!isBagValid) {
+                let newBag = shuffleArray(nextPoolIds);
+                if (newBag.length > 1 && newBag[0] === currentId) {
+                    const temp = newBag[0];
+                    newBag[0] = newBag[newBag.length - 1];
+                    newBag[newBag.length - 1] = temp;
+                }
+                bag = newBag;
+            }
+
+            const nextId = bag.shift();
+            shuffleBagRef.current = bag;
+            return nextId || currentId;
         });
-    }, [isTransferBg]);
+    }, []);
 
     useEffect(() => {
         if (!currentBg) return;
         if (displayUrl && bgUrl && displayUrl !== bgUrl) return;
 
         const slot = getSlotDurationSec(currentBg);
-        if (isTransferBg && slot <= 0) return;
 
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
         const identityAtStart = resolveBackgroundIdentity(currentBg);
@@ -558,7 +565,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         return () => window.clearTimeout(timer);
     }, [
-        isTransferBg,
         isCurrentVideo,
         bgUrl,
         displayUrl,
@@ -723,7 +729,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         video.src = bgUrl;
 
         return () => cleanup();
-    }, [bgUrl, bgType, currentBg, displayBg?.url, isTransferBg, handleBgLoadError, startCrossfade]);
+    }, [bgUrl, bgType, currentBg, displayBg?.url, handleBgLoadError, startCrossfade]);
 
     const layerTransitionStyle = useMemo(
         () => ({
@@ -750,8 +756,8 @@ const BackgroundBlobs = ({ transferDetails }) => {
     );
 
     const renderBackground = () => {
-        if (!isTransferBg && isLoadingBgs) return null;
-        if (!isTransferBg && !isLoadingBgs && backgrounds.length === 0) return null;
+        if (isLoadingBgs) return null;
+        if (!isLoadingBgs && backgrounds.length === 0) return null;
 
         if (!displayUrl && !incomingBg?.url) return null;
 
@@ -795,6 +801,20 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         : `opacity ${crossfadeMs}ms ease-out`,
                 }}
             >
+                <style>
+                    {`
+                    video.hide-safari-play-btn::-webkit-media-controls,
+                    video.hide-safari-play-btn::-webkit-media-controls-enclosure,
+                    video.hide-safari-play-btn::-webkit-media-controls-panel,
+                    video.hide-safari-play-btn::-webkit-media-controls-overlay-play-button,
+                    video.hide-safari-play-btn::-webkit-media-controls-start-playback-button {
+                        display: none !important;
+                        -webkit-appearance: none !important;
+                        opacity: 0 !important;
+                        pointer-events: none !important;
+                    }
+                    `}
+                </style>
                 {showFloor && (
                     <div
                         key={`floor-${floorBg.url}`}
@@ -810,7 +830,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         <BackgroundMedia
                             bg={floorBg}
                             slot={0}
-                            isTransferBg={isTransferBg}
+                            isTransferBg={hasTransferBg}
                             onError={handleBgLoadError}
                         />
                     </div>
@@ -832,7 +852,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                         <BackgroundMedia
                             bg={layer.bg}
                             slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
-                            isTransferBg={isTransferBg}
+                            isTransferBg={hasTransferBg}
                             onLoadedData={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onCanPlay={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}

@@ -183,9 +183,9 @@ const ReceivedFilesTab = () => {
                     </div>
                 ) : receivedFiles.map((file, idx) => {
                     const isTranscoding = (file.type === 'Video' || file.uploadType === 'Videos') && (
-                        !file.files || file.files.length === 0 || file.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
+                        !file.files || file.files.length === 0 || file.files.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
                     );
-                    const transcodingFiles = file.files?.filter(f => !f.qualities?.some(q => q.label === 'HLS_Master')) || [];
+                    const transcodingFiles = file.files?.filter(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100) || [];
                     const avgProgress = transcodingFiles.length > 0
                         ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
                         : 0;

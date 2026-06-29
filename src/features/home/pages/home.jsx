@@ -209,6 +209,7 @@ const Home = ({ isNavOpen }) => {
     const hasShownFeedback = useRef(false);
     const [hasAgreed, setHasAgreed] = useState(true);
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
+    const [upsellMode, setUpsellMode] = useState('delivery');
 
     // Import handlers for DropZone
     const handleImportStart = () => {};
@@ -884,7 +885,14 @@ const Home = ({ isNavOpen }) => {
                                             setExpiresIn={setExpiresIn}
                                             transferType={transferType}
                                             isEmailPersisted={isEmailPersisted}
-                                            onExpiryWarning={(days) => setExpiryWarningDays(days)}
+                                            onExpiryWarning={(days) => {
+                                                setUpsellMode('delivery');
+                                                setExpiryWarningDays(days);
+                                            }}
+                                            onViewOnlyUpsell={() => {
+                                                setUpsellMode('viewOnly');
+                                                setExpiryWarningDays(7);
+                                            }}
                                         />
                                     )}
 
@@ -905,7 +913,14 @@ const Home = ({ isNavOpen }) => {
                                             expiresIn={expiresIn}
                                             setExpiresIn={setExpiresIn}
                                             transferType={transferType}
-                                            onExpiryWarning={(days) => setExpiryWarningDays(days)}
+                                            onExpiryWarning={(days) => {
+                                                setUpsellMode('delivery');
+                                                setExpiryWarningDays(days);
+                                            }}
+                                            onViewOnlyUpsell={() => {
+                                                setUpsellMode('viewOnly');
+                                                setExpiryWarningDays(7);
+                                            }}
                                         />
                                     )}
                                 </div>
@@ -923,7 +938,7 @@ const Home = ({ isNavOpen }) => {
                             </div>
                         )}
                     </div>
-                    <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} onClose={() => setExpiryWarningDays(null)} />
+                    <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
                 </motion.div>
             </main>
 

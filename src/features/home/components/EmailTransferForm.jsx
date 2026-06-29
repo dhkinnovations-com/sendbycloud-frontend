@@ -27,7 +27,8 @@ const EmailTransferForm = ({
     setPrice,
     isSellMode,
     setIsSellMode,
-    onExpiryWarning
+    onExpiryWarning,
+    onViewOnlyUpsell
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -106,7 +107,7 @@ const EmailTransferForm = ({
                     className={`flex items-center justify-between border rounded-xl px-2.5 py-2 cursor-pointer transition-colors duration-300 ${isDownloadAble ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/50' : 'bg-gray-50/80 dark:bg-zinc-800 border-gray-100 dark:border-zinc-700'}`}
                     onClick={() => {
                         if (!isDownloadAble && !isAuthenticated) {
-                            alert("Please sign in to use View Only mode.");
+                            if (onViewOnlyUpsell) onViewOnlyUpsell();
                             return;
                         }
                         setIsDownloadAble(prev => !prev);
