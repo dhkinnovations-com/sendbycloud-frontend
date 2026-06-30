@@ -248,21 +248,13 @@ const resolveBackgroundUrl = (bg) => {
     return rawUrl;
 };
 
-const getInitialPlaybackId = (playbackPool, userPool = []) => {
-    if (userPool && userPool.length > 0) {
-        let lastSeen = '';
-        if (typeof window !== 'undefined') {
-            lastSeen = window.localStorage.getItem('sbc_last_seen_bg') || '';
-        }
-        const next = pickRandomBackground(userPool, lastSeen);
-        return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(userPool[0]);
-    }
-
+const getInitialPlaybackId = (playbackPool) => {
     if (!playbackPool.length) return '';
     let lastSeen = '';
     if (typeof window !== 'undefined') {
         lastSeen = window.localStorage.getItem('sbc_last_seen_bg') || '';
     }
+    // Always pick from the FULL combined pool so global and user bgs are equally eligible.
     const next = pickRandomBackground(playbackPool, lastSeen);
     return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(playbackPool[0]);
 };
@@ -417,9 +409,21 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (!valid || !initialBgSetRef.current) {
             initialBgSetRef.current = true;
-            setPlaybackIdentity(getInitialPlaybackId(playbackPool, userPool));
+            const firstId = getInitialPlaybackId(playbackPool);
+
+            // Pre-seed the shuffle bag with all OTHER bgs (excluding firstId).
+            // This ensures triggerAdvance sees a ready bag and cycles through ALL bgs
+            // without restarting from scratch on the first advance.
+            const allIds = playbackPool.map(resolveBackgroundIdentity).filter(Boolean);
+            const remaining = allIds.filter(id => id !== firstId);
+            shuffleBagRef.current = shuffleArray(remaining.length > 0 ? remaining : allIds);
+
+            setPlaybackIdentity(firstId);
         }
-    }, [hasTransferBg, playbackPool, userPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
+    // NOTE: userPool intentionally excluded — adding it would reset the cycle every
+    // time user data reloads and always force a user-bg to be shown first.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [hasTransferBg, playbackPool, playbackIdentity, isLoadingGlobalBgs, isLoadingUserBgs, hasToken]);
 
     useEffect(() => {
         if (playbackIdentity && typeof window !== 'undefined') {
@@ -503,6 +507,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!pool?.length) return;
 
         if (pool.length <= 1) {
+            // Only one bg — just restart it
             setVideoCycle((c) => c + 1);
             return;
         }
@@ -510,33 +515,23 @@ const BackgroundBlobs = ({ transferDetails }) => {
         setVideoCycle(0);
         setPlaybackIdentity((prev) => {
             const currentId = currentIdentity ?? prev;
-            const uPool = userPoolRef.current;
-            const gPool = globalPoolRef.current;
-            const isCurrentUserBg =
-                uPool.length > 0 &&
-                uPool.some((b) => resolveBackgroundIdentity(b) === currentId);
 
-            let nextPool = pool;
-            if (isCurrentUserBg && uPool.length > 1) {
-                nextPool = uPool;
-            } else {
-                nextPool = (gPool && gPool.length > 0) ? gPool : pool;
-            }
-
-            const nextPoolIds = nextPool.map(resolveBackgroundIdentity).filter(Boolean);
-            const nextPoolSet = new Set(nextPoolIds);
+            // Always use the FULL combined pool so every background participates
+            // in one single shuffle cycle — not split by user/global.
+            const allIds = pool.map(resolveBackgroundIdentity).filter(Boolean);
+            const poolSet = new Set(allIds);
             let bag = shuffleBagRef.current;
 
-            // A partial bag (mid-cycle) is valid as long as all remaining items are still in the pool.
-            // Only refill when the bag drains to zero (full cycle done) or the pool changed entirely.
-            const isBagValid = bag.length > 0 && bag.every(id => nextPoolSet.has(id));
+            // Bag is valid while it still has remaining items that exist in the pool.
+            // A partial mid-cycle bag is fine — keep consuming it.
+            const isBagValid = bag.length > 0 && bag.every(id => poolSet.has(id));
 
             if (!isBagValid) {
-                // Bag is empty (cycle done) or pool changed — refill.
-                // Exclude currentId so the just-played bg cannot repeat immediately;
-                // it re-enters naturally on the NEXT cycle refill.
-                const candidates = nextPoolIds.filter(id => id !== currentId);
-                bag = shuffleArray(candidates.length > 0 ? candidates : nextPoolIds);
+                // Cycle complete or pool changed — rebuild with full shuffle.
+                // Exclude currentId so the just-played bg can't repeat immediately;
+                // it will naturally re-enter on the next refill.
+                const candidates = allIds.filter(id => id !== currentId);
+                bag = shuffleArray(candidates.length > 0 ? candidates : allIds);
             }
 
             const nextId = bag.shift();

@@ -13,21 +13,36 @@ import {
     Cloud,
     Folder,
     Maximize2,
-    Minimize2
+    Minimize2,
+    HardDrive
 } from 'lucide-react';
+
+const isGoogleDriveLink = (file) => {
+    if (!file) return false;
+    const urlStr = file.url || file.streamUrl || file.hlsStreamUrl || '';
+    const importedFrom = file.importedFrom || '';
+    const sourceType = file.sourceType || '';
+    const name = (file.name || file.fileName || '').toLowerCase();
+    
+    return (
+        urlStr.includes('drive.google.com') ||
+        urlStr.includes('docs.google.com') ||
+        sourceType === 'gdrive'
+    );
+};
 
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
 import { MarkdownViewer, ExcelViewer, DocxViewer } from './DocumentViewers';
 import { BASE_URL, home_url } from '../../app/constant';
 
-const FilePath = ({ path, isFolder, suffix, className = "flex items-center gap-1.5 truncate" }) => {
+const FilePath = ({ path, isFolder, isDrive, suffix, className = "flex items-center gap-1.5 truncate" }) => {
     if (!path) return <span className={className}>Unknown Item{suffix}</span>;
     const parts = path.split('/');
     if (parts.length === 1) {
         return (
             <span className={className}>
-                {isFolder && <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />}
+                {isDrive ? <HardDrive className="h-3.5 w-3.5 text-emerald-400 shrink-0" /> : isFolder && <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />}
                 <span className="truncate">{parts[0]}</span>
                 {suffix && <span className="shrink-0">{suffix}</span>}
             </span>
@@ -40,7 +55,11 @@ const FilePath = ({ path, isFolder, suffix, className = "flex items-center gap-1
                 <React.Fragment key={index}>
                     {index < parts.length - 1 ? (
                         <span className="flex items-center gap-1 shrink-0">
-                            <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                            {index === 0 && isDrive ? (
+                                <HardDrive className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                            ) : (
+                                <Folder className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                            )}
                             <span className="truncate max-w-[120px]">{part}</span>
                             <span className="text-zinc-500">/</span>
                         </span>
@@ -171,7 +190,8 @@ const PreviewModal = ({
     totalSizeOverride,
     onDownload,
     isDownloadAble,
-    password
+    password,
+    isDriveTransfer
 }) => {
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isPreparing, setIsPreparing] = React.useState(false);
@@ -250,7 +270,23 @@ const PreviewModal = ({
         }
     };
 
-    const displayFiles = files || [];
+    const flattenFiles = React.useCallback((fileList, parentPath = '') => {
+        if (!Array.isArray(fileList)) return [];
+        return fileList.reduce((acc, file) => {
+            if (file._isFolder) {
+                const currentPath = parentPath ? `${parentPath}/${file.name}` : file.name;
+                if (file.files && file.files.length > 0) {
+                    return [...acc, ...flattenFiles(file.files, currentPath)];
+                } else {
+                    return [...acc, { ...file, name: currentPath, fileName: currentPath }];
+                }
+            }
+            const fullPathName = parentPath ? `${parentPath}/${file.name || file.fileName}` : (file.name || file.fileName);
+            return [...acc, { ...file, name: fullPathName, fileName: fullPathName }];
+        }, []);
+    }, []);
+
+    const displayFiles = flattenFiles(files || []);
     const totalDisplayFiles = displayFiles.length;
 
     // Calculate total size
@@ -492,6 +528,7 @@ const PreviewModal = ({
                                         <FilePath 
                                             path={activeFile?.name || activeFile?.fileName} 
                                             isFolder={activeFile?._isFolder}
+                                            isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)}
                                             suffix={` • ${formatBytes(activeFile?.size)}`}
                                         />
                                     </div>
@@ -519,7 +556,7 @@ const PreviewModal = ({
                             <div className="flex-1 text-center min-w-0 px-2">
                                 <h3 className="text-[10px] font-bold text-zinc-500 tracking-widest uppercase mb-0.5">Preview Transfer</h3>
                                 <div className="text-[15px] font-semibold text-white px-4 flex justify-center">
-                                    <FilePath path={activeFile?.name || activeFile?.fileName} isFolder={activeFile?._isFolder} className="flex items-center gap-1.5 truncate max-w-full" />
+                                    <FilePath path={activeFile?.name || activeFile?.fileName} isFolder={activeFile?._isFolder} isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)} className="flex items-center gap-1.5 truncate max-w-full" />
                                 </div>
                                 <p className="text-[12px] text-zinc-400 mt-0.5 font-medium">
                                     {formatBytes(activeFile?.size)} • {activeFileIndex + 1} of {displayFiles.length} files
@@ -566,8 +603,14 @@ const PreviewModal = ({
                                                                 onCapture={(dataUrl) => recordPoster(file, dataUrl)}
                                                             />
                                                         </div>
+                                                    ) : isGoogleDriveLink(file) ? (
+                                                        <HardDrive className={`w-6 h-6 ${isActive ? 'opacity-100 text-emerald-400' : 'opacity-70 text-emerald-500/70'}`} />
                                                     ) : file._isFolder ? (
-                                                        <Folder className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70 text-blue-400'}`} />
+                                                        isDriveTransfer ? (
+                                                            <HardDrive className={`w-6 h-6 ${isActive ? 'opacity-100 text-emerald-400' : 'opacity-70 text-emerald-500/70'}`} />
+                                                        ) : (
+                                                            <Folder className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70 text-blue-400'}`} />
+                                                        )
                                                     ) : (
                                                         <FileIcon type={file.type} name={fileName} className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70'}`} />
                                                     )}
@@ -691,6 +734,7 @@ const PreviewModal = ({
                                                         <FilePath 
                                                             path={activeFile?.name || activeFile?.fileName} 
                                                             isFolder={activeFile?._isFolder} 
+                                                            isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)}
                                                             className="flex items-center gap-1.5 truncate text-[12px] sm:text-[13px] text-zinc-400 font-semibold"
                                                         />
                                                     </div>
@@ -740,7 +784,9 @@ const PreviewModal = ({
                                         ) : (
                                             <div className="flex flex-col items-center justify-center">
                                                 <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] bg-[#1a1c23] sm:bg-[#323642] flex items-center justify-center mb-6 shadow-xl border border-white/5">
-                                                    {activeFile?._isFolder ? (
+                                                    {isGoogleDriveLink(activeFile, isDriveTransfer) ? (
+                                                        <HardDrive className="w-12 h-12 sm:w-14 sm:h-14 text-emerald-400 opacity-80" />
+                                                    ) : activeFile?._isFolder ? (
                                                         <Folder className="w-12 h-12 sm:w-14 sm:h-14 text-blue-400 opacity-80" />
                                                     ) : (
                                                         <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className="w-10 h-10 sm:w-12 sm:h-12" />
@@ -750,13 +796,16 @@ const PreviewModal = ({
                                                     <FilePath 
                                                         path={activeFile?.name || activeFile?.fileName} 
                                                         isFolder={activeFile?._isFolder} 
+                                                        isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)}
                                                         className="flex items-center gap-1.5 truncate text-lg sm:text-xl font-bold text-white" 
                                                     />
                                                 </div>
                                                 <p className="text-zinc-500 font-medium text-sm sm:text-base mt-1">
                                                     {activeFile?._isFolder ?
                                                         `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}`
-                                                        : 'Preview unavailable for this file type'
+                                                    : isGoogleDriveLink(activeFile, isDriveTransfer) ?
+                                                        "Preview unavailable for Google Drive links"
+                                                    : 'Preview unavailable for this file type'
                                                     }
                                                 </p>
                                             </div>
@@ -810,7 +859,9 @@ const PreviewModal = ({
                                                         </div>
                                                     ) : (
                                                         <div className="mb-1.5 relative z-10">
-                                                            {file._isFolder ? (
+                                                            {isGoogleDriveLink(file, isDriveTransfer) ? (
+                                                                <HardDrive className="w-6 h-6 text-emerald-400 opacity-80" />
+                                                            ) : file._isFolder ? (
                                                                 <Folder className="w-6 h-6 text-blue-400 opacity-80" />
                                                             ) : isPdf(file) ? (
                                                                 <FileText className="w-5 h-5" />
@@ -828,7 +879,7 @@ const PreviewModal = ({
                                                         </span>
                                                     ) : (
                                                         <span className="text-[10px] font-bold tracking-wider relative z-10">
-                                                            {file._isFolder ? "FOLDER" : extension.substring(0, 4)}
+                                                            {isGoogleDriveLink(file, isDriveTransfer) ? "DRIVE" : file._isFolder ? "FOLDER" : extension.substring(0, 4)}
                                                         </span>
                                                     )}
                                                 </button>

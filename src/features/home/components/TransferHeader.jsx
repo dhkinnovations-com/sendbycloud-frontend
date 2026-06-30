@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
-const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storage }) => {
+const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storage, isOverLimit }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
     const remainingText = isLoggedIn
@@ -23,9 +23,9 @@ const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storag
                         initial={{ opacity: 0, x: 10 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 10 }}
-                        className="text-[11px] font-semibold text-gray-500 dark:text-zinc-500 bg-gray-50 dark:bg-zinc-800/80 px-2 py-0.5 rounded-md border border-gray-100 dark:border-zinc-700/50"
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-md border ${isOverLimit ? 'bg-red-50 dark:bg-red-900/20 text-red-500 border-red-200 dark:border-red-900/50' : 'bg-gray-50 dark:bg-zinc-800/80 text-gray-500 dark:text-zinc-500 border-gray-100 dark:border-zinc-700/50'}`}
                     >
-                        <span className="text-blue-700 dark:text-blue-400">{formatBytes(totalSize)}</span> / {remainingText}
+                        <span className={isOverLimit ? 'text-red-600 dark:text-red-400' : 'text-blue-700 dark:text-blue-400'}>{formatBytes(totalSize)}</span> / {remainingText}
                     </motion.div>
                 )}
             </AnimatePresence>

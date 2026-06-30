@@ -561,6 +561,7 @@ const VideosTab = () => {
                         transferId={video.shortId || video.id}
                         isDownloadAble={video.isDownloadAble || false}
                         password={video.password}
+                        isDriveTransfer={video.importedFrom === 'Google Drive'}
                     />
                 );
             })()}

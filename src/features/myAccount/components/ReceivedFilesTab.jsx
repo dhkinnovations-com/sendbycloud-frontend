@@ -438,6 +438,7 @@ const ReceivedFilesTab = () => {
                 onClose={() => setIsPreviewOpen(false)}
                 files={selectedFile?.files || []}
                 transferId={selectedFile?.shortId}
+                isDriveTransfer={selectedFile?.importedFrom === 'Google Drive'}
             />
 
         </div>

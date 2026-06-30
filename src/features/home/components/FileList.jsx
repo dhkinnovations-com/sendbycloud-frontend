@@ -13,7 +13,8 @@ const FileList = ({
     transferType,
     addMenuOpen,
     setAddMenuOpen,
-    addMenuRef
+    addMenuRef,
+    isOverLimit
 }) => {
     return (
         <div className="flex flex-col gap-2">
@@ -32,14 +33,14 @@ const FileList = ({
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: -10 }}
                                 transition={{ delay: idx * 0.04 }}
-                                className="flex items-center gap-2 bg-blue-50/80 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1.5"
+                                className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 border ${isOverLimit ? 'bg-red-50/80 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'bg-blue-50/80 dark:bg-blue-900/20 border-blue-100 dark:border-blue-800'}`}
                             >
                                 {file._isFolder ? (
-                                    <Folder className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
+                                    <Folder className={`w-3.5 h-3.5 shrink-0 ${isOverLimit ? 'text-red-500 dark:text-red-400' : 'text-blue-500 dark:text-blue-400'}`} />
                                 ) : file.isRemote ? (
-                                    <Link className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
+                                    <Link className={`w-3.5 h-3.5 shrink-0 ${isOverLimit ? 'text-red-500 dark:text-red-400' : 'text-blue-500 dark:text-blue-400'}`} />
                                 ) : (
-                                    <FileText className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 shrink-0" />
+                                    <FileText className={`w-3.5 h-3.5 shrink-0 ${isOverLimit ? 'text-red-500 dark:text-red-400' : 'text-blue-500 dark:text-blue-400'}`} />
                                 )}
                                 <span className="text-[11px] font-semibold text-gray-700 dark:text-zinc-200 flex-1 truncate">{file.name}</span>
                                 {file._isFolder && (

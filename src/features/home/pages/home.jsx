@@ -816,6 +816,7 @@ const Home = ({ isNavOpen }) => {
                                     totalSize={totalSize}
                                     formatBytes={formatBytes}
                                     storage={storage}
+                                    isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
                                 />
 
                                 <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
@@ -851,6 +852,7 @@ const Home = ({ isNavOpen }) => {
                                             addMenuOpen={addMenuOpen}
                                             setAddMenuOpen={setAddMenuOpen}
                                             addMenuRef={addMenuRef}
+                                            isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
                                         />
                                     )}
 
@@ -926,14 +928,21 @@ const Home = ({ isNavOpen }) => {
                                 </div>
 
                                 {hasFiles && (
-                                    <TransferAction
-                                        isUploading={isUploading}
-                                        uploadProgress={uploadProgress}
-                                        onTransfer={startTransferProcess}
-                                        onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
-                                        isSettingsOpen={isSettingsOpen}
-                                        isDisabled={!isAuthenticated && expiresIn === '7'}
-                                    />
+                                    <>
+                                        {totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)) && (
+                                            <div className="text-[11px] font-bold text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-xl mt-2 border border-red-100 dark:border-red-900/50 text-center">
+                                                Not enough storage available for this transfer.
+                                            </div>
+                                        )}
+                                        <TransferAction
+                                            isUploading={isUploading}
+                                            uploadProgress={uploadProgress}
+                                            onTransfer={startTransferProcess}
+                                            onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
+                                            isSettingsOpen={isSettingsOpen}
+                                            isDisabled={(!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                        />
+                                    </>
                                 )}
                             </div>
                         )}
@@ -980,6 +989,7 @@ const Home = ({ isNavOpen }) => {
                 onDownload={transferId ? handleDownload : null}
                 isDownloadAble={transferId && isRestrictedToDownload}
                 password={verifiedPassword}
+                isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
             />
 
             <AnimatePresence>

@@ -721,6 +721,7 @@ const UploadsTab = () => {
                 files={selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
                 password={selectedUpload?.password}
+                isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
             />
 
             <LinkCopiedModal
