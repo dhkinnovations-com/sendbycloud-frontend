@@ -1,8 +1,39 @@
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import { baseApi } from "../app/baseApi";
 import authReducer from "./authSlice";
-import { persistReducer, persistStore } from "redux-persist";
+import { persistReducer, persistStore, createTransform } from "redux-persist";
 import storage from "redux-persist/lib/storage";
+
+// Helper: check if a JWT token is expired
+const isTokenExpired = (token) => {
+  if (!token || typeof token !== 'string') return true;
+  try {
+    const base64Payload = token.split('.')[1];
+    if (!base64Payload) return true;
+    const payload = JSON.parse(atob(base64Payload));
+    // If no exp field, token never expires
+    if (!payload.exp) return false;
+    // exp is in seconds, Date.now() is in ms
+    return Date.now() / 1000 > payload.exp;
+  } catch {
+    return true;
+  }
+};
+
+// Transform: when rehydrating, clear auth if token is expired
+const authExpireTransform = createTransform(
+  // inbound: called before saving to storage - pass through unchanged
+  (inboundState) => inboundState,
+  // outbound: called when reading from storage - clear if expired
+  (outboundState) => {
+    if (isTokenExpired(outboundState?.token)) {
+      console.log('[Auth] Persisted token is expired, clearing auth state.');
+      return { user: null, token: null, isAuthenticated: false, loginTimestamp: null };
+    }
+    return outboundState;
+  },
+  { whitelist: ['auth'] }
+);
 
 const rootReducer = combineReducers({
   [baseApi.reducerPath]: baseApi.reducer,
@@ -13,6 +44,7 @@ const persistConfig = {
   key: "root",
   storage,
   whitelist: ["auth"], // Persist only auth state
+  transforms: [authExpireTransform],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

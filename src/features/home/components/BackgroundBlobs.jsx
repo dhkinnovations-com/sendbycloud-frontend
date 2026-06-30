@@ -248,12 +248,20 @@ const resolveBackgroundUrl = (bg) => {
     return rawUrl;
 };
 
-const getInitialPlaybackId = (playbackPool) => {
+const getInitialPlaybackId = (playbackPool, userPool) => {
     if (!playbackPool.length) return '';
     let lastSeen = '';
     if (typeof window !== 'undefined') {
         lastSeen = window.localStorage.getItem('sbc_last_seen_bg') || '';
     }
+    
+    // Prioritize user backgrounds on initial load
+    if (userPool && userPool.length > 0) {
+        const next = pickRandomBackground(userPool, lastSeen);
+        if (next) return resolveBackgroundIdentity(next);
+        return resolveBackgroundIdentity(userPool[0]);
+    }
+
     // Always pick from the FULL combined pool so global and user bgs are equally eligible.
     const next = pickRandomBackground(playbackPool, lastSeen);
     return next ? resolveBackgroundIdentity(next) : resolveBackgroundIdentity(playbackPool[0]);
@@ -318,7 +326,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     );
     const isLoadingBgs =
         isLoadingGlobalBgs ||
-        (hasToken && isLoadingUserBgs && userActiveCount > 0);
+        (hasToken && isLoadingUserBgs);
 
     const [playbackIdentity, setPlaybackIdentity] = useState('');
     const [videoCycle, setVideoCycle] = useState(0);
@@ -409,7 +417,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (!valid || !initialBgSetRef.current) {
             initialBgSetRef.current = true;
-            const firstId = getInitialPlaybackId(playbackPool);
+            const firstId = getInitialPlaybackId(playbackPool, userPoolRef.current);
 
             // Pre-seed the shuffle bag with all OTHER bgs (excluding firstId).
             // This ensures triggerAdvance sees a ready bag and cycles through ALL bgs

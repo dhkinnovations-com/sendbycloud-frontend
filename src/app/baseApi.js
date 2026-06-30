@@ -16,8 +16,16 @@ const baseQuery = fetchBaseQuery({
       'login', 'register', 'sendOTP', 'verifyOTP'
     ];
 
-    if (token && !publicEndpoints.includes(endpoint)) {
-      headers.set("authorization", `Bearer ${token}`);
+    let cleanToken = token;
+    if (typeof cleanToken === 'string') {
+        cleanToken = cleanToken.replace(/^["']|["']$/g, '');
+        if (cleanToken.toLowerCase().startsWith('bearer ')) {
+            cleanToken = cleanToken.slice(7).trim();
+        }
+    }
+
+    if (cleanToken && cleanToken !== 'undefined' && cleanToken !== 'null' && !publicEndpoints.includes(endpoint)) {
+      headers.set("authorization", `Bearer ${cleanToken}`);
     }
     return headers;
   }

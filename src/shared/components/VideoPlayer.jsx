@@ -990,6 +990,58 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         };
     }, [togglePlay, toggleMute, toggleFullscreen, skip, getActiveVideo, syncFullscreenState, activeSlot]);
 
+    useEffect(() => {
+        const handleOrientationChange = () => {
+            if (typeof window === 'undefined') return;
+            // Short delay to allow window dimensions to update after rotation
+            setTimeout(() => {
+                const mobile = window.matchMedia(COMPACT_CONTROLS_QUERY).matches;
+                // Treat as landscape if width is significantly greater than height
+                const isLandscape = window.innerWidth > window.innerHeight;
+                
+                if (mobile) {
+                    const video = getActiveVideo();
+                    const inNativeFs = Boolean(getFullscreenElement()) || isNativeVideoFullscreen(video);
+                    
+                    if (isLandscape && !inNativeFs) {
+                        if (video?.webkitEnterFullscreen) {
+                            try {
+                                video.webkitEnterFullscreen();
+                                setIsFullscreen(true);
+                            } catch { /* ignore */ }
+                        } else {
+                            const container = containerRef.current;
+                            if (container) {
+                                requestElementFullscreen(container).then(() => {
+                                    setMobileViewportFullscreen(false);
+                                    setIsFullscreen(true);
+                                }).catch(() => {
+                                    requestElementFullscreen(video).then(() => {
+                                        setMobileViewportFullscreen(false);
+                                        setIsFullscreen(true);
+                                    }).catch(() => {
+                                        setMobileViewportFullscreen(true);
+                                        setIsFullscreen(true);
+                                    });
+                                });
+                            }
+                        }
+                    } else if (!isLandscape && (inNativeFs || mobileViewportFullscreen)) {
+                        if (isNativeVideoFullscreen(video) && video.webkitExitFullscreen) {
+                            try { video.webkitExitFullscreen(); } catch { /* ignore */ }
+                        }
+                        exitDocumentFullscreen().catch(() => {});
+                        setMobileViewportFullscreen(false);
+                        setIsFullscreen(false);
+                    }
+                }
+            }, 300);
+        };
+
+        window.addEventListener('orientationchange', handleOrientationChange);
+        return () => window.removeEventListener('orientationchange', handleOrientationChange);
+    }, [getActiveVideo, mobileViewportFullscreen]);
+
     const availableQualities = qualities
         .filter(q => q.label !== 'HLS_Master' && q.label !== 'Original')
         .sort((a, b) => (parseInt(b.label) || 0) - (parseInt(a.label) || 0));

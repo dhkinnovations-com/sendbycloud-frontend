@@ -382,18 +382,20 @@ const PreviewModal = ({
         const localUrl = localPreviewUrls.get(file);
         if (localUrl) return localUrl;
 
-        if (isImage(file) && transferId && file.key) {
-            return getStreamImageUrl(file.key);
+        const fileKey = file.key || file.objectKey;
+
+        if (isImage(file) && transferId && fileKey) {
+            return getStreamImageUrl(fileKey);
         }
 
-        if (isAudio(file) && transferId && file.key) {
-            return getStreamUrl(file.key);
+        if (isAudio(file) && transferId && fileKey) {
+            return getStreamUrl(fileKey);
         }
 
         return file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
-            ((transferId && file.key) ? getStreamUrl(file.key) : null);
+            ((transferId && fileKey) ? getStreamUrl(fileKey) : null);
     };
 
     const activeFile = displayFiles[activeFileIndex] || null;
@@ -440,7 +442,7 @@ const PreviewModal = ({
         } else if (isVideo(activeFile)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
             const hlsMaster = activeFile?.qualities?.find(q => q.label === 'HLS_Master');
-            const activeKey = hlsMaster?.key || activeFile.key;
+            const activeKey = hlsMaster?.key || activeFile.key || activeFile.objectKey;
             const activeUrl = activeFile.hlsStreamUrl ||
                 activeFile.streamUrl ||
                 ((transferId && activeKey) ? getStreamUrl(activeKey) : null) ||
@@ -764,21 +766,16 @@ const PreviewModal = ({
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
                                                 <div
-                                                    className="w-full shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden mx-auto"
-                                                    style={{ maxWidth: 'calc(66vh * 16 / 9)' }}
+                                                    className="w-full h-full max-h-full shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden mx-auto relative bg-black"
                                                 >
-                                                    <div className="w-full relative pt-[56.25%]">
-                                                        <div className="absolute inset-0 w-full h-full">
-                                                            <VideoPlayer
-                                                                src={activeVideoData.url}
-                                                                title={activeVideoData.title}
-                                                                resolution={activeVideoData.resolution}
-                                                                qualities={activeVideoData.qualities}
-                                                                poster={activeVideoData.poster}
-                                                                onClose={() => { }}
-                                                            />
-                                                        </div>
-                                                    </div>
+                                                    <VideoPlayer
+                                                        src={activeVideoData.url}
+                                                        title={activeVideoData.title}
+                                                        resolution={activeVideoData.resolution}
+                                                        qualities={activeVideoData.qualities}
+                                                        poster={activeVideoData.poster}
+                                                        onClose={() => { }}
+                                                    />
                                                 </div>
                                             </div>
                                         ) : (
