@@ -764,9 +764,9 @@ const PreviewModal = ({
                                             </div>
 
                                         ) : activeVideoData ? (
-                                            <div className="w-full h-full flex items-center justify-center p-0 min-h-0">
+                                            <div className="w-full h-full flex items-center justify-center p-[30px] min-h-0">
                                                 <div
-                                                    className="w-full h-full max-h-full shadow-2xl rounded-none sm:rounded-[20px] overflow-hidden mx-auto relative bg-black"
+                                                    className="w-full h-full shadow-2xl rounded-[20px] overflow-hidden relative flex items-center justify-center bg-black"
                                                 >
                                                     <VideoPlayer
                                                         src={activeVideoData.url}
@@ -774,6 +774,7 @@ const PreviewModal = ({
                                                         resolution={activeVideoData.resolution}
                                                         qualities={activeVideoData.qualities}
                                                         poster={activeVideoData.poster}
+                                                        layout="theater"
                                                         onClose={() => { }}
                                                     />
                                                 </div>
