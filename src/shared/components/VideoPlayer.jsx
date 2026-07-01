@@ -695,7 +695,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         };
 
         if (isHlsSource(qUrl) && Hls.isSupported()) {
-            const hls = new Hls(makeStartupHlsConfig(xhrSetup));
+            const hls = new Hls(makeHlsConfig(xhrSetup));
             if (inactiveIdx === 0) hlsSlot0Ref.current = hls;
             else hlsSlot1Ref.current = hls;
 
