@@ -200,9 +200,28 @@ const PreviewModal = ({
     const posterMapRef = React.useRef(new Map());
     const documentContainerRef = React.useRef(null);
 
-
-
+    const [isCompactUi, setIsCompactUi] = React.useState(false);
+    const [isLandscape, setIsLandscape] = React.useState(false);
     useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const mqCompact = window.matchMedia('(max-width: 767px), (max-height: 520px)');
+        const mqLandscape = window.matchMedia('(orientation: landscape)');
+        
+        const onChange = () => {
+            setIsCompactUi(mqCompact.matches);
+            // Treat as landscape if width > height AND it's a mobile layout
+            setIsLandscape(mqCompact.matches && mqLandscape.matches && window.innerWidth > window.innerHeight);
+        };
+        onChange();
+        mqCompact.addEventListener('change', onChange);
+        mqLandscape.addEventListener('change', onChange);
+        window.addEventListener('resize', onChange);
+        return () => {
+            mqCompact.removeEventListener('change', onChange);
+            mqLandscape.removeEventListener('change', onChange);
+            window.removeEventListener('resize', onChange);
+        };
+    }, []);    useEffect(() => {
         if (isOpen) {
             setActiveFileIndex(0);
             document.body.classList.add('video-overlay-open');
@@ -501,7 +520,7 @@ const PreviewModal = ({
     return (
         <AnimatePresence>
             {isOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-6">
+                <div className={`fixed inset-0 z-[100] flex items-center justify-center p-0 ${!isCompactUi ? 'sm:p-6' : ''}`}>
                     {/* Backdrop */}
                     <motion.div
                         initial={{ opacity: 0 }}
@@ -517,11 +536,12 @@ const PreviewModal = ({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 8 }}
                         transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-                        className="relative z-10 flex w-full h-[100dvh] sm:w-[70vw] sm:h-[80vh] flex-col overflow-hidden sm:rounded-[20px] bg-[#14161c] sm:bg-[#24262b] shadow-2xl sm:border border-white/5"
+                        className={`relative z-10 flex w-full h-[100dvh] flex-col overflow-hidden bg-[#14161c] ${!isCompactUi ? 'sm:w-[70vw] sm:h-[80vh] sm:rounded-[20px] sm:bg-[#24262b] shadow-2xl sm:border border-white/5' : ''}`}
                     >
                         {/* Desktop Header */}
-                        <div className="hidden sm:flex shrink-0 items-center justify-between px-6 py-5 z-20">
-                            <div className="min-w-0 flex items-center gap-4">
+                        {!isCompactUi && (
+                            <div className="hidden sm:flex shrink-0 items-center justify-between px-6 py-5 z-20">
+                                <div className="min-w-0 flex items-center gap-4">
                                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2b303b]">
                                     <Cloud className="h-6 w-6 text-[#3b82f6]" />
                                 </div>
@@ -541,14 +561,154 @@ const PreviewModal = ({
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:text-white transition-all active:scale-90 hover:bg-white/5"
                             >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
+                        )}
 
-                        {/* Mobile Header */}
-                        <div className="flex sm:hidden shrink-0 items-center justify-between px-4 pt-8 pb-4 z-20 bg-[#14161c] border-b border-white/5">
+                        {isLandscape && activeVideoData ? (
+                            displayFiles.length > 1 ? (
+                            <div className="flex-1 flex flex-row-reverse min-h-0 bg-[#202024] w-full max-w-full">
+                                {/* video pane */}
+                                <div className="flex-1 flex flex-col justify-center px-[14px] py-[16px] sm:px-[46px] min-w-0 bg-[#202024]">
+                                    <div
+                                        className="relative w-full h-full max-h-full overflow-hidden"
+                                    >
+                                        <div className="absolute inset-0 rounded-[16px] overflow-hidden shadow-[0_50px_100px_-34px_rgba(0,0,0,.8)]">
+                                            <VideoPlayer
+                                                src={activeVideoData.url}
+                                                title={activeVideoData.title}
+                                                resolution={activeVideoData.resolution}
+                                                qualities={activeVideoData.qualities}
+                                                poster={activeVideoData.poster}
+                                                onClose={handleClose}
+                                                onVideoReady={(width, height) => {
+                                                    if (width > 0 && height > 0) {
+                                                        setVideoAspect(width / height);
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* info rail */}
+                                <div className="flex-none w-[288px] flex flex-col bg-[#2c2c33] border-r border-black z-20 shadow-2xl">
+                                    {/* header */}
+                                    <div className="flex-none flex items-center justify-between px-[14px] pt-[12px] pb-[10px]">
+                                        <button
+                                            type="button"
+                                            onClick={handleClose}
+                                            className="w-[34px] h-[34px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white active:scale-90"
+                                        >
+                                            <ChevronLeft className="w-5 h-5" />
+                                        </button>
+                                        <div className="text-[9.5px] tracking-[2.5px] font-bold text-[#3b82f6]">PREVIEW TRANSFER</div>
+                                        <div className="w-[34px] h-[34px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white">
+                                            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
+                                        </div>
+                                    </div>
+
+                                    {/* title */}
+                                    <div className="flex-none px-[16px] pb-[14px]">
+                                        <h1 className="m-0 text-[21px] font-bold text-white tracking-[-0.5px] truncate">
+                                            {activeFile?.name || activeFile?.fileName}
+                                        </h1>
+                                        <div className="text-[12.5px] text-[#a2a2a9] mt-0.5 font-medium truncate">
+                                            {formatBytes(activeFile?.size)}
+                                        </div>
+                                    </div>
+
+                                    {/* up next / thumbnails */}
+                                    <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-[12px]">
+                                        {displayFiles.length > 1 && (
+                                            <>
+                                                <div className="text-[9.5px] tracking-[1.5px] font-bold text-[#8a8a90] px-[4px] pb-[8px]">UP NEXT</div>
+                                                <div className="flex flex-col gap-[9px] pb-[12px]">
+                                                    {displayFiles.map((file, idx) => {
+                                                        const isActive = idx === activeFileIndex;
+                                                        const previewUrl = getPreviewUrl(file, true);
+                                                        return (
+                                                            <div key={idx} onClick={() => setActiveFileIndex(idx)} className={`flex gap-[10px] items-center cursor-pointer p-1 rounded-lg ${isActive ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+                                                                <div className="flex-none relative w-[74px] h-[48px] rounded-[8px] overflow-hidden bg-black">
+                                                                    {previewUrl ? <img src={previewUrl} className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 flex items-center justify-center"><FileIcon name={file.name || file.fileName} className="w-6 h-6 opacity-50" /></div>}
+                                                                </div>
+                                                                <div className="min-w-0">
+                                                                    <div className={`text-[12.5px] font-semibold truncate ${isActive ? 'text-[#3b82f6]' : 'text-[#eaeaee]'}`}>{file.name || file.fileName}</div>
+                                                                    <div className="text-[10.5px] text-[#8a8a90] mt-0.5">{formatBytes(file.size)}</div>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+
+                                    {/* download */}
+                                    <div className="flex-none p-[14px] border-t border-[#3a3a41] flex items-center gap-[11px]">
+                                        <div className="flex-none">
+                                            <div className="text-[10px] text-[#8a8a90] font-semibold">{activeFileIndex + 1} of {displayFiles.length} files</div>
+                                            <div className="text-[15px] text-white font-bold">{formatBytes(activeFile?.size)}</div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                if (onDownload) {
+                                                    handleDownloadClick(activeFile?.key || activeFile?.objectKey);
+                                                } else {
+                                                    setIsPreparing(true);
+                                                    try {
+                                                        const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                        const fileKey = activeFile?.key || activeFile?.objectKey;
+                                                        const fileName = activeFile?.name || activeFile?.fileName || '';
+                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                        const data = await response.json();
+                                                        if (data.status) {
+                                                            const targetFile = data.files?.find(f => f.objectKey === fileKey);
+                                                            if (targetFile?.url) {
+                                                                const fullFileName = targetFile.fileName || fileName;
+                                                                const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
+                                                                await downloadToDisk({ url: targetFile.url, fileName: baseName });
+                                                            }
+                                                        }
+                                                    } catch (err) {
+                                                        console.error("Native download failed:", err);
+                                                    } finally {
+                                                        setIsPreparing(false);
+                                                    }
+                                                }
+                                            }}
+                                            disabled={isPreparing || isDownloadAble}
+                                            className="flex-1 h-[46px] rounded-[14px] bg-[#3b82f6] text-white text-[15px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(59,130,246,0.5)] active:scale-95 transition-all"
+                                        >
+                                            {isPreparing ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><DownloadCloud className="w-[18px] h-[18px]" /> Download</>}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            ) : (
+                            <div className="flex-1 w-full h-full bg-black">
+                                <VideoPlayer
+                                    src={activeVideoData.url}
+                                    title={activeVideoData.title}
+                                    resolution={activeVideoData.resolution}
+                                    qualities={activeVideoData.qualities}
+                                    poster={activeVideoData.poster}
+                                    onClose={handleClose}
+                                    onVideoReady={(width, height) => {
+                                        if (width > 0 && height > 0) {
+                                            setVideoAspect(width / height);
+                                        }
+                                    }}
+                                />
+                            </div>
+                            )
+                        ) : (
+                            <>
+                                {/* Mobile Header */}
+                        <div className={`${!isCompactUi ? 'flex sm:hidden' : 'flex'} shrink-0 items-center justify-between px-4 pt-8 pb-4 z-20 bg-[#14161c] border-b border-white/5`}>
                             <button
                                 type="button"
                                 onClick={handleClose}
@@ -570,14 +730,14 @@ const PreviewModal = ({
 
                         {/* Body Container */}
                         <div
-                            className="flex flex-1 flex-col sm:flex-row overflow-hidden sm:px-4 sm:pb-4 gap-0 sm:gap-4"
+                            className={`flex flex-1 flex-col overflow-hidden gap-0 ${!isCompactUi ? 'sm:flex-row sm:px-4 sm:pb-4 sm:gap-4' : ''}`}
                             onTouchStart={onTouchStart}
                             onTouchMove={onTouchMove}
                             onTouchEnd={onTouchEnd}
                         >
 
                             {/* Desktop Sidebar */}
-                            {displayFiles.length > 1 && (
+                            {!isCompactUi && displayFiles.length > 1 && (
                                 <div className="hidden sm:flex w-[60px] shrink-0 flex-col gap-3 overflow-y-auto no-scrollbar py-2">
                                     {displayFiles.map((file, idx) => {
                                         const isActive = idx === activeFileIndex;
@@ -628,7 +788,7 @@ const PreviewModal = ({
                             )}
 
                             {/* Main Content */}
-                            <div className="flex-1 bg-transparent sm:bg-[#2a2c33] sm:rounded-2xl relative overflow-y-auto sm:overflow-hidden flex flex-col sm:flex-row items-center justify-start sm:justify-center p-2 sm:p-0 sm:border sm:border-white/5 sm:shadow-inner">
+                            <div className={`flex-1 bg-transparent relative overflow-y-auto flex flex-col items-center justify-start p-2 ${!isCompactUi ? 'sm:bg-[#2a2c33] sm:rounded-2xl sm:overflow-hidden sm:flex-row sm:justify-center sm:p-0 sm:border sm:border-white/5 sm:shadow-inner' : ''}`}>
                                 {/* Download Active File Button */}
                                 {!isDownloadAble && transferId && (
                                     <button
@@ -663,7 +823,7 @@ const PreviewModal = ({
                                             }
                                         }}
                                         disabled={isPreparing}
-                                        className="absolute top-4 right-4 z-50 flex h-10 w-10 sm:h-10 sm:w-10 items-center justify-center rounded-[12px] sm:rounded-xl bg-white/5 sm:bg-black/40 hover:bg-white/10 sm:hover:bg-black/60 text-white backdrop-blur-sm transition-all active:scale-90 border border-white/5 sm:border-white/10 sm:shadow-lg"
+                                        className={`absolute top-4 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-[12px] bg-white/5 hover:bg-white/10 text-white backdrop-blur-sm transition-all active:scale-90 border border-white/5 ${!isCompactUi ? 'sm:h-10 sm:w-10 sm:rounded-xl sm:bg-black/40 sm:hover:bg-black/60 sm:border-white/10 sm:shadow-lg' : ''}`}
                                         title="Download file"
                                     >
                                         {isPreparing ? (
@@ -675,12 +835,12 @@ const PreviewModal = ({
                                 )}
 
                                 {/* Navigation Arrows (Desktop Only) */}
-                                {activeFileIndex > 0 && (
+                                {!isCompactUi && activeFileIndex > 0 && (
                                     <button onClick={handlePrev} className="hidden sm:block absolute left-6 z-40 p-3 rounded-xl bg-[#363842] hover:bg-[#40434f] text-zinc-400 hover:text-white transition-all active:scale-90 border border-white/5 shadow-lg">
                                         <ChevronLeft className="w-5 h-5" />
                                     </button>
                                 )}
-                                {activeFileIndex < displayFiles.length - 1 && (
+                                {!isCompactUi && activeFileIndex < displayFiles.length - 1 && (
                                     <button onClick={handleNext} className="hidden sm:block absolute right-6 z-40 p-3 rounded-xl bg-[#363842] hover:bg-[#40434f] text-zinc-400 hover:text-white transition-all active:scale-90 border border-white/5 shadow-lg">
                                         <ChevronRight className="w-5 h-5" />
                                     </button>
@@ -693,7 +853,7 @@ const PreviewModal = ({
                                         animate={{ opacity: 1, scale: 1 }}
                                         exit={{ opacity: 0, scale: 1.02 }}
                                         transition={{ duration: 0.2 }}
-                                        className="w-full min-h-full sm:h-full flex flex-col items-center justify-start sm:justify-center p-4 sm:p-8 shrink-0"
+                                        className={`w-full min-h-full flex flex-col items-center justify-start p-4 shrink-0 ${!isCompactUi ? 'sm:h-full sm:justify-center sm:p-8' : ''}`}
                                     >
                                         {activeImageData ? (
                                             <img
@@ -767,8 +927,8 @@ const PreviewModal = ({
                                         ) : activeVideoData ? (
                                             <div className="w-full h-full flex items-center justify-center min-h-0 p-4 sm:p-6">
                                                 <div
-                                                    className="relative shadow-2xl rounded-[20px] overflow-hidden bg-transparent"
-                                                    style={{
+                                                    className={`relative shadow-2xl overflow-hidden bg-transparent ${isCompactUi ? 'w-full' : 'sm:rounded-[20px]'}`}
+                                                    style={isCompactUi ? {} : {
                                                         aspectRatio: videoAspect || 1.777,
                                                         width: '10000px',
                                                         maxWidth: '100%',
@@ -974,6 +1134,8 @@ const PreviewModal = ({
                                 )}
                             </div>
                         </div>
+                        </>
+                        )}
                     </motion.div>
                 </div>
             )}

@@ -64,6 +64,21 @@ const useCompactControls = () => {
     return compact;
 };
 
+const usePortrait = () => {
+    const [portrait, setPortrait] = useState(() =>
+        typeof window !== 'undefined' ? window.matchMedia('(orientation: portrait)').matches : true
+    );
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const mq = window.matchMedia('(orientation: portrait)');
+        const onChange = () => setPortrait(mq.matches);
+        onChange();
+        mq.addEventListener('change', onChange);
+        return () => mq.removeEventListener('change', onChange);
+    }, []);
+    return portrait;
+};
+
 const getFullscreenElement = () =>
     document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
 
@@ -322,6 +337,8 @@ const YtPlayerSettings = ({
 const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady }) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
+    const isPortrait = usePortrait();
+    const isSplitLayout = isCompactUi;
     const reduxToken = useSelector(selectCurrentToken);
     const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
 
@@ -336,6 +353,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [isHovered, setIsHovered] = useState(false);
     const [currentTime, setCurrentTime] = useState('0:00');
     const [duration, setDuration] = useState('0:00');
     const [durationSec, setDurationSec] = useState(0);
@@ -884,8 +902,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         };
 
         if (mobile) {
-            if (enterNativeVideoFullscreen()) return;
-
             requestElementFullscreen(container)
                 .then(() => {
                     setMobileViewportFullscreen(false);
@@ -962,58 +978,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         };
     }, [togglePlay, toggleMute, toggleFullscreen, skip, getActiveVideo, syncFullscreenState, activeSlot]);
 
-    useEffect(() => {
-        const handleOrientationChange = () => {
-            if (typeof window === 'undefined') return;
-            // Short delay to allow window dimensions to update after rotation
-            setTimeout(() => {
-                const mobile = window.matchMedia(COMPACT_CONTROLS_QUERY).matches;
-                // Treat as landscape if width is significantly greater than height
-                const isLandscape = window.innerWidth > window.innerHeight;
-                
-                if (mobile) {
-                    const video = getActiveVideo();
-                    const inNativeFs = Boolean(getFullscreenElement()) || isNativeVideoFullscreen(video);
-                    
-                    if (isLandscape && !inNativeFs) {
-                        if (video?.webkitEnterFullscreen) {
-                            try {
-                                video.webkitEnterFullscreen();
-                                setIsFullscreen(true);
-                            } catch { /* ignore */ }
-                        } else {
-                            const container = containerRef.current;
-                            if (container) {
-                                requestElementFullscreen(container).then(() => {
-                                    setMobileViewportFullscreen(false);
-                                    setIsFullscreen(true);
-                                }).catch(() => {
-                                    requestElementFullscreen(video).then(() => {
-                                        setMobileViewportFullscreen(false);
-                                        setIsFullscreen(true);
-                                    }).catch(() => {
-                                        setMobileViewportFullscreen(true);
-                                        setIsFullscreen(true);
-                                    });
-                                });
-                            }
-                        }
-                    } else if (!isLandscape && (inNativeFs || mobileViewportFullscreen)) {
-                        if (isNativeVideoFullscreen(video) && video.webkitExitFullscreen) {
-                            try { video.webkitExitFullscreen(); } catch { /* ignore */ }
-                        }
-                        exitDocumentFullscreen().catch(() => {});
-                        setMobileViewportFullscreen(false);
-                        setIsFullscreen(false);
-                    }
-                }
-            }, 300);
-        };
-
-        window.addEventListener('orientationchange', handleOrientationChange);
-        return () => window.removeEventListener('orientationchange', handleOrientationChange);
-    }, [getActiveVideo, mobileViewportFullscreen]);
-
     const availableQualities = qualities
         .filter(q => q.label !== 'HLS_Master' && q.label !== 'Original')
         .sort((a, b) => (parseInt(b.label) || 0) - (parseInt(a.label) || 0));
@@ -1029,10 +993,15 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     };
     const actualRes = getActualResLabel();
     const qualityLabel = (l) => l === '2160p' ? '4K' : l;
-    const showTitleChrome = showTopBar && !mobileViewportFullscreen && !isTheaterLayout;
+    const showTitleChrome = showTopBar && !mobileViewportFullscreen && !isTheaterLayout && !isSplitLayout;
     const controlIconClass = 'w-5 h-5';
     const timeClass = 'text-[12px] sm:text-[13px]';
     const useYtSettingsMenu = isCompactUi || isTheaterLayout;
+    
+    const activeVideo = getActiveVideo();
+    const videoRatio = activeVideo?.videoWidth && activeVideo?.videoHeight 
+        ? activeVideo.videoWidth / activeVideo.videoHeight 
+        : 1.777;
 
     useEffect(() => {
         if (showSettings) setShowControls(true);
@@ -1046,13 +1015,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 : isTheaterLayout
                     ? 'relative h-full w-full overflow-hidden'
                     : 'relative h-full w-full overflow-hidden'
-                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'}`}
+                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${isTheaterLayout || mobileViewportFullscreen ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'} ${isSplitLayout ? 'flex flex-col rounded-[18px] bg-black sm:bg-[#202024]' : ''}`}
             onMouseMove={() => resetControlsTimeout(false)}
             onMouseLeave={() => isPlaying && !mobileViewportFullscreen && !isCompactUi && setShowControls(false)}
             onTouchStart={() => resetControlsTimeout(true)}
             onContextMenu={(e) => e.preventDefault()}
         >
-            <div className={isTheaterLayout || mobileViewportFullscreen ? 'relative h-full w-full' : 'absolute inset-0'}>
+            <div className={isSplitLayout ? 'relative w-full bg-black shrink-0 overflow-hidden rounded-t-[18px]' : isTheaterLayout || mobileViewportFullscreen ? 'relative h-full w-full' : 'absolute inset-0'}
+                 style={isSplitLayout ? { aspectRatio: videoRatio } : {}}>
                 {[0, 1].map((slot) => (
                     <video
                         key={slot}
@@ -1177,6 +1147,36 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         </span>
                     </div>
                 )}
+                
+                {/* Split Layout Seekbar (pinned to bottom of video) */}
+                {isSplitLayout && (
+                    <div className="absolute left-0 right-0 bottom-0 px-3 pt-5 pb-2.5 bg-gradient-to-t from-black/80 to-transparent pointer-events-auto z-40">
+                        <div
+                            ref={progressBarRef}
+                            className="relative flex h-6 w-full cursor-pointer items-center touch-manipulation"
+                            onMouseDown={handleSeekStart}
+                            onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
+                        >
+                            <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
+                                <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
+                                <div className="absolute inset-y-0 left-0 z-10 bg-[#2A5BD7]" style={{ width: `${progress}%` }} />
+                            </div>
+                            <div className="absolute h-3 w-3 rounded-full bg-[#2A5BD7] shadow-[0_0_0_4px_rgba(42,91,215,0.24)] z-20"
+                                style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
+                        </div>
+                    </div>
+                )}
+                
+                {/* Quality pill for split layout */}
+                {isSplitLayout && actualRes && (
+                    <div className="pointer-events-none absolute top-3 left-3 z-20">
+                        <span className="rounded-lg bg-black/40 backdrop-blur-md px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm">
+                            {actualRes}
+                        </span>
+                    </div>
+                )}
+                
+            </div> {/* END OF VIDEO WRAPPER */}
 
                 {showSettings && (
                     <button
@@ -1187,8 +1187,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                     />
                 )}
 
-                {/* Controls — pinned to bottom of video stage */}
-                <div className={`absolute inset-0 z-40 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}>
+                {/* Controls */}
+                <div className={`${isSplitLayout ? 'relative z-40 w-full flex-none pointer-events-auto bg-black' : `absolute inset-0 z-40 flex flex-col justify-end transition-opacity duration-300 pointer-events-none ${showControls || showSettings ? 'opacity-100' : 'opacity-0'}`}`}>
 
                     {showTitleChrome && (
                         <div className="absolute top-0 left-0 w-full p-4 sm:p-6 flex items-center pointer-events-auto bg-gradient-to-b from-black/70 to-transparent">
@@ -1201,7 +1201,35 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         </div>
                     )}
 
-                    {isCompactUi ? (
+                    {isSplitLayout ? (
+                        <div className="px-4 py-3.5 flex items-center gap-3 text-white">
+                            <span className="font-semibold text-[13px] tabular-nums tracking-wide">
+                                {currentTime} <span className="text-white/50">/ {duration}</span>
+                            </span>
+                            <div className="flex-1" />
+                            <div className="flex items-center gap-4 text-[#e6e6e9]">
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                    className={`shrink-0 touch-manipulation hover:text-white transition-colors ${showSettings ? 'text-[#2A5BD7]' : ''}`}
+                                    aria-label="Settings"
+                                >
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M19.4 13a7.8 7.8 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 00-1.7 1l-2.4-1-2 3.4L4.6 11a7.8 7.8 0 000 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 001.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 001.7-1l2.4 1 2-3.4-2.1-1.6zM12 15.4A3.4 3.4 0 1112 8.6a3.4 3.4 0 010 6.8z"></path>
+                                    </svg>
+                                </button>
+                                <button type="button" onClick={toggleFullscreen} className="shrink-0 touch-manipulation hover:text-white transition-colors" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        {isFullscreen ? (
+                                            <path d="M8 3v3h-3M16 3v3h3M8 21v-3h-3M16 21v-3h3"></path>
+                                        ) : (
+                                            <path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3M16 21h3a2 2 0 002-2v-3"></path>
+                                        )}
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    ) : isCompactUi ? (
                         <div className="pointer-events-auto w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-10 sm:px-4">
                             <div className="flex items-center gap-2">
                                 <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1.5 text-white active:scale-95">
@@ -1338,7 +1366,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         />
                     )}
                 </AnimatePresence>
-            </div>
 
             <style jsx>{`
                 .no-scrollbar::-webkit-scrollbar { display: none; }
