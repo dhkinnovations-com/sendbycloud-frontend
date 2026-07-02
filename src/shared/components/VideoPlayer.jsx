@@ -334,13 +334,28 @@ const YtPlayerSettings = ({
     );
 };
 
-const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady }) => {
+const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady, autoFullscreenOnRotate = false }) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
     const isPortrait = usePortrait();
     const isSplitLayout = isCompactUi;
     const reduxToken = useSelector(selectCurrentToken);
     const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
+
+    // Auto native fullscreen on rotate for single files
+    useEffect(() => {
+        if (!autoFullscreenOnRotate || !isCompactUi) return;
+        const video = activeSlotRef.current === 0 ? videoSlot0Ref.current : videoSlot1Ref.current;
+        if (!isPortrait) {
+            if (video?.webkitEnterFullscreen) {
+                try { video.webkitEnterFullscreen(); } catch { }
+            }
+        } else {
+            if (video?.webkitExitFullscreen && (document.fullscreenElement || video.webkitDisplayingFullscreen)) {
+                try { video.webkitExitFullscreen(); } catch { }
+            }
+        }
+    }, [isPortrait, autoFullscreenOnRotate, isCompactUi]);
 
     // Keep token in a ref — XHR callbacks always read the latest value without
     // needing authToken in any dependency array (avoids re-creating hls instances)

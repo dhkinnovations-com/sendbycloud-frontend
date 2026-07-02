@@ -567,8 +567,7 @@ const PreviewModal = ({
                         </div>
                         )}
 
-                        {isLandscape && activeVideoData ? (
-                            displayFiles.length > 1 ? (
+                        {isLandscape && activeVideoData && displayFiles.length > 1 ? (
                             <div className="flex-1 flex flex-row-reverse min-h-0 bg-[#202024] w-full max-w-full">
                                 {/* video pane */}
                                 <div className="flex-1 flex flex-col justify-center px-[14px] py-[16px] sm:px-[46px] min-w-0 bg-[#202024]">
@@ -688,23 +687,6 @@ const PreviewModal = ({
                                     </div>
                                 </div>
                             </div>
-                            ) : (
-                            <div className="flex-1 w-full h-full bg-black">
-                                <VideoPlayer
-                                    src={activeVideoData.url}
-                                    title={activeVideoData.title}
-                                    resolution={activeVideoData.resolution}
-                                    qualities={activeVideoData.qualities}
-                                    poster={activeVideoData.poster}
-                                    onClose={handleClose}
-                                    onVideoReady={(width, height) => {
-                                        if (width > 0 && height > 0) {
-                                            setVideoAspect(width / height);
-                                        }
-                                    }}
-                                />
-                            </div>
-                            )
                         ) : (
                             <>
                                 {/* Mobile Header */}
@@ -941,6 +923,7 @@ const PreviewModal = ({
                                                         resolution={activeVideoData.resolution}
                                                         qualities={activeVideoData.qualities}
                                                         poster={activeVideoData.poster}
+                                                        autoFullscreenOnRotate={displayFiles.length === 1}
                                                         onClose={() => { }}
                                                         onVideoReady={(width, height) => {
                                                             if (width > 0 && height > 0) {
