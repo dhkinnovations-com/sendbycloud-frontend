@@ -41,38 +41,10 @@ const isHlsSource = (url) => {
 };
 
 const makeHlsConfig = (xhrSetup) => ({
-    // YouTube-Style Instant Start & Smooth Playback
+    startLevel: 0, // Force lowest resolution instantly
     capLevelToPlayerSize: true,
-    capLevelOnFPSDrop: true,
-
-    startLevel: 0,
-    testBandwidth: 100000,
-    abrEwmaDefaultEstimate: 100000,
-
-    abrBandWidthFactor: 0.9,
-    abrBandWidthUpFactor: 0.7,
-    abrEwmaFastLive: 3,
-    abrEwmaSlowLive: 9,
-
-    maxBufferLength: 30,
-    maxMaxBufferLength: 120,
-    maxBufferSize: 60 * 1024 * 1024,
-    backBufferLength: 30,
-
-    maxBufferHole: 0.5,
-    maxFragLookUpTolerance: 0.3,
-    maxLoadingDelay: 4,
-    manifestLoadingTimeOut: 15000,
-    manifestLoadingMaxRetry: 4,
-    fragLoadingTimeOut: 30000,
-    fragLoadingMaxRetry: 6,
-    fragLoadingRetryDelay: 500,
-
     enableWorker: true,
-    lowLatencyMode: false,
-    progressive: true,
-    appendErrorMaxRetry: 8,
-    startFragPrefetch: true,
+    startFragPrefetch: true, // Prefetch first fragment eagerly
     xhrSetup,
 });
 
@@ -347,7 +319,7 @@ const YtPlayerSettings = ({
     );
 };
 
-const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default' }) => {
+const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady }) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
     const reduxToken = useSelector(selectCurrentToken);
@@ -1104,14 +1076,32 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         onLoadedMetadata={(e) => {
                             if (slot !== activeSlotRef.current) return;
                             const c = e.target;
-                            if (c) { setDuration(fmt(c.duration)); setDurationSec(c.duration); }
+                            if (c) { 
+                                setDuration(fmt(c.duration)); 
+                                setDurationSec(c.duration); 
+                                if (onVideoReady && c.videoWidth > 0 && c.videoHeight > 0) {
+                                    onVideoReady(c.videoWidth, c.videoHeight);
+                                }
+                            }
+                        }}
+                        onResize={(e) => {
+                            const c = e.target;
+                            if (c && c.videoWidth > 0 && c.videoHeight > 0 && onVideoReady) {
+                                onVideoReady(c.videoWidth, c.videoHeight);
+                            }
+                        }}
+                        onCanPlay={(e) => {
+                            const c = e.target;
+                            if (c && c.videoWidth > 0 && c.videoHeight > 0 && onVideoReady) {
+                                onVideoReady(c.videoWidth, c.videoHeight);
+                            }
                         }}
                         onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
                         onPause={() => setIsPlaying(false)}
                         onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
                         onClick={(e) => { if (!seekingRef.current) { e.stopPropagation(); togglePlay(e); } }}
                         poster={slot === 0 ? poster : undefined}
-                        playsInline preload="auto" crossOrigin="anonymous" autoPlay={false}
+                        playsInline preload="auto" crossOrigin="anonymous" autoPlay={true}
                     />
                 ))}
 

@@ -196,6 +196,7 @@ const PreviewModal = ({
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isPreparing, setIsPreparing] = React.useState(false);
     const [isDocumentFullscreen, setIsDocumentFullscreen] = React.useState(false);
+    const [videoAspect, setVideoAspect] = React.useState(16/9);
     const posterMapRef = React.useRef(new Map());
     const documentContainerRef = React.useRef(null);
 
@@ -764,9 +765,15 @@ const PreviewModal = ({
                                             </div>
 
                                         ) : activeVideoData ? (
-                                            <div className="w-full h-full flex items-center justify-center p-[30px] min-h-0">
+                                            <div className="w-full h-full flex items-center justify-center min-h-0 p-4 sm:p-6">
                                                 <div
-                                                    className="w-full h-full shadow-2xl rounded-[20px] overflow-hidden relative flex items-center justify-center bg-black"
+                                                    className="relative shadow-2xl rounded-[20px] overflow-hidden bg-transparent"
+                                                    style={{
+                                                        aspectRatio: videoAspect || 1.777,
+                                                        width: '10000px',
+                                                        maxWidth: '100%',
+                                                        maxHeight: '100%'
+                                                    }}
                                                 >
                                                     <VideoPlayer
                                                         src={activeVideoData.url}
@@ -774,8 +781,12 @@ const PreviewModal = ({
                                                         resolution={activeVideoData.resolution}
                                                         qualities={activeVideoData.qualities}
                                                         poster={activeVideoData.poster}
-                                                        layout="theater"
                                                         onClose={() => { }}
+                                                        onVideoReady={(width, height) => {
+                                                            if (width > 0 && height > 0) {
+                                                                setVideoAspect(width / height);
+                                                            }
+                                                        }}
                                                     />
                                                 </div>
                                             </div>
