@@ -192,10 +192,10 @@ const Login = () => {
             {!isTwoFactorRequired ? (
                 /* ── Standard login form ── */
                 <div>
-                    <h1 style={{ fontSize: 26, fontWeight: 800, color: '#181b3d', margin: '0 0 5px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                    <h1 style={{ fontSize: 26, fontWeight: 700, color: '#181b3d', margin: '0 0 7px', letterSpacing: '-.03em' }}>
                         Welcome back
                     </h1>
-                    <p style={{ fontSize: 14, color: '#6d7591', margin: '0 0 24px', fontWeight: 500 }}>
+                    <p style={{ margin: '0 0 28px', fontSize: 14, color: '#7a8197', fontWeight: 400 }}>
                         Sign in to your SendByCloud account.
                     </p>
 
@@ -212,58 +212,54 @@ const Login = () => {
                     </button>
 
                     {/* Divider */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-                        <div style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#a3abbe', textTransform: 'uppercase', letterSpacing: '.06em' }}>or</span>
-                        <div style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0' }}>
+                        <span style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
+                        <span style={{ fontSize: 11, fontWeight: 500, color: '#a3abbe' }}>or</span>
+                        <span style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
                     </div>
 
                     {errorMsg && errorBox}
 
-                    <form id="sbc-login-form" onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <form id="sbc-login-form" onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column' }}>
                         {/* Email */}
-                        <div>
-                            <label htmlFor="sbc-login-email" style={labelStyle}>Email</label>
-                            <input
-                                id="sbc-login-email"
-                                className="sbc-auth-input no-icon"
-                                type="email"
-                                value={email}
-                                onChange={e => setEmail(e.target.value)}
-                                placeholder="your@email.com"
-                                required
-                            />
-                        </div>
+                        <label htmlFor="sbc-login-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#3a4166', marginBottom: 8 }}>Email</label>
+                        <input
+                            id="sbc-login-email"
+                            className="sbc-auth-input no-icon"
+                            type="email"
+                            value={email}
+                            onChange={e => setEmail(e.target.value)}
+                            placeholder="you@company.com"
+                            required
+                            style={{ marginBottom: 20 }}
+                        />
 
                         {/* Password */}
-                        <div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
-                                <label htmlFor="sbc-login-password" style={{ ...labelStyle, marginBottom: 0 }}>Password</label>
-                                <Link to="/forgot-password" style={{ fontSize: 12, fontWeight: 600, color: '#4f6dff', textDecoration: 'none' }}>
-                                    Forgot?
-                                </Link>
-                            </div>
-                            <div style={{ position: 'relative' }}>
-                                <input
-                                    id="sbc-login-password"
-                                    className="sbc-auth-input"
-                                    type={showPass ? 'text' : 'password'}
-                                    value={password}
-                                    onChange={e => setPassword(e.target.value)}
-                                    placeholder="••••••••••••"
-                                    required
-                                    style={{ paddingRight: 44 }}
-                                />
-                                <button
-                                    type="button"
-                                    id="sbc-login-toggle-pass"
-                                    onClick={() => setShowPass(p => !p)}
-                                    style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#a3abbe', display: 'flex', padding: 0 }}
-                                    aria-label={showPass ? 'Hide password' : 'Show password'}
-                                >
-                                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                                </button>
-                            </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                            <label htmlFor="sbc-login-password" style={{ fontSize: 13, fontWeight: 600, color: '#3a4166' }}>Password</label>
+                            <Link to="/forgot-password" style={{ fontSize: 13, fontWeight: 600, color: '#4f6dff', textDecoration: 'none' }}>
+                                Forgot?
+                            </Link>
+                        </div>
+                        <div style={{ position: 'relative', marginBottom: 28 }}>
+                            <input
+                                id="sbc-login-password"
+                                className="sbc-auth-input"
+                                type={showPass ? 'text' : 'password'}
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                placeholder="Enter your password"
+                                required
+                                style={{ paddingRight: 46 }}
+                            />
+                            <span
+                                id="sbc-login-toggle-pass"
+                                onClick={() => setShowPass(p => !p)}
+                                style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', display: 'flex' }}
+                                aria-label={showPass ? 'Hide password' : 'Show password'}
+                            >
+                                {showPass ? <EyeOff size={19} color="#9aa3b8" strokeWidth={1.8} /> : <Eye size={19} color="#9aa3b8" strokeWidth={1.8} />}
+                            </span>
                         </div>
 
                         {/* Submit */}
@@ -272,17 +268,16 @@ const Login = () => {
                             className="sbc-auth-btn-primary"
                             type="submit"
                             disabled={isLoginLoading}
-                            style={{ marginTop: 4 }}
                         >
                             {isLoginLoading ? <FloatingLoader /> : 'Sign in'}
                         </button>
                     </form>
 
                     {/* Register link */}
-                    <p style={{ textAlign: 'center', marginTop: 22, fontSize: 13, color: '#6d7591', fontWeight: 500 }}>
+                    <p style={{ textAlign: 'center', margin: '22px 0 0', fontSize: 13, color: '#7a8197', fontWeight: 500 }}>
                         Don't have an account?{' '}
                         <Link to="/register" style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
-                            Sign up
+                            Create one free
                         </Link>
                     </p>
                 </div>

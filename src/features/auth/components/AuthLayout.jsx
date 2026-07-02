@@ -34,16 +34,85 @@ export const GoogleIcon = () => (
 const FloatingCards = () => {
     return (
         <div className="sbc-auth-cards" aria-hidden="true" style={{ perspective: 1000, position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none', zIndex: 5 }}>
-            
             {/* Wrapper anchored to the left of the form card to maintain a perfect gap */}
-            <div style={{ position: 'absolute', right: 'calc(max(60px, 7vw) + 380px)', top: 100, bottom: 0, width: 500 }}>
-                
-                {/* ── DWG blueprint card ── */}
-                <div style={{ position: 'absolute', left: 40, top: 40, transform: 'rotate(-9deg)', zIndex: 3, pointerEvents: 'auto' }}>
-                    <div style={{ width: 160, padding: 12, borderRadius: 18, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}` }}>
-                        <div style={{ height: 74, borderRadius: 11, background: '#eef4fb', position: 'relative', overflow: 'hidden', pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', right: 'calc(max(60px, 7vw) + 400px)', top: 180, bottom: 0, width: 500 }}>
+
+                {/* ── SECURE · one-time download (labeled chip) ── */}
+                <div style={{ position: 'absolute', left: 40, top: 40, transform: 'rotate(-7deg)', zIndex: 6, pointerEvents: 'auto' }}>
+                    <div style={{ width: 170, padding: '11px 13px', borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 26px 52px -24px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 11 }}>
+                        <span style={{ position: 'relative', display: 'flex', flex: '0 0 46px', width: 46, height: 46, borderRadius: 13, background: 'linear-gradient(135deg,#f26a3d,#ff9166)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -8px rgba(242,106,61,.7)' }}>
+                            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M12 4v9m0 0 3.5-3.5M12 13l-3.5-3.5" />
+                                <path d="M5 17.5h14" />
+                            </svg>
+                            <span style={{ position: 'absolute', top: -7, right: -7, height: 19, minWidth: 19, padding: '0 4px', borderRadius: 10, background: '#181b3d', color: '#fff', fontSize: 9.5, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fff' }}>1×</span>
+                        </span>
+                        <div>
+                            <div style={{ fontSize: 12, fontWeight: 800, color: C.ctext, lineHeight: 1.15 }}>One-time</div>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: '#e0653c', letterSpacing: '.04em' }}>DOWNLOAD ONCE</div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ── SECURE · password-protected link (labeled chip) ── */}
+                <div style={{ position: 'absolute', left: 300, top: 60, transform: 'rotate(8deg)', zIndex: 6, pointerEvents: 'auto' }}>
+                    <div style={{ width: 170, padding: '11px 13px', borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 26px 52px -24px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 11 }}>
+                        <span style={{ position: 'relative', display: 'flex', flex: '0 0 46px', width: 46, height: 46, borderRadius: 13, background: 'linear-gradient(135deg,#4f6dff,#7d62ff)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -8px rgba(79,109,255,.7)' }}>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                <rect x="4.5" y="10" width="15" height="10.5" rx="3" fill="rgba(255,255,255,.2)" stroke="#fff" strokeWidth="1.6" />
+                                <path d="M7.8 10V7.6a4.2 4.2 0 0 1 8.4 0V10" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+                                <circle cx="12" cy="14.6" r="1.5" fill="#fff" />
+                                <path d="M12 16v1.6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div style={{ fontSize: 12, fontWeight: 800, color: C.ctext, lineHeight: 1.15 }}>Password</div>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: '#4f6dff', letterSpacing: '.04em' }}>PROTECTED LINK</div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ── AUDIO (track.wav) ── */}
+                <div style={{ position: 'absolute', left: 160, top: 110, transform: 'rotate(-3deg)', zIndex: 4, pointerEvents: 'auto' }}>
+                    <div style={{ width: 172, padding: 14, borderRadius: 18, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}` }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 40 }}>
+                            <span style={{ flex: 1, background: '#16bd92', borderRadius: 2, height: '60%', transformOrigin: 'bottom' }} />
+                            <span style={{ flex: 1, background: '#3fd6a8', borderRadius: 2, height: '95%', transformOrigin: 'bottom' }} />
+                            <span style={{ flex: 1, background: '#16bd92', borderRadius: 2, height: '45%', transformOrigin: 'bottom' }} />
+                            <span style={{ flex: 1, background: '#3fd6a8', borderRadius: 2, height: '100%', transformOrigin: 'bottom' }} />
+                            <span style={{ flex: 1, background: '#16bd92', borderRadius: 2, height: '55%', transformOrigin: 'bottom' }} />
+                            <span style={{ flex: 1, background: '#3fd6a8', borderRadius: 2, height: '78%', transformOrigin: 'bottom' }} />
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 11 }}>
+                            <span style={{ padding: '2px 6px', borderRadius: 5, background: '#e1f7f0', fontSize: 9, fontWeight: 800, color: '#0e9974' }}>WAV</span>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: C.ctext }}>track.wav</span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ── PSD (poster.psd) ── */}
+                <div style={{ position: 'absolute', left: 80, top: 190, transform: 'rotate(-6deg)', zIndex: 5, pointerEvents: 'auto' }}>
+                    <div style={{ width: 172, padding: '13px 15px', borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 11 }}>
+                        <span style={{ display: 'flex', width: 40, height: 40, borderRadius: 11, background: 'linear-gradient(135deg,#2f80ed,#56ccf2)', alignItems: 'center', justifyContent: 'center' }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
+                                <path d="M12 3 3 7.5 12 12l9-4.5Z" />
+                                <path d="M3 12l9 4.5L21 12" />
+                                <path d="M3 16.5 12 21l9-4.5" />
+                            </svg>
+                        </span>
+                        <div>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: C.ctext }}>poster.psd</div>
+                            <div style={{ fontSize: 10.5, fontWeight: 500, color: C.csub }}>Photoshop · 64 MB</div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ── DWG (floor-plan.dwg) ── */}
+                <div style={{ position: 'absolute', left: 130, top: 280, transform: 'rotate(-12deg)', zIndex: 3, pointerEvents: 'auto' }}>
+                    <div style={{ width: 190, padding: 13, borderRadius: 18, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}` }}>
+                        <div style={{ height: 82, borderRadius: 11, background: '#eef4fb', position: 'relative', overflow: 'hidden' }}>
                             <svg viewBox="0 0 180 82" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-                                <g fill="none" stroke="#4f6dff" strokeWidth="1.5" opacity=".85">
+                                <g fill="none" stroke="#4f6dff" strokeWidth="1.3" opacity=".85">
                                     <rect x="20" y="14" width="56" height="50" />
                                     <path d="M76 26 H114 V64 H76" />
                                     <rect x="114" y="44" width="30" height="20" />
@@ -51,93 +120,33 @@ const FloatingCards = () => {
                                 </g>
                             </svg>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 12, justifyContent: 'center', pointerEvents: 'none' }}>
-                            <span style={{ padding: '3px 6px', borderRadius: 4, background: '#e2e9ff', fontSize: 9, fontWeight: 800, color: '#2f4fd6' }}>DWG</span>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: C.ctext }}>floor-plan.dwg</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 10 }}>
+                            <span style={{ padding: '2px 6px', borderRadius: 5, background: '#e2e9ff', fontSize: 9, fontWeight: 800, color: '#2f4fd6' }}>DWG</span>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: C.ctext }}>floor-plan.dwg</span>
                         </div>
                     </div>
                 </div>
 
-                {/* ── ZIP folder card ── */}
-                <div style={{ position: 'absolute', left: 300, top: 20, transform: 'rotate(5deg)', zIndex: 4, pointerEvents: 'auto' }}>
-                    <div style={{ width: 140, padding: '12px 14px', borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ display: 'flex', flexShrink: 0, width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#f26a3d,#ff9166)', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />
+                {/* ── XLS (budget.xlsx) ── */}
+                <div style={{ position: 'absolute', left: 320, top: 400, transform: 'rotate(9deg)', zIndex: 5, pointerEvents: 'auto' }}>
+                    <div style={{ width: 168, padding: '13px 15px', borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 11 }}>
+                        <span style={{ display: 'flex', width: 40, height: 40, borderRadius: 11, background: 'linear-gradient(135deg,#0f9d58,#34c97a)', alignItems: 'center', justifyContent: 'center' }}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinejoin="round">
+                                <rect x="4" y="4" width="16" height="16" rx="2" />
+                                <path d="M4 10h16M4 15h16M10 4v16" />
                             </svg>
                         </span>
-                        <div style={{ pointerEvents: 'none' }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: C.ctext }}>assets.zip</div>
-                            <div style={{ fontSize: 10, fontWeight: 500, color: C.csub }}>248 files</div>
+                        <div>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: C.ctext }}>budget.xlsx</div>
+                            <div style={{ fontSize: 10.5, fontWeight: 500, color: C.csub }}>1.2 MB</div>
                         </div>
                     </div>
                 </div>
 
-                {/* ── XLSX card (No Popover) ── */}
-                <div style={{ position: 'absolute', left: 140, top: 250, transform: 'rotate(-5deg)', zIndex: 6, pointerEvents: 'auto' }}>
-                    <div style={{ width: 150, padding: 12, borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ display: 'flex', flexShrink: 0, width: 36, height: 40, borderRadius: 7, background: '#16bd92', border: '1px solid #139f7a', flexDirection: 'column', overflow: 'hidden', pointerEvents: 'none' }}>
-                            <span style={{ height: 15, background: '#139f7a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 7, fontWeight: 800, color: '#fff' }}>XLSX</span>
-                            <span style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 2, padding: 3 }}>
-                                <span style={{ width: 12, height: 6, background: 'rgba(255,255,255,0.4)', borderRadius: 1 }} />
-                                <span style={{ width: 12, height: 6, background: 'rgba(255,255,255,0.4)', borderRadius: 1 }} />
-                                <span style={{ width: 12, height: 6, background: 'rgba(255,255,255,0.4)', borderRadius: 1 }} />
-                                <span style={{ width: 12, height: 6, background: 'rgba(255,255,255,0.4)', borderRadius: 1 }} />
-                            </span>
-                        </span>
-                        <div style={{ pointerEvents: 'none' }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: C.ctext }}>budget.xlsx</div>
-                            <div style={{ fontSize: 10, fontWeight: 500, color: C.csub }}>1.2 MB</div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ── Audio WAV card ── */}
-                <div style={{ position: 'absolute', left: 270, top: 270, transform: 'rotate(12deg)', zIndex: 5, pointerEvents: 'auto' }}>
-                    <div style={{ width: 150, padding: 14, borderRadius: 18, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 28px 56px -26px ${C.csh}` }}>
-                        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 36, pointerEvents: 'none' }}>
-                            {[60, 95, 45, 100, 55, 78].map((h, i) => (
-                                <span key={i} style={{ flex: 1, background: i % 2 === 0 ? '#16bd92' : '#3fd6a8', borderRadius: 2, height: `${h}%`, transformOrigin: 'bottom' }} />
-                            ))}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 12, pointerEvents: 'none' }}>
-                            <span style={{ padding: '3px 6px', borderRadius: 4, background: '#e1f7f0', fontSize: 9, fontWeight: 800, color: '#0e9974' }}>WAV</span>
-                            <span style={{ fontSize: 11, fontWeight: 700, color: C.ctext }}>track.wav</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ── Edge-fast delivery chip ── */}
-                <div style={{ position: 'absolute', left: 180, top: 380, transform: 'rotate(-2deg)', zIndex: 7, pointerEvents: 'auto' }}>
-                    <div style={{ width: 145, padding: '10px 12px', borderRadius: 14, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 26px 52px -24px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ display: 'flex', flexShrink: 0, width: 40, height: 40, borderRadius: 11, background: 'linear-gradient(135deg,#2f4fd6,#4f6dff)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -8px rgba(79,109,255,.7)', pointerEvents: 'none' }}>
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                            </svg>
-                        </span>
-                        <div style={{ pointerEvents: 'none' }}>
-                            <div style={{ fontSize: 11, fontWeight: 800, color: C.ctext, lineHeight: 1.15 }}>Edge-fast</div>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: '#4f6dff', letterSpacing: '.04em' }}>GLOBAL DELIVERY</div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ── End-to-end encrypted chip ── */}
-                <div style={{ position: 'absolute', left: 40, top: 450, transform: 'rotate(-5deg)', zIndex: 8, pointerEvents: 'auto' }}>
-                    <div style={{ width: 145, padding: '10px 12px', borderRadius: 14, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 26px 52px -24px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <span style={{ display: 'flex', flexShrink: 0, width: 40, height: 40, borderRadius: 11, background: 'linear-gradient(135deg,#0fa97a,#22d39c)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -8px rgba(15,169,122,.7)', pointerEvents: 'none' }}>
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                                <path d="M12 2.5 19 5.4v5.1c0 4.7-3 8-7 9.5-4-1.5-7-4.8-7-9.5V5.4L12 2.5Z" fill="rgba(255,255,255,.22)" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
-                                <path d="m8.7 12.2 2.3 2.3 4.2-4.6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                        </span>
-                        <div style={{ pointerEvents: 'none' }}>
-                            <div style={{ fontSize: 11, fontWeight: 800, color: C.ctext, lineHeight: 1.15 }}>End-to-end</div>
-                            <div style={{ fontSize: 9, fontWeight: 700, color: '#0e9974', letterSpacing: '.04em' }}>AES-256 ENCRYPTED</div>
-                        </div>
-                    </div>
-                </div>
-
+                {/* sparkle accents (fixed) */}
+                <svg width="28" height="28" viewBox="0 0 24 24" style={{ position: 'absolute', left: 0, top: 130, zIndex: 2 }}>
+                    <path d="M12 2l1.6 6.4L20 10l-6.4 1.6L12 18l-1.6-6.4L4 10l6.4-1.6Z" fill="#f6a079" />
+                </svg>
             </div>
         </div>
     );
@@ -153,7 +162,8 @@ const AuthLayout = ({ navLink, navLinkLabel, children }) => (
         {/* Top navigation */}
         <nav className="sbc-auth-nav">
             <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-
+                <LogoIcon size={42} />
+                <span style={{ fontSize: 21, fontWeight: 700, color: '#181b3d', letterSpacing: '-.02em' }}>SendByCloud</span>
             </Link>
 
             <Link
@@ -169,9 +179,9 @@ const AuthLayout = ({ navLink, navLinkLabel, children }) => (
 
         {/* Marketing Copy */}
         <div className="sbc-auth-marketing" style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 74, width: 480, textAlign: 'left', zIndex: 7 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.2em', color: '#4f6dff', marginBottom: 14 }}>ONE LINK, DONE</div>
-            <h2 style={{ fontSize: 48, lineHeight: 1.05, fontWeight: 700, color: '#181b3d', margin: '0 0 16px', letterSpacing: '-.03em' }}>Share it once. That's it.</h2>
-            <p style={{ fontSize: 16, lineHeight: 1.6, color: '#6d7591', fontWeight: 400, margin: 0, maxWidth: 380 }}>Bundle any mix of files into a single secure link and send it on its way.</p>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.2em', color: '#4f6dff', marginBottom: 14 }}>TRUSTED WORLDWIDE</div>
+            <h2 style={{ fontSize: 48, lineHeight: 1.05, fontWeight: 700, color: '#181b3d', margin: '0 0 16px', letterSpacing: '-.03em' }}>Files that arrive, every time.</h2>
+            <p style={{ fontSize: 16, lineHeight: 1.6, color: '#6d7591', fontWeight: 400, margin: 0, maxWidth: 380 }}>A global delivery network moves your transfers fast, wherever they need to land.</p>
         </div>
 
         {/* Form card */}
