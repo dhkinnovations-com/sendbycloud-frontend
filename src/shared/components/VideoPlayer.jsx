@@ -41,10 +41,17 @@ const isHlsSource = (url) => {
 };
 
 const makeHlsConfig = (xhrSetup) => ({
-    startLevel: 0, // Force lowest resolution instantly
-    capLevelToPlayerSize: true,
+    startLevel: 0, // Start instantly at lowest resolution
+    capLevelToPlayerSize: false,
     enableWorker: true,
-    startFragPrefetch: true, // Prefetch first fragment eagerly
+    startFragPrefetch: true, // CRUCIAL for instant start
+    
+    // Smooth YouTube-style buffering and ABR
+    maxBufferLength: 60,
+    maxMaxBufferLength: 600,
+    abrEwmaDefaultEstimate: 500000,
+    abrFastSwitch: true, 
+    
     xhrSetup,
 });
 
@@ -334,7 +341,7 @@ const YtPlayerSettings = ({
     );
 };
 
-const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady, autoFullscreenOnRotate = false }) => {
+const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady, autoFullscreenOnRotate = false, fileSize }) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
     const isPortrait = usePortrait();
@@ -395,6 +402,58 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const [showVolumeSlider, setShowVolumeSlider] = useState(false);
     const [isSeeking, setIsSeeking] = useState(false);
     const [isDraggingVolume, setIsDraggingVolume] = useState(false);
+    const [downloadSpeedMbps, setDownloadSpeedMbps] = useState(null);
+
+    const prevBufferedRef = useRef(0);
+    const lastCheckTimeRef = useRef(Date.now());
+    const speedHistoryRef = useRef([]);
+
+    useEffect(() => {
+        if (qualities && qualities.length > 0) return; // Only for unconverted original videos
+        if (!fileSize || !durationSec || durationSec === 0) return;
+
+        const interval = setInterval(() => {
+            const video = activeSlotRef.current === 0 ? videoSlot0Ref.current : videoSlot1Ref.current;
+            if (!video) return;
+
+            let currentBuffered = 0;
+            for (let i = 0; i < video.buffered.length; i++) {
+                currentBuffered += video.buffered.end(i) - video.buffered.start(i);
+            }
+
+            const now = Date.now();
+            const timeDiff = (now - lastCheckTimeRef.current) / 1000;
+            
+            if (timeDiff > 0) {
+                const bufferDiff = currentBuffered - prevBufferedRef.current;
+                if (bufferDiff > 0) {
+                    const estimatedBitrate = fileSize / durationSec; 
+                    const bytesDownloaded = bufferDiff * estimatedBitrate;
+                    const bytesPerSecond = bytesDownloaded / timeDiff;
+                    const mbps = (bytesPerSecond * 8) / 1000000;
+                    
+                    speedHistoryRef.current.push(mbps);
+                    if (speedHistoryRef.current.length > 5) speedHistoryRef.current.shift();
+                    
+                    const avgMbps = speedHistoryRef.current.reduce((a, b) => a + b, 0) / speedHistoryRef.current.length;
+                    setDownloadSpeedMbps(avgMbps.toFixed(1));
+                } else if (timeDiff >= 1) {
+                    if (!video.paused && currentBuffered < durationSec - 1) {
+                        speedHistoryRef.current.push(0);
+                        if (speedHistoryRef.current.length > 5) speedHistoryRef.current.shift();
+                        const avgMbps = speedHistoryRef.current.reduce((a, b) => a + b, 0) / speedHistoryRef.current.length;
+                        if (avgMbps < 0.1) setDownloadSpeedMbps(null);
+                        else setDownloadSpeedMbps(avgMbps.toFixed(1));
+                    }
+                }
+            }
+
+            prevBufferedRef.current = currentBuffered;
+            lastCheckTimeRef.current = now;
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [qualities, fileSize, durationSec]);
 
     const videoSlot0Ref = useRef(null);
     const videoSlot1Ref = useRef(null);
@@ -1318,6 +1377,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                 </div>
 
                                 {/* Settings */}
+                                {(!qualities || qualities.length === 0) && downloadSpeedMbps && (
+                                    <div className="flex shrink-0 items-center gap-1.5 px-2 py-1 bg-black/40 rounded-[6px] text-white/90 border border-white/10 hidden sm:flex" title="Original video buffering speed">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></div>
+                                        <span className="text-[10px] font-bold tabular-nums tracking-wide">{downloadSpeedMbps} Mbps</span>
+                                    </div>
+                                )}
                                 <div className="relative">
                                     <button type="button" onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
                                         className={`touch-manipulation rounded-lg p-2 transition-all ${showSettings ? 'bg-white/5 text-blue-400' : 'text-white/80 hover:bg-white/5 hover:text-white'}`}>

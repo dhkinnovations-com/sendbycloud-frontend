@@ -775,6 +775,7 @@ const PreviewModal = ({
                                                                 resolution={activeVideoData.resolution}
                                                                 qualities={activeVideoData.qualities}
                                                                 poster={activeVideoData.poster}
+                                                                fileSize={activeFile?.size}
                                                                 autoFullscreenOnRotate={displayFiles.length === 1}
                                                                 onClose={() => { }}
                                                                 onVideoReady={(width, height) => {
@@ -1259,6 +1260,7 @@ const PreviewModal = ({
                                                         resolution={activeVideoData.resolution}
                                                         qualities={activeVideoData.qualities}
                                                         poster={activeVideoData.poster}
+                                                        fileSize={activeFile?.size}
                                                         autoFullscreenOnRotate={displayFiles.length === 1}
                                                         onClose={() => { }}
                                                         onVideoReady={(width, height) => {
