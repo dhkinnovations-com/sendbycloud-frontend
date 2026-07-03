@@ -199,37 +199,51 @@ export const useFileTransfer = ({
                 onProgressDelta(delta);
             });
 
-            xhr.onreadystatechange = () => {
-                if (xhr.readyState !== 4) return;
-
-                // status === 0 means the request was aborted or a network-level failure.
-                // Safari fires status=0 for network errors too — NOT just cancellations.
-                // Only treat it as a cancel if we explicitly set the abort flag.
-                if (xhr.status === 0) {
-                    if (isUploadCancelled()) {
-                        reject(new Error('UPLOAD_CANCELLED'));
-                        return;
-                    }
-                    // Safari network error — roll back progress and retry
-                    if (committedBytes > 0) onProgressDelta(-committedBytes);
-                    if (retryCount < 3) {
+            let handled = false;
+            const MAX_RETRIES = 7;
+            const handleFailure = (errorMsg) => {
+                if (handled) return;
+                handled = true;
+                
+                if (isUploadCancelled()) {
+                    reject(new Error('UPLOAD_CANCELLED'));
+                    return;
+                }
+                if (committedBytes > 0) onProgressDelta(-committedBytes);
+                
+                if (retryCount < MAX_RETRIES) {
+                    const delay = Math.min(10000, 1000 * Math.pow(2, retryCount));
+                    setTimeout(() => {
                         resolve(
                             uploadFilePart(
                                 file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1
                             )
                         );
-                    } else {
-                        reject(new Error('Network error (status 0) after 3 retries'));
-                    }
+                    }, delay);
+                } else {
+                    reject(new Error(`${errorMsg} after ${MAX_RETRIES} retries`));
+                }
+            };
+
+            xhr.onreadystatechange = () => {
+                if (xhr.readyState !== 4) return;
+
+                if (xhr.status === 0) {
+                    handleFailure('Network error (status 0)');
                     return;
                 }
 
                 if (isUploadCancelled()) {
-                    reject(new Error('UPLOAD_CANCELLED'));
+                    if (!handled) {
+                        handled = true;
+                        reject(new Error('UPLOAD_CANCELLED'));
+                    }
                     return;
                 }
 
                 if (xhr.status >= 200 && xhr.status < 300) {
+                    if (handled) return;
+                    handled = true;
                     const etag = xhr.getResponseHeader('ETag');
                     if (!etag) {
                         reject(new Error(`No ETag found for part ${partNumber}`));
@@ -237,36 +251,12 @@ export const useFileTransfer = ({
                     }
                     resolve({ PartNumber: partNumber, ETag: etag.replace(/"/g, '') });
                 } else {
-                    if (committedBytes > 0) onProgressDelta(-committedBytes);
-                    if (isUploadCancelled()) {
-                        reject(new Error('UPLOAD_CANCELLED'));
-                    } else if (retryCount < 3) {
-                        resolve(
-                            uploadFilePart(
-                                file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1
-                            )
-                        );
-                    } else {
-                        reject(new Error(`Status ${xhr.status}`));
-                    }
+                    handleFailure(`Status ${xhr.status}`);
                 }
             };
 
             xhr.onerror = () => {
-                if (isUploadCancelled()) {
-                    reject(new Error('UPLOAD_CANCELLED'));
-                    return;
-                }
-                if (committedBytes > 0) onProgressDelta(-committedBytes);
-                if (retryCount < 3) {
-                    resolve(
-                        uploadFilePart(
-                            file, uploadId, key, partNumber, activeChunkSize, onProgressDelta, partUrl, retryCount + 1
-                        )
-                    );
-                } else {
-                    reject(new Error('Network error'));
-                }
+                handleFailure('Network error (onerror)');
             };
 
             xhr.open('PUT', partUrl);
