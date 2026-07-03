@@ -20,7 +20,7 @@ export const LogoIcon = ({ size = 30 }) => (
     </svg>
 );
 
-// ── Google icon ──────────────────────────────────────────────────────────────
+
 export const GoogleIcon = () => (
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -30,14 +30,13 @@ export const GoogleIcon = () => (
     </svg>
 );
 
-// ── Floating file-type cards (right half of screen) ─────────────────────────
+
 const FloatingCards = () => {
     return (
         <div className="sbc-auth-cards" aria-hidden="true" style={{ perspective: 1000, position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none', zIndex: 5 }}>
-            {/* Wrapper anchored to the left of the form card to maintain a perfect gap */}
+
             <div style={{ position: 'absolute', right: 'calc(max(60px, 7vw) + 400px)', top: 180, bottom: 0, width: 500 }}>
 
-                {/* ── SECURE · one-time download (labeled chip) ── */}
                 <div style={{ position: 'absolute', left: 40, top: 40, transform: 'rotate(-7deg)', zIndex: 6, pointerEvents: 'auto' }}>
                     <div style={{ width: 170, padding: '11px 13px', borderRadius: 16, background: '#fff', border: `1px solid ${C.cbd}`, boxShadow: `0 26px 52px -24px ${C.csh}`, display: 'flex', alignItems: 'center', gap: 11 }}>
                         <span style={{ position: 'relative', display: 'flex', flex: '0 0 46px', width: 46, height: 46, borderRadius: 13, background: 'linear-gradient(135deg,#f26a3d,#ff9166)', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px -8px rgba(242,106,61,.7)' }}>

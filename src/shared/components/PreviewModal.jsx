@@ -302,6 +302,18 @@ const PreviewModal = ({
                 }
             }
             const fullPathName = parentPath ? `${parentPath}/${file.name || file.fileName}` : (file.name || file.fileName);
+            if (typeof globalThis.File !== 'undefined' && file instanceof globalThis.File) {
+                return [...acc, {
+                    originalFile: file,
+                    name: fullPathName,
+                    fileName: fullPathName,
+                    size: file.size,
+                    type: file.type,
+                    url: file.url,
+                    key: file.key,
+                    objectKey: file.objectKey
+                }];
+            }
             return [...acc, { ...file, name: fullPathName, fileName: fullPathName }];
         }, []);
     }, []);
@@ -318,20 +330,25 @@ const PreviewModal = ({
 
         displayFiles.forEach((file) => {
             if (typeof window === 'undefined') return;
-            if (typeof globalThis.File === 'undefined' || !(file instanceof globalThis.File)) return;
+            
+            const actualFile = file.originalFile || file;
+            if (typeof globalThis.File === 'undefined' || !(actualFile instanceof globalThis.File)) return;
 
-            const mimeType = (file.type || '').toLowerCase();
-            const extension = (file.name || file.fileName || '').split('.').pop().toLowerCase();
+            const mimeType = (actualFile.type || '').toLowerCase();
+            const extension = (actualFile.name || file.fileName || '').split('.').pop().toLowerCase();
             if (
                 !mimeType.startsWith('image/') &&
                 !mimeType.startsWith('video/') &&
                 !mimeType.startsWith('audio/') &&
                 mimeType !== 'application/pdf' &&
                 extension !== 'pdf' &&
-                !['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension)
+                !['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension) &&
+                !['xls', 'xlsx', 'csv'].includes(extension) &&
+                !['doc', 'docx'].includes(extension) &&
+                !['md', 'markdown', 'txt'].includes(extension)
             ) return;
 
-            urls.set(file, URL.createObjectURL(file));
+            urls.set(file, URL.createObjectURL(actualFile));
         });
 
         return urls;
@@ -561,6 +578,7 @@ const PreviewModal = ({
                             <button
                                 type="button"
                                 onClick={handleClose}
+                                className="text-white hover:text-zinc-300 transition-colors"
                             >
                                 <X className="h-5 w-5" />
                             </button>
