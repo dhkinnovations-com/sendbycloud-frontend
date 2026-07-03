@@ -369,8 +369,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const authTokenRef = useRef(authToken);
     useEffect(() => { authTokenRef.current = authToken; }, [authToken]);
 
-    const xhrSetup = useCallback((xhr) => {
-        if (authTokenRef.current) xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
+    const xhrSetup = useCallback((xhr, url) => {
+        const isOwnBackend = typeof url === 'string' && url.includes('/api/transfer/stream/');
+        if (isOwnBackend && authTokenRef.current) {
+            xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
+        }
     }, []);
 
     const [isPlaying, setIsPlaying] = useState(false);
