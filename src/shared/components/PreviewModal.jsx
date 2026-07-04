@@ -1157,7 +1157,7 @@ const PreviewModal = ({
                                                 )}
 
                                                 {/* Main Content */}
-                                                <div className={`flex-1 bg-transparent relative overflow-y-auto flex flex-col items-center justify-start p-2 ${!isCompactUi ? 'sm:bg-[#2a2c33] sm:rounded-2xl sm:overflow-hidden sm:flex-row sm:justify-center sm:p-0 sm:border sm:border-white/5 sm:shadow-inner' : ''}`}>
+                                                <div className={`flex-1 min-h-0 bg-transparent relative flex flex-col items-center justify-center p-2 ${!isCompactUi ? 'sm:bg-[#2a2c33] sm:rounded-2xl sm:overflow-hidden sm:flex-row sm:justify-center sm:p-0 sm:border sm:border-white/5 sm:shadow-inner' : ''}`}>
 
 
                                                     {/* Navigation Arrows (Desktop Only) */}
@@ -1179,7 +1179,7 @@ const PreviewModal = ({
                                                             animate={{ opacity: 1, scale: 1 }}
                                                             exit={{ opacity: 0, scale: 1.02 }}
                                                             transition={{ duration: 0.2 }}
-                                                            className={`w-full min-h-full flex flex-col items-center justify-start p-4 shrink-0 ${!isCompactUi ? 'sm:h-full sm:justify-center sm:p-8' : ''}`}
+                                                            className={`w-full h-full min-h-0 flex flex-col items-center justify-center p-4 shrink-0 ${!isCompactUi ? 'sm:p-8' : ''}`}
                                                         >
                                                             {activeImageData ? (
                                                                 <img
@@ -1251,14 +1251,13 @@ const PreviewModal = ({
                                                                 </div>
 
                                                             ) : activeVideoData ? (
-                                                                <div className="w-full h-full flex items-center justify-center min-h-0 p-4 sm:p-6">
+                                                                <div className="w-full h-full flex items-center justify-center min-h-0 p-0 sm:p-6">
                                                                     <div
-                                                                        className="relative shadow-2xl overflow-hidden bg-transparent w-full sm:rounded-[20px]"
+                                                                        className="relative shadow-2xl overflow-hidden bg-black sm:bg-transparent sm:rounded-[20px] flex items-center justify-center"
                                                                         style={{
                                                                             aspectRatio: videoAspect || 1.777,
-                                                                            width: '10000px',
-                                                                            maxWidth: '100%',
-                                                                            maxHeight: '100%'
+                                                                            height: '100%',
+                                                                            maxWidth: '100%'
                                                                         }}
                                                                     >
                                                                         <VideoPlayer

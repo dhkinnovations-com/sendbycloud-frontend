@@ -71,6 +71,8 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (uploadProgress / 100) * circumference;
 
+    const isSlow = uploadProgress > 0 && uploadProgress < 100 && uploadSpeed > 0 && uploadSpeed < 50000;
+
     return (
         <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -81,7 +83,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             {/* Circular Progress Section */}
             <div className="relative w-44 h-44 flex items-center justify-center mb-8 shrink-0">
                 {/* Subtle Inner Glow */}
-                <div className="absolute inset-4 rounded-full bg-[#2e3d8e]/10 blur-xl" />
+                <div className={`absolute inset-4 rounded-full blur-xl transition-colors ${isSlow ? 'bg-red-500/20' : 'bg-[#2e3d8e]/10'}`} />
                 
                 {/* SVG Ring */}
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
@@ -99,15 +101,17 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         cx="100"
                         cy="100"
                         r={88}
-                        stroke="#2e3d8e"
+                        stroke={isSlow ? "#ef4444" : "#2e3d8e"}
                         strokeWidth="8"
                         strokeDasharray={2 * Math.PI * 88}
                         initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
                         animate={{ 
-                            strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100)
+                            strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100),
+                            stroke: isSlow ? "#ef4444" : "#2e3d8e"
                         }}
                         transition={{ 
-                            strokeDashoffset: { duration: 0.3, ease: "easeOut" }
+                            strokeDashoffset: { duration: 0.3, ease: "easeOut" },
+                            stroke: { duration: 0.5 }
                         }}
                         style={{ transformOrigin: "50% 50%" }}
                         strokeLinecap="round"
@@ -116,7 +120,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 </svg>
                 
                 <div className="absolute flex flex-col items-center">
-                    <motion.span className="text-[44px] font-black text-gray-900 dark:text-white tracking-tight leading-none">
+                    <motion.span className={`text-[44px] font-black tracking-tight leading-none transition-colors ${isSlow ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
                         {progressText}
                     </motion.span>
                 </div>
@@ -124,8 +128,8 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
 
             {/* Text Content */}
             <div className="flex flex-col items-center justify-center space-y-1.5 mb-8 w-full">
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">
-                    {label || 'Transferring files'}
+                <h2 className={`text-xl font-bold tracking-tight transition-colors ${isSlow ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
+                    {isSlow ? 'Slow internet speed' : (label || 'Transferring files')}
                 </h2>
                 <div className="flex items-center gap-2 text-[14px] font-medium text-gray-500 dark:text-zinc-400">
                     <motion.span>{bytesText}</motion.span>
