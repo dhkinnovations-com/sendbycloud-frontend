@@ -71,7 +71,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     const circumference = 2 * Math.PI * radius;
     const offset = circumference - (uploadProgress / 100) * circumference;
 
-    const isSlow = uploadProgress > 0 && uploadProgress < 100 && uploadSpeed > 0 && uploadSpeed < 50000;
+    const isSlow = uploadProgress > 0 && uploadProgress < 100 && uploadSpeed > 0 && uploadSpeed < 375000;
 
     return (
         <motion.div
@@ -129,7 +129,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             {/* Text Content */}
             <div className="flex flex-col items-center justify-center space-y-1.5 mb-8 w-full">
                 <h2 className={`text-xl font-bold tracking-tight transition-colors ${isSlow ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
-                    {isSlow ? 'Slow internet speed' : (label || 'Transferring files')}
+                    {isSlow ? 'Your speed is slow' : (label || 'Transferring files')}
                 </h2>
                 <div className="flex items-center gap-2 text-[14px] font-medium text-gray-500 dark:text-zinc-400">
                     <motion.span>{bytesText}</motion.span>

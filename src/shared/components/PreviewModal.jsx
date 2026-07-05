@@ -635,7 +635,7 @@ const PreviewModal = ({
                                     <div className="flex gap-[1%] relative flex-1 min-h-0 bg-[#26272d] overflow-hidden" style={{ padding: '0 10px' }}>
                                         {/* file list sidebar */}
                                         {displayFiles.length > 1 && (
-                                            <div className={`flex-none ${isSidebarCollapsed ? 'w-[80px] bg-transparent border-transparent' : 'w-[250px] bg-[#1F1F1F] border-[#232329]'} transition-all duration-300 ease-in-out border-r rounded-[20px] relative overflow-visible my-[10px] z-20`}>
+                                            <div className={`flex-none ${isSidebarCollapsed ? 'w-[90px] bg-[#1F1F1F] border-[#232329]' : 'w-[250px] bg-[#1F1F1F] border-[#232329]'} transition-all duration-300 ease-in-out border-r rounded-[20px] relative overflow-visible my-[10px] z-20`}>
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); setIsSidebarCollapsed(!isSidebarCollapsed); }}
                                                     className="absolute top-1/2 -right-[14px] -translate-y-1/2 w-[28px] h-[28px] bg-[#2a2a30] hover:bg-[#3a3a42] border border-[#3b3b45] rounded-full flex items-center justify-center text-[#dcdce0] hover:text-white z-50 transition-colors shadow-md"
@@ -653,9 +653,9 @@ const PreviewModal = ({
                                                             <div
                                                                 key={idx}
                                                                 onClick={() => setActiveFileIndex(idx)}
-                                                                className={`flex gap-[10px] items-center p-[5px] rounded-[9px] cursor-pointer transition-colors ${isActive && !isSidebarCollapsed ? 'bg-[#3a3a42]' : 'hover:bg-[#2a2a30]'}`}
+                                                                className={`flex gap-[10px] items-center p-[5px] rounded-[16px] cursor-pointer transition-colors ${isActive ? 'bg-[#3a3a42]' : 'hover:bg-[#2a2a30]'}`}
                                                             >
-                                                                <div className="flex-none relative w-[56px] h-[56px] rounded-[8px] overflow-hidden bg-black flex items-center justify-center">
+                                                                <div className="flex-none relative w-[56px] h-[56px] rounded-[12px] overflow-hidden bg-black flex items-center justify-center">
                                                                     {fileIsImage ? (
                                                                         <img src={previewUrl} className="absolute inset-0 w-full h-full object-cover" />
                                                                     ) : fileIsVideo ? (
