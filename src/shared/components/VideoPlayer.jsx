@@ -41,12 +41,10 @@ const isHlsSource = (url) => {
 };
 
 const makeHlsConfig = (xhrSetup) => ({
-    startLevel: 0, // Start instantly at lowest resolution
+    startLevel: 0, 
     capLevelToPlayerSize: false,
     enableWorker: true,
-    startFragPrefetch: true, // CRUCIAL for instant start
-
-    // Smooth YouTube-style buffering and ABR
+    startFragPrefetch: true,
     maxBufferLength: 60,
     maxMaxBufferLength: 600,
     abrEwmaDefaultEstimate: 500000,
@@ -159,14 +157,17 @@ const YtPlayerSettings = ({
     setPlaybackRate,
     floatingOnVideo,
     isExpanded,
+    inlinePosition = false,
 }) => {
-    const dense = floatingOnVideo;
+    const dense = floatingOnVideo || inlinePosition;
     const qualitySummary =
         quality === 'Auto' ? (autoResolution ? `Auto (${autoResolution})` : 'Auto') : qualityLabel(quality);
     const speedSummary = playbackRate === 1 ? 'Normal' : `${playbackRate}x`;
-    const positionClass = floatingOnVideo
-        ? 'absolute bottom-[3.5rem] right-2 z-50 w-[min(11.5rem,calc(100vw-1rem))]'
-        : 'absolute bottom-full right-0 z-50 mb-3 w-72 max-w-[calc(100vw-2rem)]';
+    const positionClass = inlinePosition
+        ? 'absolute bottom-full right-0 z-50 mb-3 w-[min(11.5rem,calc(100vw-1rem))]'
+        : floatingOnVideo
+            ? 'absolute bottom-[3.5rem] right-2 z-50 w-[min(11.5rem,calc(100vw-1rem))]'
+            : 'absolute bottom-full right-0 z-50 mb-3 w-72 max-w-[calc(100vw-2rem)]';
 
     const subHeader = (title) => (
         <div className={`flex items-center gap-0.5 border-b border-white/10 ${dense ? 'px-0.5 py-0.5' : 'px-1 py-1.5'}`}>
@@ -188,7 +189,7 @@ const YtPlayerSettings = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={{ duration: 0.18 }}
-            className={`${YT_MENU_SHELL} flex flex-col ${positionClass} ${dense ? 'rounded-xl max-h-[calc(100%-4rem)]' : 'max-h-[70vh]'}`}
+            className={`${YT_MENU_SHELL} flex flex-col ${positionClass} ${inlinePosition ? 'rounded-xl max-h-[50vh]' : dense ? 'rounded-xl max-h-[calc(100%-4rem)]' : 'max-h-[70vh]'}`}
             onClick={(e) => e.stopPropagation()}
         >
             {settingsView === 'main' && !isExpanded && (
@@ -412,7 +413,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const speedHistoryRef = useRef([]);
 
     useEffect(() => {
-        if (qualities && qualities.length > 0) return; // Only for unconverted original videos
+        if (qualities && qualities.length > 0) return; 
         if (!fileSize || !durationSec || durationSec === 0) return;
 
         const interval = setInterval(() => {
@@ -474,7 +475,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const hlsFatalCountRef = useRef(0);
     const MAX_HLS_FATAL_RETRIES = 3;
 
-    // Volume ref so async callbacks always read current volume without closure staleness
+
     const volumeRef = useRef(volume);
     useEffect(() => { volumeRef.current = volume; }, [volume]);
 
@@ -502,7 +503,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
     }, [destroyHlsSlot]);
 
-    // ── Buffering spinner — only fires for active slot, never during quality switch
     useEffect(() => {
         const handleWaiting = (e) => {
             if (slotIndexFromEl(e.target) !== activeSlotRef.current || isChangingQualityRef.current) return;
@@ -518,7 +518,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             setIsLoading(false);
             isChangingQualityRef.current = false;
             setIsChangingQuality(false);
-            // double-rAF: ensure the new video frame is painted before snapshot disappears
             requestAnimationFrame(() => requestAnimationFrame(() => setSnapshotUrl(null)));
         };
         const handlePause = (e) => {
@@ -633,21 +632,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         }
     }, [src, xhrSetup, destroyHlsSlot]);
 
-    // ── Quality switch — YouTube-style seamless swap ──────────────────────────
-    //
-    // Root cause of the old "jump back" bug:
-    //   The old code captured `t = activeEl.currentTime` at switch START.
-    //   Loading the inactive slot takes 2-5s. By swap time, the active video
-    //   had advanced 2-5s, so seeking to stale `t` jumped backward visibly.
-    //
-    // Fix — "live timestamp at swap time":
-    //   1. Load + buffer the inactive slot silently at approximately current time.
-    //   2. Wait for FRAG_LOADED on the inactive slot (it has real decoded data).
-    //   3. At the moment of swap, read activeEl.currentTime LIVE.
-    //   4. If inactive slot is already within 1s → skip seek, swap instantly.
-    //   5. Freeze the screen with a snapshot for the <100ms gap.
-    //   6. Commit the slot flip atomically.
-    //
     const beginBackgroundQualitySwitch = useCallback((qUrl, opts) => {
         const lockedLevel = typeof opts?.hlsLevel === 'number' ? opts.hlsLevel : null;
         qualityPreloadTokenRef.current++;
@@ -1092,7 +1076,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 : (isTheaterLayout || fullBleed)
                     ? 'relative h-full w-full overflow-hidden'
                     : 'relative h-full w-full overflow-hidden'
-                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${(isTheaterLayout || mobileViewportFullscreen || fullBleed) ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'} ${isSplitLayout ? 'flex flex-col rounded-[18px] bg-black sm:bg-[#202024]' : ''}`}
+                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${(isTheaterLayout || mobileViewportFullscreen || fullBleed) ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'} ${isSplitLayout ? 'flex flex-col justify-center rounded-[18px] bg-black sm:bg-[#202024]' : ''}`}
             onMouseMove={() => resetControlsTimeout(false)}
             onMouseLeave={() => isPlaying && !mobileViewportFullscreen && !isCompactUi && setShowControls(false)}
             onTouchStart={() => resetControlsTimeout(true)}
@@ -1227,19 +1211,19 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
                 {/* Split Layout Seekbar (pinned to bottom of video) */}
                 {isSplitLayout && (
-                    <div className="absolute left-0 right-0 bottom-0 px-3 pt-5 pb-2.5 bg-gradient-to-t from-black/80 to-transparent pointer-events-auto z-40">
+                    <div className="absolute left-0 right-0 bottom-0 px-3 pt-5 pb-2.5 bg-gradient-to-t from-black/50 to-transparent pointer-events-auto z-40">
                         <div
                             ref={progressBarRef}
                             className="relative flex h-6 w-full cursor-pointer items-center touch-manipulation"
                             onMouseDown={handleSeekStart}
                             onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
                         >
-                            <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
+                            <div className="relative h-[3px] sm:h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
                                 <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                                <div className="absolute inset-y-0 left-0 z-10 bg-[#2A5BD7]" style={{ width: `${progress}%` }} />
+                                <div className="absolute inset-y-0 left-0 z-10 bg-[#3B82F6]" style={{ width: `${progress}%` }} />
                             </div>
-                            <div className="absolute h-3.5 w-3.5 rounded-full bg-[#2A5BD7] shadow-[0_0_0_4px_rgba(42,91,215,0.24)] z-20"
-                                style={{ left: `calc(${progress}% - 7px)`, top: '50%', transform: 'translateY(-50%)' }} />
+                            <div className="absolute h-[12px] w-[12px] rounded-full bg-white shadow-sm z-20"
+                                style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
                         </div>
                     </div>
                 )}
@@ -1247,7 +1231,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 {/* Quality pill for split layout */}
                 {isSplitLayout && actualRes && (
                     <div className="pointer-events-none absolute top-3 left-3 z-20">
-                        <span className="rounded-lg bg-black/40 backdrop-blur-md px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm">
+                        <span className="rounded-[6px] bg-white/15 backdrop-blur-md px-[8px] py-[3px] text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
                             {actualRes}
                         </span>
                     </div>
@@ -1282,21 +1266,45 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
                 {isSplitLayout ? (
                     <div className="px-4 py-3.5 flex items-center gap-3 text-white">
-                        <span className="font-semibold text-[13px] tabular-nums tracking-wide">
-                            {currentTime} <span className="text-white/50">/ {duration}</span>
+                        <span className="text-[13px] tabular-nums tracking-wide flex items-center gap-[2px]">
+                            <span className="font-bold">{currentTime}</span>
+                            <span className="font-semibold text-white/50">/ {duration}</span>
                         </span>
                         <div className="flex-1" />
                         <div className="flex items-center gap-4 text-[#e6e6e9]">
-                            <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                className={`shrink-0 touch-manipulation hover:text-white transition-colors ${showSettings ? 'text-[#2A5BD7]' : ''}`}
-                                aria-label="Settings"
-                            >
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M19.4 13a7.8 7.8 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 00-1.7 1l-2.4-1-2 3.4L4.6 11a7.8 7.8 0 000 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 001.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 001.7-1l2.4 1 2-3.4-2.1-1.6zM12 15.4A3.4 3.4 0 1112 8.6a3.4 3.4 0 010 6.8z"></path>
-                                </svg>
-                            </button>
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
+                                    className={`shrink-0 touch-manipulation hover:text-white transition-colors ${showSettings ? 'text-[#2A5BD7]' : ''}`}
+                                    aria-label="Settings"
+                                >
+                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M19.4 13a7.8 7.8 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 00-1.7 1l-2.4-1-2 3.4L4.6 11a7.8 7.8 0 000 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 001.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 001.7-1l2.4 1 2-3.4-2.1-1.6zM12 15.4A3.4 3.4 0 1112 8.6a3.4 3.4 0 010 6.8z"></path>
+                                    </svg>
+                                </button>
+                                <AnimatePresence>
+                                    {showSettings && (
+                                        <YtPlayerSettings
+                                            settingsView={settingsView}
+                                            setSettingsView={setSettingsView}
+                                            setShowSettings={setShowSettings}
+                                            quality={quality}
+                                            autoResolution={autoResolution}
+                                            qualityLabel={qualityLabel}
+                                            playbackRate={playbackRate}
+                                            hasMultipleQualities={hasMultipleQualities}
+                                            hlsLevels={hlsLevels}
+                                            availableQualities={availableQualities}
+                                            handleQualityChange={handleQualityChange}
+                                            getActiveVideo={getActiveVideo}
+                                            setPlaybackRate={setPlaybackRate}
+                                            floatingOnVideo={false}
+                                            inlinePosition={true}
+                                        />
+                                    )}
+                                </AnimatePresence>
+                            </div>
                             <button type="button" onClick={toggleFullscreen} className="shrink-0 touch-manipulation hover:text-white transition-colors" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     {isFullscreen ? (
@@ -1432,7 +1440,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             </div>
 
             <AnimatePresence>
-                {useYtSettingsMenu && showSettings && (
+                {useYtSettingsMenu && !isSplitLayout && showSettings && (
                     <YtPlayerSettings
                         settingsView={settingsView}
                         setSettingsView={setSettingsView}
