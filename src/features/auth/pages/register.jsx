@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Shield } from 'lucide-react';
+import { Eye, EyeOff, Shield, Mail } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
@@ -10,7 +10,6 @@ import { auth, googleProvider } from '../../../../firebase';
 import { useRegisterMutation, useSignInWithGoogleMutation, useCheckUserMutation } from '../api/auth';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 
-// ─────────────────────────────────────────────────────────────────────────────
 
 const Register = () => {
     const dispatch = useDispatch();
@@ -28,7 +27,6 @@ const Register = () => {
 
     const [isRegistrationSuccessful, setIsRegistrationSuccessful] = useState(false);
 
-    // ── Helpers ────────────────────────────────────────────────────────────
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
         firebaseUser?.providerData?.[0]?.photoURL ||
@@ -124,6 +122,17 @@ const Register = () => {
         }
     };
 
+    const handleResendLink = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setErrorMsg('');
+        const cookieConsent = getCookie('sbc_cookie_consent') || '';
+        try {
+            await register({ name, email, password, cookieConsent }).unwrap();
+        } catch (err) {
+            setErrorMsg(err?.data?.msg || err?.error || 'Failed to resend verification link.');
+        }
+    };
+
     // ── Shared style snippets ──────────────────────────────────────────────
     const labelStyle = { display: 'block', fontSize: 11.5, fontWeight: 700, color: 'var(--sbc-label)', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '.05em' };
     const errorBox = (
@@ -139,27 +148,54 @@ const Register = () => {
 
             {isRegistrationSuccessful ? (
                 /* ── Success state ── */
-                <div style={{ textAlign: 'center' }}>
-                    <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4f6dff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
+                <div>
+                    {/* Mail Icon */}
+                    <div style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 12,
+                        border: '1.5px solid var(--sbc-fborder)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 24,
+                        color: 'var(--sbc-strong)',
+                        margin: '0 auto 24px'
+                    }}>
+                        <Mail size={20} strokeWidth={1.8} />
                     </div>
-                    <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>Check your email</h2>
-                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', fontWeight: 500, lineHeight: 1.6, margin: '0 0 24px' }}>
-                        We sent a verification link to{' '}
-                        <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>.
-                        Click it to complete your registration.
+
+                    <h2 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 10px', letterSpacing: '-0.02em', textAlign: 'center' }}>
+                        Check your email
+                    </h2>
+                    
+                    <p style={{ fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 500, lineHeight: 1.6, margin: '0 0 24px', textAlign: 'center' }}>
+                        We sent a verification link to<br />
+                        <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>
                     </p>
+
+                    {errorMsg && errorBox}
+
                     <button
                         id="sbc-register-back-to-login-btn"
                         className="sbc-auth-btn-primary"
                         type="button"
                         onClick={() => navigate('/login')}
-                        style={{ background: 'linear-gradient(135deg,#4f6dff,#7d62ff)' }}
+                        style={{ marginBottom: 20 }}
                     >
-                        Back to Sign in
+                        Back to sign in
                     </button>
+
+                    <p style={{ textAlign: 'center', margin: '0', fontSize: 13, color: 'var(--sbc-muted)', fontWeight: 500 }}>
+                        Didn't receive it?{' '}
+                        <button
+                            type="button"
+                            onClick={handleResendLink}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4f6dff', fontWeight: 700, fontSize: 13, padding: 0 }}
+                        >
+                            Resend link
+                        </button>
+                    </p>
                 </div>
 
             ) : (

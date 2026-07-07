@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { useTheme } from '../../../shared/context/ThemeContext';
 
 // ── Card colour constants (match standalone HTML CSS vars) ──────────────────
 const C = {
@@ -255,9 +254,25 @@ const allCards = [
     }
 ];
 
+const cardSizes = {
+    audio: { w: 172, h: 84 },
+    video: { w: 184, h: 142 },
+    dwg:   { w: 190, h: 122 },
+    img:   { w: 184, h: 144 },
+    zip:   { w: 166, h: 70 },
+    pdf:   { w: 170, h: 76 },
+    psd:   { w: 172, h: 70 },
+    xls:   { w: 168, h: 70 },
+    enc:   { w: 166, h: 72 },
+    pass:  { w: 170, h: 72 },
+    once:  { w: 170, h: 72 },
+    speed: { w: 166, h: 72 },
+    expiry: { w: 172, h: 72 }
+};
+
 const FloatingCards = () => {
-    const [selectedCards, setSelectedCards] = useState([]);
     const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
+    const [layout, setLayout] = useState([]);
 
     useEffect(() => {
         const handleResize = () => {
@@ -283,8 +298,87 @@ const FloatingCards = () => {
             ...shuffle(med).slice(0, 2),
             ...shuffle(small).slice(0, 2)
         ];
+        
+        const shuffledChosen = shuffle(chosen);
 
-        setSelectedCards(shuffle(chosen));
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+
+        const loginRight = 480;
+        const textLeft = W - 74 - 380;
+        const gapL = loginRight + 30;
+        const panelL = textLeft - 22;
+        
+        const topLimit = 96 + H * 0.03;
+        const botLimit = H - H * 0.04;
+        
+        const gapW = panelL - gapL;
+        const gapH = botLimit - topLimit;
+        const spanX = Math.max(200, Math.min(gapW, 1100));
+        const spanY = Math.max(160, Math.min(gapH, 440));
+        const ox0 = gapL + (gapW - spanX) / 2;
+        const oy0 = topLimit + (gapH - spanY) / 2;
+
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const maxOverlap = Math.random() * Math.random() * 0.12;
+        
+        const placed = [];
+        const meta = [];
+        
+        const sorted = [...shuffledChosen].sort((a, b) => {
+            const rank = { big: 0, med: 1, small: 2 };
+            return (rank[a.band] ?? 2) - (rank[b.band] ?? 2);
+        });
+
+        sorted.forEach((card) => {
+            const size = cardSizes[card.id] || { w: 170, h: 72 };
+            const w = size.w;
+            const h = size.h;
+            let pick = null, best = null, bestWorst = Infinity;
+            
+            for (let t = 0; t < 400; t++) {
+                let x = rnd(ox0, ox0 + spanX - w);
+                let y = rnd(oy0, oy0 + spanY - h);
+                x = Math.max(gapL, Math.min(x, panelL - w));
+                y = Math.max(topLimit, Math.min(y, botLimit - h));
+                
+                let worst = 0;
+                for (const p of placed) {
+                    const ox = Math.max(0, Math.min(x + w, p.x + p.w) - Math.max(x, p.x));
+                    const oy = Math.max(0, Math.min(y + h, p.y + p.h) - Math.max(y, p.y));
+                    const f = (ox * oy) / Math.min(w * h, p.w * p.h);
+                    if (f > worst) worst = f;
+                }
+                if (worst <= maxOverlap) { pick = { x, y }; break; }
+                if (worst < bestWorst) { bestWorst = worst; best = { x, y }; }
+            }
+            
+            if (!pick) pick = best || { x: (gapL + panelL) / 2 - w / 2, y: H * 0.5 - h / 2 };
+            placed.push({ x: pick.x, y: pick.y, w, h });
+            meta.push({ card, rot: rnd(-11, 11) });
+        });
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        placed.forEach((p) => {
+            minX = Math.min(minX, p.x);
+            minY = Math.min(minY, p.y);
+            maxX = Math.max(maxX, p.x + p.w);
+            maxY = Math.max(maxY, p.y + p.h);
+        });
+        const dx = (ox0 + spanX / 2) - (minX + maxX) / 2;
+        const dy = (oy0 + spanY / 2) - (minY + maxY) / 2;
+
+        const calculatedLayout = meta.map((m, i) => {
+            const p = placed[i];
+            return {
+                card: m.card,
+                rot: m.rot,
+                fx: (p.x + dx + p.w / 2 - ox0) / spanX,
+                fy: (p.y + dy + p.h / 2 - oy0) / spanY,
+            };
+        });
+
+        setLayout(calculatedLayout);
 
         return () => window.removeEventListener('resize', handleResize);
     }, []);
@@ -292,21 +386,25 @@ const FloatingCards = () => {
     const W = dimensions.width;
     const H = dimensions.height;
 
-    if (W <= 1023) return null;
+    if (W <= 1023 || layout.length === 0) return null;
 
-    const gapL = 500;
-    const panelL = W - 430;
+    const loginRight = 480;
+    const textLeft = W - 74 - 380;
+    const gapL = loginRight + 30;
+    const panelL = textLeft - 22;
+    
+    const topLimit = 96 + H * 0.03;
+    const botLimit = H - H * 0.04;
+    
+    const gapW = panelL - gapL;
+    const gapH = botLimit - topLimit;
+    const spanX = Math.max(200, Math.min(gapW, 1100));
+    const spanY = Math.max(160, Math.min(gapH, 440));
+    const ox0 = gapL + (gapW - spanX) / 2;
+    const oy0 = topLimit + (gapH - spanY) / 2;
+
     const cx = (gapL + panelL) / 2;
     const cy = H * 0.5;
-
-    const slots = [
-        { left: cx - 280, top: cy - 120, transform: 'rotate(-8deg)', zIndex: 6 },
-        { left: cx - 250, top: cy - 30,  transform: 'rotate(8deg)',  zIndex: 5 },
-        { left: cx - 70,  top: cy - 150, transform: 'rotate(-5deg)', zIndex: 6 },
-        { left: cx - 170, top: cy + 50,  transform: 'rotate(-6deg)', zIndex: 6 },
-        { left: cx + 60,  top: cy - 80,  transform: 'rotate(8deg)',  zIndex: 5 },
-        { left: cx + 220, top: cy + 140, transform: 'rotate(11deg)', zIndex: 4 }
-    ];
 
     const handleMouseDown = (e) => {
         e.preventDefault();
@@ -356,9 +454,17 @@ const FloatingCards = () => {
 
     return (
         <div className="sbc-auth-cards" aria-hidden="true" style={{ perspective: 1000, position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none', zIndex: 5 }}>
-            {selectedCards.map((card, idx) => {
-                const slot = slots[idx];
-                if (!slot) return null;
+            {layout.map((item, idx) => {
+                const card = item.card;
+                const size = cardSizes[card.id] || { w: 170, h: 72 };
+                const w = size.w;
+                const h = size.h;
+                
+                let x = ox0 + item.fx * spanX - w / 2;
+                let y = oy0 + item.fy * spanY - h / 2;
+                
+                x = Math.max(gapL, Math.min(x, panelL - w));
+                y = Math.max(topLimit, Math.min(y, botLimit - h));
 
                 return (
                     <div
@@ -366,10 +472,10 @@ const FloatingCards = () => {
                         onMouseDown={handleMouseDown}
                         style={{
                             position: 'absolute',
-                            left: slot.left,
-                            top: slot.top,
-                            transform: slot.transform,
-                            zIndex: slot.zIndex,
+                            left: Math.round(x),
+                            top: Math.round(y),
+                            transform: `rotate(${item.rot}deg)`,
+                            zIndex: 6,
                             pointerEvents: 'auto',
                             cursor: 'grab',
                             userSelect: 'none'
@@ -398,7 +504,6 @@ const FloatingCards = () => {
  * @param {{ navLink: string, navLinkLabel: string, children: React.ReactNode }} props
  */
 const AuthLayout = ({ navLink, navLinkLabel, children }) => {
-    const { theme, setTheme } = useTheme();
     const [quote, setQuote] = useState({ e: 'TRUSTED WORLDWIDE', h: 'Files that arrive, every time.', s: 'A global delivery network moves your transfers fast, wherever they need to land.' });
 
     useEffect(() => {
@@ -426,10 +531,10 @@ const AuthLayout = ({ navLink, navLinkLabel, children }) => {
           
 
             {/* Marketing Copy */}
-            <div className="sbc-auth-marketing" style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 74, width: 480, textAlign: 'left', zIndex: 7 }}>
+            <div className="sbc-auth-marketing" style={{ position: 'absolute', top: '44%', transform: 'translateY(-50%)', right: 74, width: 480, textAlign: 'right', zIndex: 7 }}>
                 <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.2em', color: '#4f6dff', marginBottom: 14 }}>{quote.e}</div>
                 <h2 style={{ fontSize: 48, lineHeight: 1.05, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 16px', letterSpacing: '-.03em' }}>{quote.h}</h2>
-                <p style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--sbc-body)', fontWeight: 400, margin: 0, maxWidth: 380 }}>{quote.s}</p>
+                <p style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--sbc-body)', fontWeight: 400, margin: '0 0 0 auto', maxWidth: 380 }}>{quote.s}</p>
             </div>
 
             {/* Form card */}
@@ -440,43 +545,7 @@ const AuthLayout = ({ navLink, navLinkLabel, children }) => {
             {/* Decorative floating file-type cards */}
             <FloatingCards />
 
-            {/* Theme switcher */}
-            <button
-                type="button"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                aria-label="Toggle theme"
-                style={{
-                    position: 'absolute',
-                    bottom: 26,
-                    right: 30,
-                    zIndex: 30,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '9px 15px 9px 12px',
-                    borderRadius: 999,
-                    border: '1px solid var(--sbc-card-border)',
-                    background: 'var(--sbc-card-bg)',
-                    color: 'var(--sbc-strong)',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    boxShadow: '0 14px 30px -16px rgba(0,0,0,.45)',
-                    transition: 'background .4s ease, color .4s ease, border-color .4s ease'
-                }}
-            >
-                {theme === 'dark' ? (
-                    <>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="5" /><line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" /><line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" /><line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" /><line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" /></svg>
-                        Light mode
-                    </>
-                ) : (
-                    <>
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
-                        Dark mode
-                    </>
-                )}
-            </button>
+
 
         </div>
     );

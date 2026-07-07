@@ -294,7 +294,7 @@ video.object-cover {
 /* Login / register card */
 .sbc-auth-card {
   position: absolute;
-  right: max(60px, 7vw);
+  left: max(60px, 7vw);
   top: 50%;
   transform: translateY(-50%);
   width: min(400px, 34vw);
