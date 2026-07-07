@@ -27,6 +27,7 @@ const Login = () => {
 
     const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
     const [otp,       setOtp]       = useState('');
+    const [otpVals,   setOtpVals]   = useState(Array(6).fill(''));
     const [timeLeft,  setTimeLeft]  = useState(0);
 
     // ── OTP countdown ──────────────────────────────────────────────────────
@@ -160,19 +161,75 @@ const Login = () => {
     };
 
     const handleVerify2fa = async (e) => {
-        e.preventDefault();
+        if (e && e.preventDefault) e.preventDefault();
         setErrorMsg('');
+        const finalOtp = otpVals.join('');
+        if (finalOtp.length < 6) {
+            setErrorMsg('Please enter all 6 digits of the code.');
+            return;
+        }
         try {
-            const userData = await verify2fa({ email, otp }).unwrap();
+            const userData = await verify2fa({ email, otp: finalOtp }).unwrap();
             completeLogin(userData);
         } catch (err) {
             if (err?.data?.msg?.includes('not enabled')) {
                 setIsTwoFactorRequired(false);
+                setOtpVals(Array(6).fill(''));
                 setOtp('');
                 setErrorMsg(err.data.msg);
             } else {
-                setErrorMsg(err?.data?.message || err?.data?.msg || 'Invalid OTP. Please try again.');
+                setErrorMsg(err?.data?.message || err?.data?.msg || 'Invalid code. Please try again.');
             }
+        }
+    };
+
+    const handleOtpChange = (val, idx) => {
+        if (!/^[0-9]?$/.test(val)) return;
+        const newVal = [...otpVals];
+        newVal[idx] = val;
+        setOtpVals(newVal);
+        setOtp(newVal.join(''));
+
+        if (val && idx < 5) {
+            const nextInput = document.getElementById(`sbc-otp-${idx + 1}`);
+            if (nextInput) nextInput.focus();
+        }
+    };
+
+    const handleOtpKeyDown = (e, idx) => {
+        if (e.key === 'Backspace') {
+            if (!otpVals[idx] && idx > 0) {
+                const prevInput = document.getElementById(`sbc-otp-${idx - 1}`);
+                if (prevInput) {
+                    prevInput.focus();
+                    const newVal = [...otpVals];
+                    newVal[idx - 1] = '';
+                    setOtpVals(newVal);
+                    setOtp(newVal.join(''));
+                }
+            } else if (otpVals[idx]) {
+                const newVal = [...otpVals];
+                newVal[idx] = '';
+                setOtpVals(newVal);
+                setOtp(newVal.join(''));
+            }
+        }
+    };
+
+    const handleOtpPaste = (e) => {
+        e.preventDefault();
+        const data = e.clipboardData.getData('text').replace(/[^0-9]/g, '').slice(0, 6);
+        if (data.length > 0) {
+            const newVal = [...otpVals];
+            for (let i = 0; i < 6; i++) {
+                newVal[i] = data[i] || '';
+            }
+            setOtpVals(newVal);
+            setOtp(newVal.join(''));
+
+            const targetIdx = Math.min(data.length, 5);
+            const targetInput = document.getElementById(`sbc-otp-${targetIdx}`);
+            if (targetInput) targetInput.focus();
         }
     };
 
@@ -285,55 +342,84 @@ const Login = () => {
             ) : (
                 /* ── Two-factor auth form ── */
                 <div>
+                    {/* Back Arrow button */}
                     <button
                         id="sbc-login-2fa-back-btn"
                         type="button"
                         onClick={() => setIsTwoFactorRequired(false)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sbc-body)', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 24 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sbc-muted)', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 24 }}
                     >
                         <ArrowLeft size={16} />
                         Back to Sign in
                     </button>
 
-                    <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 5px', letterSpacing: '-0.02em' }}>
-                        Two-factor Auth
+                    {/* Shield Icon in rounded square */}
+                    <div style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 12,
+                        border: '1.5px solid var(--sbc-fborder)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 24,
+                        color: 'var(--sbc-strong)',
+                        margin: '0 auto 24px'
+                    }}>
+                        <Shield size={20} strokeWidth={1.8} />
+                    </div>
+
+                    <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 10px', letterSpacing: '-0.02em', textAlign: 'center' }}>
+                        Verify your account
                     </h1>
-                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', margin: '0 0 24px', fontWeight: 500, lineHeight: 1.6 }}>
-                        Enter the 6-digit code we sent to{' '}
-                        <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>.
+                    <p style={{ fontSize: 14, color: 'var(--sbc-muted)', margin: '0 0 24px', fontWeight: 500, lineHeight: 1.6, textAlign: 'center' }}>
+                        We sent a 6-digit code to your email. Enter it below to continue.
                     </p>
 
                     {errorMsg && errorBox}
 
-                    <form id="sbc-login-2fa-form" onSubmit={handleVerify2fa} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                        <div>
-                            <label htmlFor="sbc-login-otp" style={labelStyle}>OTP Code</label>
-                            <input
-                                id="sbc-login-otp"
-                                className="sbc-auth-input no-icon"
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={6}
-                                value={otp}
-                                onChange={e => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
-                                placeholder="000000"
-                                required
-                                style={{ textAlign: 'center', fontSize: 22, fontWeight: 800, letterSpacing: '0.4em', height: 58 }}
-                            />
+                    <form id="sbc-login-2fa-form" onSubmit={handleVerify2fa} style={{ display: 'flex', flexDirection: 'column' }}>
+                        {/* 6-digit Code Inputs */}
+                        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 24 }}>
+                            {otpVals.map((val, idx) => (
+                                <input
+                                    key={idx}
+                                    id={`sbc-otp-${idx}`}
+                                    className="sbc-auth-input no-icon"
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={1}
+                                    value={val}
+                                    onChange={e => handleOtpChange(e.target.value, idx)}
+                                    onKeyDown={e => handleOtpKeyDown(e, idx)}
+                                    onPaste={handleOtpPaste}
+                                    required
+                                    style={{
+                                        width: 'calc((100% - 40px) / 6)',
+                                        height: 46,
+                                        textAlign: 'center',
+                                        fontSize: 18,
+                                        fontWeight: 700,
+                                        padding: 0,
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            ))}
                         </div>
 
                         <button
                             id="sbc-login-verify-btn"
                             className="sbc-auth-btn-primary"
                             type="submit"
-                            disabled={isVerifyLoading}
+                            disabled={isVerifyLoading || otpVals.some(v => !v)}
+                            style={{ marginBottom: 20 }}
                         >
-                            {isVerifyLoading ? <FloatingLoader /> : 'Verify Code'}
+                            {isVerifyLoading ? <FloatingLoader /> : 'Verify & continue'}
                         </button>
                     </form>
 
-                    <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: 'var(--sbc-body)', fontWeight: 500 }}>
-                        Didn't receive it?{' '}
+                    <div style={{ textAlign: 'center', margin: '0', fontSize: 13, color: 'var(--sbc-muted)', fontWeight: 500 }}>
+                        Didn't get it?{' '}
                         {timeLeft > 0 ? (
                             <span style={{ color: '#4f6dff', fontWeight: 700 }}>Resend in {timeLeft}s</span>
                         ) : (
@@ -343,7 +429,7 @@ const Login = () => {
                                 onClick={handleResendOTP}
                                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4f6dff', fontWeight: 700, fontSize: 13, padding: 0 }}
                             >
-                                Resend Code
+                                Resend code
                             </button>
                         )}
                     </div>

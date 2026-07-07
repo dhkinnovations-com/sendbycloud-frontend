@@ -294,15 +294,15 @@ video.object-cover {
 /* Login / register card */
 .sbc-auth-card {
   position: absolute;
-  left: max(30px, 3vw);
+  left: max(54px, 5.5vw);
   top: 50%;
   transform: translateY(-50%);
-  width: min(360px, 30vw);
-  min-width: 300px;
+  width: min(340px, 28vw);
+  min-width: 290px;
   background: var(--sbc-card-bg);
   border: 1px solid var(--sbc-card-border);
   border-radius: 24px;
-  padding: 36px;
+  padding: 30px 32px;
   box-shadow: 0 32px 80px -24px var(--sbc-card-shadow);
   transition: background .4s ease, border-color .4s ease, box-shadow .4s ease;
   z-index: 20;
@@ -405,7 +405,7 @@ video.object-cover {
     transform: none;
     width: 100%;
     min-width: 0;
-    max-width: 360px;
+    max-width: 340px;
   }
   .sbc-auth-cards { display: none; }
   .sbc-auth-marketing { display: none; }

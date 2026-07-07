@@ -291,6 +291,21 @@ const FloatingCards = () => {
     const [hoveredId, setHoveredId] = useState(null);
     const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
     const [layout, setLayout] = useState([]);
+    const [animate, setAnimate] = useState(false);
+    const [entryDone, setEntryDone] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setAnimate(true);
+        }, 50);
+        const doneTimer = setTimeout(() => {
+            setEntryDone(true);
+        }, 1200);
+        return () => {
+            clearTimeout(timer);
+            clearTimeout(doneTimer);
+        };
+    }, []);
 
     useEffect(() => {
         const handleResize = () => {
@@ -488,6 +503,19 @@ const FloatingCards = () => {
                 const isHovered = hoveredId === card.id;
                 const tip = cardHover[card.id];
 
+                const delay = idx * 75;
+
+                const opacity = entryDone ? 1 : (animate ? 1 : 0);
+                const transform = entryDone 
+                    ? `rotate(${item.rot}deg) scale(1)` 
+                    : (animate ? `rotate(${item.rot}deg) scale(1)` : `rotate(${item.rot}deg) scale(0.4)`);
+
+                const transition = entryDone
+                    ? 'left .35s ease, top .35s ease'
+                    : (animate ? 'transform .6s cubic-bezier(.34,1.56,.64,1), opacity .45s ease' : 'none');
+
+                const transitionDelay = entryDone ? '0ms' : (animate ? `${delay}ms` : '0ms');
+
                 return (
                     <div
                         key={card.id}
@@ -498,7 +526,10 @@ const FloatingCards = () => {
                             position: 'absolute',
                             left: Math.round(x),
                             top: Math.round(y),
-                            transform: `rotate(${item.rot}deg)`,
+                            opacity,
+                            transform,
+                            transition,
+                            transitionDelay,
                             zIndex: isHovered ? 30 : 6,
                             pointerEvents: 'auto',
                             cursor: 'grab',
