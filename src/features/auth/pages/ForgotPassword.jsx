@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Key, ArrowLeft, Shield, CheckCircle2 } from 'lucide-react';
+import { Key, ArrowLeft, Shield, Mail } from 'lucide-react';
 import { useGetForgotPassLinkMutation } from '../api/auth';
 import AuthLayout from '../components/AuthLayout';
 import FloatingLoader from '../../../shared/components/floatingLoader';
@@ -11,19 +11,6 @@ const ForgotPassword = () => {
     const [email, setEmail] = useState('');
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
-    const [countdown, setCountdown] = useState(5);
-
-    useEffect(() => {
-        let timer;
-        if (isSubmitted && countdown > 0) {
-            timer = setInterval(() => {
-                setCountdown(prev => prev - 1);
-            }, 1000);
-        } else if (countdown === 0) {
-            navigate('/login');
-        }
-        return () => clearInterval(timer);
-    }, [isSubmitted, countdown, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -34,6 +21,16 @@ const ForgotPassword = () => {
             setIsSubmitted(true);
         } catch (err) {
             setErrorMsg(err?.data?.message || err?.data?.msg || 'Failed to send reset link. Please try again.');
+        }
+    };
+
+    const handleResendForgotLink = async (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        setErrorMsg('');
+        try {
+            await sendForgotLink({ email }).unwrap();
+        } catch (err) {
+            setErrorMsg(err?.data?.message || err?.data?.msg || 'Failed to resend reset link. Please try again.');
         }
     };
 
@@ -107,22 +104,54 @@ const ForgotPassword = () => {
                 </div>
             ) : (
                 /* ── Success state ── */
-                <div style={{ textAlign: 'center' }}>
-                    <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
-                        <CheckCircle2 size={32} color="#4f6dff" />
+                <div>
+                    {/* Mail Icon */}
+                    <div style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 12,
+                        border: '1.5px solid var(--sbc-fborder)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 24,
+                        color: 'var(--sbc-strong)',
+                        margin: '0 auto 24px'
+                    }}>
+                        <Mail size={20} strokeWidth={1.8} />
                     </div>
-                    <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>Reset Link Sent</h2>
-                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', fontWeight: 500, lineHeight: 1.6, margin: '0 0 24px' }}>
-                        We sent a password reset link to <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>.
-                        Please check your inbox.
-                    </p>
+
+                    <h2 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 10px', letterSpacing: '-0.02em', textAlign: 'center' }}>
+                        Check your email
+                    </h2>
                     
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 16, fontSize: 14, color: 'var(--sbc-body)', fontWeight: 500 }}>
-                        <div style={{ width: 24, height: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 700, backgroundColor: '#4f6dff' }}>
-                            {countdown}
-                        </div>
-                        <span>Redirecting to sign in...</span>
-                    </div>
+                    <p style={{ fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 500, lineHeight: 1.6, margin: '0 0 24px', textAlign: 'center' }}>
+                        We sent a password reset link to<br />
+                        <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>
+                    </p>
+
+                    {errorMsg && errorBox}
+
+                    <button
+                        id="sbc-forgot-back-btn"
+                        className="sbc-auth-btn-primary"
+                        type="button"
+                        onClick={() => navigate('/login')}
+                        style={{ marginBottom: 20 }}
+                    >
+                        Back to sign in
+                    </button>
+
+                    <p style={{ textAlign: 'center', margin: '0', fontSize: 13, color: 'var(--sbc-muted)', fontWeight: 500 }}>
+                        Didn't receive it?{' '}
+                        <button
+                            type="button"
+                            onClick={handleResendForgotLink}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4f6dff', fontWeight: 700, fontSize: 13, padding: 0 }}
+                        >
+                            Resend link
+                        </button>
+                    </p>
                 </div>
             )}
         </AuthLayout>

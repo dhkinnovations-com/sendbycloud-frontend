@@ -408,7 +408,33 @@ const Home = ({ isNavOpen }) => {
                 await handleDownload(defaultKey);
                 return;
             }
-            // Let files.length > 1 fall through to the ZIP polling stream below
+
+            // Multiple files — Client-side on-the-fly parallel zip download
+            isDownloadingRef.current = true;
+            setIsPollingDownload(true);
+            try {
+                const response = await getDownloadDetails({ id: transferId, password: verifiedPassword, key }).unwrap();
+                if (response.status && response.files) {
+                    const { downloadZipClient } = await import('../../../shared/services/downloadZipClient');
+                    await downloadZipClient({
+                        files: response.files,
+                        zipName: `SendByCloud-${transferId}.zip`,
+                        onProgress: (p) => {
+                            console.log(`Zip download progress: ${Math.round(p.progress)}%`);
+                        }
+                    });
+                    setIsDownloadStarted(true);
+                } else {
+                    showToast("Unable to fetch download URLs.");
+                }
+            } catch (err) {
+                console.error("Client zip download error:", err);
+                showToast("Download failed. Please try again.");
+            } finally {
+                setIsPollingDownload(false);
+                isDownloadingRef.current = false;
+            }
+            return;
         }
 
         isDownloadingRef.current = true;

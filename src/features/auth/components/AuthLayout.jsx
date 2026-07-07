@@ -254,6 +254,23 @@ const allCards = [
     }
 ];
 
+// ── Hover tooltip metadata per card id ──────────────────────────────────────
+const cardHover = {
+    audio:  { type: 'WAV',   name: 'track.wav',      meta: 'WAV · Lossless audio',       desc: 'Studio master delivered without a single sample lost.' },
+    video:  { type: 'MP4',   name: 'launch.mp4',     meta: 'MP4 · 2:14 · H.264',         desc: 'Streams in the browser the moment the link opens.' },
+    dwg:    { type: 'DWG',   name: 'floor-plan.dwg', meta: 'AutoCAD · 56 MB',             desc: 'Full-fidelity CAD file, layers and all.' },
+    img:    { type: 'IMAGE', name: 'hero.png',        meta: 'PNG · 4000×2500 · 8.4 MB',   desc: 'Full-resolution export, color profile intact, ready for print or web.' },
+    zip:    { type: 'ZIP',   name: 'assets.zip',      meta: '248 files',                   desc: 'All assets bundled in one link — ready to unzip.' },
+    pdf:    { type: 'PDF',   name: 'brief.pdf',       meta: '2.4 MB',                      desc: 'Opens instantly in any browser, no app needed.' },
+    psd:    { type: 'PSD',   name: 'poster.psd',      meta: 'Photoshop · 64 MB',           desc: 'Layers and smart objects intact, ready to open.' },
+    xls:    { type: 'XLSX',  name: 'budget.xlsx',     meta: '1.2 MB',                      desc: 'Formulas and charts come through perfectly.' },
+    enc:    { type: 'AES',   name: 'End-to-end',      meta: 'AES-256 Encrypted',           desc: 'Every byte is encrypted in transit and at rest.' },
+    pass:   { type: 'LOCK',  name: 'Password',        meta: 'Protected Link',              desc: 'Only people with the password can open your link.' },
+    once:   { type: '1×',    name: 'One-time',        meta: 'Download Once',               desc: 'The link self-destructs after a single download.' },
+    speed:  { type: '⚡',    name: 'Edge-fast',       meta: 'Global Delivery',             desc: 'Routed through the nearest edge node the instant you hit send.' },
+    expiry: { type: '⏱',    name: 'Auto-expiry',     meta: 'Expires in 7 days',           desc: 'Links vanish automatically — zero cleanup on your end.' },
+};
+
 const cardSizes = {
     audio: { w: 172, h: 84 },
     video: { w: 184, h: 142 },
@@ -271,6 +288,7 @@ const cardSizes = {
 };
 
 const FloatingCards = () => {
+    const [hoveredId, setHoveredId] = useState(null);
     const [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
     const [layout, setLayout] = useState([]);
 
@@ -408,6 +426,7 @@ const FloatingCards = () => {
 
     const handleMouseDown = (e) => {
         e.preventDefault();
+        setHoveredId(null);
         const cardEl = e.currentTarget;
         const inner = cardEl.firstElementChild;
         
@@ -466,22 +485,91 @@ const FloatingCards = () => {
                 x = Math.max(gapL, Math.min(x, panelL - w));
                 y = Math.max(topLimit, Math.min(y, botLimit - h));
 
+                const isHovered = hoveredId === card.id;
+                const tip = cardHover[card.id];
+
                 return (
                     <div
                         key={card.id}
                         onMouseDown={handleMouseDown}
+                        onMouseEnter={() => setHoveredId(card.id)}
+                        onMouseLeave={() => setHoveredId(null)}
                         style={{
                             position: 'absolute',
                             left: Math.round(x),
                             top: Math.round(y),
                             transform: `rotate(${item.rot}deg)`,
-                            zIndex: 6,
+                            zIndex: isHovered ? 30 : 6,
                             pointerEvents: 'auto',
                             cursor: 'grab',
                             userSelect: 'none'
                         }}
                     >
                         {card.element}
+
+                        {/* ── Hover tooltip ── */}
+                        {tip && (
+                            <div style={{
+                                position: 'absolute',
+                                bottom: `calc(100% + 10px)`,
+                                left: '50%',
+                                transform: `translateX(-50%) rotate(${-item.rot}deg)`,
+                                width: 220,
+                                background: 'var(--sbc-card-bg)',
+                                border: '1px solid var(--sbc-card-border)',
+                                borderRadius: 14,
+                                padding: '12px 14px',
+                                boxShadow: '0 16px 40px -12px rgba(0,0,0,.18)',
+                                pointerEvents: 'none',
+                                opacity: isHovered ? 1 : 0,
+                                transform: isHovered
+                                    ? `translateX(-50%) rotate(${-item.rot}deg) translateY(0px)`
+                                    : `translateX(-50%) rotate(${-item.rot}deg) translateY(6px)`,
+                                transition: 'opacity .18s ease, transform .18s ease',
+                                zIndex: 40,
+                            }}>
+                                {/* Type badge + filename */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
+                                    <span style={{
+                                        padding: '2px 6px',
+                                        borderRadius: 5,
+                                        background: 'var(--sbc-fbg)',
+                                        border: '1px solid var(--sbc-fborder)',
+                                        fontSize: 9,
+                                        fontWeight: 800,
+                                        color: 'var(--sbc-label)',
+                                        letterSpacing: '.04em',
+                                        textTransform: 'uppercase',
+                                        flexShrink: 0
+                                    }}>{tip.type}</span>
+                                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--sbc-strong)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tip.name}</span>
+                                </div>
+                                {/* Meta line */}
+                                <div style={{ fontSize: 11, color: 'var(--sbc-muted)', fontWeight: 500, marginBottom: 6 }}>{tip.meta}</div>
+                                {/* Description */}
+                                <div style={{ fontSize: 11.5, color: 'var(--sbc-body)', lineHeight: 1.5, marginBottom: 10 }}>{tip.desc}</div>
+                                {/* Drag hint */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10.5, color: 'var(--sbc-or)', fontWeight: 500 }}>
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+                                    </svg>
+                                    Drag to reposition
+                                </div>
+                                {/* Tooltip arrow */}
+                                <div style={{
+                                    position: 'absolute',
+                                    bottom: -6,
+                                    left: '50%',
+                                    transform: 'translateX(-50%) rotate(45deg)',
+                                    width: 10,
+                                    height: 10,
+                                    background: 'var(--sbc-card-bg)',
+                                    border: '1px solid var(--sbc-card-border)',
+                                    borderTop: 'none',
+                                    borderLeft: 'none',
+                                }} />
+                            </div>
+                        )}
                     </div>
                 );
             })}
@@ -504,22 +592,17 @@ const FloatingCards = () => {
  * @param {{ navLink: string, navLinkLabel: string, children: React.ReactNode }} props
  */
 const AuthLayout = ({ navLink, navLinkLabel, children }) => {
-    const [quote, setQuote] = useState({ e: 'TRUSTED WORLDWIDE', h: 'Files that arrive, every time.', s: 'A global delivery network moves your transfers fast, wherever they need to land.' });
+    const [quote, setQuote] = useState({ e: 'DELIVER WITH CONFIDENCE', h: 'Share files the professional way.', s: 'Secure delivery, instant previews, and activity tracking—all in one place.' });
 
     useEffect(() => {
         const quotes = [
-            { e: 'ANY FILE, ANY SIZE',   h: "Toss it in. We'll handle it.",      s: 'Video, audio, archives, CAD, PDFs — drop any mix of files and share one secure, self-expiring link.' },
-            { e: 'FAST & SECURE',        h: 'Big files, gone in a blink.',        s: 'Drag, drop, and share a link in seconds — fully encrypted the instant you hit send.' },
-            { e: 'SHARE WITHOUT LIMITS', h: 'Every file, one secure link.',       s: 'Send to anyone, anywhere — no account needed on their end, no hoops to jump through.' },
-            { e: 'BUILT FOR PROS',       h: 'Heavy files, handled with ease.',    s: 'RAW video, lossless audio, huge archives, CAD sets — delivered fast and encrypted.' },
-            { e: 'EFFORTLESSLY SIMPLE',  h: 'Sending, beautifully simple.',       s: 'From your desktop to their inbox in three clicks — no fuss, no friction, ever.' },
-            { e: 'PRIVATE BY DESIGN',    h: 'Yours to send. Yours to expire.',    s: 'One-time links and auto-expiry put you in full control of every file you share.' },
-            { e: 'NO MORE LIMITS',       h: 'Up to 20GB, gone in a click.',       s: 'Forget attachment caps — send the whole project in a single secure link.' },
-            { e: 'TRUSTED WORLDWIDE',    h: 'Files that arrive, every time.',     s: 'A global delivery network moves your transfers fast, wherever they need to land.' },
-            { e: 'END-TO-END SECURE',    h: 'Locked tight, start to finish.',     s: 'AES-256 encryption in transit and at rest — security you never have to think about.' },
-            { e: 'FOR EVERY CREATOR',    h: 'Deliver work that wows.',            s: 'Branded links and clean handoffs your clients will actually remember.' },
-            { e: 'ONE LINK, DONE',       h: "Share it once. That's it.",          s: 'Bundle any mix of files into a single secure link and send it on its way.' },
-            { e: 'ALWAYS ON',            h: 'Your files, in the fast lane.',      s: 'Edge-accelerated transfers move your data the moment you hit send.' },
+            { e: 'DELIVER WITH CONFIDENCE', h: 'Share files the professional way.', s: 'Secure delivery, instant previews, and activity tracking—all in one place.' },
+            { e: 'PREVIEW BEFORE DOWNLOAD', h: 'Instant previews for every delivery.', s: 'A faster way to review files before downloading.' },
+            { e: 'READY FOR MORE', h: 'Get 30 GB. Free.', s: 'More space for your work, without worrying about storage limits.' },
+            { e: 'BUILT FOR TRUST', h: 'Every file stays protected.', s: "Your content stays private from the moment it's shared." },
+            { e: 'TRACK EVERY DELIVERY', h: 'Stay informed every step of the way.', s: 'See when your files are viewed, downloaded, and accessed with complete visibility.' },
+            { e: 'SMART ACCESS', h: 'Every link, tailored to your needs.', s: 'Choose who can access your files, for how long, and how many times.' },
+            { e: 'IMPORT FROM LINKS', h: 'from Drive link to SendByCloud.', s: 'Bring content directly from supported cloud links—no download required.' },
         ];
         const idx = Math.floor(Math.random() * quotes.length);
         setQuote(quotes[idx]);

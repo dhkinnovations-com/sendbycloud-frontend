@@ -865,13 +865,24 @@ const PreviewModal = ({
                                                                             }
                                                                         }
                                                                     }
-                                                                }
-
-                                                                else {
-                                                                    const zipDownloadUrl = password
-                                                                        ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
-                                                                        : `${BASE_URL}/api/download/download-zip/${transferId}`;
-                                                                    await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
+                                                                } else {
+                                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                    const data = await response.json();
+                                                                    if (data.status && data.files) {
+                                                                        const { downloadZipClient } = await import('../services/downloadZipClient');
+                                                                        await downloadZipClient({
+                                                                            files: data.files,
+                                                                            zipName: `SendByCloud-${transferId}.zip`,
+                                                                            onProgress: (p) => {
+                                                                                console.log(`Zip download progress: ${Math.round(p.progress)}%`);
+                                                                            }
+                                                                        });
+                                                                    } else {
+                                                                        const zipDownloadUrl = password
+                                                                            ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
+                                                                            : `${BASE_URL}/api/download/download-zip/${transferId}`;
+                                                                        await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
+                                                                    }
                                                                 }
                                                             } catch (err) {
                                                                 console.error("Failed to download native file:", err);
@@ -1575,10 +1586,18 @@ const PreviewModal = ({
                                                                         }
                                                                         // Download all (ZIP)
                                                                         else {
-                                                                            const zipDownloadUrl = password
-                                                                                ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
-                                                                                : `${BASE_URL}/api/download/download-zip/${transferId}`;
-                                                                            await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
+                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                            const data = await response.json();
+                                                                            if (data.status && data.files) {
+                                                                                const { downloadZipClient } = await import('../services/downloadZipClient');
+                                                                                await downloadZipClient({
+                                                                                    files: data.files,
+                                                                                    zipName: `SendByCloud-${transferId}.zip`,
+                                                                                    onProgress: (p) => {
+                                                                                        console.log(`Zip download progress: ${Math.round(p.progress)}%`);
+                                                                                    }
+                                                                                });
+                                                                            }
                                                                         }
                                                                     } catch (err) {
                                                                         console.error("Failed to download native file:", err);

@@ -213,7 +213,11 @@ const PasswordTab = () => {
                                         placeholder="Type it again to verify"
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
-                                        className="w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700 rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
+                                        className={`w-full px-5 py-3.5 bg-gray-50 dark:bg-zinc-800/50 border rounded-xl text-[14px] font-medium text-gray-800 dark:text-zinc-200 outline-none focus:bg-white dark:focus:bg-zinc-800 focus:ring-4 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500 ${
+                                            confirmPassword && !newPassword.startsWith(confirmPassword)
+                                                ? 'border-red-500 dark:border-red-500/80 focus:border-red-500 dark:focus:border-red-500/80 focus:ring-red-500/10 dark:focus:ring-red-500/10'
+                                                : 'border-gray-200 dark:border-zinc-700 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-[#2e3d8e]/10 dark:focus:ring-blue-500/10'
+                                        }`}
                                     />
                                     <button
                                         type="button"

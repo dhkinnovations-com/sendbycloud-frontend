@@ -122,7 +122,13 @@ const ResetPassword = () => {
                                 onChange={e => setConfirmPassword(e.target.value)}
                                 placeholder="Re-enter new password"
                                 required
-                                style={{ paddingRight: 46 }}
+                                style={{
+                                    paddingRight: 46,
+                                    ...(confirmPassword && !password.startsWith(confirmPassword) ? {
+                                        borderColor: '#ef4444',
+                                        boxShadow: '0 0 0 3px rgba(239, 68, 68, 0.15)'
+                                    } : {})
+                                }}
                             />
                             <span
                                 onClick={() => setShowConfirmPass(p => !p)}

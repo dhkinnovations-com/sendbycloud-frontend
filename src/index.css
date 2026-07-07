@@ -43,7 +43,7 @@
 }
 
 .dark {
-  --sbc-bg: radial-gradient(900px 720px at 60% 22%, rgba(111,134,255,.28), transparent 60%), radial-gradient(820px 680px at 96% 104%, rgba(246,160,121,.18), transparent 56%), linear-gradient(135deg,#0b0d20 0%,#10132c 52%,#0a0c1d 100%);
+  --sbc-bg: radial-gradient(900px 720px at 60% 22%, rgba(111,134,255,.15), transparent 60%), radial-gradient(820px 680px at 96% 104%, rgba(246,160,121,.1), transparent 56%), #09090b;
   --sbc-strong: #f3f5ff;
   --sbc-body: #a3abce;
   --sbc-muted: #9aa3c4;
@@ -51,22 +51,22 @@
   --sbc-label: #c5cce2;
   --sbc-seg-bg: rgba(255,255,255,.06);
   --sbc-seg-border: rgba(255,255,255,.08);
-  --sbc-card-bg: #14172e;
+  --sbc-card-bg: #12141a;
   --sbc-card-shadow: rgba(0,0,0,.7);
   --sbc-card-shadow2: rgba(0,0,0,.35);
-  --sbc-card-border: rgba(255,255,255,.07);
-  --sbc-fbg: rgba(255,255,255,.04);
-  --sbc-fborder: rgba(255,255,255,.1);
-  --sbc-ffocus: rgba(255,255,255,.08);
-  --sbc-gbtn-bg: rgba(255,255,255,.04);
+  --sbc-card-border: rgba(255,255,255,.08);
+  --sbc-fbg: rgba(255,255,255,.03);
+  --sbc-fborder: rgba(255,255,255,.08);
+  --sbc-ffocus: rgba(255,255,255,.06);
+  --sbc-gbtn-bg: rgba(255,255,255,.03);
   --sbc-gbtn-text: #e8ebf5;
-  --sbc-gbtn-hover-border: rgba(255,255,255,.22);
-  --sbc-gbtn-hover-bg: rgba(255,255,255,.08);
-  --sbc-divider: rgba(255,255,255,.1);
+  --sbc-gbtn-hover-border: rgba(255,255,255,.2);
+  --sbc-gbtn-hover-bg: rgba(255,255,255,.06);
+  --sbc-divider: rgba(255,255,255,.08);
   --sbc-or: #737d9f;
-  --sbc-cbg: rgba(255,255,255,.07);
+  --sbc-cbg: rgba(255,255,255,.05);
   --sbc-cblur: 14px;
-  --sbc-cbd: rgba(255,255,255,.15);
+  --sbc-cbd: rgba(255,255,255,.1);
   --sbc-csh: rgba(0,0,0,.6);
   --sbc-ctext: #f3f5ff;
   --sbc-csub: #aab2d0;
@@ -294,15 +294,15 @@ video.object-cover {
 /* Login / register card */
 .sbc-auth-card {
   position: absolute;
-  left: max(60px, 7vw);
+  left: max(30px, 3vw);
   top: 50%;
   transform: translateY(-50%);
-  width: min(400px, 34vw);
-  min-width: 350px;
+  width: min(360px, 30vw);
+  min-width: 300px;
   background: var(--sbc-card-bg);
   border: 1px solid var(--sbc-card-border);
   border-radius: 24px;
-  padding: 40px;
+  padding: 36px;
   box-shadow: 0 32px 80px -24px var(--sbc-card-shadow);
   transition: background .4s ease, border-color .4s ease, box-shadow .4s ease;
   z-index: 20;
@@ -337,14 +337,14 @@ video.object-cover {
   width: 100%;
   height: 48px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #4f6dff 0%, #7d62ff 100%);
+  background: #2e3d8e;
   color: #fff;
   font-size: 15px;
   font-weight: 700;
   border: none;
   cursor: pointer;
-  transition: opacity .15s, transform .15s, box-shadow .15s;
-  box-shadow: 0 8px 24px -8px rgba(79,109,255,.6);
+  transition: background .15s, transform .15s, box-shadow .15s;
+  box-shadow: 0 8px 24px -8px rgba(46, 61, 142, 0.4);
   font-family: inherit;
   display: flex;
   align-items: center;
@@ -352,9 +352,9 @@ video.object-cover {
   gap: 8px;
 }
 .sbc-auth-btn-primary:hover:not(:disabled) {
-  opacity: .92;
+  background: #1f295e;
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px -8px rgba(79,109,255,.7);
+  box-shadow: 0 12px 28px -8px rgba(46, 61, 142, 0.5);
 }
 .sbc-auth-btn-primary:active:not(:disabled) { transform: scale(.98); }
 .sbc-auth-btn-primary:disabled { opacity: .6; cursor: not-allowed; }
@@ -405,7 +405,7 @@ video.object-cover {
     transform: none;
     width: 100%;
     min-width: 0;
-    max-width: 400px;
+    max-width: 360px;
   }
   .sbc-auth-cards { display: none; }
   .sbc-auth-marketing { display: none; }
