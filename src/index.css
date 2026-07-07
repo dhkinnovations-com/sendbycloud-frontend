@@ -2,6 +2,86 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --sbc-bg: radial-gradient(900px 720px at 60% 22%, rgba(111,134,255,.14), transparent 60%), radial-gradient(820px 680px at 96% 104%, rgba(246,160,121,.12), transparent 56%), linear-gradient(135deg,#f8faff 0%,#eef2fb 52%,#e9eef9 100%);
+  --sbc-strong: #181b3d;
+  --sbc-body: #6d7591;
+  --sbc-muted: #7a8197;
+  --sbc-nav: #5b6275;
+  --sbc-label: #3a4166;
+  --sbc-seg-bg: rgba(231,236,246,.8);
+  --sbc-seg-border: transparent;
+  --sbc-card-bg: #fff;
+  --sbc-card-shadow: rgba(26,32,86,.45);
+  --sbc-card-shadow2: rgba(26,32,86,.05);
+  --sbc-card-border: rgba(20,22,58,.05);
+  --sbc-fbg: #f6f8fc;
+  --sbc-fborder: #e3e8f1;
+  --sbc-ffocus: #fff;
+  --sbc-gbtn-bg: #fff;
+  --sbc-gbtn-text: #2c3147;
+  --sbc-gbtn-hover-border: #c4cdde;
+  --sbc-gbtn-hover-bg: #fafbfe;
+  --sbc-divider: #e8ecf4;
+  --sbc-or: #a3abbe;
+  --sbc-cbg: #fff;
+  --sbc-cblur: 0px;
+  --sbc-cbd: rgba(20,22,58,.05);
+  --sbc-csh: rgba(26,32,86,.45);
+  --sbc-ctext: #1c2147;
+  --sbc-csub: #7681a3;
+  --sbc-wav-bg: #e1f7f0;
+  --sbc-wav-fg: #0e9974;
+  --sbc-mp4-bg: #ece9ff;
+  --sbc-mp4-fg: #6a5bd0;
+  --sbc-dwg-bg: #e2e9ff;
+  --sbc-dwg-fg: #2f4fd6;
+  --sbc-dwg-thumb: #eef4fb;
+  --sbc-enc-fg: #0e9974;
+  --sbc-pass-fg: #4f6dff;
+  --sbc-once-fg: #e0653c;
+}
+
+.dark {
+  --sbc-bg: radial-gradient(900px 720px at 60% 22%, rgba(111,134,255,.28), transparent 60%), radial-gradient(820px 680px at 96% 104%, rgba(246,160,121,.18), transparent 56%), linear-gradient(135deg,#0b0d20 0%,#10132c 52%,#0a0c1d 100%);
+  --sbc-strong: #f3f5ff;
+  --sbc-body: #a3abce;
+  --sbc-muted: #9aa3c4;
+  --sbc-nav: #a3abce;
+  --sbc-label: #c5cce2;
+  --sbc-seg-bg: rgba(255,255,255,.06);
+  --sbc-seg-border: rgba(255,255,255,.08);
+  --sbc-card-bg: #14172e;
+  --sbc-card-shadow: rgba(0,0,0,.7);
+  --sbc-card-shadow2: rgba(0,0,0,.35);
+  --sbc-card-border: rgba(255,255,255,.07);
+  --sbc-fbg: rgba(255,255,255,.04);
+  --sbc-fborder: rgba(255,255,255,.1);
+  --sbc-ffocus: rgba(255,255,255,.08);
+  --sbc-gbtn-bg: rgba(255,255,255,.04);
+  --sbc-gbtn-text: #e8ebf5;
+  --sbc-gbtn-hover-border: rgba(255,255,255,.22);
+  --sbc-gbtn-hover-bg: rgba(255,255,255,.08);
+  --sbc-divider: rgba(255,255,255,.1);
+  --sbc-or: #737d9f;
+  --sbc-cbg: rgba(255,255,255,.07);
+  --sbc-cblur: 14px;
+  --sbc-cbd: rgba(255,255,255,.15);
+  --sbc-csh: rgba(0,0,0,.6);
+  --sbc-ctext: #f3f5ff;
+  --sbc-csub: #aab2d0;
+  --sbc-wav-bg: rgba(34,211,156,.2);
+  --sbc-wav-fg: #7ee8c4;
+  --sbc-mp4-bg: rgba(124,98,255,.24);
+  --sbc-mp4-fg: #c2b5ff;
+  --sbc-dwg-bg: rgba(79,109,255,.24);
+  --sbc-dwg-fg: #aebaff;
+  --sbc-dwg-thumb: rgba(255,255,255,.06);
+  --sbc-enc-fg: #4fe0b0;
+  --sbc-pass-fg: #9fb0ff;
+  --sbc-once-fg: #ff9166;
+}
+
 html,
 body,
 #root {
@@ -193,10 +273,8 @@ video.object-cover {
   height: 100vh;
   min-height: 780px;
   overflow: hidden;
-  background:
-    radial-gradient(900px 720px at 60% 22%, rgba(111,134,255,.14), transparent 60%),
-    radial-gradient(820px 680px at 96% 104%, rgba(246,160,121,.12), transparent 56%),
-    linear-gradient(135deg, #f8faff 0%, #eef2fb 52%, #e9eef9 100%);
+  background: var(--sbc-bg);
+  transition: background .4s ease;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
                'Helvetica Neue', 'Segoe UI', Arial, sans-serif;
 }
@@ -221,10 +299,12 @@ video.object-cover {
   transform: translateY(-50%);
   width: min(400px, 34vw);
   min-width: 350px;
-  background: #fff;
+  background: var(--sbc-card-bg);
+  border: 1px solid var(--sbc-card-border);
   border-radius: 24px;
   padding: 40px;
-  box-shadow: 0 32px 80px -24px rgba(26,32,86,.45), 0 0 0 1px rgba(20,22,58,.05);
+  box-shadow: 0 32px 80px -24px var(--sbc-card-shadow);
+  transition: background .4s ease, border-color .4s ease, box-shadow .4s ease;
   z-index: 20;
 }
 
@@ -233,21 +313,21 @@ video.object-cover {
   width: 100%;
   height: 48px;
   padding: 0 44px 0 16px;
-  background: #f6f8fc;
-  border: 1.5px solid #e3e8f1;
+  background: var(--sbc-fbg);
+  border: 1.5px solid var(--sbc-fborder);
   border-radius: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #181b3d;
+  color: var(--sbc-strong);
   outline: none;
   transition: border-color .15s, background .15s, box-shadow .15s;
   font-family: inherit;
   box-sizing: border-box;
 }
-.sbc-auth-input::placeholder { color: #a3abbe; }
+.sbc-auth-input::placeholder { color: var(--sbc-or); }
 .sbc-auth-input:focus {
   border-color: #4f6dff;
-  background: #fff;
+  background: var(--sbc-ffocus);
   box-shadow: 0 0 0 3px rgba(79,109,255,.12);
 }
 .sbc-auth-input.no-icon { padding-right: 16px; }
@@ -284,11 +364,11 @@ video.object-cover {
   width: 100%;
   height: 48px;
   border-radius: 12px;
-  background: #fff;
-  color: #2c3147;
+  background: var(--sbc-gbtn-bg);
+  color: var(--sbc-gbtn-text);
   font-size: 14px;
   font-weight: 600;
-  border: 1.5px solid #e3e8f1;
+  border: 1.5px solid var(--sbc-fborder);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -298,8 +378,8 @@ video.object-cover {
   font-family: inherit;
 }
 .sbc-auth-btn-google:hover:not(:disabled) {
-  border-color: #c4cdde;
-  background: #fafbfe;
+  border-color: var(--sbc-gbtn-hover-border);
+  background: var(--sbc-gbtn-hover-bg);
   box-shadow: 0 2px 8px rgba(0,0,0,.07);
 }
 .sbc-auth-btn-google:disabled { opacity: .6; cursor: not-allowed; }
@@ -331,3 +411,10 @@ video.object-cover {
   .sbc-auth-marketing { display: none; }
   .sbc-auth-nav { padding: 0 20px; height: 76px; }
 }
+
+@keyframes danceA { 0%,100% { transform: translate(0,0) rotate(0deg); } 25% { transform: translate(5px,-9px) rotate(2.2deg); } 50% { transform: translate(0,-13px) rotate(0deg); } 75% { transform: translate(-5px,-9px) rotate(-2.2deg); } }
+@keyframes danceB { 0%,100% { transform: translate(0,0) rotate(0deg); } 25% { transform: translate(-6px,7px) rotate(-2deg); } 50% { transform: translate(0,12px) rotate(0deg); } 75% { transform: translate(6px,7px) rotate(2deg); } }
+@keyframes bob { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-13px) rotate(1.5deg); } }
+@keyframes swee { 0%,100% { transform: translate(0,0) rotate(-2deg); } 50% { transform: translate(7px,-7px) rotate(3deg); } }
+@keyframes teq { 0%,100% { transform: scaleY(.4); } 50% { transform: scaleY(1); } }
+@keyframes twk { 0%,100% { opacity:.2; transform:scale(.7); } 50% { opacity:1; transform:scale(1); } }

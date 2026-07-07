@@ -125,7 +125,7 @@ const Register = () => {
     };
 
     // ── Shared style snippets ──────────────────────────────────────────────
-    const labelStyle = { display: 'block', fontSize: 11.5, fontWeight: 700, color: '#3a4166', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '.05em' };
+    const labelStyle = { display: 'block', fontSize: 11.5, fontWeight: 700, color: 'var(--sbc-label)', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '.05em' };
     const errorBox = (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
             <Shield size={14} color="#ef4444" style={{ flexShrink: 0 }} />
@@ -145,10 +145,10 @@ const Register = () => {
                             <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                         </svg>
                     </div>
-                    <h2 style={{ fontSize: 22, fontWeight: 800, color: '#181b3d', margin: '0 0 10px', letterSpacing: '-0.02em' }}>Check your email</h2>
-                    <p style={{ fontSize: 14, color: '#6d7591', fontWeight: 500, lineHeight: 1.6, margin: '0 0 24px' }}>
+                    <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 10px', letterSpacing: '-0.02em' }}>Check your email</h2>
+                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', fontWeight: 500, lineHeight: 1.6, margin: '0 0 24px' }}>
                         We sent a verification link to{' '}
-                        <strong style={{ color: '#181b3d' }}>{email}</strong>.
+                        <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>.
                         Click it to complete your registration.
                     </p>
                     <button
@@ -165,10 +165,10 @@ const Register = () => {
             ) : (
                 /* ── Registration form ── */
                 <div>
-                    <h1 style={{ fontSize: 26, fontWeight: 800, color: '#181b3d', margin: '0 0 5px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                    <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 5px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
                         Create account
                     </h1>
-                    <p style={{ fontSize: 14, color: '#6d7591', margin: '0 0 24px', fontWeight: 500 }}>
+                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', margin: '0 0 24px', fontWeight: 500 }}>
                         Start sending files securely today
                     </p>
 
@@ -186,9 +186,9 @@ const Register = () => {
 
                     {/* Divider */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-                        <div style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
-                        <span style={{ fontSize: 11, fontWeight: 700, color: '#a3abbe', textTransform: 'uppercase', letterSpacing: '.06em' }}>or register</span>
-                        <div style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
+                        <div style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
+                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--sbc-or)', textTransform: 'uppercase', letterSpacing: '.06em' }}>or register</span>
+                        <div style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
                     </div>
 
                     {errorMsg && errorBox}
@@ -240,7 +240,7 @@ const Register = () => {
                                     type="button"
                                     id="sbc-register-toggle-pass"
                                     onClick={() => setShowPass(p => !p)}
-                                    style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#a3abbe', display: 'flex', padding: 0 }}
+                                    style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sbc-or)', display: 'flex', padding: 0 }}
                                     aria-label={showPass ? 'Hide password' : 'Show password'}
                                 >
                                     {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -261,7 +261,7 @@ const Register = () => {
                     </form>
 
                     {/* Login link */}
-                    <p style={{ textAlign: 'center', marginTop: 22, fontSize: 13, color: '#6d7591', fontWeight: 500 }}>
+                    <p style={{ textAlign: 'center', marginTop: 22, fontSize: 13, color: 'var(--sbc-body)', fontWeight: 500 }}>
                         Already have an account?{' '}
                         <Link to="/login" style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
                             Sign in

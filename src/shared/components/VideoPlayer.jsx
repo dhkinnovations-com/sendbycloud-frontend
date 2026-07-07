@@ -41,7 +41,7 @@ const isHlsSource = (url) => {
 };
 
 const makeHlsConfig = (xhrSetup) => ({
-    startLevel: 0, 
+    startLevel: 0,
     capLevelToPlayerSize: false,
     enableWorker: true,
     startFragPrefetch: true,
@@ -346,7 +346,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
     const isPortrait = usePortrait();
-    const isSplitLayout = isCompactUi && !fullBleed;
+    const isSplitLayout = isCompactUi && (!isPortrait || !fullBleed);
     const reduxToken = useSelector(selectCurrentToken);
     const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
 
@@ -413,7 +413,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const speedHistoryRef = useRef([]);
 
     useEffect(() => {
-        if (qualities && qualities.length > 0) return; 
+        if (qualities && qualities.length > 0) return;
         if (!fileSize || !durationSec || durationSec === 0) return;
 
         const interval = setInterval(() => {
@@ -1076,19 +1076,18 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 : (isTheaterLayout || fullBleed)
                     ? 'relative h-full w-full overflow-hidden'
                     : 'relative h-full w-full overflow-hidden'
-                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${(isTheaterLayout || mobileViewportFullscreen || fullBleed) ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'} ${isSplitLayout ? 'flex flex-col justify-center rounded-[18px] bg-black sm:bg-[#202024]' : ''}`}
+                } group select-none ${!showControls && isPlaying ? 'cursor-none' : ''} ${(isTheaterLayout || mobileViewportFullscreen || fullBleed) ? 'border-0 shadow-none rounded-none bg-black' : 'shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-white/5 rounded-2xl bg-transparent'} ${isSplitLayout ? 'flex flex-col justify-center rounded-[20px] bg-black overflow-hidden shadow-2xl' : ''}`}
             onMouseMove={() => resetControlsTimeout(false)}
             onMouseLeave={() => isPlaying && !mobileViewportFullscreen && !isCompactUi && setShowControls(false)}
             onTouchStart={() => resetControlsTimeout(true)}
             onContextMenu={(e) => e.preventDefault()}
         >
-            <div className={isSplitLayout ? 'relative w-full bg-black shrink-0 overflow-hidden rounded-t-[18px]' : 'absolute inset-0'}
-                style={isSplitLayout ? { aspectRatio: videoRatio } : {}}>
+            <div className={isSplitLayout ? 'relative w-full flex-1 bg-black overflow-hidden min-h-0' : 'absolute inset-0'}>
                 {[0, 1].map((slot) => (
                     <video
                         key={slot}
                         ref={slot === 0 ? videoSlot0Ref : videoSlot1Ref}
-                        className={`absolute inset-0 h-full w-full object-contain cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
+                        className={`absolute inset-0 h-full w-full ${isSplitLayout ? 'object-cover' : 'object-contain'} cursor-default ${activeSlot === slot ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'}`}
                         onContextMenu={(e) => e.preventDefault()}
                         onTimeUpdate={(e) => {
                             if (slot !== activeSlotRef.current || seekingRef.current) return;
@@ -1209,31 +1208,46 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                     </div>
                 )}
 
-                {/* Split Layout Seekbar (pinned to bottom of video) */}
-                {isSplitLayout && (
-                    <div className="absolute left-0 right-0 bottom-0 px-3 pt-5 pb-2.5 bg-gradient-to-t from-black/50 to-transparent pointer-events-auto z-40">
-                        <div
-                            ref={progressBarRef}
-                            className="relative flex h-6 w-full cursor-pointer items-center touch-manipulation"
-                            onMouseDown={handleSeekStart}
-                            onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
-                        >
-                            <div className="relative h-[3px] sm:h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
-                                <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                                <div className="absolute inset-y-0 left-0 z-10 bg-[#3B82F6]" style={{ width: `${progress}%` }} />
-                            </div>
-                            <div className="absolute h-[12px] w-[12px] rounded-full bg-white shadow-sm z-20"
-                                style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
-                        </div>
+
+
+
+                {/* Quality pill — split layout: top-left inside video */}
+                {isSplitLayout && actualRes && (
+                    <div className="pointer-events-none absolute top-3 left-3 z-20">
+                        <span className="rounded-[8px] bg-black/55 backdrop-blur-sm px-[10px] py-[4px] text-[11px] font-[700] uppercase tracking-wider text-white">
+                            {actualRes}
+                        </span>
                     </div>
                 )}
 
-                {/* Quality pill for split layout */}
-                {isSplitLayout && actualRes && (
-                    <div className="pointer-events-none absolute top-3 left-3 z-20">
-                        <span className="rounded-[6px] bg-white/15 backdrop-blur-md px-[8px] py-[3px] text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
-                            {actualRes}
-                        </span>
+                {/* Download icon — split layout: top-right inside video */}
+                {isSplitLayout && onDownload && (
+                    <div className="pointer-events-auto absolute top-3 right-3 z-20">
+                        <button type="button" onClick={onDownload} className="w-8 h-8 flex items-center justify-center text-white/90 hover:text-white">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M12 2a10 10 0 100 20A10 10 0 0012 2z" />
+                                <path d="M12 8v4m0 0l-2-2m2 2l2-2M8 16h8" />
+                            </svg>
+                        </button>
+                    </div>
+                )}
+
+                {/* Progress bar — overlaid at bottom of video, exactly like reference */}
+                {isSplitLayout && (
+                    <div className="absolute left-0 right-0 bottom-0 px-0 pointer-events-auto z-30">
+                        <div
+                            ref={progressBarRef}
+                            className="relative flex h-8 w-full cursor-pointer items-center touch-manipulation px-3"
+                            onMouseDown={handleSeekStart}
+                            onTouchStart={(e) => { e.stopPropagation(); handleSeekStart(e); }}
+                        >
+                            <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/25 pointer-events-none">
+                                <div className="absolute inset-y-0 left-0 bg-white/20 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
+                                <div className="absolute inset-y-0 left-0 z-10 bg-[#2A5BD7]" style={{ width: `${progress}%` }} />
+                            </div>
+                            <div className="absolute h-[14px] w-[14px] rounded-full bg-[#2A5BD7] shadow-lg z-20 border-2 border-white"
+                                style={{ left: `calc(${progress}% - 7px + 12px)`, top: '50%', transform: 'translateY(-50%)' }} />
+                        </div>
                     </div>
                 )}
 
@@ -1265,21 +1279,22 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 )}
 
                 {isSplitLayout ? (
-                    <div className="px-4 py-3.5 flex items-center gap-3 text-white">
-                        <span className="text-[13px] tabular-nums tracking-wide flex items-center gap-[2px]">
+                    /* Controls bar below video — time left, gear+expand right */
+                    <div className="flex items-center px-4 py-3 bg-black text-white">
+                        <span className="text-[13px] tabular-nums tracking-wide">
                             <span className="font-bold">{currentTime}</span>
-                            <span className="font-semibold text-white/50">/ {duration}</span>
+                            <span className="text-white/45 font-medium"> / {duration}</span>
                         </span>
                         <div className="flex-1" />
-                        <div className="flex items-center gap-4 text-[#e6e6e9]">
+                        <div className="flex items-center gap-5">
                             <div className="relative">
                                 <button
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); setShowSettings(s => !s); setSettingsView('main'); }}
-                                    className={`shrink-0 touch-manipulation hover:text-white transition-colors ${showSettings ? 'text-[#2A5BD7]' : ''}`}
+                                    className={`touch-manipulation transition-colors ${showSettings ? 'text-[#2A5BD7]' : 'text-white/75 hover:text-white'}`}
                                     aria-label="Settings"
                                 >
-                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                                         <path d="M19.4 13a7.8 7.8 0 000-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 00-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 00-1.7 1l-2.4-1-2 3.4L4.6 11a7.8 7.8 0 000 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 001.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 001.7-1l2.4 1 2-3.4-2.1-1.6zM12 15.4A3.4 3.4 0 1112 8.6a3.4 3.4 0 010 6.8z"></path>
                                     </svg>
                                 </button>
@@ -1305,12 +1320,27 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                     )}
                                 </AnimatePresence>
                             </div>
-                            <button type="button" onClick={toggleFullscreen} className="shrink-0 touch-manipulation hover:text-white transition-colors" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}>
-                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <button
+                                type="button"
+                                onClick={toggleFullscreen}
+                                className="touch-manipulation text-white/75 hover:text-white transition-colors"
+                                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                            >
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                     {isFullscreen ? (
-                                        <path d="M8 3v3h-3M16 3v3h3M8 21v-3h-3M16 21v-3h3"></path>
+                                        <>
+                                            <polyline points="4 14 10 14 10 20" />
+                                            <polyline points="20 10 14 10 14 4" />
+                                            <line x1="10" y1="14" x2="3" y2="21" />
+                                            <line x1="21" y1="3" x2="14" y2="10" />
+                                        </>
                                     ) : (
-                                        <path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3M16 21h3a2 2 0 002-2v-3"></path>
+                                        <>
+                                            <polyline points="15 3 21 3 21 9" />
+                                            <polyline points="9 21 3 21 3 15" />
+                                            <line x1="21" y1="3" x2="14" y2="10" />
+                                            <line x1="3" y1="21" x2="10" y2="14" />
+                                        </>
                                     )}
                                 </svg>
                             </button>

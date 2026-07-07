@@ -177,7 +177,7 @@ const Login = () => {
     };
 
     // ── Shared inline style snippets ───────────────────────────────────────
-    const labelStyle = { display: 'block', fontSize: 11.5, fontWeight: 700, color: '#3a4166', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '.05em' };
+    const labelStyle = { display: 'block', fontSize: 11.5, fontWeight: 700, color: 'var(--sbc-label)', marginBottom: 7, textTransform: 'uppercase', letterSpacing: '.05em' };
     const errorBox   = (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '10px 14px', marginBottom: 16 }}>
             <Shield size={14} color="#ef4444" style={{ flexShrink: 0 }} />
@@ -192,10 +192,10 @@ const Login = () => {
             {!isTwoFactorRequired ? (
                 /* ── Standard login form ── */
                 <div>
-                    <h1 style={{ fontSize: 26, fontWeight: 700, color: '#181b3d', margin: '0 0 7px', letterSpacing: '-.03em' }}>
+                    <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 7px', letterSpacing: '-.03em' }}>
                         Welcome back
                     </h1>
-                    <p style={{ margin: '0 0 28px', fontSize: 14, color: '#7a8197', fontWeight: 400 }}>
+                    <p style={{ margin: '0 0 28px', fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 400 }}>
                         Sign in to your SendByCloud account.
                     </p>
 
@@ -213,16 +213,16 @@ const Login = () => {
 
                     {/* Divider */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0' }}>
-                        <span style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
-                        <span style={{ fontSize: 11, fontWeight: 500, color: '#a3abbe' }}>or</span>
-                        <span style={{ flex: 1, height: 1, background: '#e8ecf4' }} />
+                        <span style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
+                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--sbc-or)' }}>or</span>
+                        <span style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
                     </div>
 
                     {errorMsg && errorBox}
 
                     <form id="sbc-login-form" onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column' }}>
                         {/* Email */}
-                        <label htmlFor="sbc-login-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#3a4166', marginBottom: 8 }}>Email</label>
+                        <label htmlFor="sbc-login-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--sbc-label)', marginBottom: 8 }}>Email</label>
                         <input
                             id="sbc-login-email"
                             className="sbc-auth-input no-icon"
@@ -236,7 +236,7 @@ const Login = () => {
 
                         {/* Password */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                            <label htmlFor="sbc-login-password" style={{ fontSize: 13, fontWeight: 600, color: '#3a4166' }}>Password</label>
+                            <label htmlFor="sbc-login-password" style={{ fontSize: 13, fontWeight: 600, color: 'var(--sbc-label)' }}>Password</label>
                             <Link to="/forgot-password" style={{ fontSize: 13, fontWeight: 600, color: '#4f6dff', textDecoration: 'none' }}>
                                 Forgot?
                             </Link>
@@ -258,7 +258,7 @@ const Login = () => {
                                 style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', display: 'flex' }}
                                 aria-label={showPass ? 'Hide password' : 'Show password'}
                             >
-                                {showPass ? <EyeOff size={19} color="#9aa3b8" strokeWidth={1.8} /> : <Eye size={19} color="#9aa3b8" strokeWidth={1.8} />}
+                                {showPass ? <EyeOff size={19} color="var(--sbc-or)" strokeWidth={1.8} /> : <Eye size={19} color="var(--sbc-or)" strokeWidth={1.8} />}
                             </span>
                         </div>
 
@@ -274,7 +274,7 @@ const Login = () => {
                     </form>
 
                     {/* Register link */}
-                    <p style={{ textAlign: 'center', margin: '22px 0 0', fontSize: 13, color: '#7a8197', fontWeight: 500 }}>
+                    <p style={{ textAlign: 'center', margin: '22px 0 0', fontSize: 13, color: 'var(--sbc-muted)', fontWeight: 500 }}>
                         Don't have an account?{' '}
                         <Link to="/register" style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
                             Create one free
@@ -289,18 +289,18 @@ const Login = () => {
                         id="sbc-login-2fa-back-btn"
                         type="button"
                         onClick={() => setIsTwoFactorRequired(false)}
-                        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: '#6d7591', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 24 }}
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sbc-body)', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 24 }}
                     >
                         <ArrowLeft size={16} />
                         Back to Sign in
                     </button>
 
-                    <h1 style={{ fontSize: 26, fontWeight: 800, color: '#181b3d', margin: '0 0 5px', letterSpacing: '-0.02em' }}>
+                    <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 5px', letterSpacing: '-0.02em' }}>
                         Two-factor Auth
                     </h1>
-                    <p style={{ fontSize: 14, color: '#6d7591', margin: '0 0 24px', fontWeight: 500, lineHeight: 1.6 }}>
+                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', margin: '0 0 24px', fontWeight: 500, lineHeight: 1.6 }}>
                         Enter the 6-digit code we sent to{' '}
-                        <strong style={{ color: '#181b3d' }}>{email}</strong>.
+                        <strong style={{ color: 'var(--sbc-strong)' }}>{email}</strong>.
                     </p>
 
                     {errorMsg && errorBox}
@@ -332,7 +332,7 @@ const Login = () => {
                         </button>
                     </form>
 
-                    <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: '#6d7591', fontWeight: 500 }}>
+                    <div style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: 'var(--sbc-body)', fontWeight: 500 }}>
                         Didn't receive it?{' '}
                         {timeLeft > 0 ? (
                             <span style={{ color: '#4f6dff', fontWeight: 700 }}>Resend in {timeLeft}s</span>
