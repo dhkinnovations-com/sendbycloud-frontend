@@ -624,47 +624,7 @@ const FloatingCards = () => {
  */
 const getRandomItemWithHistory = (list, storageKey, identityAccessor = (item) => item) => {
     if (!list || list.length === 0) return null;
-    if (list.length === 1) return list[0];
-
-    const N = list.length;
-    const excludeCount = Math.max(1, Math.min(Math.floor(N / 2) - 1, N - 1));
-
-    let history = [];
-    try {
-        const stored = localStorage.getItem(storageKey);
-        if (stored) {
-            history = JSON.parse(stored);
-            if (!Array.isArray(history)) history = [];
-        }
-    } catch (e) {
-        history = [];
-    }
-
-    const recentIdentities = history.slice(-excludeCount);
-    let pool = list.filter(item => {
-        const id = identityAccessor(item);
-        return !recentIdentities.includes(id);
-    });
-
-    if (pool.length === 0) {
-        pool = list;
-    }
-
-    const selectedItem = pool[Math.floor(Math.random() * pool.length)];
-    const selectedId = identityAccessor(selectedItem);
-
-    history.push(selectedId);
-    if (history.length > N) {
-        history = history.slice(-N);
-    }
-
-    try {
-        localStorage.setItem(storageKey, JSON.stringify(history));
-    } catch (e) {
-        // ignore
-    }
-
-    return selectedItem;
+    return list[Math.floor(Math.random() * list.length)];
 };
 
 const AuthLayout = ({ navLink, navLinkLabel, children }) => {

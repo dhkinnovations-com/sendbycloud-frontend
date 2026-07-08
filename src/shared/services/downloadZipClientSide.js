@@ -32,7 +32,9 @@ export async function downloadZipClientSide(files, zipName) {
     }
   }
 
-  const useInMemory = dontAsk;
+  // We do not want to use in-memory buffering for large files as it hides the download
+  // from the browser's download list and crashes on large files.
+  const useInMemory = false;
 
   if (!useNativeFS && !useInMemory) {
     const fileStream = streamSaver.createWriteStream(zipName);
