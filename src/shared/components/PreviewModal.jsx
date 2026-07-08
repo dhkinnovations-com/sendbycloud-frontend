@@ -865,14 +865,14 @@ const PreviewModal = ({
                                                                             }
                                                                         }
                                                                     }
-                                                                }
-
-                                                                else {
-                                                                    const zipDownloadUrl = password
-                                                                        ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
-                                                                        : `${BASE_URL}/api/download/download-zip/${transferId}`;
-                                                                    await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
-                                                                }
+                                                                } else {
+                                                                     const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                     const data = await urlResponse.json();
+                                                                     if (data.status && data.files) {
+                                                                         const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
+                                                                         await downloadZipClientSide(data.files, `SendByCloud-${transferId}.zip`);
+                                                                     }
+                                                                 }
                                                             } catch (err) {
                                                                 console.error("Failed to download native file:", err);
                                                             } finally {
@@ -1172,10 +1172,11 @@ const PreviewModal = ({
                                                                             }
                                                                         }
                                                                     } else {
-                                                                        const response = await fetch(`${BASE_URL}/api/download/download-all/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                                        const data = await response.json();
-                                                                        if (data.status && data.zipUrl) {
-                                                                            await downloadToDisk({ url: data.zipUrl, fileName: `${transferId}.zip` });
+                                                                        const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                        const data = await urlResponse.json();
+                                                                        if (data.status && data.files) {
+                                                                            const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
+                                                                            await downloadZipClientSide(data.files, `${transferId}.zip`);
                                                                         }
                                                                     }
                                                                 } catch (err) {
@@ -1575,10 +1576,12 @@ const PreviewModal = ({
                                                                         }
                                                                         // Download all (ZIP)
                                                                         else {
-                                                                            const zipDownloadUrl = password
-                                                                                ? `${BASE_URL}/api/download/download-zip/${transferId}?password=${encodeURIComponent(password)}`
-                                                                                : `${BASE_URL}/api/download/download-zip/${transferId}`;
-                                                                            await downloadToDisk({ url: zipDownloadUrl, fileName: `SendByCloud-${transferId}.zip` });
+                                                                            const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                            const data = await urlResponse.json();
+                                                                            if (data.status && data.files) {
+                                                                                const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
+                                                                                await downloadZipClientSide(data.files, `SendByCloud-${transferId}.zip`);
+                                                                            }
                                                                         }
                                                                     } catch (err) {
                                                                         console.error("Failed to download native file:", err);
