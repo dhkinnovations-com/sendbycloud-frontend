@@ -26,7 +26,6 @@ export async function downloadZipClientSide(files, zipName) {
       writer = writable;
       useNativeFS = true;
     } catch (err) {
-      // User cancelled or permission denied, abort download
       console.warn("[Client ZIP] Native save picker cancelled or failed, falling back to StreamSaver:", err);
     }
   }
@@ -36,13 +35,30 @@ export async function downloadZipClientSide(files, zipName) {
     writer = fileStream.getWriter();
   }
 
-  // Helper to write chunk
-  const writeChunk = async (chunk) => {
-    if (useNativeFS) {
-      await writer.write(chunk);
-    } else {
-      await writer.write(chunk);
+  // 2. Setup a sequential write queue to prevent concurrent write lockups on disk
+  const writeQueue = [];
+  let isWriting = false;
+
+  const processQueue = async () => {
+    if (isWriting || writeQueue.length === 0) return;
+    isWriting = true;
+    while (writeQueue.length > 0) {
+      const { chunk, resolve, reject } = writeQueue.shift();
+      try {
+        await writer.write(chunk);
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
     }
+    isWriting = false;
+  };
+
+  const queueWrite = (chunk) => {
+    return new Promise((resolve, reject) => {
+      writeQueue.push({ chunk, resolve, reject });
+      processQueue();
+    });
   };
 
   // Helper to close stream
@@ -63,26 +79,35 @@ export async function downloadZipClientSide(files, zipName) {
     }
   };
 
-  // 2. Setup fflate ZIP compression pipeline (using ZipPassThrough for Store mode, much faster)
+  // 3. Setup fflate ZIP compression pipeline
   const zip = new fflate.Zip((err, dat, final) => {
     if (err) {
       console.error("[Client ZIP] Error during zipping:", err);
       abortStream(err);
       throw err;
     }
-    writeChunk(dat).catch(writeErr => {
+    
+    // Queue the chunk for sequential writing
+    queueWrite(dat).catch(writeErr => {
       console.error("[Client ZIP] Error writing chunk to disk:", writeErr);
     });
+
     if (final) {
-      closeStream().catch(closeErr => {
-        console.error("[Client ZIP] Error closing stream:", closeErr);
-      });
+      // Periodically check if the queue is empty before closing the stream
+      const checkAndClose = setInterval(() => {
+        if (writeQueue.length === 0 && !isWriting) {
+          clearInterval(checkAndClose);
+          closeStream().catch(closeErr => {
+            console.error("[Client ZIP] Error closing stream:", closeErr);
+          });
+        }
+      }, 30);
     }
   });
 
   try {
     for (const file of files) {
-      // Use ZipPassThrough to just store the file without doing any compression math (faster)
+      // Use ZipPassThrough to just store the file without doing any compression math
       const deflater = new fflate.ZipPassThrough(file.name);
       zip.add(deflater);
 
@@ -93,7 +118,7 @@ export async function downloadZipClientSide(files, zipName) {
         continue;
       }
 
-      // 3. Stream the file from R2
+      // 4. Stream the file from R2
       const response = await fetch(file.url);
       
       if (!response.ok) {
@@ -104,7 +129,7 @@ export async function downloadZipClientSide(files, zipName) {
 
       const reader = response.body.getReader();
 
-      // 4. Pipe chunks directly into the deflater
+      // 5. Pipe chunks directly into the deflater
       while (true) {
         const { done, value } = await reader.read();
         
@@ -119,7 +144,7 @@ export async function downloadZipClientSide(files, zipName) {
       }
     }
     
-    // 5. Finalize the ZIP archive
+    // 6. Finalize the ZIP archive
     zip.end();
     
     return { success: true };
