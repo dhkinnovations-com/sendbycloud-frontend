@@ -48,18 +48,45 @@ export async function downloadZipClientSide(files, zipName) {
   const processQueue = async () => {
     if (isWriting || writeQueue.length === 0) return;
     isWriting = true;
+    
     while (writeQueue.length > 0) {
-      const { chunk, resolve, reject } = writeQueue.shift();
-      try {
-        if (useInMemory) {
-          inMemoryChunks.push(chunk);
-          resolve();
-        } else {
-          await writer.write(chunk);
-          resolve();
+      if (useInMemory) {
+        const { chunk, resolve } = writeQueue.shift();
+        inMemoryChunks.push(chunk);
+        resolve();
+      } else {
+        // BATCHING: combine multiple chunks into one write call.
+        // This is CRITICAL for high speeds. Calling writer.write() for small chunks
+        // causes massive IPC overhead and throttles download to ~100-200 KB/s.
+        let totalSize = 0;
+        const batch = [];
+        const resolves = [];
+        const rejects = [];
+        
+        while (writeQueue.length > 0 && totalSize < 5 * 1024 * 1024) {
+          const item = writeQueue.shift();
+          batch.push(item.chunk);
+          resolves.push(item.resolve);
+          rejects.push(item.reject);
+          totalSize += item.chunk.byteLength || item.chunk.length;
         }
-      } catch (err) {
-        reject(err);
+        
+        try {
+          if (batch.length === 1) {
+            await writer.write(batch[0]);
+          } else {
+            const combined = new Uint8Array(totalSize);
+            let offset = 0;
+            for (const chunk of batch) {
+              combined.set(chunk, offset);
+              offset += chunk.byteLength || chunk.length;
+            }
+            await writer.write(combined);
+          }
+          for (const res of resolves) res();
+        } catch (err) {
+          for (const rej of rejects) rej(err);
+        }
       }
     }
     isWriting = false;
