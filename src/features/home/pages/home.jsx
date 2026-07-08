@@ -21,6 +21,7 @@ import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL } from '../../../app/constant';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
+import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
 import {
     useGetTransferQuery,
     useVerifyPasswordMutation
@@ -30,7 +31,7 @@ import {
     useVerifyOTPMutation
 } from '../api/OTP';
 import { useWhoamiQuery } from '../../auth/api/auth';
-import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
+import { useLazyGetDownloadDetailsQuery, useLazyGetDownloadUrlsForZipQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 
@@ -240,6 +241,7 @@ const Home = ({ isNavOpen }) => {
 
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
+    const [getDownloadUrlsForZip] = useLazyGetDownloadUrlsForZipQuery();
     const [verifyPassword, { isLoading: isVerifyingPassword }] = useVerifyPasswordMutation();
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
@@ -416,47 +418,36 @@ const Home = ({ isNavOpen }) => {
 
         try {
             const fetchDownload = async () => {
+                // If no key is provided, this is a ZIP download of all files
+                if (!key) {
+                    const urlResponse = await getDownloadUrlsForZip({ id: transferId, password: verifiedPassword }).unwrap();
+                    if (urlResponse.status && urlResponse.files) {
+                        setZipProgress(100);
+                        setIsDownloadStarted(true);
+                        setIsPollingDownload(false);
+
+                        await startDownload({
+                            file: { 
+                                fileName: `${transferId || 'transfer'}.zip`, 
+                                key: 'zip',
+                                clientZipFiles: urlResponse.files
+                            },
+                            transferId,
+                            downloadSessionId: `client-zip-${Date.now()}`,
+                            password: verifiedPassword
+                        });
+                        return true;
+                    }
+                    return false;
+                }
+
+                // Normal single file download
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword, key }).unwrap();
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
                     setZipProgress(response.zipProgress || response.progress || 0);
 
-                    if (response.zipUrl && !key) {
-                        if (response.zipStatus === 'processing') {
-                            return false;
-                        } else if (response.zipStatus === 'ready' && response.zipUrl) {
-                            setZipProgress(100);
-                            await startDownload({
-                                file: {
-                                    url: response.zipUrl,
-                                    fileName: `${transferId || 'transfer'}.zip`,
-                                    size: response.transferDetails?.totalSize || 0,
-                                    key: 'zip'
-                                },
-                                transferId,
-                                downloadSessionId,
-                                password: verifiedPassword
-                            });
-                            setIsDownloadStarted(true);
-                            setIsPollingDownload(false);
-                            return true;
-                        } else if (response.zipUrl) {
-                            await startDownload({
-                                file: {
-                                    url: response.zipUrl,
-                                    fileName: `${transferId || 'transfer'}.zip`,
-                                    size: response.transferDetails?.totalSize || 0,
-                                    key: 'zip'
-                                },
-                                transferId,
-                                downloadSessionId,
-                                password: verifiedPassword
-                            });
-                            setIsDownloadStarted(true);
-                            setIsPollingDownload(false);
-                            return true;
-                        }
-                    } else if (response.files && response.files.length > 0) {
+                    if (response.files && response.files.length > 0) {
                         let file = null;
                         if (key) {
                             for (const f of response.files) {

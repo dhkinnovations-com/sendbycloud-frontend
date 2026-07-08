@@ -7,14 +7,7 @@ import {
   useCancelDownloadSessionMutation,
 } from '../api/downloadApi';
 
-/**
- * useDownloadTransfer Hook
- * Download speed calculation aligned with upload hook.
- *
- * Only calls download-complete after the file bytes are fully fetched (stream path).
- * Iframe fallback cannot be verified end-to-end, so we skip completeSession there to avoid
- * false "file downloaded" emails to the sender.
- */
+
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
 
@@ -37,17 +30,21 @@ export function useDownloadTransfer() {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
             try {
-                await downloadToDisk({
-                    url: file.url,
-                    fileName: file.fileName || file.name,
-                });
+                if (file.clientZipFiles) {
+                    const { downloadZipClientSide } = await import('../../../shared/services/downloadZipClientSide');
+                    await downloadZipClientSide(file.clientZipFiles, file.fileName || file.name);
+                } else {
+                    await downloadToDisk({
+                        url: file.url,
+                        fileName: file.fileName || file.name,
+                    });
+                }
                 
                 setDownloads(prev => ({
                     ...prev,
                     [fileId]: { ...prev[fileId], status: 'completed' }
                 }));
-                
-                // We mark session complete immediately since native download takes over
+
                 await completeSession({
                     id: transferId,
                     downloadSessionId,
@@ -79,7 +76,6 @@ export function useDownloadTransfer() {
     };
 
     const cancelDownload = useCallback((fileId) => {
-        // Native browser downloads cannot be cancelled via JS once started
     }, []);
 
     return {

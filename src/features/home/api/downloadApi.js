@@ -10,6 +10,13 @@ const downloadApi = baseApi.injectEndpoints({
                 params: { password, key }
             }),
         }),
+        getDownloadUrlsForZip: builder.query({
+            query: ({ id, password }) => ({
+                url: `${download_url}/download-urls-for-zip/${id}`,
+                method: 'GET',
+                params: { password }
+            }),
+        }),
         startDownloadSession: builder.mutation({
             query: ({ id, downloadSessionId }) => ({
                 url: `${download_url}/download-start/${id}`,
@@ -50,5 +57,6 @@ export const {
     useStartDownloadSessionMutation,
     useCompleteDownloadSessionMutation,
     useCancelDownloadSessionMutation,
-    useGetAllDownloadPartUrlsMutation
+    useGetAllDownloadPartUrlsMutation,
+    useLazyGetDownloadUrlsForZipQuery
 } = downloadApi;
