@@ -214,17 +214,11 @@ const Register = () => {
                         type="button"
                         onClick={handleGoogleSignIn}
                         disabled={isSocialLoading || isGoogleLoading}
+                        style={{ marginBottom: 20 }}
                     >
                         <GoogleIcon />
                         {(isSocialLoading || isGoogleLoading) ? 'Connecting…' : 'Continue with Google'}
                     </button>
-
-                    {/* Divider */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0' }}>
-                        <div style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
-                        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--sbc-or)', textTransform: 'uppercase', letterSpacing: '.06em' }}>or register</span>
-                        <div style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
-                    </div>
 
                     {errorMsg && errorBox}
 

@@ -410,13 +410,26 @@ const UploadsTab = () => {
                         </div>
                     </div>
                 ) : uploads.map((upload, idx) => {
+                    const isVideoKey = (key) =>
+                        typeof key === 'string' && /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v)$/i.test(key);
+
+                    const videoFiles = upload.files?.filter(f => {
+                        const key = typeof f === 'string' ? f : (f?.key || f?.objectKey);
+                        return key && isVideoKey(key) && !key.includes('TRANSFER_ID');
+                    }) || [];
+
                     const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') && (
-                        !upload.files || upload.files.length === 0 || upload.files.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
+                        videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
                     );
-                    const transcodingFiles = upload.files?.filter(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100) || [];
-                    const avgProgress = transcodingFiles.length > 0
-                        ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
-                        : 0;
+
+                    const avgProgress = (() => {
+                        if (videoFiles.length === 0) return 0;
+                        const progressSum = videoFiles.reduce((acc, f) => {
+                            const isDone = f.hlsReady || f.qualities?.some(q => q.label === 'HLS_Master') || f.transcodeProgress === 100;
+                            return acc + (isDone ? 100 : (f.transcodeProgress || 0));
+                        }, 0);
+                        return Math.round(progressSum / videoFiles.length);
+                    })();
                     return (
                         <div
                             key={upload._id || idx}

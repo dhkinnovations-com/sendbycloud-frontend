@@ -13,6 +13,7 @@ import {
     useUserStorageQuery,
     useSettingsApiQuery
 } from '../../features/auth/api/auth';
+import { formatBytes } from '../utils/formatBytes';
 
 const UploadContext = createContext(null);
 
@@ -224,29 +225,61 @@ export const UploadProvider = ({ children }) => {
             }
         }
 
-        setUploadedFiles((prev) => {
-            const result = [...prev];
+        const tempResult = [...uploadedFiles];
 
-            // Merge folderEntries into existing folders if they share the same name
-            folderEntries.forEach(newFolder => {
-                const existingIdx = result.findIndex(f => f._isFolder && f.name === newFolder.name);
-                if (existingIdx !== -1) {
-                    const ef = result[existingIdx];
-                    result[existingIdx] = {
-                        ...ef,
-                        size: ef.size + newFolder.size,
-                        files: [...ef.files, ...newFolder.files],
-                        fileCount: ef.fileCount + newFolder.fileCount
-                    };
-                } else {
-                    result.push(newFolder);
-                }
-            });
-
-            // Add standalone files
-            result.push(...standaloneFiles);
-            return result;
+        // Merge folderEntries into existing folders if they share the same name
+        folderEntries.forEach(newFolder => {
+            const existingIdx = tempResult.findIndex(f => f._isFolder && f.name === newFolder.name);
+            if (existingIdx !== -1) {
+                const ef = tempResult[existingIdx];
+                tempResult[existingIdx] = {
+                    ...ef,
+                    size: ef.size + newFolder.size,
+                    files: [...ef.files, ...newFolder.files],
+                    fileCount: ef.fileCount + newFolder.fileCount
+                };
+            } else {
+                tempResult.push(newFolder);
+            }
         });
+
+        // Add standalone files
+        tempResult.push(...standaloneFiles);
+
+        // Count files and total size to validate limits
+        const allFilesList = [];
+        tempResult.forEach(item => {
+            if (item._isFolder) {
+                if (item.files && item.files.length > 0) {
+                    allFilesList.push(...item.files);
+                }
+            } else {
+                allFilesList.push(item);
+            }
+        });
+
+        const totalFileCount = allFilesList.length;
+        const totalSize = allFilesList.reduce((acc, f) => acc + (f.size || 0), 0);
+
+        // 1) Max 50 files
+        if (totalFileCount > 50) {
+            alert(`Limit exceeded! You can upload a maximum of 50 files per transfer. Current total: ${totalFileCount} files.`);
+            return { duplicatesSkipped };
+        }
+
+        // 2) Max 10 GB for multiple files
+        if (totalFileCount > 1 && totalSize > 10 * 1024 * 1024 * 1024) {
+            alert(`Limit exceeded! For multiple files, the total upload size cannot exceed 10 GB. Current total: ${formatBytes(totalSize)}.`);
+            return { duplicatesSkipped };
+        }
+
+        // 3) Single file size and total size not more than remaining account storage
+        if (totalSize > remainingBytes) {
+            alert(`Insufficient storage! The total size (${formatBytes(totalSize)}) exceeds your remaining account storage (${formatBytes(remainingBytes)}).`);
+            return { duplicatesSkipped };
+        }
+
+        setUploadedFiles(tempResult);
 
         if (!selectedMethod) setSelectedMethod('email');
         return { duplicatesSkipped };

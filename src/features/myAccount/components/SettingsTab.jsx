@@ -23,7 +23,8 @@ import {
     useSettingsApiQuery,
     useWhoamiQuery,
     useUpdateUserInfoMutation,
-    useUploadChartApiQuery
+    useUploadChartApiQuery,
+    useUserStorageQuery
 } from '../../auth/api/auth';
 import { useProfileImage } from '../../auth/hooks/useProfileImage';
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -147,6 +148,11 @@ const SettingsTab = () => {
         refetchOnFocus: true,
         refetchOnMountOrArgChange: true
     });
+    const { data: storageData } = useUserStorageQuery(undefined, {
+        pollingInterval: 2000,
+        refetchOnFocus: true,
+        refetchOnMountOrArgChange: true
+    });
     const { data: uploadChartData } = useUploadChartApiQuery();
     const { data: whoamiData, refetch: refetchWhoami } = useWhoamiQuery();
     const [updateUserInfo, { isLoading: isUpdatingInfo }] = useUpdateUserInfoMutation();
@@ -241,11 +247,11 @@ const SettingsTab = () => {
 
     const settings = settingsData?.settings || {};
     const tier = settings.tier || 'free';
-    const storageUsed = settings.storageUsed || 0;
+    const storageUsed = Math.max(storageData?.storage || settings.storageUsed || 0, 0);
     const totalTransfers = settings.totalTransfers || 0;
     const totalDestroyedTransfers = settings.totalDestroyedTransfers || 0;
 
-    const storageString = settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+    const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
     let storageLimitBytes = 7 * 1024 ** 3;
     if (storageString) {
         const num = parseFloat(storageString) || (tier === 'premium' ? 30 : 7);
@@ -259,7 +265,8 @@ const SettingsTab = () => {
             storageLimitBytes = num * 1024 ** 3;
         }
     }
-    const storageProgress = Math.min((storageUsed / Math.max(storageLimitBytes, 1)) * 100, 100);
+    const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
+    const storageProgress = Math.min((cappedStorageUsed / Math.max(storageLimitBytes, 1)) * 100, 100);
 
     const chartArray = uploadChartData?.uploadChart || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const chartTrend = uploadChartData?.trend || '+0 this week';
@@ -414,7 +421,7 @@ const SettingsTab = () => {
                         <div className="flex-1 flex flex-col justify-center min-w-0">
                             <div className="flex items-center justify-between mb-1.5 gap-2">
                                 <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Used</span>
-                                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-white/60 shrink-0 whitespace-nowrap">{formatBytes(storageUsed)}</span>
+                                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-white/60 shrink-0 whitespace-nowrap">{formatBytes(cappedStorageUsed)}</span>
                             </div>
                             <div className="h-1.5 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden mb-1.5 shrink-0">
                                 <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }}></div>

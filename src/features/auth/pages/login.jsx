@@ -263,17 +263,11 @@ const Login = () => {
                         type="button"
                         onClick={handleGoogleSignIn}
                         disabled={isSocialLoading || isGoogleLoading}
+                        style={{ marginBottom: 24 }}
                     >
                         <GoogleIcon />
                         {(isSocialLoading || isGoogleLoading) ? 'Connecting…' : 'Continue with Google'}
                     </button>
-
-                    {/* Divider */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0' }}>
-                        <span style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
-                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--sbc-or)' }}>or</span>
-                        <span style={{ flex: 1, height: 1, background: 'var(--sbc-divider)' }} />
-                    </div>
 
                     {errorMsg && errorBox}
 

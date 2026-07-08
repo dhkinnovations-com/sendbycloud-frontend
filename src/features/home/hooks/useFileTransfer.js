@@ -471,8 +471,23 @@ export const useFileTransfer = ({
             const remoteFiles = allFiles.filter(f => f.isRemote);
 
             const totalBytes = allFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+            const fileCount = allFiles.length;
 
-            // ✅ Storage limit check
+            // ✅ File count limit check
+            if (fileCount > 50) {
+                alert(`Limit exceeded! You can upload a maximum of 50 files per transfer. Current: ${fileCount} files.`);
+                setIsUploading(false);
+                return;
+            }
+
+            // ✅ Multiple files size limit check (max 10 GB)
+            if (fileCount > 1 && totalBytes > 10 * 1024 * 1024 * 1024) {
+                alert(`Limit exceeded! For multiple files, the total upload size cannot exceed 10 GB. Current: ${formatBytes(totalBytes)}.`);
+                setIsUploading(false);
+                return;
+            }
+
+            // ✅ Storage limit check (covers single file vs remaining account storage)
             if (totalBytes > remainingBytes) {
                 alert(`Insufficient storage! You are trying to upload ${formatBytes(totalBytes)}, but only have ${formatBytes(remainingBytes)} remaining.`);
                 setIsUploading(false); // Reset state

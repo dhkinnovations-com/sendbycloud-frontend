@@ -182,13 +182,26 @@ const ReceivedFilesTab = () => {
                         </div>
                     </div>
                 ) : receivedFiles.map((file, idx) => {
+                    const isVideoKey = (key) =>
+                        typeof key === 'string' && /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v)$/i.test(key);
+
+                    const videoFiles = file.files?.filter(f => {
+                        const key = typeof f === 'string' ? f : (f?.key || f?.objectKey);
+                        return key && isVideoKey(key) && !key.includes('TRANSFER_ID');
+                    }) || [];
+
                     const isTranscoding = (file.type === 'Video' || file.uploadType === 'Videos') && (
-                        !file.files || file.files.length === 0 || file.files.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
+                        videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
                     );
-                    const transcodingFiles = file.files?.filter(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100) || [];
-                    const avgProgress = transcodingFiles.length > 0
-                        ? transcodingFiles.reduce((acc, f) => acc + (f.transcodeProgress || 0), 0) / transcodingFiles.length
-                        : 0;
+
+                    const avgProgress = (() => {
+                        if (videoFiles.length === 0) return 0;
+                        const progressSum = videoFiles.reduce((acc, f) => {
+                            const isDone = f.hlsReady || f.qualities?.some(q => q.label === 'HLS_Master') || f.transcodeProgress === 100;
+                            return acc + (isDone ? 100 : (f.transcodeProgress || 0));
+                        }, 0);
+                        return Math.round(progressSum / videoFiles.length);
+                    })();
 
                     return (
                         <div

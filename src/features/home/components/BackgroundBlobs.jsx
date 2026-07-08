@@ -229,11 +229,61 @@ const resolveBackgroundUrl = (bg) => {
     return rawUrl;
 };
 
-const getInitialPlaybackId = (playbackPool) => {
+const getRandomItemWithHistory = (list, storageKey, identityAccessor = (item) => item) => {
+    if (!list || list.length === 0) return null;
+    if (list.length === 1) return list[0];
+
+    const N = list.length;
+    const excludeCount = Math.max(1, Math.min(Math.floor(N / 2) - 1, N - 1));
+
+    let history = [];
+    try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) {
+            history = JSON.parse(stored);
+            if (!Array.isArray(history)) history = [];
+        }
+    } catch (e) {
+        history = [];
+    }
+
+    const recentIdentities = history.slice(-excludeCount);
+    let pool = list.filter(item => {
+        const id = identityAccessor(item);
+        return !recentIdentities.includes(id);
+    });
+
+    if (pool.length === 0) {
+        pool = list;
+    }
+
+    const selectedItem = pool[Math.floor(Math.random() * pool.length)];
+    const selectedId = identityAccessor(selectedItem);
+
+    history.push(selectedId);
+    if (history.length > N) {
+        history = history.slice(-N);
+    }
+
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(history));
+    } catch (e) {
+        // ignore
+    }
+
+    return selectedItem;
+};
+
+const getInitialPlaybackId = (playbackPool, userPool) => {
     if (!playbackPool.length) return '';
     
-    // Start with the first background in the pool (user backgrounds first if available)
-    return resolveBackgroundIdentity(playbackPool[0]);
+    // Filter active user backgrounds to prioritize on refresh
+    const activeUserBgs = (userPool || []).filter(isBackgroundMarkedActive);
+    const hasUserBgs = activeUserBgs.length > 0;
+    const initialPool = hasUserBgs ? activeUserBgs : playbackPool;
+    
+    const randomBg = getRandomItemWithHistory(initialPool, 'sbc_bg_history', resolveBackgroundIdentity);
+    return resolveBackgroundIdentity(randomBg) || resolveBackgroundIdentity(initialPool[0]);
 };
 
 const BackgroundBlobs = ({ transferDetails }) => {
@@ -385,7 +435,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (!valid || !initialBgSetRef.current) {
             initialBgSetRef.current = true;
-            const firstId = getInitialPlaybackId(playbackPool);
+            const firstId = getInitialPlaybackId(playbackPool, userPool);
             setPlaybackIdentity(firstId);
         }
     // NOTE: userPool intentionally excluded — adding it would reset the cycle every
