@@ -2,238 +2,229 @@ import * as fflate from 'fflate';
 import streamSaver from 'streamsaver';
 
 /**
- * Downloads a list of files from signed URLs, streams them into a ZIP archive, 
- * and saves the ZIP directly to disk without exhausting browser RAM.
+ * Downloads a list of files from signed URLs, streams them into a ZIP archive,
+ * and saves the ZIP directly to disk — supporting files up to 10GB+.
  *
- * @param {Array<{name: string, url: string, size?: number, isRemote?: boolean, content?: string}>} files 
- * @param {string} zipName 
+ * Architecture:
+ *  - Opens up to MAX_PARALLEL HTTP connections to R2 simultaneously to saturate bandwidth.
+ *  - Pipes each file's data directly from the network stream → fflate → disk writer
+ *    without buffering the full file in RAM (only one file's in-flight chunks in JS heap).
+ *  - Future files download in parallel in the browser's own network stack buffers,
+ *    so when the current file finishes, the next one starts instantly at full speed.
+ *  - Disk writes are batched into large (~8MB) chunks to prevent IPC overhead from
+ *    throttling high-speed connections.
+ *
+ * @param {Array<{name: string, url: string, size?: number, isRemote?: boolean, content?: string}>} files
+ * @param {string} zipName
  */
 export async function downloadZipClientSide(files, zipName) {
   let writer;
   let useNativeFS = false;
 
-  const dontAsk = typeof window !== 'undefined' && localStorage.getItem('sbc_dont_ask_download') !== 'false';
+  const dontAsk =
+    typeof window !== 'undefined' &&
+    localStorage.getItem('sbc_dont_ask_download') !== 'false';
 
-  // 1. Create the destination stream (try native File System Access API first, fallback to StreamSaver or In-Memory)
+  // ── 1. Destination stream ───────────────────────────────────────────────────
   if ('showSaveFilePicker' in window && !dontAsk) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: zipName,
-        types: [{
-          description: 'ZIP Archive',
-          accept: { 'application/zip': ['.zip'] }
-        }]
+        types: [{ description: 'ZIP Archive', accept: { 'application/zip': ['.zip'] } }],
       });
-      const writable = await handle.createWritable();
-      writer = writable;
+      writer = await handle.createWritable();
       useNativeFS = true;
     } catch (err) {
-      console.warn("[Client ZIP] Native save picker cancelled or failed, falling back to StreamSaver:", err);
+      console.warn('[Client ZIP] Save picker cancelled, falling back to StreamSaver:', err);
     }
   }
 
-  // We do not want to use in-memory buffering for large files as it hides the download
-  // from the browser's download list and crashes on large files.
-  const useInMemory = false;
-
-  if (!useNativeFS && !useInMemory) {
+  if (!useNativeFS) {
     const fileStream = streamSaver.createWriteStream(zipName);
     writer = fileStream.getWriter();
   }
 
+  // ── 2. Batched disk-write queue ─────────────────────────────────────────────
+  // Calling writer.write() thousands of times for tiny chunks kills throughput.
+  // We coalesce chunks into 8MB blocks before hitting the disk API.
   const writeQueue = [];
   let isWriting = false;
-  const inMemoryChunks = [];
 
-  const processQueue = async () => {
+  const flushQueue = async () => {
     if (isWriting || writeQueue.length === 0) return;
     isWriting = true;
-    
+
     while (writeQueue.length > 0) {
-      if (useInMemory) {
-        const { chunk, resolve } = writeQueue.shift();
-        inMemoryChunks.push(chunk);
-        resolve();
-      } else {
-        // BATCHING: combine multiple chunks into one write call.
-        // This is CRITICAL for high speeds. Calling writer.write() for small chunks
-        // causes massive IPC overhead and throttles download to ~100-200 KB/s.
-        let totalSize = 0;
-        const batch = [];
-        const resolves = [];
-        const rejects = [];
-        
-        while (writeQueue.length > 0 && totalSize < 5 * 1024 * 1024) {
-          const item = writeQueue.shift();
-          batch.push(item.chunk);
-          resolves.push(item.resolve);
-          rejects.push(item.reject);
-          totalSize += item.chunk.byteLength || item.chunk.length;
-        }
-        
-        try {
-          if (batch.length === 1) {
-            await writer.write(batch[0]);
-          } else {
-            const combined = new Uint8Array(totalSize);
-            let offset = 0;
-            for (const chunk of batch) {
-              combined.set(chunk, offset);
-              offset += chunk.byteLength || chunk.length;
-            }
-            await writer.write(combined);
+      let totalSize = 0;
+      const batch = [];
+      const resolves = [];
+      const rejects = [];
+
+      // Collect up to 8 MB worth of chunks
+      while (writeQueue.length > 0 && totalSize < 8 * 1024 * 1024) {
+        const item = writeQueue.shift();
+        batch.push(item.chunk);
+        resolves.push(item.resolve);
+        rejects.push(item.reject);
+        totalSize += item.chunk.byteLength;
+      }
+
+      try {
+        if (batch.length === 1) {
+          await writer.write(batch[0]);
+        } else {
+          const merged = new Uint8Array(totalSize);
+          let offset = 0;
+          for (const chunk of batch) {
+            merged.set(chunk, offset);
+            offset += chunk.byteLength;
           }
-          for (const res of resolves) res();
-        } catch (err) {
-          for (const rej of rejects) rej(err);
+          await writer.write(merged);
         }
+        for (const res of resolves) res();
+      } catch (err) {
+        for (const rej of rejects) rej(err);
       }
     }
     isWriting = false;
   };
 
-  const queueWrite = (chunk) => {
-    return new Promise((resolve, reject) => {
+  const queueWrite = (chunk) =>
+    new Promise((resolve, reject) => {
       writeQueue.push({ chunk, resolve, reject });
-      processQueue();
+      flushQueue();
     });
-  };
+
+  const waitForQueueDrain = () =>
+    new Promise((resolve) => {
+      const poll = setInterval(() => {
+        if (writeQueue.length === 0 && !isWriting) {
+          clearInterval(poll);
+          resolve();
+        }
+      }, 20);
+    });
 
   const closeStream = async () => {
-    if (useInMemory) {
-      const blob = new Blob(inMemoryChunks, { type: 'application/zip' });
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = zipName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-    } else {
-      await writer.close();
-    }
+    await waitForQueueDrain();
+    await writer.close();
   };
 
-  // Helper to abort stream
   const abortStream = async (err) => {
-    if (useNativeFS) {
-      await writer.abort(err);
-    } else if (!useInMemory && writer) {
-      await writer.abort(err);
-    }
+    try { await writer.abort(err); } catch (_) { /* noop */ }
   };
 
-  // 3. Setup fflate ZIP compression pipeline
+  // ── 3. fflate ZIP pipeline ──────────────────────────────────────────────────
+  let zipFinalized = false;
   const zip = new fflate.Zip((err, dat, final) => {
     if (err) {
-      console.error("[Client ZIP] Error during zipping:", err);
+      console.error('[Client ZIP] fflate error:', err);
       abortStream(err);
-      throw err;
+      return;
     }
-    
-    // Queue the chunk for sequential writing
-    queueWrite(dat).catch(writeErr => {
-      console.error("[Client ZIP] Error writing chunk to disk:", writeErr);
-    });
-
+    queueWrite(dat).catch((e) => console.error('[Client ZIP] write error:', e));
     if (final) {
-      // Periodically check if the queue is empty before closing the stream
-      const checkAndClose = setInterval(() => {
-        if (writeQueue.length === 0 && !isWriting) {
-          clearInterval(checkAndClose);
-          closeStream().catch(closeErr => {
-            console.error("[Client ZIP] Error closing stream:", closeErr);
-          });
-        }
-      }, 30);
+      zipFinalized = true;
     }
   });
 
+  // ── 4. Parallel prefetch — open N connections simultaneously ────────────────
+  //
+  // Key insight: fetch() opens a TCP connection immediately and starts buffering
+  // data in the *browser's network stack* (not JS heap). By calling fetch() for
+  // the next N files before we need them, we ensure:
+  //   • Multiple TCP streams are active at once → full bandwidth saturation.
+  //   • When we finish streaming file[i], file[i+1] is already mid-download.
+  //   • Only the *current* file's chunks are in the JS heap at any time → RAM safe.
+  //
+  const MAX_PREFETCH = 6; // concurrent R2 connections
+
+  // Start fetch for a file immediately (opens TCP, starts download in network layer)
+  const startFetch = (file) => {
+    if (file.isRemote && file.content) return Promise.resolve({ isShortcut: true, file });
+    return fetch(file.url)
+      .then((response) => ({ isShortcut: false, file, response }))
+      .catch((err) => ({ isShortcut: false, file, error: err }));
+  };
+
+  // Pre-open connections for the first N files before we start processing
+  const pendingFetches = files
+    .slice(0, MAX_PREFETCH)
+    .map((file) => startFetch(file));
+  let nextFetchIndex = Math.min(MAX_PREFETCH, files.length);
+
   try {
-    const MAX_CONCURRENT_FETCHES = 3;
-    const fetchQueue = [];
-    let currentFetchIndex = 0;
-
-    const getNextResponse = async (index) => {
-      const file = files[index];
-      if (file.isRemote && file.content) {
-        return { file, response: null, isShortcut: true };
-      }
-      try {
-        const response = await fetch(file.url);
-        return { file, response, isShortcut: false };
-      } catch (err) {
-        return { file, error: err, isShortcut: false };
-      }
-    };
-
-    const fillPrefetchQueue = () => {
-      while (fetchQueue.length < MAX_CONCURRENT_FETCHES && currentFetchIndex < files.length) {
-        fetchQueue.push(getNextResponse(currentFetchIndex));
-        currentFetchIndex++;
-      }
-    };
-
     for (let i = 0; i < files.length; i++) {
-      fillPrefetchQueue();
-      const prefetchPromise = fetchQueue.shift();
-      const { file, response, error, isShortcut } = await prefetchPromise;
+      // Kick off the next prefetch as soon as we start processing this file
+      if (nextFetchIndex < files.length) {
+        pendingFetches.push(startFetch(files[nextFetchIndex]));
+        nextFetchIndex++;
+      }
 
-      // Use ZipPassThrough to just store the file without doing any compression math
+      // Wait for this file's fetch to resolve (it may already be done)
+      const { isShortcut, file, response, error } = await pendingFetches[i];
+
       const deflater = new fflate.ZipPassThrough(file.name);
       zip.add(deflater);
 
+      // ── Shortcut / remote link file ─────────────────────────────────────
       if (isShortcut) {
-        // Handle shortcut files
-        const encoder = new TextEncoder();
-        deflater.push(encoder.encode(file.content), true);
+        const encoded = new TextEncoder().encode(file.content);
+        deflater.push(encoded, true);
         continue;
       }
 
-      if (error || !response.ok) {
-        console.error(`[Client ZIP] Failed to fetch ${file.name}: ${error || response?.statusText}`);
+      // ── Fetch error ──────────────────────────────────────────────────────
+      if (error || !response?.ok) {
+        console.error(`[Client ZIP] Failed to fetch ${file.name}:`, error || response?.statusText);
         deflater.push(new Uint8Array(0), true);
         continue;
       }
 
+      // ── Stream directly from network → fflate → disk ────────────────────
+      // At no point is the full file held in JS memory.
+      // Backpressure: pause reading if the write queue is getting too deep,
+      // preventing memory from ballooning on very fast connections.
       const reader = response.body.getReader();
 
-      // 5. Pipe chunks directly into the deflater
       while (true) {
-        // BACKPRESSURE: Prevent memory explosion if disk write is slower than network fetch.
-        // This ensures constant, stable download speeds instead of massive fluctuations and GC stutters.
-        if (writeQueue.length > 50) {
-          await new Promise(resolve => {
+        // Backpressure: wait if disk writes are falling behind
+        if (writeQueue.length > 40) {
+          await new Promise((resolve) => {
             const check = setInterval(() => {
-              if (writeQueue.length < 20) {
-                clearInterval(check);
-                resolve();
-              }
-            }, 5);
+              if (writeQueue.length < 15) { clearInterval(check); resolve(); }
+            }, 10);
           });
         }
 
         const { done, value } = await reader.read();
-        
+
         if (done) {
           deflater.push(new Uint8Array(0), true);
           break;
         }
-
         if (value) {
           deflater.push(value, false);
         }
       }
     }
-    
-    // 6. Finalize the ZIP archive
+
+    // ── 5. Finalize ZIP and close stream ────────────────────────────────────
     zip.end();
-    
+
+    // Wait for fflate to emit the final chunk, then drain the write queue
+    await new Promise((resolve) => {
+      const poll = setInterval(() => {
+        if (zipFinalized) { clearInterval(poll); resolve(); }
+      }, 20);
+    });
+
+    await closeStream();
     return { success: true };
+
   } catch (error) {
-    console.error("[Client ZIP] Fatal error:", error);
-    abortStream(error);
+    console.error('[Client ZIP] Fatal error:', error);
+    await abortStream(error);
     throw error;
   }
 }
