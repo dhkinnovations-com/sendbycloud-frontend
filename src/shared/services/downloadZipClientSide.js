@@ -124,23 +124,48 @@ export async function downloadZipClientSide(files, zipName) {
   });
 
   try {
-    for (const file of files) {
+    const MAX_CONCURRENT_FETCHES = 3;
+    const fetchQueue = [];
+    let currentFetchIndex = 0;
+
+    const getNextResponse = async (index) => {
+      const file = files[index];
+      if (file.isRemote && file.content) {
+        return { file, response: null, isShortcut: true };
+      }
+      try {
+        const response = await fetch(file.url);
+        return { file, response, isShortcut: false };
+      } catch (err) {
+        return { file, error: err, isShortcut: false };
+      }
+    };
+
+    const fillPrefetchQueue = () => {
+      while (fetchQueue.length < MAX_CONCURRENT_FETCHES && currentFetchIndex < files.length) {
+        fetchQueue.push(getNextResponse(currentFetchIndex));
+        currentFetchIndex++;
+      }
+    };
+
+    for (let i = 0; i < files.length; i++) {
+      fillPrefetchQueue();
+      const prefetchPromise = fetchQueue.shift();
+      const { file, response, error, isShortcut } = await prefetchPromise;
+
       // Use ZipPassThrough to just store the file without doing any compression math
       const deflater = new fflate.ZipPassThrough(file.name);
       zip.add(deflater);
 
-      if (file.isRemote && file.content) {
+      if (isShortcut) {
         // Handle shortcut files
         const encoder = new TextEncoder();
         deflater.push(encoder.encode(file.content), true);
         continue;
       }
 
-      // 4. Stream the file from R2
-      const response = await fetch(file.url);
-      
-      if (!response.ok) {
-        console.error(`[Client ZIP] Failed to fetch ${file.name}: ${response.statusText}`);
+      if (error || !response.ok) {
+        console.error(`[Client ZIP] Failed to fetch ${file.name}: ${error || response?.statusText}`);
         deflater.push(new Uint8Array(0), true);
         continue;
       }
