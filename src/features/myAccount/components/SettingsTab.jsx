@@ -164,6 +164,7 @@ const SettingsTab = () => {
     };
 
     const user = whoamiData?.user || {};
+    const [dontAskDownload, setDontAskDownload] = useState(() => localStorage.getItem('sbc_dont_ask_download') !== 'false');
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -555,6 +556,24 @@ const SettingsTab = () => {
                                     {t}
                                 </button>
                             ))}
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-4">
+                        <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Downloads</p>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-[14px] font-bold text-slate-900 dark:text-white/90">Direct Download (ZIP)</p>
+                                <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">Bypass save prompt and download directly to default folder</p>
+                            </div>
+                            <Toggle
+                                checked={dontAskDownload}
+                                onChange={(val) => {
+                                    setDontAskDownload(val);
+                                    localStorage.setItem('sbc_dont_ask_download', val ? 'true' : 'false');
+                                }}
+                                color="#2e3d8e"
+                            />
                         </div>
                     </div>
 

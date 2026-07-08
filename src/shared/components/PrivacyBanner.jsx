@@ -64,7 +64,7 @@ const PrivacyBanner = () => {
                         className="fixed bottom-0 left-0 right-0 z-[1000] p-4 sm:p-6 md:p-8 flex justify-center pointer-events-none"
                     >
                         <motion.div layout className={`bg-white/95 dark:bg-[#121217]/95 backdrop-blur-xl w-full max-w-[1240px] rounded-[24px] sm:rounded-[32px] shadow-[0_12px_45px_rgba(0,0,0,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.4)] p-4 sm:p-5 md:p-6 flex flex-col items-center justify-between gap-6 pointer-events-auto border border-gray-150/40 dark:border-white/5`}>
-                            
+
                             {/* Top Section */}
                             <div className={`flex flex-col ${showPolicy ? 'lg:flex-row' : 'lg:flex-row'} items-center justify-between w-full gap-6`}>
                                 {/* Left Side: Icon + Text Content */}
@@ -90,13 +90,13 @@ const PrivacyBanner = () => {
 
                                 {/* Right Side: Action Buttons */}
                                 <div className="flex flex-wrap items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 w-full lg:w-auto border-t lg:border-t-0 pt-4 lg:pt-0 border-gray-100 dark:border-white/5">
-                                    <button 
+                                    <button
                                         onClick={handleAccept}
                                         className="px-6 h-11 bg-blue-600 hover:bg-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10 hover:scale-[1.02] active:scale-95"
                                     >
                                         Accept All
                                     </button>
-                                    <button 
+                                    <button
                                         onClick={handleReject}
                                         className="px-6 h-11 border border-blue-500/25 hover:border-blue-500 text-blue-600 dark:text-blue-450 text-[13px] font-bold rounded-xl hover:bg-blue-50/50 dark:hover:bg-blue-950/15 transition-all active:scale-95"
                                     >
@@ -108,7 +108,7 @@ const PrivacyBanner = () => {
                             {/* Expanded Policy Area */}
                             <AnimatePresence>
                                 {showPolicy && (
-                                    <motion.div 
+                                    <motion.div
                                         initial={{ opacity: 0, height: 0 }}
                                         animate={{ opacity: 1, height: 'auto' }}
                                         exit={{ opacity: 0, height: 0 }}

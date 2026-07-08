@@ -15,13 +15,13 @@ const CookiePolicy = () => {
                     if (!part) return null;
                     if (part.includes('@') && !part.startsWith('http')) {
                         return (
-                            <a key={i} href={`mailto:${part}`} className="text-blue-600 dark:text-[#4f6ef7] hover:underline font-semibold">
+                            <a key={i} href={`mailto:${part}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                 {part}
                             </a>
                         );
                     } else if (part.startsWith('http')) {
                         return (
-                            <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-[#4f6ef7] hover:underline font-semibold">
+                            <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                 {part}
                             </a>
                         );
@@ -80,7 +80,7 @@ const CookiePolicy = () => {
                     );
                 } else {
                     return (
-                        <div className="bg-blue-500/[0.04] dark:bg-[#4f6ef7]/[0.04] border border-blue-500/10 dark:border-[#4f6ef7]/15 border-l-[3px] border-l-[#4f6ef7] rounded-xl p-4 my-4">
+                        <div className="bg-[#2e3d8e]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-4 my-4">
                             <p className="text-[13.5px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
                                 <strong className="text-slate-900 dark:text-white font-semibold mr-1.5">{title}</strong>
                                 {renderFormattedText(body)}
@@ -139,7 +139,7 @@ const CookiePolicy = () => {
                             <React.Fragment key={index}>
                                 <section className="group">
                                     <h2 className="text-[18px] sm:text-[20px] font-black text-slate-900 dark:text-white mb-3 flex items-center gap-2.5 tracking-tight">
-                                        <span className="text-blue-600 dark:text-[#4f6ef7] font-black">{section.id && section.id.includes('section-') ? section.id.replace('section-', '') + '.' : ''}</span> {section.title}
+                                        <span className="text-[#2e3d8e] dark:text-blue-400 font-black">{section.id && section.id.includes('section-') ? section.id.replace('section-', '') + '.' : ''}</span> {section.title}
                                     </h2>
                                     <div className="text-slate-600 dark:text-[#8b92b3] font-medium pl-8 space-y-4">
                                         {section.content.map((paragraph, pIndex) => (
@@ -160,7 +160,7 @@ const CookiePolicy = () => {
 
                 <p className="text-center text-slate-400 dark:text-zinc-500 mt-12 text-[13px] font-bold">
                     Have questions regarding our cookie policy?
-                    <a href="/contact" className="text-blue-600 dark:text-[#4f6ef7] hover:underline transition-colors font-bold group inline-flex items-center gap-1 ml-1.5">
+                    <a href="/contact" className="text-[#2e3d8e] dark:text-blue-400 hover:underline transition-colors font-bold group inline-flex items-center gap-1 ml-1.5">
                         Contact Support
                         <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </a>

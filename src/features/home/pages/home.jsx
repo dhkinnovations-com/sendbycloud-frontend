@@ -428,7 +428,7 @@ const Home = ({ isNavOpen }) => {
 
                         await startDownload({
                             file: { 
-                                fileName: `${transferId || 'transfer'}.zip`, 
+                                fileName: `sendbycloud-${transferId}.zip`, 
                                 key: 'zip',
                                 clientZipFiles: urlResponse.files
                             },

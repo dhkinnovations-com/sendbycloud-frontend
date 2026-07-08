@@ -5,20 +5,20 @@ import { privacyData } from './privacyData';
 import Footer from '../../../shared/components/Footer';
 
 const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { 
-    opacity: 1,
-    transition: { staggerChildren: 0.1 }
-  }
+    hidden: { opacity: 0 },
+    visible: {
+        opacity: 1,
+        transition: { staggerChildren: 0.1 }
+    }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { 
-    opacity: 1, 
-    y: 0,
-    transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }
-  }
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }
+    }
 };
 
 const Privacy = () => {
@@ -53,13 +53,13 @@ const Privacy = () => {
                     if (!part) return null;
                     if (part.includes('@') && !part.startsWith('http')) {
                         return (
-                            <a key={i} href={`mailto:${part}`} className="text-blue-600 dark:text-[#4f6ef7] hover:underline font-semibold">
+                            <a key={i} href={`mailto:${part}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                 {part}
                             </a>
                         );
                     } else if (part.startsWith('http')) {
                         return (
-                            <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-[#4f6ef7] hover:underline font-semibold">
+                            <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                 {part}
                             </a>
                         );
@@ -119,7 +119,7 @@ const Privacy = () => {
                     );
                 } else {
                     return (
-                        <div className="bg-blue-500/[0.04] dark:bg-[#4f6ef7]/[0.04] border border-blue-500/10 dark:border-[#4f6ef7]/15 border-l-[3px] border-l-[#4f6ef7] rounded-xl p-[1.1rem] pl-[1.35rem] pr-[1.35rem] my-6">
+                        <div className="bg-[#2e3d8e]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-[1.1rem] pl-[1.35rem] pr-[1.35rem] my-6">
                             <p className="text-[14px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
                                 <strong className="text-slate-900 dark:text-white font-semibold mr-1.5">{title}</strong>
                                 {renderFormattedText(body)}
@@ -161,11 +161,11 @@ const Privacy = () => {
                                 </td>
                                 <td className="py-[0.85rem] text-slate-605 dark:text-[#8b92b3] text-[14px] align-top">
                                     {pair.value.includes('@') && !pair.value.startsWith('http') ? (
-                                        <a href={`mailto:${pair.value}`} className="text-blue-600 dark:text-[#4f6ef7] hover:underline font-semibold">
+                                        <a href={`mailto:${pair.value}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                             {pair.value}
                                         </a>
                                     ) : pair.value.startsWith('http') ? (
-                                        <a href={pair.value} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-[#4f6ef7] hover:underline font-semibold">
+                                        <a href={pair.value} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                             {pair.value}
                                         </a>
                                     ) : (
@@ -192,7 +192,7 @@ const Privacy = () => {
 
         const headers = content.slice(2, 5);
         const tableData = content.slice(5, tableEndIndex);
-        
+
         const rows = [];
         for (let i = 0; i < tableData.length; i += 3) {
             rows.push({
@@ -208,7 +208,7 @@ const Privacy = () => {
         return (
             <>
                 {preTable.map((p, i) => <React.Fragment key={`pre-${i}`}>{renderParagraph(p)}</React.Fragment>)}
-                
+
                 <div className="overflow-x-auto w-full my-6 border border-slate-200 dark:border-white/10 rounded-xl shadow-sm">
                     <table className="w-full text-left border-collapse min-w-[700px]">
                         <thead className="bg-[#1e293b] text-white">
@@ -242,26 +242,26 @@ const Privacy = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-blue-500/30 overflow-x-hidden pt-24">
-            
+        <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+
             {/* Background ambient glow matching About.jsx */}
-            <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(79,110,247,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
+            <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
 
             <main className="relative z-10">
                 {/* HERO */}
                 <section className="pt-24 pb-20 md:pt-32 md:pb-28 px-5">
-                    <motion.div 
+                    <motion.div
                         initial="hidden" animate="visible" variants={containerVariants}
                         className="max-w-[1000px] mx-auto text-center"
                     >
                         <motion.span variants={itemVariants} className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-6">
                             Privacy policy
                         </motion.span>
-                        
+
                         <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,84px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
-                            Privacy <em className="italic text-blue-600 dark:text-[#4f6ef7] font-semibold pr-2">Policy.</em>
+                            Privacy <em className="italic text-[#2e3d8e] font-semibold pr-2">Policy.</em>
                         </motion.h1>
-                        
+
                         <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
                             Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16th June 2026</strong>
                         </motion.p>
@@ -334,12 +334,12 @@ const Privacy = () => {
                         })}
 
                         {/* Contact Bar */}
-                        <motion.div 
+                        <motion.div
                             variants={itemVariants}
                             className="text-center text-slate-500 dark:text-[#9ba3c4] mt-16 pt-8 border-t border-slate-200/60 dark:border-white/5 text-[14.5px] font-medium"
                         >
-                            Have questions regarding our privacy policy? 
-                            <a href="/contact" className="text-blue-600 dark:text-[#4f6ef7] hover:underline transition-colors font-semibold group inline-flex items-center gap-1 ml-1.5">
+                            Have questions regarding our privacy policy?
+                            <a href="/contact" className="text-[#2e3d8e] dark:text-blue-400 hover:underline transition-colors font-semibold group inline-flex items-center gap-1 ml-1.5">
                                 Contact Support
                                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                             </a>

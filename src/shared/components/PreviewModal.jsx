@@ -866,13 +866,13 @@ const PreviewModal = ({
                                                                         }
                                                                     }
                                                                 } else {
-                                                                     const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                                     const data = await urlResponse.json();
-                                                                     if (data.status && data.files) {
-                                                                         const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                         await downloadZipClientSide(data.files, `SendByCloud-${transferId}.zip`);
-                                                                     }
-                                                                 }
+                                                                    const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                    const data = await urlResponse.json();
+                                                                    if (data.status && data.files) {
+                                                                        const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
+                                                                        await downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`);
+                                                                    }
+                                                                }
                                                             } catch (err) {
                                                                 console.error("Failed to download native file:", err);
                                                             } finally {
@@ -1176,7 +1176,7 @@ const PreviewModal = ({
                                                                         const data = await urlResponse.json();
                                                                         if (data.status && data.files) {
                                                                             const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                            await downloadZipClientSide(data.files, `${transferId}.zip`);
+                                                                            await downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`);
                                                                         }
                                                                     }
                                                                 } catch (err) {
@@ -1580,7 +1580,7 @@ const PreviewModal = ({
                                                                             const data = await urlResponse.json();
                                                                             if (data.status && data.files) {
                                                                                 const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                                await downloadZipClientSide(data.files, `SendByCloud-${transferId}.zip`);
+                                                                                await downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`);
                                                                             }
                                                                         }
                                                                     } catch (err) {

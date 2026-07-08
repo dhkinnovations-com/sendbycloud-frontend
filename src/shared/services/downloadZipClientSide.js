@@ -12,8 +12,10 @@ export async function downloadZipClientSide(files, zipName) {
   let writer;
   let useNativeFS = false;
 
-  // 1. Create the destination stream (try native File System Access API first, fallback to StreamSaver)
-  if ('showSaveFilePicker' in window) {
+  const dontAsk = typeof window !== 'undefined' && localStorage.getItem('sbc_dont_ask_download') !== 'false';
+
+  // 1. Create the destination stream (try native File System Access API first, fallback to StreamSaver or In-Memory)
+  if ('showSaveFilePicker' in window && !dontAsk) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: zipName,
@@ -30,14 +32,16 @@ export async function downloadZipClientSide(files, zipName) {
     }
   }
 
-  if (!useNativeFS) {
+  const useInMemory = dontAsk;
+
+  if (!useNativeFS && !useInMemory) {
     const fileStream = streamSaver.createWriteStream(zipName);
     writer = fileStream.getWriter();
   }
 
-  // 2. Setup a sequential write queue to prevent concurrent write lockups on disk
   const writeQueue = [];
   let isWriting = false;
+  const inMemoryChunks = [];
 
   const processQueue = async () => {
     if (isWriting || writeQueue.length === 0) return;
@@ -45,8 +49,13 @@ export async function downloadZipClientSide(files, zipName) {
     while (writeQueue.length > 0) {
       const { chunk, resolve, reject } = writeQueue.shift();
       try {
-        await writer.write(chunk);
-        resolve();
+        if (useInMemory) {
+          inMemoryChunks.push(chunk);
+          resolve();
+        } else {
+          await writer.write(chunk);
+          resolve();
+        }
       } catch (err) {
         reject(err);
       }
@@ -61,10 +70,17 @@ export async function downloadZipClientSide(files, zipName) {
     });
   };
 
-  // Helper to close stream
   const closeStream = async () => {
-    if (useNativeFS) {
-      await writer.close();
+    if (useInMemory) {
+      const blob = new Blob(inMemoryChunks, { type: 'application/zip' });
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = zipName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     } else {
       await writer.close();
     }
@@ -74,7 +90,7 @@ export async function downloadZipClientSide(files, zipName) {
   const abortStream = async (err) => {
     if (useNativeFS) {
       await writer.abort(err);
-    } else {
+    } else if (!useInMemory && writer) {
       await writer.abort(err);
     }
   };

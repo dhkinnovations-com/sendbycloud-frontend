@@ -5,7 +5,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
         if (downloadSpeed <= 0) return null;
         const remainingBytes = totalBytes - downloadedBytes;
         const seconds = Math.ceil(remainingBytes / downloadSpeed);
-        
+
         if (seconds < 60) return `± ${seconds} Second(s) remaining`;
         const minutes = Math.ceil(seconds / 60);
         return `± ${minutes} Minute(s) remaining`;
@@ -14,7 +14,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
     const formatSpeed = (bytesPerSecond) => {
         if (!bytesPerSecond || bytesPerSecond <= 0) return '0 Mbps';
         const bitsPerSecond = bytesPerSecond * 8;
-         
+
         if (bitsPerSecond >= 1000000) {
             return `${((bitsPerSecond / 1000000)).toFixed(1)} Mbps`;
         } else if (bitsPerSecond >= 1000) {
@@ -40,7 +40,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
             <div className="relative w-56 h-56 flex items-center justify-center mb-6 shrink-0">
                 {/* Inner Shadow/Glow Background */}
                 <div className="absolute inset-4 rounded-full bg-blue-500/5 blur-2xl" />
-                
+
                 {/* SVG Ring */}
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 224 224">
                     {/* Track Ring */}
@@ -68,7 +68,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
                         fill="transparent"
                     />
                 </svg>
-                
+
                 {/* Percentage Text */}
                 <div className="absolute flex flex-col items-center">
                     <span className="text-[52px] font-black text-gray-900 dark:text-white tracking-tighter leading-none">
@@ -80,7 +80,7 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
             {/* Text Content */}
             <div className="space-y-4 mb-6 w-full px-2">
                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Downloading files</h2>
-                
+
                 <div className="space-y-1 text-center">
                     <p className="text-[13px] font-bold text-blue-500 truncate max-w-full block">
                         {fileName}

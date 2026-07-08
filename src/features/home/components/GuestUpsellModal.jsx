@@ -60,14 +60,14 @@ const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
                                     <span className="text-[12px] font-normal text-gray-500 dark:text-[#9a9ba8] pb-[4px]">storage</span>
                                 </div>
                                 <p className="text-[13px] sm:text-[14px] font-normal text-gray-500 dark:text-[#9a9ba8] leading-[1.5] mt-[8px]">
-                                    One place to upload, store, and share your files <span className="text-[#2f7bff]">securely</span>.
+                                    One place to upload, store, and share your files <span className="text-[#2e3d8e] dark:text-[#7C9EFF]">securely</span>.
                                 </p>
                             </div>
 
                             {/* CTA */}
                             <button
-                                onClick={() => { onClose(); navigate('/signup'); }}
-                                className="w-full mt-[16px] py-[12px] px-[20px] bg-[#2f7bff] hover:bg-[#1a6bf0] active:translate-y-0 hover:-translate-y-[1px] text-white font-sans text-[14px] font-semibold tracking-[-0.1px] text-center rounded-[12px] transition-all shadow-[0_4px_18px_rgba(47,123,255,0.28)] hover:shadow-[0_6px_24px_rgba(47,123,255,0.38)]"
+                                onClick={() => { onClose(); navigate('/register'); }}
+                                className="w-full mt-[16px] py-[12px] px-[20px] bg-[#2e3d8e] hover:bg-[#1f295e] active:translate-y-0 hover:-translate-y-[1px] text-white font-sans text-[14px] font-semibold tracking-[-0.1px] text-center rounded-[12px] transition-all shadow-[0_4px_18px_rgba(46,61,142,0.28)] hover:shadow-[0_6px_24px_rgba(46,61,142,0.38)]"
                             >
                                 Create Free Account
                             </button>
@@ -83,7 +83,7 @@ const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
                                 </span>
                                 <p className="text-[13.5px] font-normal text-gray-500 dark:text-[#9a9ba8]">
                                     Already have an account?{' '}
-                                    <button onClick={() => { onClose(); navigate('/login'); }} className="text-[#2f7bff] hover:underline font-medium">Log in</button>
+                                    <button onClick={() => { onClose(); navigate('/login'); }} className="text-[#2e3d8e] dark:text-[#7C9EFF] hover:underline font-medium">Log in</button>
                                 </p>
                             </div>
                         </div>
