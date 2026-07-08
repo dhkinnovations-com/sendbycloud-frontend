@@ -9,28 +9,81 @@ import streamSaver from 'streamsaver';
  * @param {string} zipName 
  */
 export async function downloadZipClientSide(files, zipName) {
-  // 1. Create the destination stream (directly to user's disk)
-  const fileStream = streamSaver.createWriteStream(zipName);
-  const writer = fileStream.getWriter();
+  let writer;
+  let useNativeFS = false;
 
-  // 2. Setup fflate ZIP compression pipeline
+  // 1. Create the destination stream (try native File System Access API first, fallback to StreamSaver)
+  if ('showSaveFilePicker' in window) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: zipName,
+        types: [{
+          description: 'ZIP Archive',
+          accept: { 'application/zip': ['.zip'] }
+        }]
+      });
+      const writable = await handle.createWritable();
+      writer = writable;
+      useNativeFS = true;
+    } catch (err) {
+      // User cancelled or permission denied, abort download
+      console.warn("[Client ZIP] Native save picker cancelled or failed, falling back to StreamSaver:", err);
+    }
+  }
+
+  if (!useNativeFS) {
+    const fileStream = streamSaver.createWriteStream(zipName);
+    writer = fileStream.getWriter();
+  }
+
+  // Helper to write chunk
+  const writeChunk = async (chunk) => {
+    if (useNativeFS) {
+      await writer.write(chunk);
+    } else {
+      await writer.write(chunk);
+    }
+  };
+
+  // Helper to close stream
+  const closeStream = async () => {
+    if (useNativeFS) {
+      await writer.close();
+    } else {
+      await writer.close();
+    }
+  };
+
+  // Helper to abort stream
+  const abortStream = async (err) => {
+    if (useNativeFS) {
+      await writer.abort(err);
+    } else {
+      await writer.abort(err);
+    }
+  };
+
+  // 2. Setup fflate ZIP compression pipeline (using ZipPassThrough for Store mode, much faster)
   const zip = new fflate.Zip((err, dat, final) => {
     if (err) {
       console.error("[Client ZIP] Error during zipping:", err);
-      writer.abort(err);
+      abortStream(err);
       throw err;
     }
-    writer.write(dat);
+    writeChunk(dat).catch(writeErr => {
+      console.error("[Client ZIP] Error writing chunk to disk:", writeErr);
+    });
     if (final) {
-      writer.close();
+      closeStream().catch(closeErr => {
+        console.error("[Client ZIP] Error closing stream:", closeErr);
+      });
     }
   });
 
   try {
     for (const file of files) {
-      // 3. We use level: 0 (Store) since we just want to package them into a zip, 
-      // avoiding heavy CPU compression in the browser.
-      const deflater = new fflate.ZipDeflate(file.name, { level: 0 });
+      // Use ZipPassThrough to just store the file without doing any compression math (faster)
+      const deflater = new fflate.ZipPassThrough(file.name);
       zip.add(deflater);
 
       if (file.isRemote && file.content) {
@@ -40,42 +93,39 @@ export async function downloadZipClientSide(files, zipName) {
         continue;
       }
 
-      // 4. Stream the file from R2
+      // 3. Stream the file from R2
       const response = await fetch(file.url);
       
       if (!response.ok) {
         console.error(`[Client ZIP] Failed to fetch ${file.name}: ${response.statusText}`);
-        // Push empty data so the ZIP isn't corrupted, but log error
         deflater.push(new Uint8Array(0), true);
         continue;
       }
 
       const reader = response.body.getReader();
 
-      // 5. Pipe chunks directly into the deflater
+      // 4. Pipe chunks directly into the deflater
       while (true) {
         const { done, value } = await reader.read();
         
         if (done) {
-          // true indicates this is the last chunk for this file
           deflater.push(new Uint8Array(0), true);
           break;
         }
 
         if (value) {
-          // false indicates there are more chunks coming
           deflater.push(value, false);
         }
       }
     }
     
-    // 6. Finalize the ZIP archive (writes the central directory)
+    // 5. Finalize the ZIP archive
     zip.end();
     
     return { success: true };
   } catch (error) {
     console.error("[Client ZIP] Fatal error:", error);
-    writer.abort(error);
+    abortStream(error);
     throw error;
   }
 }
