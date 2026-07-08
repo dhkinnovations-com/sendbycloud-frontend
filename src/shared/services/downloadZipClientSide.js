@@ -149,6 +149,19 @@ export async function downloadZipClientSide(files, zipName) {
 
       // 5. Pipe chunks directly into the deflater
       while (true) {
+        // BACKPRESSURE: Prevent memory explosion if disk write is slower than network fetch.
+        // This ensures constant, stable download speeds instead of massive fluctuations and GC stutters.
+        if (writeQueue.length > 50) {
+          await new Promise(resolve => {
+            const check = setInterval(() => {
+              if (writeQueue.length < 20) {
+                clearInterval(check);
+                resolve();
+              }
+            }, 5);
+          });
+        }
+
         const { done, value } = await reader.read();
         
         if (done) {

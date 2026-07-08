@@ -231,7 +231,50 @@ const resolveBackgroundUrl = (bg) => {
 
 const getRandomItemWithHistory = (list, storageKey, identityAccessor = (item) => item) => {
     if (!list || list.length === 0) return null;
-    return list[Math.floor(Math.random() * list.length)];
+    
+    let playedIds = [];
+    if (typeof window !== 'undefined' && storageKey) {
+        try {
+            const stored = window.localStorage.getItem(storageKey);
+            if (stored) {
+                if (stored.startsWith('[')) {
+                    playedIds = JSON.parse(stored);
+                } else {
+                    // Handle old string format gracefully
+                    playedIds = [stored];
+                }
+            }
+        } catch (e) {
+            playedIds = [];
+        }
+    }
+
+    const playedSet = new Set(playedIds);
+    let unplayedList = list.filter(item => !playedSet.has(identityAccessor(item)));
+    
+    // If we've played everything, reset the bag
+    if (unplayedList.length === 0) {
+        const lastId = playedIds.length > 0 ? playedIds[playedIds.length - 1] : null;
+        if (lastId && list.length > 1) {
+            // Keep the last played one in the set so we don't pick it immediately again
+            playedIds = [lastId];
+            unplayedList = list.filter(item => identityAccessor(item) !== lastId);
+        } else {
+            playedIds = [];
+            unplayedList = list;
+        }
+    }
+
+    const nextIndex = Math.floor(Math.random() * unplayedList.length);
+    const nextItem = unplayedList[nextIndex];
+    const nextId = identityAccessor(nextItem);
+    
+    if (typeof window !== 'undefined' && storageKey) {
+        playedIds.push(nextId);
+        window.localStorage.setItem(storageKey, JSON.stringify(playedIds));
+    }
+
+    return nextItem;
 };
 
 const getInitialPlaybackId = (playbackPool, userPool) => {
@@ -307,6 +350,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
         (hasToken && isLoadingUserBgs);
 
     const [playbackIdentity, setPlaybackIdentity] = useState('');
+    const playbackIdentityRef = useRef(playbackIdentity);
+    playbackIdentityRef.current = playbackIdentity;
+    
     const [videoCycle, setVideoCycle] = useState(0);
     const poolRef = useRef(playbackPool);
     poolRef.current = playbackPool;
@@ -478,8 +524,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
         });
     }, [displayBg, syncTransferBackgroundForSend, hasUserBgs, userBgForSend, hasTransferBg]);
 
-
-
     const triggerAdvance = useCallback((currentIdentity) => {
         const pool = poolRef.current;
         if (!pool?.length) return;
@@ -491,15 +535,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
         }
 
         setVideoCycle(0);
-        setPlaybackIdentity((prev) => {
-            const currentId = currentIdentity ?? prev;
-            const allIds = pool.map(resolveBackgroundIdentity).filter(Boolean);
-            
-            const currentIndex = allIds.indexOf(currentId);
-            const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % allIds.length : 0;
-            
-            return allIds[nextIndex] || currentId;
-        });
+        
+        const nextBg = getRandomItemWithHistory(pool, 'sbc_bg_history', resolveBackgroundIdentity);
+        if (nextBg) {
+            setPlaybackIdentity(resolveBackgroundIdentity(nextBg));
+        }
     }, []);
 
     useEffect(() => {
