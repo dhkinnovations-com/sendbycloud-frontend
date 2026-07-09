@@ -128,7 +128,7 @@ export async function downloadZipClientSide(files, zipName) {
     }
 
     const size = file.size || 0;
-    const CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB chunks
+    const CHUNK_SIZE = 100 * 1024 * 1024; // 100 MB chunks
 
     // ── Tiny / unknown-size: single continuous stream ────────────────────────
     if (size < CHUNK_SIZE) {
@@ -155,7 +155,6 @@ export async function downloadZipClientSide(files, zipName) {
     // To get maximum speed (38+ MB/s) without parallel connections, we use 
     // sequential requests with large 100MB chunks. This minimizes the gap 
     // between requests while preventing 1GB proxy limits and timeouts.
-    const CHUNK_SIZE = 100 * 1024 * 1024; // 100 MB chunks
     
     for (let start = 0; start < size; start += CHUNK_SIZE) {
       const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
