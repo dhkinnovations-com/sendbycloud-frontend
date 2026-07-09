@@ -56,9 +56,10 @@ export async function downloadZipClientSide(files, zipName) {
     while (writeQueue.length > 0) {
       let totalSize = 0;
       const batch = [], resolves = [], rejects = [];
-      // 2 MB batches: large enough to completely avoid IPC bottlenecks,
-      // small enough to keep the browser UI's download speed indicator updating smoothly.
-      while (writeQueue.length > 0 && totalSize < 2 * 1024 * 1024) {
+      // 16 MB batches: Massively reduces the number of file writes.
+      // This is critical for Windows VMs where Windows Defender intercepts every write,
+      // tanking disk speed to 5 MB/s and causing network buffer stalls.
+      while (writeQueue.length > 0 && totalSize < 16 * 1024 * 1024) {
         const item = writeQueue.shift();
         queuedBytes -= item.chunk.byteLength;
         batch.push(item.chunk);
@@ -136,10 +137,10 @@ export async function downloadZipClientSide(files, zipName) {
       if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
       const reader = res.body.getReader();
       while (true) {
-        if (queuedBytes > 32 * 1024 * 1024) {
+        if (queuedBytes > 256 * 1024 * 1024) {
           await new Promise((resolve) => {
             const check = setInterval(() => {
-              if (queuedBytes < 8 * 1024 * 1024) { clearInterval(check); resolve(); }
+              if (queuedBytes < 64 * 1024 * 1024) { clearInterval(check); resolve(); }
             }, 10);
           });
         }
@@ -169,10 +170,10 @@ export async function downloadZipClientSide(files, zipName) {
 
       const reader = res.body.getReader();
       while (true) {
-        if (queuedBytes > 32 * 1024 * 1024) {
+        if (queuedBytes > 256 * 1024 * 1024) {
           await new Promise((resolve) => {
             const check = setInterval(() => {
-              if (queuedBytes < 8 * 1024 * 1024) { clearInterval(check); resolve(); }
+              if (queuedBytes < 64 * 1024 * 1024) { clearInterval(check); resolve(); }
             }, 10);
           });
         }
