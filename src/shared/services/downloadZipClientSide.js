@@ -150,25 +150,54 @@ export async function downloadZipClientSide(files, zipName) {
       return;
     }
 
-    // ── Large files: Sequential Range Requests ───────────────────────────────
-    // We fetch chunk by chunk sequentially. This prevents cloud load balancers 
-    // from timing out the connection on massive 5GB+ files, while avoiding the 
-    // TCP deadlocks of parallel requests. Connection Keep-Alive makes it very fast.
+    // ── Large files: Parallel Sliding Window ──────────────────────────────────
+    // To saturate high-speed VM connections (38+ MB/s) while avoiding cloud 
+    // load balancer timeouts, we use a 4-connection parallel sliding window.
+    const WINDOW_SIZE = 4;
+    const ranges = [];
     for (let start = 0; start < size; start += CHUNK_SIZE) {
-      const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
-      const isLastChunk = end === size - 1;
+      ranges.push({ start, end: Math.min(start + CHUNK_SIZE - 1, size - 1) });
+    }
 
-      const res = await fetch(file.url, {
-        headers: { Range: `bytes=${start}-${end}` }
-      });
-      if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+    const responseWindow = [];
+    let nextToLaunch = 0;
+    const abortController = new AbortController();
 
-      // If server ignores range, just stream the whole file and break early
+    const launchNext = () => {
+      if (nextToLaunch >= ranges.length) return;
+      const { start, end } = ranges[nextToLaunch++];
+      responseWindow.push(fetch(file.url, {
+        headers: { Range: `bytes=${start}-${end}` },
+        signal: abortController.signal
+      }).catch(e => {
+        if (e.name === 'AbortError') return null;
+        throw e;
+      }));
+    };
+
+    // Seed the initial window
+    for (let i = 0; i < WINDOW_SIZE; i++) {
+      launchNext();
+    }
+
+    for (let i = 0; i < ranges.length; i++) {
+      const isLastChunk = i === ranges.length - 1;
+      
+      // Launch next connection to replace the one we are about to process
+      launchNext();
+
+      const res = await responseWindow.shift();
+      if (!res) continue; // Aborted
+      if (!res.ok) throw new Error(`Range fetch HTTP ${res.status}`);
+
+      // If backend ignores Range, it streams the full file. Fallback gracefully.
       const isFullFile = res.status === 200;
+      if (isFullFile) {
+        abortController.abort(); // Cancel other parallel requests!
+      }
 
       const reader = res.body.getReader();
       while (true) {
-        // Strict bytes backpressure
         if (queuedBytes > 32 * 1024 * 1024) {
           await new Promise((resolve) => {
             const check = setInterval(() => {
