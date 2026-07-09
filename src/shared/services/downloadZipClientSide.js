@@ -55,7 +55,9 @@ export async function downloadZipClientSide(files, zipName) {
     while (writeQueue.length > 0) {
       let totalSize = 0;
       const batch = [], resolves = [], rejects = [];
-      while (writeQueue.length > 0 && totalSize < 8 * 1024 * 1024) {
+      // 2 MB batches: large enough to completely avoid IPC bottlenecks,
+      // small enough to keep the browser UI's download speed indicator updating smoothly.
+      while (writeQueue.length > 0 && totalSize < 2 * 1024 * 1024) {
         const item = writeQueue.shift();
         batch.push(item.chunk);
         resolves.push(item.resolve);
@@ -116,89 +118,40 @@ export async function downloadZipClientSide(files, zipName) {
   // Memory bound = WINDOW_SIZE × CHUNK_SIZE = 8 × 8 MB = 64 MB max.
   // The rest of the file never touches the JS heap.
   //
-  const CHUNK_SIZE   = 8 * 1024 * 1024;   // 8 MB per range request
-  const WINDOW_SIZE  = 8;                  // concurrent connections per file
-  const RANGE_MIN    = 32 * 1024 * 1024;  // use ranges for files ≥ 32 MB
-
-  const fetchRange = async (url, start, end) => {
-    const res = await fetch(url, {
-      headers: { Range: `bytes=${start}-${end}` },
-    });
-    // R2 returns 206 for partial, but also accept 200 (some proxies return full file)
-    if (!res.ok) throw new Error(`Range fetch failed with HTTP ${res.status}`);
-    const buf = await res.arrayBuffer();
-    return new Uint8Array(buf);
-  };
-
-  // Stream a file directly into a deflater using the sliding-window approach.
-  // At no point is the full file in RAM — only up to WINDOW_SIZE chunks at once.
   const streamFileToDeflater = async (file, deflater) => {
     if (file.isRemote && file.content) {
       deflater.push(new TextEncoder().encode(file.content), true);
       return;
     }
 
-    const size = file.size || 0;
+    const res = await fetch(file.url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
+    const reader = res.body.getReader();
 
-    // Small / unknown-size files: single stream, no range splitting
-    if (size < RANGE_MIN) {
-      const res = await fetch(file.url);
-      if (!res.ok) throw new Error(`Fetch failed: HTTP ${res.status} for ${file.name}`);
-      const reader = res.body.getReader();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) { deflater.push(new Uint8Array(0), true); break; }
-        if (value) {
-          // Backpressure: pause reads if disk writes are far behind
-          if (writeQueue.length > 32) {
-            await new Promise((resolve) => {
-              const check = setInterval(() => {
-                if (writeQueue.length < 12) { clearInterval(check); resolve(); }
-              }, 10);
-            });
-          }
-          deflater.push(value, false);
-        }
-      }
-      return;
-    }
-
-    // Large file: build range list
-    const ranges = [];
-    for (let start = 0; start < size; start += CHUNK_SIZE) {
-      ranges.push({ start, end: Math.min(start + CHUNK_SIZE - 1, size - 1) });
-    }
-
-    // Seed the sliding window with the first WINDOW_SIZE fetches
-    const window = [];
-    for (let i = 0; i < Math.min(WINDOW_SIZE, ranges.length); i++) {
-      const { start, end } = ranges[i];
-      window.push(fetchRange(file.url, start, end));
-    }
-    let nextToLaunch = WINDOW_SIZE;
-
-    for (let i = 0; i < ranges.length; i++) {
-      // Launch the next range fetch to keep the window full
-      if (nextToLaunch < ranges.length) {
-        const { start, end } = ranges[nextToLaunch++];
-        window.push(fetchRange(file.url, start, end));
-      }
-
-      // Wait for the oldest in-flight chunk (strict in-order processing)
-      const chunk = await window.shift();
-      const isLast = i === ranges.length - 1;
-
-      // Backpressure: pause if disk writes are falling behind
-      if (writeQueue.length > 32) {
+    while (true) {
+      // Backpressure: if disk writes are falling behind, pause reading from network.
+      // Trigger at 1000 items because fflate often emits many tiny chunks (e.g. 16 byte headers).
+      if (writeQueue.length > 1000) {
         await new Promise((resolve) => {
           const check = setInterval(() => {
-            if (writeQueue.length < 12) { clearInterval(check); resolve(); }
+            if (writeQueue.length < 200) { 
+              clearInterval(check); 
+              resolve(); 
+            }
           }, 10);
         });
       }
 
-      deflater.push(chunk, isLast);
-      // chunk is now de-referenced and eligible for GC
+      const { done, value } = await reader.read();
+      
+      if (done) { 
+        deflater.push(new Uint8Array(0), true); 
+        break; 
+      }
+      
+      if (value) {
+        deflater.push(value, false);
+      }
     }
   };
 
