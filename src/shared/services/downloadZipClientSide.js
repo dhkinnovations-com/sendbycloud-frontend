@@ -28,7 +28,7 @@ export async function downloadZipClientSide(files, zipName) {
   let writer;
   let useNativeFS = false;
 
-  if ('showSaveFilePicker' in window) {
+  if (false && 'showSaveFilePicker' in window) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: zipName,
@@ -190,6 +190,7 @@ export async function downloadZipClientSide(files, zipName) {
     }
 
     // Large files: pipelined sequential range requests.
+    // We pipeline the next chunk to eliminate the TCP round-trip gap.
     let nextStart = 0;
     let inFlight = null; // Promise<Response> for the next chunk
 
@@ -206,7 +207,7 @@ export async function downloadZipClientSide(files, zipName) {
     while (inFlight) {
       const res = await inFlight;
       if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
-      const isFullFile = res.status === 200; // server ignored Range header
+      const isFullFile = res.status === 200;
 
       // Kick off the next chunk's request BEFORE consuming this one.
       inFlight = isFullFile ? null : startNextFetch();
