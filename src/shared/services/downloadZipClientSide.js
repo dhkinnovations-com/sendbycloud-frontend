@@ -5,27 +5,30 @@ import streamSaver from 'streamsaver';
  * Downloads files into a ZIP, streaming directly to disk.
  *
  * Architecture:
- *  - Sliding-window parallel range requests: keeps N concurrent HTTP connections per
- *    file without buffering the whole file in RAM. Only the current "window" of chunks
- *    exists in memory at once (windowSize × chunkSize = ~64 MB max per file).
- *  - Processes range chunks in strict order so fflate stays consistent.
- *  - Parallel file prefetch: starts fetching the next file while writing the current one.
- *  - Batched disk writes: coalesces small fflate output into 8 MB blocks.
- *  - Supports 10 GB+ transfers with stable, bounded memory usage.
+ *  - Sequential-order ZIP assembly with PIPELINED range fetches: while chunk N
+ *    is being pushed to fflate, chunk N+1 is already downloading. This removes
+ *    the dead air (round-trip + TCP slow-start) between 100 MB chunks that
+ *    caused speed to drop to 0 between requests.
+ *  - Event-based backpressure with a narrow hysteresis band (pause at 64 MB,
+ *    resume at 48 MB) so the network never stalls for seconds at a time.
+ *  - Batched disk writes: coalesces small fflate output into 16 MB blocks
+ *    (critical on Windows where Defender intercepts every write).
+ *  - Native File System Access API by default (direct disk writes), with
+ *    StreamSaver as fallback only. User cancel = cancel, not fallback.
  *
  * @param {Array<{name:string, url:string, size?:number, isRemote?:boolean, content?:string}>} files
  * @param {string} zipName
+ * @returns {Promise<{success:boolean, failedFiles:string[]}>}
  */
 export async function downloadZipClientSide(files, zipName) {
 
   // ── 1. Destination stream ───────────────────────────────────────────────────
+  // Prefer the File System Access API: it writes directly to disk with no
+  // service-worker hop, which is significantly faster than StreamSaver.
   let writer;
   let useNativeFS = false;
-  const dontAsk =
-    typeof window !== 'undefined' &&
-    localStorage.getItem('sbc_dont_ask_download') !== 'false';
 
-  if ('showSaveFilePicker' in window && !dontAsk) {
+  if ('showSaveFilePicker' in window) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: zipName,
@@ -34,7 +37,11 @@ export async function downloadZipClientSide(files, zipName) {
       writer = await handle.createWritable();
       useNativeFS = true;
     } catch (err) {
-      console.warn('[ZIP] Save picker cancelled, falling back to StreamSaver:', err);
+      if (err && err.name === 'AbortError') {
+        // User pressed Escape / Cancel — respect it, don't silently download anyway.
+        return { success: false, failedFiles: [], cancelled: true };
+      }
+      console.warn('[ZIP] Native save picker unavailable, falling back to StreamSaver:', err);
     }
   }
   if (!useNativeFS) {
@@ -42,13 +49,35 @@ export async function downloadZipClientSide(files, zipName) {
     writer = fs.getWriter();
   }
 
-  // ── 2. Batched write queue ──────────────────────────────────────────────────
-  // fflate emits thousands of tiny chunks. Without batching, each writer.write()
-  // call crosses the IPC boundary, capping throughput at ~200 KB/s.
-  // Batching into 8 MB blocks removes that ceiling entirely.
+  // ── 2. Batched write queue with event-based backpressure ───────────────────
+  // fflate emits thousands of tiny chunks. Batching into 16 MB blocks keeps
+  // the number of writer.write() calls low (each one is expensive, especially
+  // through StreamSaver's service worker or under Windows Defender scanning).
+  //
+  // Backpressure: producers call waitForCapacity() and are resumed via
+  // resolver callbacks the moment the queue drains below LOW_WATER — no
+  // polling intervals, no multi-second stalls.
+  const HIGH_WATER = 64 * 1024 * 1024;  // pause reading network above this
+  const LOW_WATER  = 48 * 1024 * 1024;  // resume as soon as we drop below this
+  const BATCH_SIZE = 16 * 1024 * 1024;
+
   const writeQueue = [];
   let isWriting = false;
   let queuedBytes = 0;
+  let capacityWaiters = [];
+
+  const releaseWaiters = () => {
+    if (queuedBytes < LOW_WATER && capacityWaiters.length > 0) {
+      const waiters = capacityWaiters;
+      capacityWaiters = [];
+      for (const w of waiters) w();
+    }
+  };
+
+  const waitForCapacity = () => {
+    if (queuedBytes <= HIGH_WATER) return Promise.resolve();
+    return new Promise((resolve) => capacityWaiters.push(resolve));
+  };
 
   const flushQueue = async () => {
     if (isWriting || writeQueue.length === 0) return;
@@ -56,10 +85,7 @@ export async function downloadZipClientSide(files, zipName) {
     while (writeQueue.length > 0) {
       let totalSize = 0;
       const batch = [], resolves = [], rejects = [];
-      // 16 MB batches: Massively reduces the number of file writes.
-      // This is critical for Windows VMs where Windows Defender intercepts every write,
-      // tanking disk speed to 5 MB/s and causing network buffer stalls.
-      while (writeQueue.length > 0 && totalSize < 16 * 1024 * 1024) {
+      while (writeQueue.length > 0 && totalSize < BATCH_SIZE) {
         const item = writeQueue.shift();
         queuedBytes -= item.chunk.byteLength;
         batch.push(item.chunk);
@@ -80,8 +106,11 @@ export async function downloadZipClientSide(files, zipName) {
       } catch (e) {
         for (const r of rejects) r(e);
       }
+      // Wake any producers waiting on backpressure as soon as space frees up.
+      releaseWaiters();
     }
     isWriting = false;
+    releaseWaiters();
   };
 
   const queueWrite = (chunk) =>
@@ -91,15 +120,19 @@ export async function downloadZipClientSide(files, zipName) {
       flushQueue();
     });
 
-  const waitDrain = () =>
-    new Promise((resolve) => {
-      const poll = setInterval(() => {
-        if (writeQueue.length === 0 && !isWriting) { clearInterval(poll); resolve(); }
-      }, 20);
+  // Event-based drain: resolves when every queued write has hit disk.
+  const waitDrain = () => {
+    if (writeQueue.length === 0 && !isWriting) return Promise.resolve();
+    return new Promise((resolve) => {
+      const check = () => {
+        if (writeQueue.length === 0 && !isWriting) resolve();
+        else setTimeout(check, 5);
+      };
+      check();
     });
+  };
 
   // ── 3. fflate ZIP pipeline ──────────────────────────────────────────────────
-  // Use a single promise for the close signal — avoids race conditions with polling.
   let onZipDone, onZipError;
   const zipDone = new Promise((res, rej) => { onZipDone = res; onZipError = rej; });
 
@@ -115,13 +148,30 @@ export async function downloadZipClientSide(files, zipName) {
     try { await writer.abort(err); } catch (_) { /* noop */ }
   };
 
-  // ── 4. Sliding-window range fetcher ────────────────────────────────────────
-  // For large files: open WINDOW_SIZE parallel range connections, process chunks
-  // in strict order, and slide the window forward as each chunk is consumed.
+  // ── 4. Pipelined range fetcher ──────────────────────────────────────────────
+  // Chunks are still CONSUMED in strict order (fflate requires it), but the
+  // NEXT chunk's HTTP request starts while the current one is being pushed.
+  // This is a 2-deep pipeline: at most one full extra response is in flight,
+  // so it avoids the wide-parallelism TCP stalls behind cloud load balancers
+  // while eliminating the per-chunk round-trip gap entirely.
   //
-  // Memory bound = WINDOW_SIZE × CHUNK_SIZE = 8 × 8 MB = 64 MB max.
-  // The rest of the file never touches the JS heap.
-  //
+  // Memory stays bounded: the in-flight chunk streams through the same
+  // backpressure gate (waitForCapacity) as the current one.
+  const CHUNK_SIZE = 100 * 1024 * 1024;
+
+  const fetchRange = (url, start, end) =>
+    fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+
+  const pumpBodyToDeflater = async (res, deflater) => {
+    const reader = res.body.getReader();
+    while (true) {
+      await waitForCapacity();
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) deflater.push(value, false);
+    }
+  };
+
   const streamFileToDeflater = async (file, deflater) => {
     if (file.isRemote && file.content) {
       deflater.push(new TextEncoder().encode(file.content), true);
@@ -129,93 +179,68 @@ export async function downloadZipClientSide(files, zipName) {
     }
 
     const size = file.size || 0;
-    const CHUNK_SIZE = 100 * 1024 * 1024; // 100 MB chunks
 
-    // ── Tiny / unknown-size: single continuous stream ────────────────────────
+    // Small / unknown-size files: single continuous stream.
     if (size < CHUNK_SIZE) {
       const res = await fetch(file.url);
       if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
-      const reader = res.body.getReader();
-      while (true) {
-        if (queuedBytes > 256 * 1024 * 1024) {
-          await new Promise((resolve) => {
-            const check = setInterval(() => {
-              if (queuedBytes < 64 * 1024 * 1024) { clearInterval(check); resolve(); }
-            }, 10);
-          });
-        }
-        const { done, value } = await reader.read();
-        if (done) { deflater.push(new Uint8Array(0), true); break; }
-        if (value) deflater.push(value, false);
-      }
+      await pumpBodyToDeflater(res, deflater);
+      deflater.push(new Uint8Array(0), true);
       return;
     }
 
-    // ── Large files: Sequential Range Requests with 100MB Chunks ─────────────
-    // Parallel connections cause TCP buffer stalls behind cloud load balancers.
-    // To get maximum speed (38+ MB/s) without parallel connections, we use 
-    // sequential requests with large 100MB chunks. This minimizes the gap 
-    // between requests while preventing 1GB proxy limits and timeouts.
-    
-    for (let start = 0; start < size; start += CHUNK_SIZE) {
+    // Large files: pipelined sequential range requests.
+    let nextStart = 0;
+    let inFlight = null; // Promise<Response> for the next chunk
+
+    const startNextFetch = () => {
+      if (nextStart >= size) return null;
+      const start = nextStart;
       const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
-      const isLastChunk = end === size - 1;
+      nextStart = end + 1;
+      return fetchRange(file.url, start, end);
+    };
 
-      const res = await fetch(file.url, {
-        headers: { Range: `bytes=${start}-${end}` }
-      });
-      
-      if (!res.ok) throw new Error(`Range fetch HTTP ${res.status}`);
-      const isFullFile = res.status === 200;
+    inFlight = startNextFetch();
 
-      const reader = res.body.getReader();
-      while (true) {
-        if (queuedBytes > 256 * 1024 * 1024) {
-          await new Promise((resolve) => {
-            const check = setInterval(() => {
-              if (queuedBytes < 64 * 1024 * 1024) { clearInterval(check); resolve(); }
-            }, 10);
-          });
-        }
+    while (inFlight) {
+      const res = await inFlight;
+      if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+      const isFullFile = res.status === 200; // server ignored Range header
 
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) deflater.push(value, false);
-      }
+      // Kick off the next chunk's request BEFORE consuming this one.
+      inFlight = isFullFile ? null : startNextFetch();
 
-      if (isLastChunk || isFullFile) {
-        deflater.push(new Uint8Array(0), true);
-        break;
-      }
+      await pumpBodyToDeflater(res, deflater);
+
+      if (isFullFile) break;
     }
+
+    deflater.push(new Uint8Array(0), true);
   };
 
-  // ── 5. Parallel file prefetch + ordered ZIP assembly ───────────────────────
-  // We don't prefetch file data here (range fetching handles that internally).
-  // Instead, we pipeline the START of the next file's range fetches while the
-  // current file is being written to disk — using a light "ready" signal.
-  //
-  // For simplicity with the streaming approach, we process files sequentially
-  // but start the next file's fetch inside streamFileToDeflater's first range
-  // window automatically — no extra wiring needed.
+  // ── 5. Ordered ZIP assembly with failure tracking ───────────────────────────
+  const failedFiles = [];
 
   try {
     for (const file of files) {
-      const deflater = new fflate.ZipPassThrough(file.name);
-      zip.add(deflater);
+      const entry = new fflate.ZipPassThrough(file.name); // store mode, no compression
+      zip.add(entry);
 
       try {
-        await streamFileToDeflater(file, deflater);
+        await streamFileToDeflater(file, entry);
       } catch (err) {
         console.error(`[ZIP] Failed to stream ${file.name}:`, err);
-        deflater.push(new Uint8Array(0), true);
+        failedFiles.push(file.name);
+        // Finalize the (truncated) entry so the ZIP structure stays valid,
+        // but the failure is reported to the caller — surface it in the UI.
+        entry.push(new Uint8Array(0), true);
       }
     }
 
-    // Finalize ZIP and wait for disk write to complete
     zip.end();
     await zipDone;
-    return { success: true };
+    return { success: failedFiles.length === 0, failedFiles };
 
   } catch (error) {
     console.error('[ZIP] Fatal error:', error);
