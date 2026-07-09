@@ -48,6 +48,7 @@ export async function downloadZipClientSide(files, zipName) {
   // Batching into 8 MB blocks removes that ceiling entirely.
   const writeQueue = [];
   let isWriting = false;
+  let queuedBytes = 0;
 
   const flushQueue = async () => {
     if (isWriting || writeQueue.length === 0) return;
@@ -59,6 +60,7 @@ export async function downloadZipClientSide(files, zipName) {
       // small enough to keep the browser UI's download speed indicator updating smoothly.
       while (writeQueue.length > 0 && totalSize < 2 * 1024 * 1024) {
         const item = writeQueue.shift();
+        queuedBytes -= item.chunk.byteLength;
         batch.push(item.chunk);
         resolves.push(item.resolve);
         rejects.push(item.reject);
@@ -83,6 +85,7 @@ export async function downloadZipClientSide(files, zipName) {
 
   const queueWrite = (chunk) =>
     new Promise((resolve, reject) => {
+      queuedBytes += chunk.byteLength;
       writeQueue.push({ chunk, resolve, reject });
       flushQueue();
     });
@@ -124,33 +127,64 @@ export async function downloadZipClientSide(files, zipName) {
       return;
     }
 
-    const res = await fetch(file.url);
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
-    const reader = res.body.getReader();
+    const size = file.size || 0;
+    const CHUNK_SIZE = 10 * 1024 * 1024; // 10 MB chunks
 
-    while (true) {
-      // Backpressure: if disk writes are falling behind, pause reading from network.
-      // Trigger at 1000 items because fflate often emits many tiny chunks (e.g. 16 byte headers).
-      if (writeQueue.length > 1000) {
-        await new Promise((resolve) => {
-          const check = setInterval(() => {
-            if (writeQueue.length < 200) { 
-              clearInterval(check); 
-              resolve(); 
-            }
-          }, 10);
-        });
+    // ── Tiny / unknown-size: single continuous stream ────────────────────────
+    if (size < CHUNK_SIZE) {
+      const res = await fetch(file.url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
+      const reader = res.body.getReader();
+      while (true) {
+        if (queuedBytes > 32 * 1024 * 1024) {
+          await new Promise((resolve) => {
+            const check = setInterval(() => {
+              if (queuedBytes < 8 * 1024 * 1024) { clearInterval(check); resolve(); }
+            }, 10);
+          });
+        }
+        const { done, value } = await reader.read();
+        if (done) { deflater.push(new Uint8Array(0), true); break; }
+        if (value) deflater.push(value, false);
+      }
+      return;
+    }
+
+    // ── Large files: Sequential Range Requests ───────────────────────────────
+    // We fetch chunk by chunk sequentially. This prevents cloud load balancers 
+    // from timing out the connection on massive 5GB+ files, while avoiding the 
+    // TCP deadlocks of parallel requests. Connection Keep-Alive makes it very fast.
+    for (let start = 0; start < size; start += CHUNK_SIZE) {
+      const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
+      const isLastChunk = end === size - 1;
+
+      const res = await fetch(file.url, {
+        headers: { Range: `bytes=${start}-${end}` }
+      });
+      if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+
+      // If server ignores range, just stream the whole file and break early
+      const isFullFile = res.status === 200;
+
+      const reader = res.body.getReader();
+      while (true) {
+        // Strict bytes backpressure
+        if (queuedBytes > 32 * 1024 * 1024) {
+          await new Promise((resolve) => {
+            const check = setInterval(() => {
+              if (queuedBytes < 8 * 1024 * 1024) { clearInterval(check); resolve(); }
+            }, 10);
+          });
+        }
+
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) deflater.push(value, false);
       }
 
-      const { done, value } = await reader.read();
-      
-      if (done) { 
-        deflater.push(new Uint8Array(0), true); 
-        break; 
-      }
-      
-      if (value) {
-        deflater.push(value, false);
+      if (isLastChunk || isFullFile) {
+        deflater.push(new Uint8Array(0), true);
+        break;
       }
     }
   };
