@@ -193,13 +193,16 @@ export async function downloadZipClientSide(files, zipName) {
 
     // Large files: Fully Decoupled Producer/Consumer
     let nextStart = 0;
-    const orderedQueue = []; 
+    const fetchQueue = []; 
     let activeCount = 0;
-    const MAX_QUEUE = 8; // Max 8 chunks (400MB) buffered in RAM if disk is slow
+    const MAX_BUFFERED_CHUNKS = 4; // Max 4 completed chunks (200MB) sitting in RAM
 
     const maintainDownloads = () => {
-      // Pause network only if RAM buffer is completely full
-      if (orderedQueue.length >= MAX_QUEUE) return;
+      // How many chunks are fully downloaded and waiting in RAM?
+      const completedCount = fetchQueue.length - activeCount;
+      
+      // Pause network ONLY if we have too many fully completed chunks waiting for the disk
+      if (completedCount >= MAX_BUFFERED_CHUNKS) return;
       
       while (activeCount < MAX_CONCURRENT && nextStart < size) {
         const start = nextStart;
@@ -217,19 +220,21 @@ export async function downloadZipClientSide(files, zipName) {
             maintainDownloads(); // 🚀 INSTANTLY start next chunk the millisecond this one finishes
           });
         
-        orderedQueue.push(p);
+        fetchQueue.push(p);
       }
     };
 
     maintainDownloads();
 
-    while (orderedQueue.length > 0) {
-      const p = orderedQueue.shift();
+    while (fetchQueue.length > 0) {
+      const p = fetchQueue.shift();
       const buffer = await p; // Wait for the oldest chunk
       
       maintainDownloads(); // Tell producer there is free space in the RAM buffer
       
       await waitForCapacity(); // Respect disk writing speed
+      
+      // Push data to the ZIP engine
       deflater.push(new Uint8Array(buffer), false);
     }
 
