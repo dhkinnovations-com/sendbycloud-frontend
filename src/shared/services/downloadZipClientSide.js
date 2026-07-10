@@ -57,9 +57,9 @@ export async function downloadZipClientSide(files, zipName) {
   // Backpressure: producers call waitForCapacity() and are resumed via
   // resolver callbacks the moment the queue drains below LOW_WATER — no
   // polling intervals, no multi-second stalls.
-  const HIGH_WATER = 256 * 1024 * 1024;  // 256 MB (allows network to burst without pausing)
-  const LOW_WATER  = 128 * 1024 * 1024;  // 128 MB 
-  const BATCH_SIZE = 16 * 1024 * 1024;   // 16 MB batches to disk
+  const HIGH_WATER = 64 * 1024 * 1024;   // 64 MB
+  const LOW_WATER  = 32 * 1024 * 1024;   // 32 MB 
+  const BATCH_SIZE = 2 * 1024 * 1024;    // 2 MB batches for smooth Chrome speed graph
 
   const writeQueue = [];
   let isWriting = false;
@@ -153,7 +153,7 @@ export async function downloadZipClientSide(files, zipName) {
   // To saturate a 1Gbps connection, we MUST download chunks concurrently.
   // We fetch 4 chunks at a time and buffer them into RAM using .arrayBuffer(). 
   // This guarantees the browser actively pulls data in the background.
-  const CHUNK_SIZE = 50 * 1024 * 1024; // 50MB chunks
+  const CHUNK_SIZE = 20 * 1024 * 1024; // 20MB chunks
   const MAX_CONCURRENT = 4;            // 4 connections = 200MB max RAM overhead
 
   const fetchRange = (url, start, end) =>
