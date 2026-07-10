@@ -1002,6 +1002,7 @@ const Home = ({ isNavOpen }) => {
                         isDownloadAble={transferId && isRestrictedToDownload}
                         password={verifiedPassword}
                         isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
+                        onRemoveFile={transferId ? null : removeFile}
                     />
 
                     <AnimatePresence>

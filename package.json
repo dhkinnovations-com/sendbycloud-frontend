@@ -16,6 +16,7 @@
     "fflate": "^0.8.3",
     "firebase": "^12.10.0",
     "framer-motion": "^12.34.3",
+    "heic2any": "^0.0.4",
     "hls.js": "^1.6.15",
     "lucide-react": "^0.575.0",
     "mammoth": "^1.8.0",

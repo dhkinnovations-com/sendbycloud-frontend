@@ -192,7 +192,8 @@ const PreviewModal = ({
     onDownload,
     isDownloadAble,
     password,
-    isDriveTransfer
+    isDriveTransfer,
+    onRemoveFile
 }) => {
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
@@ -292,15 +293,16 @@ const PreviewModal = ({
         }
     };
 
-    const flattenFiles = React.useCallback((fileList, parentPath = '') => {
+    const flattenFiles = React.useCallback((fileList, parentPath = '', rootIndex = null) => {
         if (!Array.isArray(fileList)) return [];
-        return fileList.reduce((acc, file) => {
+        return fileList.reduce((acc, file, idx) => {
+            const currentRootIndex = rootIndex !== null ? rootIndex : idx;
             if (file._isFolder) {
                 const currentPath = parentPath ? `${parentPath}/${file.name}` : file.name;
                 if (file.files && file.files.length > 0) {
-                    return [...acc, ...flattenFiles(file.files, currentPath)];
+                    return [...acc, ...flattenFiles(file.files, currentPath, currentRootIndex)];
                 } else {
-                    return [...acc, { ...file, name: currentPath, fileName: currentPath }];
+                    return [...acc, { ...file, name: currentPath, fileName: currentPath, originalIndex: currentRootIndex }];
                 }
             }
             const fullPathName = parentPath ? `${parentPath}/${file.name || file.fileName}` : (file.name || file.fileName);
@@ -313,10 +315,11 @@ const PreviewModal = ({
                     type: file.type,
                     url: file.url,
                     key: file.key,
-                    objectKey: file.objectKey
+                    objectKey: file.objectKey,
+                    originalIndex: currentRootIndex
                 }];
             }
-            return [...acc, { ...file, name: fullPathName, fileName: fullPathName }];
+            return [...acc, { ...file, name: fullPathName, fileName: fullPathName, originalIndex: currentRootIndex }];
         }, []);
     }, []);
 
@@ -657,8 +660,8 @@ const PreviewModal = ({
                                                         return (
                                                             <div
                                                                 key={idx}
+                                                                className={`group relative flex gap-[10px] items-center p-[5px] rounded-[16px] cursor-pointer transition-colors ${isActive ? 'bg-[#3a3a42]' : 'hover:bg-[#2a2a30]'}`}
                                                                 onClick={() => setActiveFileIndex(idx)}
-                                                                className={`flex gap-[10px] items-center p-[5px] rounded-[16px] cursor-pointer transition-colors ${isActive ? 'bg-[#3a3a42]' : 'hover:bg-[#2a2a30]'}`}
                                                             >
                                                                 <div className="flex-none relative w-[56px] h-[56px] rounded-[12px] overflow-hidden bg-black flex items-center justify-center">
                                                                     {fileIsImage ? (
@@ -672,7 +675,7 @@ const PreviewModal = ({
                                                                     )}
                                                                 </div>
                                                                 {!isSidebarCollapsed && (
-                                                                    <div className="min-w-0 flex-1">
+                                                                    <div className="min-w-0 flex-1 pr-4">
                                                                         <div className={`text-[12px] truncate ${isActive ? 'font-[700] text-white' : 'font-[600] text-[#dcdce0]'}`}>
                                                                             {file.name || file.fileName}
                                                                         </div>
@@ -680,6 +683,25 @@ const PreviewModal = ({
                                                                             {isActive && fileIsVideo ? 'Now playing · ' : ''}{formatBytes(file.size)}
                                                                         </div>
                                                                     </div>
+                                                                )}
+                                                                {!isSidebarCollapsed && onRemoveFile && (
+                                                                    <button
+                                                                        className="absolute right-2 top-2 transition-opacity p-1.5 hover:bg-white/10 rounded-full text-zinc-400 hover:text-white bg-black/40 backdrop-blur-sm"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            onRemoveFile(file.originalIndex);
+                                                                            if (idx === activeFileIndex && displayFiles.length > 1) {
+                                                                                setActiveFileIndex(Math.max(0, idx - 1));
+                                                                            } else if (idx < activeFileIndex) {
+                                                                                setActiveFileIndex(activeFileIndex - 1);
+                                                                            }
+                                                                            if (displayFiles.length === 1) {
+                                                                                onClose();
+                                                                            }
+                                                                        }}
+                                                                    >
+                                                                        <X className="w-3.5 h-3.5" strokeWidth={3} />
+                                                                    </button>
                                                                 )}
                                                             </div>
                                                         );
@@ -701,7 +723,7 @@ const PreviewModal = ({
                                                         className="w-full h-full flex flex-col items-center justify-center"
                                                     >
                                                         {activeImageData ? (
-                                                            <div 
+                                                            <div
                                                                 ref={documentContainerRef}
                                                                 className="w-full h-full relative flex items-center justify-center overflow-hidden group rounded-xl"
                                                             >
@@ -894,8 +916,10 @@ const PreviewModal = ({
                                                                     const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
                                                                     const data = await urlResponse.json();
                                                                     if (data.status && data.files) {
-                                                                        const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                        await downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`);
+                                                                        const { downloadZipClientSide, prepareZipWriter } = await import('../services/downloadZipClientSide');
+                                                                        const writerInfo = await prepareZipWriter(`sendbycloud-${transferId}.zip`);
+                                                                        setIsPreparing(false);
+                                                                        downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`, writerInfo.writer).catch(err => console.error("Zip download failed:", err));
                                                                     }
                                                                 }
                                                             } catch (err) {
@@ -1200,8 +1224,10 @@ const PreviewModal = ({
                                                                         const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
                                                                         const data = await urlResponse.json();
                                                                         if (data.status && data.files) {
-                                                                            const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                            await downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`);
+                                                                            const { downloadZipClientSide, prepareZipWriter } = await import('../services/downloadZipClientSide');
+                                                                            const writerInfo = await prepareZipWriter(`sendbycloud-${transferId}.zip`);
+                                                                            setIsPreparing(false);
+                                                                            downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`, writerInfo.writer).catch(err => console.error("Zip download failed:", err));
                                                                         }
                                                                     }
                                                                 } catch (err) {
@@ -1604,8 +1630,10 @@ const PreviewModal = ({
                                                                             const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
                                                                             const data = await urlResponse.json();
                                                                             if (data.status && data.files) {
-                                                                                const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                                await downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`);
+                                                                                const { downloadZipClientSide, prepareZipWriter } = await import('../services/downloadZipClientSide');
+                                                                                const writerInfo = await prepareZipWriter(`sendbycloud-${transferId}.zip`);
+                                                                                setIsPreparing(false);
+                                                                                downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`, writerInfo.writer).catch(err => console.error("Zip download failed:", err));
                                                                             }
                                                                         }
                                                                     } catch (err) {
