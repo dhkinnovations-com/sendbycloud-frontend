@@ -67,7 +67,7 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
   // resolver callbacks the moment the queue drains below LOW_WATER — no
   // polling intervals, no multi-second stalls.
   const HIGH_WATER = 64 * 1024 * 1024;   // 64 MB
-  const LOW_WATER  = 32 * 1024 * 1024;   // 32 MB 
+  const LOW_WATER = 32 * 1024 * 1024;   // 32 MB 
   const BATCH_SIZE = 2 * 1024 * 1024;    // 2 MB batches for smooth Chrome speed graph
 
   const writeQueue = [];
@@ -161,8 +161,8 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
   // To saturate a connection without causing Bufferbloat on Home WiFi routers,
   // we use 2 concurrent connections. 5 connections works great on a datacenter VM,
   // but it overwhelms the packet buffers on home routers, causing massive fluctuations.
-  const CHUNK_SIZE = 25 * 1024 * 1024; // 25MB chunks
-  const MAX_CONCURRENT = 2;            // 2 connections (gentle on Home WiFi)
+  const CHUNK_SIZE = 25 * 1024 * 1024;
+  const MAX_CONCURRENT = 2;
 
   const fetchRange = (url, start, end) =>
     fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
@@ -185,7 +185,6 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
 
     const size = file.size || 0;
 
-    // Small or unknown-size files: single continuous stream
     if (size < CHUNK_SIZE) {
       try {
         const res = await fetch(file.url);
@@ -199,24 +198,21 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
       return;
     }
 
-    // Large files: Fully Decoupled Producer/Consumer
     let nextStart = 0;
-    const fetchQueue = []; 
+    const fetchQueue = [];
     let activeCount = 0;
-    const MAX_BUFFERED_CHUNKS = 4; // Max 4 completed chunks (200MB) sitting in RAM
+    const MAX_BUFFERED_CHUNKS = 4;
 
     const maintainDownloads = () => {
-      // How many chunks are fully downloaded and waiting in RAM?
       const completedCount = fetchQueue.length - activeCount;
-      
-      // Pause network ONLY if we have too many fully completed chunks waiting for the disk
+
       if (completedCount >= MAX_BUFFERED_CHUNKS) return;
-      
+
       while (activeCount < MAX_CONCURRENT && nextStart < size) {
         const start = nextStart;
         const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
         nextStart = end + 1;
-        
+
         activeCount++;
         const p = fetchRange(file.url, start, end)
           .then(res => {
@@ -227,7 +223,7 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
             activeCount--;
             maintainDownloads(); // 🚀 INSTANTLY start next chunk the millisecond this one finishes
           });
-        
+
         fetchQueue.push(p);
       }
     };
@@ -237,11 +233,11 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
     while (fetchQueue.length > 0) {
       const p = fetchQueue.shift();
       const buffer = await p; // Wait for the oldest chunk
-      
+
       maintainDownloads(); // Tell producer there is free space in the RAM buffer
-      
+
       await waitForCapacity(); // Respect disk writing speed
-      
+
       // Push data to the ZIP engine
       deflater.push(new Uint8Array(buffer), false);
     }
@@ -253,7 +249,7 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
 
   try {
     for (const file of files) {
-      const entry = new fflate.ZipPassThrough(file.name); 
+      const entry = new fflate.ZipPassThrough(file.name);
       zip.add(entry);
 
       try {
