@@ -191,33 +191,43 @@ export async function downloadZipClientSide(files, zipName) {
       return;
     }
 
-    // Large files: Concurrent Sliding Window Fetcher
+    // Large files: Fully Decoupled Producer/Consumer
     let nextStart = 0;
-    const fetchQueue = [];
+    const orderedQueue = []; 
+    let activeCount = 0;
+    const MAX_QUEUE = 8; // Max 8 chunks (400MB) buffered in RAM if disk is slow
 
-    const fillQueue = () => {
-      while (fetchQueue.length < MAX_CONCURRENT && nextStart < size) {
+    const maintainDownloads = () => {
+      // Pause network only if RAM buffer is completely full
+      if (orderedQueue.length >= MAX_QUEUE) return;
+      
+      while (activeCount < MAX_CONCURRENT && nextStart < size) {
         const start = nextStart;
         const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
         nextStart = end + 1;
         
-        // Eagerly fetch and fully download to RAM to force max network speed
-        const p = fetchRange(file.url, start, end).then(res => {
-          if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
-          return res.arrayBuffer(); // Actively pull the stream!
-        });
+        activeCount++;
+        const p = fetchRange(file.url, start, end)
+          .then(res => {
+            if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+            return res.arrayBuffer();
+          })
+          .finally(() => {
+            activeCount--;
+            maintainDownloads(); // 🚀 INSTANTLY start next chunk the millisecond this one finishes
+          });
         
-        fetchQueue.push(p);
+        orderedQueue.push(p);
       }
     };
 
-    fillQueue();
+    maintainDownloads();
 
-    while (fetchQueue.length > 0) {
-      const p = fetchQueue.shift();
-      const buffer = await p; // Wait for the oldest chunk to finish downloading
+    while (orderedQueue.length > 0) {
+      const p = orderedQueue.shift();
+      const buffer = await p; // Wait for the oldest chunk
       
-      fillQueue(); // Immediately start downloading the next chunk in the background
+      maintainDownloads(); // Tell producer there is free space in the RAM buffer
       
       await waitForCapacity(); // Respect disk writing speed
       deflater.push(new Uint8Array(buffer), false);
