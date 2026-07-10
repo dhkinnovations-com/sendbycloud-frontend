@@ -148,6 +148,17 @@ export async function downloadZipClientSide(files, zipName) {
     try { await writer.abort(err); } catch (_) { /* noop */ }
   };
 
+  // ── 4. Multi-Connection Range Fetcher ───────────────────────────────────────
+  // Cloudflare R2 and most cloud storages limit the speed of a single TCP connection.
+  // To saturate a 1Gbps connection, we MUST download chunks concurrently.
+  // We fetch 4 chunks at a time and buffer them into RAM using .arrayBuffer(). 
+  // This guarantees the browser actively pulls data in the background.
+  const CHUNK_SIZE = 50 * 1024 * 1024; // 50MB chunks
+  const MAX_CONCURRENT = 4;            // 4 connections = 200MB max RAM overhead
+
+  const fetchRange = (url, start, end) =>
+    fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+
   const pumpBodyToDeflater = async (res, deflater) => {
     const reader = res.body.getReader();
     while (true) {
@@ -164,16 +175,52 @@ export async function downloadZipClientSide(files, zipName) {
       return;
     }
 
-    try {
-      // 🚀 Just fetch the entire file at once. 
-      // The browser natively manages TCP window scaling perfectly this way.
-      // Manually chunking with Range requests forces TLS handshakes and TTFB gaps, causing speed drops.
-      const res = await fetch(file.url);
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
-      await pumpBodyToDeflater(res, deflater);
-    } catch (error) {
-      console.error(`[ZIP] Network error fetching ${file.name}:`, error);
-      throw error;
+    const size = file.size || 0;
+
+    // Small or unknown-size files: single continuous stream
+    if (size < CHUNK_SIZE) {
+      try {
+        const res = await fetch(file.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
+        await pumpBodyToDeflater(res, deflater);
+      } catch (error) {
+        console.error(`[ZIP] Network error fetching ${file.name}:`, error);
+        throw error;
+      }
+      deflater.push(new Uint8Array(0), true);
+      return;
+    }
+
+    // Large files: Concurrent Sliding Window Fetcher
+    let nextStart = 0;
+    const fetchQueue = [];
+
+    const fillQueue = () => {
+      while (fetchQueue.length < MAX_CONCURRENT && nextStart < size) {
+        const start = nextStart;
+        const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
+        nextStart = end + 1;
+        
+        // Eagerly fetch and fully download to RAM to force max network speed
+        const p = fetchRange(file.url, start, end).then(res => {
+          if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+          return res.arrayBuffer(); // Actively pull the stream!
+        });
+        
+        fetchQueue.push(p);
+      }
+    };
+
+    fillQueue();
+
+    while (fetchQueue.length > 0) {
+      const p = fetchQueue.shift();
+      const buffer = await p; // Wait for the oldest chunk to finish downloading
+      
+      fillQueue(); // Immediately start downloading the next chunk in the background
+      
+      await waitForCapacity(); // Respect disk writing speed
+      deflater.push(new Uint8Array(buffer), false);
     }
 
     deflater.push(new Uint8Array(0), true);
