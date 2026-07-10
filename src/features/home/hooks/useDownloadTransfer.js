@@ -8,6 +8,8 @@ import {
 } from '../api/downloadApi';
 
 
+import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
+
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
 
@@ -26,19 +28,27 @@ export function useDownloadTransfer() {
             }
         }));
 
+        // CRITICAL: We MUST trigger the native download popup synchronously BEFORE any 'await' calls.
+        // If we await the startSession API or dynamic imports first, the browser loses the "User Gesture"
+        // context and throws a SecurityError, silently blocking the popup and falling back to a 3-minute memory buffer!
+        let zipPromise = null;
+        let singleFilePromise = null;
+        
+        if (file.clientZipFiles) {
+            zipPromise = downloadZipClientSide(file.clientZipFiles, file.fileName || file.name, file.preOpenedWriter);
+        } else {
+            singleFilePromise = downloadToDisk({
+                url: file.url,
+                fileName: file.fileName || file.name,
+            });
+        }
+
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
             try {
-                if (file.clientZipFiles) {
-                    const { downloadZipClientSide } = await import('../../../shared/services/downloadZipClientSide');
-                    await downloadZipClientSide(file.clientZipFiles, file.fileName || file.name);
-                } else {
-                    await downloadToDisk({
-                        url: file.url,
-                        fileName: file.fileName || file.name,
-                    });
-                }
+                if (zipPromise) await zipPromise;
+                if (singleFilePromise) await singleFilePromise;
                 
                 setDownloads(prev => ({
                     ...prev,

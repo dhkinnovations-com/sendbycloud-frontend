@@ -77,7 +77,7 @@ const FilePath = ({ path, isFolder, isDrive, suffix, className = "flex items-cen
 const FileIcon = ({ name, className = '' }) => {
     const extension = (name || '').split('.').pop().toLowerCase();
 
-    if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension)) {
+    if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes(extension)) {
         return <ImageIcon className={`w-6 h-6 sm:w-7 sm:h-7 text-pink-500 ${className}`} />;
     }
     if (['mp4', 'mov', 'avi', 'webm'].includes(extension)) {
@@ -340,6 +340,7 @@ const PreviewModal = ({
             const extension = (actualFile.name || file.fileName || '').split('.').pop().toLowerCase();
             if (
                 !mimeType.startsWith('image/') &&
+                !['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes(extension) &&
                 !mimeType.startsWith('video/') &&
                 !mimeType.startsWith('audio/') &&
                 mimeType !== 'application/pdf' &&
@@ -370,7 +371,7 @@ const PreviewModal = ({
         const name = file?.name || file?.fileName || file || '';
         const extension = (name || '').split('.').pop().toLowerCase();
         const mimeType = (file?.type || '').toLowerCase();
-        return mimeType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'].includes(extension);
+        return mimeType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes(extension);
     };
 
     const isVideo = (file) => {
@@ -604,7 +605,11 @@ const PreviewModal = ({
                                                             import('../services/downloadToDisk').then(({ downloadToDisk }) => {
                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`)
+                                                                const queryParams = new URLSearchParams();
+                                                                if (password) queryParams.append('password', password);
+                                                                if (fileKey) queryParams.append('key', fileKey);
+                                                                const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+                                                                fetch(`${BASE_URL}/api/download/download/${transferId}${queryString}`)
                                                                     .then(res => res.json())
                                                                     .then(data => {
                                                                         if (data.status) {
@@ -696,11 +701,31 @@ const PreviewModal = ({
                                                         className="w-full h-full flex flex-col items-center justify-center"
                                                     >
                                                         {activeImageData ? (
-                                                            <img
-                                                                src={activeImageData}
-                                                                alt="Preview"
-                                                                className="max-w-full max-h-full w-auto object-contain rounded-xl"
-                                                            />
+                                                            <div 
+                                                                ref={documentContainerRef}
+                                                                className="w-full h-full relative flex items-center justify-center overflow-hidden group rounded-xl"
+                                                            >
+                                                                <img
+                                                                    src={activeImageData}
+                                                                    alt="Preview"
+                                                                    className="max-w-full max-h-full w-auto object-contain"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleDocumentFullscreen();
+                                                                    }}
+                                                                    className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-xl bg-black/60 hover:bg-black/80 text-white/70 hover:text-white transition-all active:scale-90 border border-white/10 shadow-lg opacity-0 group-hover:opacity-100 backdrop-blur-sm z-50"
+                                                                    title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                                                >
+                                                                    {isDocumentFullscreen ? (
+                                                                        <Minimize2 className="h-5 w-5" />
+                                                                    ) : (
+                                                                        <Maximize2 className="h-5 w-5" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
                                                         ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
                                                             <div
                                                                 ref={documentContainerRef}

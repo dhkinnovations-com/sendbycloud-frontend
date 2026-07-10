@@ -21,7 +21,7 @@ import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL } from '../../../app/constant';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
-import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
+import { downloadZipClientSide, prepareZipWriter } from '../../../shared/services/downloadZipClientSide';
 import {
     useGetTransferQuery,
     useVerifyPasswordMutation
@@ -420,8 +420,8 @@ const Home = ({ isNavOpen }) => {
             const fetchDownload = async () => {
                 // If no key is provided, this is a ZIP download of all files
                 if (!key) {
-                    const urlResponse = await getDownloadUrlsForZip({ id: transferId, password: verifiedPassword }).unwrap();
-                    if (urlResponse.status && urlResponse.files) {
+                    const zipUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
+                    if (zipUrl) {
                         setZipProgress(100);
                         setIsDownloadStarted(true);
                         setIsPollingDownload(false);
@@ -430,7 +430,7 @@ const Home = ({ isNavOpen }) => {
                             file: { 
                                 fileName: `sendbycloud-${transferId}.zip`, 
                                 key: 'zip',
-                                clientZipFiles: urlResponse.files
+                                url: zipUrl
                             },
                             transferId,
                             downloadSessionId: `client-zip-${Date.now()}`,
@@ -438,6 +438,27 @@ const Home = ({ isNavOpen }) => {
                         });
                         return true;
                     }
+
+                    // Fallback to backend ZIP streaming endpoint if no pre-generated zipUrl is found
+                    const fallbackZipUrl = buildZipDownloadUrl(transferId, verifiedPassword);
+                    if (fallbackZipUrl) {
+                        setZipProgress(100);
+                        setIsDownloadStarted(true);
+                        setIsPollingDownload(false);
+
+                        await startDownload({
+                            file: { 
+                                fileName: `sendbycloud-${transferId}.zip`, 
+                                key: 'zip',
+                                url: fallbackZipUrl
+                            },
+                            transferId,
+                            downloadSessionId: `client-zip-${Date.now()}`,
+                            password: verifiedPassword
+                        });
+                        return true;
+                    }
+                    
                     return false;
                 }
 

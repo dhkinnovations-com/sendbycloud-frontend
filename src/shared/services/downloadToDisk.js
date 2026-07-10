@@ -10,18 +10,21 @@ export async function downloadToDisk({
 }) {
     console.log("downloadToDisk: Triggering native browser download for", fileName);
 
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    iframe.src = url;
-    iframe.setAttribute('aria-hidden', 'true');
-
-    document.body.appendChild(iframe);
-
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    if (fileName) {
+        a.download = fileName;
+    }
+    document.body.appendChild(a);
+    a.click();
+    
+    // Small delay before cleanup to ensure the browser registers the click
     setTimeout(() => {
-        if (iframe.parentNode) {
-            iframe.parentNode.removeChild(iframe);
+        if (a.parentNode) {
+            a.parentNode.removeChild(a);
         }
-    }, 30_000);
+    }, 100);
 
     return { success: true, method: 'native-browser' };
 }

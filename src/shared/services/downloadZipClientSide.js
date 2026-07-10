@@ -1,6 +1,9 @@
 import * as fflate from 'fflate';
 import streamSaver from 'streamsaver';
 
+// Self-host the MITM to prevent Brave Browser from blocking 3rd-party Service Workers
+streamSaver.mitm = '/mitm.html';
+
 /**
  * Downloads files into a ZIP, streaming directly to disk.
  *
@@ -20,33 +23,39 @@ import streamSaver from 'streamsaver';
  * @param {string} zipName
  * @returns {Promise<{success:boolean, failedFiles:string[]}>}
  */
-export async function downloadZipClientSide(files, zipName) {
-
-  // ── 1. Destination stream ───────────────────────────────────────────────────
-  // Prefer the File System Access API: it writes directly to disk with no
-  // service-worker hop, which is significantly faster than StreamSaver.
-  let writer;
-  let useNativeFS = false;
-
-  if (false && 'showSaveFilePicker' in window) {
+export async function prepareZipWriter(zipName) {
+  if ('showSaveFilePicker' in window) {
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: zipName,
         types: [{ description: 'ZIP Archive', accept: { 'application/zip': ['.zip'] } }],
       });
-      writer = await handle.createWritable();
-      useNativeFS = true;
+      return { writer: await handle.createWritable(), useNativeFS: true };
     } catch (err) {
       if (err && err.name === 'AbortError') {
-        // User pressed Escape / Cancel — respect it, don't silently download anyway.
-        return { success: false, failedFiles: [], cancelled: true };
+        throw new Error('USER_CANCELLED');
       }
       console.warn('[ZIP] Native save picker unavailable, falling back to StreamSaver:', err);
     }
   }
-  if (!useNativeFS) {
-    const fs = streamSaver.createWriteStream(zipName);
-    writer = fs.getWriter();
+  const fs = streamSaver.createWriteStream(zipName);
+  return { writer: fs.getWriter(), useNativeFS: false };
+}
+
+export async function downloadZipClientSide(files, zipName, existingWriter = null) {
+  let writer = existingWriter;
+  let useNativeFS = false;
+
+  if (!writer) {
+    try {
+      const res = await prepareZipWriter(zipName);
+      writer = res.writer;
+      useNativeFS = res.useNativeFS;
+    } catch (err) {
+      if (err.message === 'USER_CANCELLED') {
+        return { success: false, failedFiles: [], cancelled: true };
+      }
+    }
   }
 
   // ── 2. Batched write queue with event-based backpressure ───────────────────
