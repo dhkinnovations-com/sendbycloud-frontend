@@ -151,10 +151,10 @@ export async function downloadZipClientSide(files, zipName) {
   // ── 4. Multi-Connection Range Fetcher ───────────────────────────────────────
   // Cloudflare R2 and most cloud storages limit the speed of a single TCP connection.
   // To saturate a 1Gbps connection, we MUST download chunks concurrently.
-  // We fetch 4 chunks at a time and buffer them into RAM using .arrayBuffer(). 
+  // We fetch 5 chunks at a time and buffer them into RAM using .arrayBuffer(). 
   // This guarantees the browser actively pulls data in the background.
-  const CHUNK_SIZE = 20 * 1024 * 1024; // 20MB chunks
-  const MAX_CONCURRENT = 4;            // 4 connections = 200MB max RAM overhead
+  const CHUNK_SIZE = 50 * 1024 * 1024; // 50MB chunks
+  const MAX_CONCURRENT = 5;            // 5 connections = 250MB max RAM overhead
 
   const fetchRange = (url, start, end) =>
     fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
