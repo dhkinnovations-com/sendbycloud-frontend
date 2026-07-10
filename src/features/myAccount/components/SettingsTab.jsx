@@ -24,7 +24,10 @@ import {
     useWhoamiQuery,
     useUpdateUserInfoMutation,
     useUploadChartApiQuery,
-    useUserStorageQuery
+    useUserStorageQuery,
+    useGetGoogleDriveStatusQuery,
+    useLazyGetGoogleDriveUrlQuery,
+    useDisconnectGoogleDriveMutation
 } from '../../auth/api/auth';
 import { useProfileImage } from '../../auth/hooks/useProfileImage';
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -161,6 +164,52 @@ const SettingsTab = () => {
     const [toast, setToast] = useState(null);
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
+    };
+
+    // Google Drive Auth
+    const { data: gDriveStatusData, refetch: refetchGDriveStatus } = useGetGoogleDriveStatusQuery();
+    const [getGDriveUrl, { isLoading: isGDriveUrlLoading }] = useLazyGetGoogleDriveUrlQuery();
+    const [disconnectGDrive, { isLoading: isDisconnectingGDrive }] = useDisconnectGoogleDriveMutation();
+
+    useEffect(() => {
+        // Handle OAuth callback redirects
+        const urlParams = new URLSearchParams(window.location.search);
+        const gdriveConnected = urlParams.get('gdrive_connected');
+        const gdriveError = urlParams.get('gdrive_error');
+
+        if (gdriveConnected === 'true') {
+            showToast('Google Drive connected successfully!', 'success');
+            // Remove params from URL without refreshing
+            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?tab=settings";
+            window.history.pushState({path:newUrl},'',newUrl);
+        } else if (gdriveError) {
+            showToast(`Failed to connect Google Drive: ${gdriveError}`, 'error');
+            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?tab=settings";
+            window.history.pushState({path:newUrl},'',newUrl);
+        }
+    }, []);
+
+    const handleConnectGoogleDrive = async () => {
+        try {
+            const res = await getGDriveUrl().unwrap();
+            if (res?.url) {
+                window.location.href = res.url;
+            } else {
+                showToast("Could not retrieve connection URL", "error");
+            }
+        } catch (err) {
+            showToast(err?.data?.msg || "Failed to initiate Google Drive connection", "error");
+        }
+    };
+
+    const handleDisconnectGoogleDrive = async () => {
+        try {
+            await disconnectGDrive().unwrap();
+            showToast("Google Drive disconnected", "success");
+            refetchGDriveStatus();
+        } catch (err) {
+            showToast(err?.data?.msg || "Failed to disconnect Google Drive", "error");
+        }
     };
 
     const user = whoamiData?.user || {};
@@ -574,6 +623,49 @@ const SettingsTab = () => {
                                 }}
                                 color="#2e3d8e"
                             />
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-4">
+                        <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Connected Accounts</p>
+                        <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-white/[.07] rounded-xl bg-slate-50 dark:bg-[#0C0E13]">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
+                                    <svg viewBox="0 0 48 48" className="w-6 h-6">
+                                        <path fill="#FFC107" d="M17 5.865l-7.369 12.763L23.99 33.15l7.359-12.748z" />
+                                        <path fill="#1976D2" d="M38.358 18.628H23.633L10.32 41.68h14.735z" />
+                                        <path fill="#4CAF50" d="M38.358 18.628L23.633 18.628 30.993 5.865 45.717 31.393z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p className="text-[14px] font-bold text-slate-900 dark:text-white/90 flex items-center gap-2">
+                                        Google Drive
+                                        {gDriveStatusData?.connected && (
+                                            <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Connected</span>
+                                        )}
+                                    </p>
+                                    <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">Bypass 30GB limits by connecting your own account</p>
+                                </div>
+                            </div>
+                            <div>
+                                {gDriveStatusData?.connected ? (
+                                    <button 
+                                        disabled={isDisconnectingGDrive}
+                                        onClick={handleDisconnectGoogleDrive}
+                                        className="px-4 py-2 rounded-lg text-xs font-bold border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+                                    >
+                                        Disconnect
+                                    </button>
+                                ) : (
+                                    <button 
+                                        disabled={isGDriveUrlLoading}
+                                        onClick={handleConnectGoogleDrive}
+                                        className="px-4 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700 transition-colors shadow-sm disabled:opacity-50"
+                                    >
+                                        {isGDriveUrlLoading ? "Connecting..." : "Connect"}
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     </div>
 

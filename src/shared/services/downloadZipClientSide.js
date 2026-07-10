@@ -57,9 +57,9 @@ export async function downloadZipClientSide(files, zipName) {
   // Backpressure: producers call waitForCapacity() and are resumed via
   // resolver callbacks the moment the queue drains below LOW_WATER — no
   // polling intervals, no multi-second stalls.
-  const HIGH_WATER = 64 * 1024 * 1024;  // pause reading network above this
-  const LOW_WATER  = 48 * 1024 * 1024;  // resume as soon as we drop below this
-  const BATCH_SIZE = 16 * 1024 * 1024;
+  const HIGH_WATER = 256 * 1024 * 1024;  // 256 MB (allows network to burst without pausing)
+  const LOW_WATER  = 128 * 1024 * 1024;  // 128 MB 
+  const BATCH_SIZE = 16 * 1024 * 1024;   // 16 MB batches to disk
 
   const writeQueue = [];
   let isWriting = false;
@@ -157,7 +157,7 @@ export async function downloadZipClientSide(files, zipName) {
   //
   // Memory stays bounded: the in-flight chunk streams through the same
   // backpressure gate (waitForCapacity) as the current one.
-  const CHUNK_SIZE = 100 * 1024 * 1024;
+  const CHUNK_SIZE = 250 * 1024 * 1024;
 
   const fetchRange = (url, start, end) =>
     fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
@@ -189,10 +189,8 @@ export async function downloadZipClientSide(files, zipName) {
       return;
     }
 
-    // Large files: pipelined sequential range requests.
-    // We pipeline the next chunk to eliminate the TCP round-trip gap.
     let nextStart = 0;
-    let inFlight = null; // Promise<Response> for the next chunk
+    let inFlight = null; 
 
     const startNextFetch = () => {
       if (nextStart >= size) return null;
@@ -208,10 +206,7 @@ export async function downloadZipClientSide(files, zipName) {
       const res = await inFlight;
       if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
       const isFullFile = res.status === 200;
-
-      // Kick off the next chunk's request BEFORE consuming this one.
       inFlight = isFullFile ? null : startNextFetch();
-
       await pumpBodyToDeflater(res, deflater);
 
       if (isFullFile) break;
@@ -220,12 +215,11 @@ export async function downloadZipClientSide(files, zipName) {
     deflater.push(new Uint8Array(0), true);
   };
 
-  // ── 5. Ordered ZIP assembly with failure tracking ───────────────────────────
   const failedFiles = [];
 
   try {
     for (const file of files) {
-      const entry = new fflate.ZipPassThrough(file.name); // store mode, no compression
+      const entry = new fflate.ZipPassThrough(file.name); 
       zip.add(entry);
 
       try {
@@ -233,8 +227,6 @@ export async function downloadZipClientSide(files, zipName) {
       } catch (err) {
         console.error(`[ZIP] Failed to stream ${file.name}:`, err);
         failedFiles.push(file.name);
-        // Finalize the (truncated) entry so the ZIP structure stays valid,
-        // but the failure is reported to the caller — surface it in the UI.
         entry.push(new Uint8Array(0), true);
       }
     }

@@ -183,6 +183,26 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        getGoogleDriveStatus: builder.query({
+            query: () => ({
+                url: `${auth_url.replace('/user', '')}/auth/google/status`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }),
+        getGoogleDriveUrl: builder.query({
+            query: () => ({
+                url: `${auth_url.replace('/user', '')}/auth/google/url`,
+                method: "GET",
+            }),
+        }),
+        disconnectGoogleDrive: builder.mutation({
+            query: () => ({
+                url: `${auth_url.replace('/user', '')}/auth/google/disconnect`,
+                method: "POST",
+            }),
+            invalidatesTags: ["User"],
+        }),
     }),
 });
 
@@ -211,4 +231,7 @@ export const {
     useUpdateProfilePictureMutation,
     useUpdateUserInfoMutation,
     useWhoamiQuery,
+    useGetGoogleDriveStatusQuery,
+    useLazyGetGoogleDriveUrlQuery,
+    useDisconnectGoogleDriveMutation,
 } = authApi;
