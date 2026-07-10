@@ -148,20 +148,6 @@ export async function downloadZipClientSide(files, zipName) {
     try { await writer.abort(err); } catch (_) { /* noop */ }
   };
 
-  // ── 4. Pipelined range fetcher ──────────────────────────────────────────────
-  // Chunks are still CONSUMED in strict order (fflate requires it), but the
-  // NEXT chunk's HTTP request starts while the current one is being pushed.
-  // This is a 2-deep pipeline: at most one full extra response is in flight,
-  // so it avoids the wide-parallelism TCP stalls behind cloud load balancers
-  // while eliminating the per-chunk round-trip gap entirely.
-  //
-  // Memory stays bounded: the in-flight chunk streams through the same
-  // backpressure gate (waitForCapacity) as the current one.
-  const CHUNK_SIZE = 250 * 1024 * 1024;
-
-  const fetchRange = (url, start, end) =>
-    fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
-
   const pumpBodyToDeflater = async (res, deflater) => {
     const reader = res.body.getReader();
     while (true) {
@@ -178,38 +164,16 @@ export async function downloadZipClientSide(files, zipName) {
       return;
     }
 
-    const size = file.size || 0;
-
-    // Small / unknown-size files: single continuous stream.
-    if (size < CHUNK_SIZE) {
+    try {
+      // 🚀 Just fetch the entire file at once. 
+      // The browser natively manages TCP window scaling perfectly this way.
+      // Manually chunking with Range requests forces TLS handshakes and TTFB gaps, causing speed drops.
       const res = await fetch(file.url);
       if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
       await pumpBodyToDeflater(res, deflater);
-      deflater.push(new Uint8Array(0), true);
-      return;
-    }
-
-    let nextStart = 0;
-    let inFlight = null; 
-
-    const startNextFetch = () => {
-      if (nextStart >= size) return null;
-      const start = nextStart;
-      const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
-      nextStart = end + 1;
-      return fetchRange(file.url, start, end);
-    };
-
-    inFlight = startNextFetch();
-
-    while (inFlight) {
-      const res = await inFlight;
-      if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
-      const isFullFile = res.status === 200;
-      inFlight = isFullFile ? null : startNextFetch();
-      await pumpBodyToDeflater(res, deflater);
-
-      if (isFullFile) break;
+    } catch (error) {
+      console.error(`[ZIP] Network error fetching ${file.name}:`, error);
+      throw error;
     }
 
     deflater.push(new Uint8Array(0), true);
