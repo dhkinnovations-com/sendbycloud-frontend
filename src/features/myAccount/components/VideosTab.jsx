@@ -559,7 +559,7 @@ const VideosTab = () => {
                         onClose={() => setSelectedVideoIndex(null)}
                         files={files}
                         transferId={video.shortId || video.id}
-                        isDownloadAble={video.isDownloadAble || false}
+                        isDownloadAble={false} // The owner can always download their own files
                         password={video.password}
                         isDriveTransfer={video.importedFrom === 'Google Drive'}
                     />

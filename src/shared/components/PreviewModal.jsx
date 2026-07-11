@@ -567,7 +567,7 @@ const PreviewModal = ({
                         transition={{ type: 'spring', damping: 28, stiffness: 380 }}
                         className="relative z-10 flex items-center justify-center w-full h-full pointer-events-none"
                     >
-                        <div className="pointer-events-auto flex items-center justify-center w-full h-full">
+                        <div className={`pointer-events-auto flex items-center justify-center ${isCompactUi ? 'w-full h-full' : ''}`}>
                             {!isCompactUi ? (
                                 <div className="flex flex-col w-[70vw] h-[80vh] rounded-[22px] bg-[#26272d] border border-[#30313a] shadow-[0_50px_100px_-40px_rgba(0,0,0,.85)] overflow-hidden">
                                     {/* HEADER band */}

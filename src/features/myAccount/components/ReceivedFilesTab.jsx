@@ -11,7 +11,8 @@ import {
     FileText,
     CloudUpload,
     AlertCircle,
-    Check
+    Check,
+    Lock
 } from 'lucide-react';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -27,6 +28,17 @@ const ReceivedFilesTab = () => {
     const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
 
     const [copiedLinkId, setCopiedLinkId] = useState(null);
+    const [copiedPasswordId, setCopiedPasswordId] = useState(null);
+
+    const handleCopyPassword = (e, id, password) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(password)
+            .then(() => {
+                setCopiedPasswordId(id);
+                setTimeout(() => setCopiedPasswordId(null), 10000);
+            })
+            .catch(err => console.error('Failed to copy password:', err));
+    };
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -279,6 +291,19 @@ const ReceivedFilesTab = () => {
                                             <HardDrive className="w-3 h-3 text-gray-400" />
                                             <span>{formatBytes(file.totalSize)}</span>
                                         </div>
+                                        {file.password && (
+                                            <>
+                                                <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
+                                                <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={(e) => handleCopyPassword(e, file._id || file.id || file.shortId, file.password)} title="Click to copy password">
+                                                    <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
+                                                    {copiedPasswordId === (file._id || file.id || file.shortId) ? (
+                                                        <span className="tracking-wider text-emerald-500">{file.password}</span>
+                                                    ) : (
+                                                        <span className="tracking-wider">***</span>
+                                                    )}
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -452,6 +477,8 @@ const ReceivedFilesTab = () => {
                 files={selectedFile?.files || []}
                 transferId={selectedFile?.shortId}
                 isDriveTransfer={selectedFile?.importedFrom === 'Google Drive'}
+                password={selectedFile?.password}
+                isDownloadAble={selectedFile?.isDownloadAble || false}
             />
 
         </div>
