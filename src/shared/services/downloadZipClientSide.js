@@ -24,20 +24,6 @@ streamSaver.mitm = '/mitm.html';
  * @returns {Promise<{success:boolean, failedFiles:string[]}>}
  */
 export async function prepareZipWriter(zipName) {
-  if ('showSaveFilePicker' in window) {
-    try {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: zipName,
-        types: [{ description: 'ZIP Archive', accept: { 'application/zip': ['.zip'] } }],
-      });
-      return { writer: await handle.createWritable(), useNativeFS: true };
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        throw new Error('USER_CANCELLED');
-      }
-      console.warn('[ZIP] Native save picker unavailable, falling back to StreamSaver:', err);
-    }
-  }
   const fs = streamSaver.createWriteStream(zipName);
   return { writer: fs.getWriter(), useNativeFS: false };
 }

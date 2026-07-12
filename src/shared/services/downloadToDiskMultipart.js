@@ -1,4 +1,8 @@
 import { enforceMaxPartCount } from '../utils/transferSpeedTuning';
+import streamSaver from 'streamsaver';
+
+// Self-host the MITM to prevent Brave Browser from blocking 3rd-party Service Workers
+streamSaver.mitm = '/mitm.html';
 
 /**
  * Large-file download: one batch presign (`get-all-download-part-urls`), parallel Range fetches.
@@ -58,39 +62,14 @@ export async function downloadToDiskMultipart({
     };
 
     let writer = null;
-    let fileHandle = null;
 
-    // Strategy A: File System Access API (Recommended for large files)
-    if (typeof window !== 'undefined' && window.showSaveFilePicker) {
+    // Strategy A: StreamSaver (Avoids save file picker, streams directly to disk)
+    if (typeof window !== 'undefined') {
         try {
-            fileHandle = await window.showSaveFilePicker({ suggestedName: fileName });
-            writer = await fileHandle.createWritable();
-            
-            // To handle multipart in-order while streaming, we need a sequential drain
-            // Or we just fetch them sequentially for simplicity in streaming mode
-            // Actually, we can fetch in parallel but must write in order.
+            const fileStream = streamSaver.createWriteStream(fileName);
+            writer = fileStream.getWriter();
             
             const queue = [...batch.parts];
-            const activeWriters = new Map(); // partNumber -> { done, data }
-            let nextPartToWrite = 1;
-
-            const fetchAndWrite = async (def) => {
-                const response = await fetch(def.url, {
-                    signal,
-                    headers: { Range: `bytes=${def.range.start}-${def.range.end}` }
-                });
-                if (!response.ok) throw new Error(`Failed part ${def.partNumber}`);
-                
-                const reader = response.body.getReader();
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    
-                    // This is still parallel fetch but writing blocks must be careful.
-                    // For simplicity in FileSystem mode, we do sequential parts but parallel chunks within part
-                    // Actually, the simplest stable way for DO-ZIP: sequential parts.
-                }
-            };
 
             // Sequential streaming is much safer for disk writes and memory
             for (const partDef of queue) {
@@ -109,10 +88,10 @@ export async function downloadToDiskMultipart({
             }
 
             await writer.close();
-            return { success: true, method: 'multipart-filesystem' };
+            return { success: true, method: 'multipart-streamsaver' };
         } catch (err) {
             if (err.name === 'AbortError') throw err;
-            console.warn('Multipart-FS failed, falling back to Blob (risky):', err);
+            console.warn('Multipart StreamSaver failed, falling back to Blob (risky):', err);
         }
     }
 
