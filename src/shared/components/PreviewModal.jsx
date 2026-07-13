@@ -86,7 +86,7 @@ const FileIcon = ({ name, className = '' }) => {
     if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension)) {
         return <Music className={`w-6 h-6 sm:w-7 sm:h-7 text-emerald-500 ${className}`} />;
     }
-    if (['pdf', 'doc', 'docx', 'txt'].includes(extension)) {
+    if (['pdf', 'doc', 'docx', 'txt', 'ppt', 'pptx'].includes(extension)) {
         return <FileText className={`w-6 h-6 sm:w-7 sm:h-7 text-blue-500 ${className}`} />;
     }
     return <LucideFile className={`w-6 h-6 sm:w-7 sm:h-7 text-gray-500 ${className}`} />;
@@ -401,6 +401,7 @@ const PreviewModal = ({
                 !['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension) &&
                 !['xls', 'xlsx', 'csv'].includes(extension) &&
                 !['doc', 'docx'].includes(extension) &&
+                !['ppt', 'pptx'].includes(extension) &&
                 !['md', 'markdown', 'txt'].includes(extension)
             ) return;
 
@@ -454,6 +455,12 @@ const PreviewModal = ({
         return ['doc', 'docx'].includes(extension);
     };
 
+    const isPpt = (file) => {
+        const name = file?.name || file?.fileName || file || '';
+        const extension = (name || '').split('.').pop().toLowerCase();
+        return ['ppt', 'pptx'].includes(extension);
+    };
+
     const isExcel = (file) => {
         const name = file?.name || file?.fileName || file || '';
         const extension = (name || '').split('.').pop().toLowerCase();
@@ -500,6 +507,7 @@ const PreviewModal = ({
     let activeDocData = null;
     let activeExcelData = null;
     let activeMdData = null;
+    let activePptData = null;
 
     const isPublicUrl = (url) => {
         if (!url) return false;
@@ -528,6 +536,8 @@ const PreviewModal = ({
             activeAudioData = url;
         } else if (isDoc(activeFile)) {
             activeDocData = url;
+        } else if (isPpt(activeFile)) {
+            activePptData = url;
         } else if (isExcel(activeFile)) {
             activeExcelData = url;
         } else if (isMarkdown(activeFile)) {
@@ -797,7 +807,7 @@ const PreviewModal = ({
                                                                     )}
                                                                 </button>
                                                             </div>
-                                                        ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
+                                                        ) : (activePdfData || activeDocData || activeExcelData || activeMdData || activePptData) ? (
                                                             <div
                                                                 className="w-full h-full relative flex flex-col bg-[#14161c] overflow-hidden"
                                                             >
@@ -812,13 +822,29 @@ const PreviewModal = ({
                                                                                 style={{ width: 'calc(100% + 20px)', height: '100%', colorScheme: 'dark' }}
                                                                             />
                                                                         </div>
-                                                                    ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData) && isPublicUrl(activeDocData || activeExcelData || activeMdData)) ? (
+                                                                    ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
                                                                         <iframe
                                                                             key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
-                                                                            src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData)}`}
+                                                                            src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}`}
                                                                             title="Document Preview"
                                                                             className="w-full h-full border-none bg-white"
                                                                         />
+                                                                    ) : activePptData ? (
+                                                                        isPublicUrl(activePptData) ? (
+                                                                            <iframe
+                                                                                src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                                                title="PowerPoint Preview"
+                                                                                className="w-full h-full border-none bg-white"
+                                                                            />
+                                                                        ) : (
+                                                                            <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-zinc-900 text-white rounded-xl">
+                                                                                <div className="text-4xl mb-4">📊</div>
+                                                                                <h3 className="text-[14px] font-bold mb-2">PowerPoint Preview</h3>
+                                                                                <p className="text-[11px] text-zinc-400 text-center max-w-[280px] mb-4">
+                                                                                    Local/offline previews for PowerPoint files are not supported in development. This preview will display normally in production.
+                                                                                </p>
+                                                                            </div>
+                                                                        )
                                                                     ) : activeDocData ? (
                                                                         <DocxViewer url={activeDocData} />
                                                                     ) : activeExcelData ? (
@@ -1083,12 +1109,28 @@ const PreviewModal = ({
                                                                     )}
                                                                 </button>
                                                             </div>
-                                                        ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
+                                                        ) : (activePdfData || activeDocData || activeExcelData || activeMdData || activePptData) ? (
                                                             <div className="w-full h-full bg-[#14161c]">
                                                                 {activePdfData ? (
                                                                     <iframe src={`${activePdfData}#toolbar=0&view=FitH`} className="w-full h-full border-none bg-[#14161c]" style={{ colorScheme: 'dark' }} />
-                                                                ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData) && isPublicUrl(activeDocData || activeExcelData || activeMdData)) ? (
-                                                                    <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData)}`} className="w-full h-full border-none bg-white" />
+                                                                ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
+                                                                    <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}`} className="w-full h-full border-none bg-white" />
+                                                                ) : activePptData ? (
+                                                                    isPublicUrl(activePptData) ? (
+                                                                        <iframe
+                                                                            src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                                            title="PowerPoint Preview"
+                                                                            className="w-full h-full border-none bg-white"
+                                                                        />
+                                                                    ) : (
+                                                                        <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-zinc-900 text-white rounded-xl">
+                                                                            <div className="text-4xl mb-4">📊</div>
+                                                                            <h3 className="text-[14px] font-bold mb-2">PowerPoint Preview</h3>
+                                                                            <p className="text-[11px] text-zinc-400 text-center max-w-[280px] mb-4">
+                                                                                Local/offline previews for PowerPoint files are not supported in development. This preview will display normally in production.
+                                                                            </p>
+                                                                        </div>
+                                                                    )
                                                                 ) : activeDocData ? (
                                                                     <DocxViewer url={activeDocData} />
                                                                 ) : activeExcelData ? (
@@ -1468,9 +1510,10 @@ const PreviewModal = ({
                                                                             )}
                                                                         </button>
                                                                     </div>
-                                                                ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
+                                                                ) : (activePdfData || activeDocData || activeExcelData || activeMdData || activePptData) ? (
                                                                     <div
-                                                                        className="w-full h-full relative flex flex-col bg-[#14161c] sm:rounded-xl overflow-hidden shadow-2xl border border-zinc-800"
+                                                                        className="w-full h-full relative flex flex-col bg-[#14161c] overflow-hidden"
+                                                                        ref={documentContainerRef}
                                                                     >
                                                                         <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                                                             {activePdfData ? (
@@ -1483,13 +1526,29 @@ const PreviewModal = ({
                                                                                         style={{ width: 'calc(100% + 20px)', height: '100%', colorScheme: 'dark' }}
                                                                                     />
                                                                                 </div>
-                                                                            ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData) && isPublicUrl(activeDocData || activeExcelData || activeMdData)) ? (
+                                                                            ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
                                                                                 <iframe
                                                                                     key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
-                                                                                    src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData)}`}
+                                                                                    src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}`}
                                                                                     title="Document Preview"
                                                                                     className="w-full h-full border-none bg-white"
                                                                                 />
+                                                                            ) : activePptData ? (
+                                                                                isPublicUrl(activePptData) ? (
+                                                                                    <iframe
+                                                                                        src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                                                        title="PowerPoint Preview"
+                                                                                        className="w-full h-full border-none bg-white"
+                                                                                    />
+                                                                                ) : (
+                                                                                    <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-zinc-900 text-white rounded-xl">
+                                                                                        <div className="text-4xl mb-4">📊</div>
+                                                                                        <h3 className="text-[14px] font-bold mb-2">PowerPoint Preview</h3>
+                                                                                        <p className="text-[11px] text-zinc-400 text-center max-w-[280px] mb-4">
+                                                                                            Local/offline previews for PowerPoint files are not supported in development. This preview will display normally in production.
+                                                                                        </p>
+                                                                                    </div>
+                                                                                )
                                                                             ) : activeDocData ? (
                                                                                 <DocxViewer url={activeDocData} />
                                                                             ) : activeExcelData ? (
@@ -1635,7 +1694,7 @@ const PreviewModal = ({
                                                                                     <HardDrive className="w-6 h-6 text-emerald-400 opacity-80" />
                                                                                 ) : file._isFolder ? (
                                                                                     <Folder className="w-6 h-6 text-blue-400 opacity-80" />
-                                                                                ) : isPdf(file) ? (
+                                                                                ) : (isPdf(file) || isDoc(file) || isExcel(file) || isMarkdown(file) || isPpt(file)) ? (
                                                                                     <FileText className="w-5 h-5" />
                                                                                 ) : isAudio(file) ? (
                                                                                     <Music className="w-5 h-5 text-emerald-400" />
