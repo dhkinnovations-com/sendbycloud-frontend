@@ -735,6 +735,7 @@ const UploadsTab = () => {
                 transferId={selectedUpload?.shortId}
                 password={selectedUpload?.password}
                 isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
+                status={selectedUpload?.status}
             />
 
             <LinkCopiedModal

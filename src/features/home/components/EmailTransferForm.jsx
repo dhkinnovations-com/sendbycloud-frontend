@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Eye, EyeOff, Lock } from 'lucide-react';
 import { useSelector } from 'react-redux';
@@ -6,9 +6,14 @@ import { selectIsAuthenticated } from '../../../store/authSlice';
 
 const EmailTransferForm = ({
     recipients,
+    setRecipients,
     removeRecipient,
     recipientInput,
     setRecipientInput,
+    recipientError,
+    setRecipientError,
+    senderError,
+    setSenderError,
     handleRecipientKeyDown,
     handleRecipientBlur,
     senderEmail,
@@ -32,6 +37,24 @@ const EmailTransferForm = ({
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isAuthenticated = useSelector(selectIsAuthenticated);
+    const [history, setHistory] = useState([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+
+    useEffect(() => {
+        try {
+            const historyRaw = localStorage.getItem('emailHistory');
+            if (historyRaw) {
+                setHistory(JSON.parse(historyRaw));
+            }
+        } catch (e) {
+            console.error('Error loading email history:', e);
+        }
+    }, [recipients]); // Refresh history when recipients change (e.g., successful transfer resets list, or updates)
+
+    const filteredSuggestions = history.filter(email => 
+        email.toLowerCase().includes(recipientInput.toLowerCase()) && 
+        !recipients.includes(email)
+    );
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -63,26 +86,78 @@ const EmailTransferForm = ({
                         </div>
                     )}
                     <div className="relative group/input">
-                        <div className="absolute inset-0 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-zinc-900 dark:to-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl transition-all group-focus-within/input:ring-4 group-focus-within/input:ring-blue-100 dark:group-focus-within/input:ring-blue-900/40 group-focus-within/input:border-blue-400 dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600" />
+                        <div className={`absolute inset-0 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-zinc-900 dark:to-zinc-800 border rounded-xl transition-all ${
+                            recipientError 
+                                ? 'border-red-500 dark:border-red-500/50 ring-4 ring-red-100 dark:ring-red-950/20 bg-red-50/10' 
+                                : 'border-gray-200 dark:border-zinc-700 group-focus-within/input:ring-4 group-focus-within/input:ring-blue-100 dark:group-focus-within/input:ring-blue-900/40 group-focus-within/input:border-blue-400 dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600'
+                        }`} />
                         <input
                             type="text"
                             value={recipientInput}
-                            onChange={(e) => setRecipientInput(e.target.value)}
+                            onChange={(e) => {
+                                setRecipientInput(e.target.value);
+                                if (recipientError) setRecipientError(false);
+                            }}
                             onKeyDown={handleRecipientKeyDown}
-                            onBlur={handleRecipientBlur}
+                            onBlur={(e) => {
+                                // Delay hiding dropdown slightly so click handlers can run first
+                                setTimeout(() => setShowSuggestions(false), 200);
+                                handleRecipientBlur(e);
+                            }}
+                            onFocus={() => setShowSuggestions(true)}
                             placeholder="Email to"
                             className="relative w-full bg-transparent outline-none text-[12px] text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500 font-semibold px-2.5 py-1.5 z-10"
                         />
+                        {showSuggestions && filteredSuggestions.length > 0 && (
+                            <div className="absolute top-[calc(100%+4px)] left-0 right-0 mt-1 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl z-[100] max-h-[160px] overflow-y-auto py-1 shadow-2xl">
+                                <div className="px-2.5 py-1.5 text-[9px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider border-b border-gray-100 dark:border-zinc-800/60 mb-1">Recently Used</div>
+                                {filteredSuggestions.map((email) => (
+                                    <button
+                                        key={email}
+                                        type="button"
+                                        onMouseDown={(e) => {
+                                            e.preventDefault(); // Prevents input blur
+                                        }}
+                                        onClick={() => {
+                                            if (!recipients.includes(email)) {
+                                                setRecipientInput('');
+                                                setRecipients([...recipients, email]);
+                                                if (recipientError) setRecipientError(false);
+                                            }
+                                            setShowSuggestions(false);
+                                        }}
+                                        className="w-full text-left px-3 py-1.5 text-[11.5px] font-semibold text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                        <span className="text-[10px]">📧</span>
+                                        <span className="truncate">{email}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
 
                 <div className={`relative group/input ${isEmailPersisted ? 'opacity-70' : ''}`}>
-                    <div className="absolute inset-0 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-zinc-900 dark:to-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl transition-all group-focus-within/input:ring-4 group-focus-within/input:ring-blue-100 dark:group-focus-within/input:ring-blue-900/40 group-focus-within/input:border-blue-400 dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600" />
+                    <div className={`absolute inset-0 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-zinc-900 dark:to-zinc-800 border rounded-xl transition-all ${
+                        senderError 
+                            ? 'border-red-500 dark:border-red-500/50 ring-4 ring-red-100 dark:ring-red-950/20 bg-red-50/10' 
+                            : 'border-gray-200 dark:border-zinc-700 group-focus-within/input:ring-4 group-focus-within/input:ring-blue-100 dark:group-focus-within/input:ring-blue-900/40 group-focus-within/input:border-blue-400 dark:group-focus-within/input:border-blue-500 group-focus-within/input:bg-white dark:group-focus-within/input:bg-zinc-900 group-hover/input:border-gray-300 dark:group-hover/input:border-zinc-600'
+                    }`} />
                     <div className="relative flex items-center z-10 w-full">
                         <input
                             type="email"
                             value={senderEmail}
-                            onChange={(e) => setSenderEmail(e.target.value)}
+                            onChange={(e) => {
+                                setSenderEmail(e.target.value);
+                                if (senderError) setSenderError(false);
+                            }}
+                            onBlur={() => {
+                                 if (senderEmail && !/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(senderEmail)) {
+                                     setSenderError(true);
+                                 } else {
+                                     setSenderError(false);
+                                 }
+                             }}
                             placeholder="Your email"
                             disabled={isEmailPersisted}
                             className={`w-full bg-transparent outline-none text-[12px] text-gray-800 dark:text-zinc-200 placeholder-gray-400 dark:placeholder-zinc-500 font-semibold px-2.5 py-1.5 ${isEmailPersisted ? 'cursor-not-allowed select-none' : ''}`}

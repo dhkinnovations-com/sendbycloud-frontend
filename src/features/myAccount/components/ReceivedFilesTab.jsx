@@ -17,9 +17,13 @@ import {
 import PreviewModal from '../../../shared/components/PreviewModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
+import { useSelector } from 'react-redux';
+import { selectCurrentUser } from '../../../store/authSlice';
 
 
 const ReceivedFilesTab = () => {
+    const currentUser = useSelector(selectCurrentUser);
+    const currentUserEmail = currentUser?.email || '';
     const [selectedFile, setSelectedFile] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -138,8 +142,11 @@ const ReceivedFilesTab = () => {
         };
     }, [receivedData, seenIds]);
 
-    const isNew = (fileId) => {
-        return !seenIds.includes(fileId);
+    const isNew = (file) => {
+        const fileId = file?._id || file?.id;
+        if (seenIds.includes(fileId)) return false;
+        if (currentUserEmail && file?.seenByEmails?.includes(currentUserEmail)) return false;
+        return true;
     };
 
     const formatDate = (date) => {
@@ -252,7 +259,7 @@ const ReceivedFilesTab = () => {
                                                     </div>
                                                 </div>
                                             </div>
-                                        ) : isNew(file._id || file.id) ? (
+                                        ) : isNew(file) ? (
                                             <span className="text-[9px] uppercase font-black tracking-widest text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-500/20 hidden sm:inline-block">New</span>
                                         ) : file.status === 'destroyed' ? (
                                             <span className="text-[9px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
@@ -479,6 +486,7 @@ const ReceivedFilesTab = () => {
                 isDriveTransfer={selectedFile?.importedFrom === 'Google Drive'}
                 password={selectedFile?.password}
                 isDownloadAble={selectedFile?.isDownloadAble || false}
+                status={selectedFile?.status}
             />
 
         </div>

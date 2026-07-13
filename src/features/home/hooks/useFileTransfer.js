@@ -677,6 +677,23 @@ export const useFileTransfer = ({
                 alert('Transfer successful!');
             }
 
+            if (selectedMethod === 'email' && recipients && recipients.length > 0) {
+                try {
+                    const historyRaw = localStorage.getItem('emailHistory');
+                    let history = historyRaw ? JSON.parse(historyRaw) : [];
+                    recipients.forEach(email => {
+                        history = history.filter(item => item !== email);
+                        history.unshift(email);
+                    });
+                    if (history.length > 20) {
+                        history = history.slice(0, 20);
+                    }
+                    localStorage.setItem('emailHistory', JSON.stringify(history));
+                } catch (e) {
+                    console.error('Error saving email history:', e);
+                }
+            }
+
             setUploadedFiles([]);
             setRecipients([]);
             setMessage('');

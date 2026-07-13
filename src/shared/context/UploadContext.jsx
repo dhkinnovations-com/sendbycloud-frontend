@@ -134,11 +134,7 @@ export const UploadProvider = ({ children }) => {
             localStorage.setItem('senderEmail', user.email);
         } else if (!user && prevUserRef.current) {
             // Only clear when transitioning from logged-in to logged-out
-            setSenderEmail('');
-            localStorage.removeItem('senderEmail');
-
             setUploadedFiles([]);
-            setRecipients([]);
             setMessage('');
             setPassword('');
             setSelectedMethod(null);

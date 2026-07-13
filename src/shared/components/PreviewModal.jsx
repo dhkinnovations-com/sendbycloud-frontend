@@ -326,6 +326,56 @@ const PreviewModal = ({
     const displayFiles = flattenFiles(files || []);
     const totalDisplayFiles = displayFiles.length;
 
+    useEffect(() => {
+        if (!isOpen || displayFiles.length === 0) return;
+
+        const handleKeyDown = (e) => {
+            const activeFile = displayFiles[activeFileIndex] || null;
+            const fileIsImage = activeFile && (
+                (activeFile.type || '').toLowerCase().startsWith('image/') || 
+                ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes((activeFile.name || activeFile.fileName || '').split('.').pop().toLowerCase())
+            );
+
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                if (isDocumentFullscreen && fileIsImage) {
+                    e.preventDefault();
+                    if (e.key === 'ArrowRight') {
+                        if (activeFileIndex < displayFiles.length - 1) {
+                            setActiveFileIndex(activeFileIndex + 1);
+                        } else {
+                            if (document.exitFullscreen) {
+                                document.exitFullscreen();
+                            } else if (document.webkitExitFullscreen) {
+                                document.webkitExitFullscreen();
+                            }
+                        }
+                    } else if (e.key === 'ArrowLeft') {
+                        if (activeFileIndex > 0) {
+                            setActiveFileIndex(activeFileIndex - 1);
+                        }
+                    }
+                }
+                return;
+            }
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveFileIndex((prev) => (prev + 1) % displayFiles.length);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveFileIndex((prev) => (prev - 1 + displayFiles.length) % displayFiles.length);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                onClose();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [isOpen, displayFiles, onClose, activeFileIndex, isDocumentFullscreen]);
+
     // Calculate total size
     const totalCalculatedSize = displayFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
     const finalSize = totalSizeOverride || totalCalculatedSize;
@@ -711,7 +761,7 @@ const PreviewModal = ({
                                         )}
 
                                         <div className={`flex-1 min-w-0 p-[18px] flex items-stretch rounded-[20px] bg-[#191919] my-[10px] ${displayFiles.length <= 1 ? 'ml-0' : ''}`}>
-                                            <div className="rounded-[14px] overflow-hidden bg-black w-full flex flex-col relative justify-center items-center">
+                                            <div ref={documentContainerRef} className="rounded-[14px] overflow-hidden bg-black w-full flex flex-col relative justify-center items-center">
 
                                                 <AnimatePresence mode="wait">
                                                     <motion.div
@@ -724,7 +774,6 @@ const PreviewModal = ({
                                                     >
                                                         {activeImageData ? (
                                                             <div
-                                                                ref={documentContainerRef}
                                                                 className="w-full h-full relative flex items-center justify-center overflow-hidden group rounded-xl"
                                                             >
                                                                 <img
@@ -750,7 +799,6 @@ const PreviewModal = ({
                                                             </div>
                                                         ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
                                                             <div
-                                                                ref={documentContainerRef}
                                                                 className="w-full h-full relative flex flex-col bg-[#14161c] overflow-hidden"
                                                             >
                                                                 <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
@@ -1008,13 +1056,33 @@ const PreviewModal = ({
                                                 </div>
 
                                                 <div className="flex-1 w-full relative flex flex-col items-center justify-center overflow-hidden min-h-0 px-[12px] pb-[16px] pt-1">
-                                                    <div className="w-full h-full relative rounded-[24px] overflow-hidden bg-black shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
+                                                    <div ref={documentContainerRef} className="w-full h-full relative rounded-[24px] overflow-hidden bg-black shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
                                                         {activeImageData ? (
-                                                            <img
-                                                                src={activeImageData}
-                                                                alt="Preview"
-                                                                className="w-full h-full object-contain"
-                                                            />
+                                                            <div
+                                                                className="w-full h-full relative flex items-center justify-center overflow-hidden group"
+                                                            >
+                                                                <img
+                                                                    src={activeImageData}
+                                                                    alt="Preview"
+                                                                    className="w-full h-full object-contain cursor-pointer"
+                                                                    onClick={handleDocumentFullscreen}
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleDocumentFullscreen();
+                                                                    }}
+                                                                    className="absolute right-4 bottom-4 z-20 flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-black/60 backdrop-blur-md text-white active:scale-95 transition-all shadow-[0_4px_12px_rgba(0,0,0,0.5)] cursor-pointer"
+                                                                    title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                                                >
+                                                                    {isDocumentFullscreen ? (
+                                                                        <Minimize2 className="h-5 w-5" />
+                                                                    ) : (
+                                                                        <Maximize2 className="h-5 w-5" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
                                                         ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
                                                             <div className="w-full h-full bg-[#14161c]">
                                                                 {activePdfData ? (
@@ -1373,16 +1441,35 @@ const PreviewModal = ({
                                                                 </div>
                                                             )}
 
-                                                            <div className="w-full flex-1 flex flex-col items-center justify-center min-h-0">
+                                                            <div className="w-full flex-1 flex flex-col items-center justify-center min-h-0" ref={documentContainerRef}>
                                                                 {activeImageData ? (
-                                                                    <img
-                                                                        src={activeImageData}
-                                                                        alt="Preview"
-                                                                        className="max-w-[90%] max-h-[80%] w-auto object-contain rounded-xl drop-shadow-2xl"
-                                                                    />
+                                                                    <div
+                                                                        className="w-full h-full relative flex items-center justify-center overflow-hidden group sm:rounded-xl bg-black"
+                                                                    >
+                                                                        <img
+                                                                            src={activeImageData}
+                                                                            alt="Preview"
+                                                                            className="max-w-[90%] max-h-[85%] w-auto object-contain rounded-xl drop-shadow-2xl cursor-pointer"
+                                                                            onClick={handleDocumentFullscreen}
+                                                                        />
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleDocumentFullscreen();
+                                                                            }}
+                                                                            className="absolute right-4 bottom-4 z-20 flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-black/60 backdrop-blur-md text-white opacity-0 group-hover:opacity-100 active:scale-95 transition-all shadow-[0_4px_12px_rgba(0,0,0,0.5)] cursor-pointer"
+                                                                            title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                                                        >
+                                                                            {isDocumentFullscreen ? (
+                                                                                <Minimize2 className="h-5 w-5" />
+                                                                            ) : (
+                                                                                <Maximize2 className="h-5 w-5" />
+                                                                            )}
+                                                                        </button>
+                                                                    </div>
                                                                 ) : (activePdfData || activeDocData || activeExcelData || activeMdData) ? (
                                                                     <div
-                                                                        ref={documentContainerRef}
                                                                         className="w-full h-full relative flex flex-col bg-[#14161c] sm:rounded-xl overflow-hidden shadow-2xl border border-zinc-800"
                                                                     >
                                                                         <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">

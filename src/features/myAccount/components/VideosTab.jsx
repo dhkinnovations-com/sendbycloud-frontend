@@ -562,6 +562,7 @@ const VideosTab = () => {
                         isDownloadAble={false} // The owner can always download their own files
                         password={video.password}
                         isDriveTransfer={video.importedFrom === 'Google Drive'}
+                        status={video?.status}
                     />
                 );
             })()}

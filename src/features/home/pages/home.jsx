@@ -20,8 +20,6 @@ import { X, MessageSquare } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL } from '../../../app/constant';
-import { downloadToDisk } from '../../../shared/services/downloadToDisk';
-import { downloadZipClientSide, prepareZipWriter } from '../../../shared/services/downloadZipClientSide';
 import {
     useGetTransferQuery,
     useVerifyPasswordMutation
@@ -197,6 +195,8 @@ const Home = ({ isNavOpen }) => {
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [addMenuOpen, setAddMenuOpen] = useState(false);
     const [recipientInput, setRecipientInput] = useState('');
+    const [recipientError, setRecipientError] = useState(false);
+    const [senderError, setSenderError] = useState(false);
     const [isMobile] = useState(() => window.innerWidth < 640);
     const [zipProgress, setZipProgress] = useState(0);
     const [isDownloadStarted, setIsDownloadStarted] = useState(false);
@@ -224,6 +224,11 @@ const Home = ({ isNavOpen }) => {
             setHasAgreed(false);
         }
     }, []);
+    useEffect(() => {
+        if (!hasFiles) {
+            setExpiryWarningDays(null);
+        }
+    }, [hasFiles]);
     const handleAgreeTerms = () => {
         localStorage.setItem('sbc_agreed_to_terms', 'true');
         setHasAgreed(true);
@@ -319,8 +324,43 @@ const Home = ({ isNavOpen }) => {
         if (!isAuthenticated && selectedMethod === 'email') {
             if (!senderEmail) {
                 showToast("Please enter your email");
+                setSenderError(true);
                 return;
             }
+            if (!validateEmail(senderEmail)) {
+                showToast("Please enter a valid email address");
+                setSenderError(true);
+                return;
+            }
+            setSenderError(false);
+        }
+
+        if (selectedMethod === 'email') {
+            let currentRecipients = [...recipients];
+            const pendingVal = recipientInput.trim().replace(/,$/, '');
+            if (pendingVal) {
+                if (!validateEmail(pendingVal)) {
+                    showToast("Please enter a valid recipient email");
+                    setRecipientError(true);
+                    return;
+                }
+                setRecipientError(false);
+                if (!currentRecipients.includes(pendingVal)) {
+                    currentRecipients.push(pendingVal);
+                    setRecipients(currentRecipients);
+                }
+                setRecipientInput('');
+            }
+
+            if (currentRecipients.length === 0) {
+                showToast("Please add at least one recipient email");
+                setRecipientError(true);
+                return;
+            }
+            setRecipientError(false);
+        }
+
+        if (!isAuthenticated && selectedMethod === 'email') {
             setIsOTPModalOpen(true);
             setOtpSending(true);
             setOtpError(null);
@@ -539,7 +579,7 @@ const Home = ({ isNavOpen }) => {
         }
     };
     const validateEmail = (email) => {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email);
     };
 
     const handleRecipientKeyDown = (e) => {
@@ -549,8 +589,10 @@ const Home = ({ isNavOpen }) => {
             if (val) {
                 if (!validateEmail(val)) {
                     showToast('Please enter a valid email address');
+                    setRecipientError(true);
                     return;
                 }
+                setRecipientError(false);
                 if (!recipients.includes(val)) {
                     setRecipients([...recipients, val]);
                 }
@@ -565,8 +607,10 @@ const Home = ({ isNavOpen }) => {
         if (val) {
             if (!validateEmail(val)) {
                 showToast('Please enter a valid email address');
+                setRecipientError(true);
                 return;
             }
+            setRecipientError(false);
             if (!recipients.includes(val)) {
                 setRecipients([...recipients, val]);
             }
@@ -878,9 +922,14 @@ const Home = ({ isNavOpen }) => {
                                             {selectedMethod === 'email' && (
                                                 <EmailTransferForm
                                                     recipients={recipients}
+                                                    setRecipients={setRecipients}
                                                     removeRecipient={removeRecipient}
                                                     recipientInput={recipientInput}
                                                     setRecipientInput={setRecipientInput}
+                                                    recipientError={recipientError}
+                                                    setRecipientError={setRecipientError}
+                                                    senderError={senderError}
+                                                    setSenderError={setSenderError}
                                                     handleRecipientKeyDown={handleRecipientKeyDown}
                                                     handleRecipientBlur={handleRecipientBlur}
                                                     senderEmail={senderEmail}
@@ -1003,6 +1052,7 @@ const Home = ({ isNavOpen }) => {
                         password={verifiedPassword}
                         isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
                         onRemoveFile={transferId ? null : removeFile}
+                        status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}
                     />
 
                     <AnimatePresence>
