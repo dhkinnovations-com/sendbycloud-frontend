@@ -825,14 +825,14 @@ const PreviewModal = ({
                                                                     ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
                                                                         <iframe
                                                                             key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
-                                                                            src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}`}
+                                                                            src={`https://docs.google.com/viewer?url=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}&embedded=true`}
                                                                             title="Document Preview"
                                                                             className="w-full h-full border-none bg-white"
                                                                         />
                                                                     ) : activePptData ? (
                                                                         isPublicUrl(activePptData) ? (
                                                                             <iframe
-                                                                                src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                                                src={`https://docs.google.com/viewer?url=${encodeURIComponent(activePptData)}&embedded=true`}
                                                                                 title="PowerPoint Preview"
                                                                                 className="w-full h-full border-none bg-white"
                                                                             />
@@ -1114,11 +1114,11 @@ const PreviewModal = ({
                                                                 {activePdfData ? (
                                                                     <iframe src={`${activePdfData}#toolbar=0&view=FitH`} className="w-full h-full border-none bg-[#14161c]" style={{ colorScheme: 'dark' }} />
                                                                 ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
-                                                                    <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}`} className="w-full h-full border-none bg-white" />
+                                                                    <iframe src={`https://docs.google.com/viewer?url=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}&embedded=true`} className="w-full h-full border-none bg-white" />
                                                                 ) : activePptData ? (
                                                                     isPublicUrl(activePptData) ? (
                                                                         <iframe
-                                                                            src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                                            src={`https://docs.google.com/viewer?url=${encodeURIComponent(activePptData)}&embedded=true`}
                                                                             title="PowerPoint Preview"
                                                                             className="w-full h-full border-none bg-white"
                                                                         />
@@ -1529,14 +1529,14 @@ const PreviewModal = ({
                                                                             ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
                                                                                 <iframe
                                                                                     key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
-                                                                                    src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}`}
+                                                                                    src={`https://docs.google.com/viewer?url=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}&embedded=true`}
                                                                                     title="Document Preview"
                                                                                     className="w-full h-full border-none bg-white"
                                                                                 />
                                                                             ) : activePptData ? (
                                                                                 isPublicUrl(activePptData) ? (
                                                                                     <iframe
-                                                                                        src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                                                        src={`https://docs.google.com/viewer?url=${encodeURIComponent(activePptData)}&embedded=true`}
                                                                                         title="PowerPoint Preview"
                                                                                         className="w-full h-full border-none bg-white"
                                                                                     />
