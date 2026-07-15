@@ -90,7 +90,21 @@ const ReceivedFilesTab = () => {
         return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
     };
 
-    const receivedFiles = (receivedData?.data || []).filter(file => !optimisticallyDeletedIds.has(file._id || file.id || file.shortId));
+    const localSearch = searchQuery.toLowerCase();
+    const receivedFiles = (receivedData?.data || []).filter(file => {
+        if (optimisticallyDeletedIds.has(file._id || file.id || file.shortId)) return false;
+        if (!localSearch) return true;
+        
+        const shortId = String(file.shortId || '').toLowerCase();
+        const msg = String(file.message || '').toLowerCase();
+        const sender = String(file.senderEmail || '').toLowerCase();
+        const hasFileName = file.files?.some(f => {
+            const name = typeof f === 'string' ? f : (f?.name || f?.key || f?.objectKey || '');
+            return String(name).toLowerCase().includes(localSearch);
+        });
+
+        return shortId.includes(localSearch) || msg.includes(localSearch) || sender.includes(localSearch) || hasFileName;
+    });
     const totalFiles = receivedData?.pagination?.total || receivedData?.totalFiles || 0;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
 
@@ -237,7 +251,7 @@ const ReceivedFilesTab = () => {
                                 <div className="flex flex-col gap-1 flex-1 min-w-0">
                                     <div className="flex items-center gap-2">
                                         <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">
-                                            {file.shortId || file.message || 'Untitled'}
+                                            {file.message || file.shortId || 'Untitled'}
                                         </h3>
                                         {isTranscoding ? (
                                             <div className="flex items-center gap-2">
@@ -265,6 +279,22 @@ const ReceivedFilesTab = () => {
                                             <span className="text-[9px] uppercase font-black tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20 hidden sm:inline-block">Destroyed</span>
                                         ) : (
                                             <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
+                                        )}
+                                        {file.password && (
+                                            <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={(e) => handleCopyPassword(e, file._id || file.id || file.shortId, file.password)} title="Click to copy password">
+                                                <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
+                                                {copiedPasswordId === (file._id || file.id || file.shortId) ? (
+                                                    <>
+                                                        <span className="tracking-wider text-emerald-500">{file.password}</span>
+                                                        <Check className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 text-emerald-500" />
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span className="tracking-wider">********</span>
+                                                        <Copy className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5" />
+                                                    </>
+                                                )}
+                                            </div>
                                         )}
                                         {file.importedFrom === 'Google Drive' && (
                                             <div
@@ -298,19 +328,6 @@ const ReceivedFilesTab = () => {
                                             <HardDrive className="w-3 h-3 text-gray-400" />
                                             <span>{formatBytes(file.totalSize)}</span>
                                         </div>
-                                        {file.password && (
-                                            <>
-                                                <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
-                                                <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={(e) => handleCopyPassword(e, file._id || file.id || file.shortId, file.password)} title="Click to copy password">
-                                                    <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
-                                                    {copiedPasswordId === (file._id || file.id || file.shortId) ? (
-                                                        <span className="tracking-wider text-emerald-500">{file.password}</span>
-                                                    ) : (
-                                                        <span className="tracking-wider">***</span>
-                                                    )}
-                                                </div>
-                                            </>
-                                        )}
                                     </div>
                                 </div>
                             </div>

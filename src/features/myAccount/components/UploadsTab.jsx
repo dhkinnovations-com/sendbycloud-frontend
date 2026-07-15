@@ -119,10 +119,21 @@ const UploadsTab = () => {
 
     const baseData = [...(uploadsData?.data || []), ...dummyPaidLinks];
 
+    const localSearch = searchQuery.toLowerCase();
     const uploads = baseData.filter(upload => {
         if (optimisticallyDeletedIds.has(upload._id)) return false;
-        if (activeSubTab === 'paid') return upload.price > 0 || upload.isLocked;
-        return true;
+        if (activeSubTab === 'paid' && !(upload.price > 0 || upload.isLocked)) return false;
+        if (!localSearch) return true;
+
+        const shortId = String(upload.shortId || '').toLowerCase();
+        const msg = String(upload.message || '').toLowerCase();
+        const receiver = (upload.recevierEmails || []).join(' ').toLowerCase();
+        const hasFileName = upload.files?.some(f => {
+            const name = typeof f === 'string' ? f : (f?.name || f?.key || f?.objectKey || '');
+            return String(name).toLowerCase().includes(localSearch);
+        });
+
+        return shortId.includes(localSearch) || msg.includes(localSearch) || receiver.includes(localSearch) || hasFileName;
     });
 
     const getExpireInLabel = (upload) => {
