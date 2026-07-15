@@ -193,7 +193,8 @@ const PreviewModal = ({
     isDownloadAble,
     password,
     isDriveTransfer,
-    onRemoveFile
+    onRemoveFile,
+    status
 }) => {
     const [activeFileIndex, setActiveFileIndex] = React.useState(0);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
@@ -642,8 +643,11 @@ const PreviewModal = ({
                                             <button onClick={handleClose} className="w-[36px] h-[36px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white hover:bg-black transition-colors">
                                                 <ChevronLeft className="w-5 h-5" />
                                             </button>
-                                            <div className="text-[10px] tracking-[2.5px] font-[800] text-[#3B82F6] uppercase">
+                                            <div className="text-[10px] tracking-[2.5px] font-[800] text-[#3B82F6] uppercase flex items-center gap-2">
                                                 PREVIEW TRANSFER &nbsp;·&nbsp; {displayFiles.length} FILES
+                                                {status === 'destroyed' && (
+                                                    <span className="text-[9px] tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20">DESTROYED</span>
+                                                )}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-[14px]">
@@ -1221,6 +1225,9 @@ const PreviewModal = ({
                                                     <div className="text-[13px] font-[800] text-[#2A5BD7] tracking-[1.5px] uppercase flex items-center gap-1.5">
                                                         PREVIEW TRANSFER
                                                         <span className="text-[#2A5BD7] font-[800]">· {displayFiles.length}</span>
+                                                        {status === 'destroyed' && (
+                                                            <span className="text-[9px] tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20">DESTROYED</span>
+                                                        )}
                                                     </div>
                                                 </div>
 
