@@ -77,7 +77,7 @@ const FilePath = ({ path, isFolder, isDrive, suffix, className = "flex items-cen
 const FileIcon = ({ name, className = '' }) => {
     const extension = (name || '').split('.').pop().toLowerCase();
 
-    if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes(extension)) {
+    if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif', 'ico'].includes(extension)) {
         return <ImageIcon className={`w-6 h-6 sm:w-7 sm:h-7 text-pink-500 ${className}`} />;
     }
     if (['mp4', 'mov', 'avi', 'webm'].includes(extension)) {
@@ -302,10 +302,11 @@ const PreviewModal = ({
                 if (file.files && file.files.length > 0) {
                     return [...acc, ...flattenFiles(file.files, currentPath, currentRootIndex)];
                 } else {
-                    return [...acc, { ...file, name: currentPath, fileName: currentPath, originalIndex: currentRootIndex }];
+                    return [...acc, { ...file, name: currentPath, fileName: currentPath, originalIndex: currentRootIndex, originalSubIndex: null }];
                 }
             }
             const fullPathName = parentPath ? `${parentPath}/${file.name || file.fileName}` : (file.name || file.fileName);
+            const currentSubIndex = rootIndex !== null ? idx : null;
             if (typeof globalThis.File !== 'undefined' && file instanceof globalThis.File) {
                 return [...acc, {
                     originalFile: file,
@@ -316,10 +317,11 @@ const PreviewModal = ({
                     url: file.url,
                     key: file.key,
                     objectKey: file.objectKey,
-                    originalIndex: currentRootIndex
+                    originalIndex: currentRootIndex,
+                    originalSubIndex: currentSubIndex
                 }];
             }
-            return [...acc, { ...file, name: fullPathName, fileName: fullPathName, originalIndex: currentRootIndex }];
+            return [...acc, { ...file, name: fullPathName, fileName: fullPathName, originalIndex: currentRootIndex, originalSubIndex: currentSubIndex }];
         }, []);
     }, []);
 
@@ -333,7 +335,7 @@ const PreviewModal = ({
             const activeFile = displayFiles[activeFileIndex] || null;
             const fileIsImage = activeFile && (
                 (activeFile.type || '').toLowerCase().startsWith('image/') ||
-                ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes((activeFile.name || activeFile.fileName || '').split('.').pop().toLowerCase())
+                ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif', 'ico'].includes((activeFile.name || activeFile.fileName || '').split('.').pop().toLowerCase())
             );
 
             if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -393,7 +395,7 @@ const PreviewModal = ({
             const extension = (actualFile.name || file.fileName || '').split('.').pop().toLowerCase();
             if (
                 !mimeType.startsWith('image/') &&
-                !['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes(extension) &&
+                !['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif', 'ico'].includes(extension) &&
                 !mimeType.startsWith('video/') &&
                 !mimeType.startsWith('audio/') &&
                 mimeType !== 'application/pdf' &&
@@ -425,7 +427,7 @@ const PreviewModal = ({
         const name = file?.name || file?.fileName || file || '';
         const extension = (name || '').split('.').pop().toLowerCase();
         const mimeType = (file?.type || '').toLowerCase();
-        return mimeType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes(extension);
+        return mimeType.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif', 'ico'].includes(extension);
     };
 
     const isVideo = (file) => {
@@ -485,6 +487,10 @@ const PreviewModal = ({
         const fileKey = file.key || file.objectKey;
 
         if (isImage(file) && transferId && fileKey) {
+            const ext = (file.name || file.fileName || '').split('.').pop().toLowerCase();
+            if (ext === 'ico') {
+                return getStreamUrl(fileKey);
+            }
             return getStreamImageUrl(fileKey);
         }
 
@@ -749,7 +755,7 @@ const PreviewModal = ({
                                                                         className="absolute right-2 top-2 transition-opacity p-1.5 hover:bg-white/10 rounded-full text-zinc-400 hover:text-white bg-black/40 backdrop-blur-sm"
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
-                                                                            onRemoveFile(file.originalIndex);
+                                                                            onRemoveFile(file.originalIndex, file.originalSubIndex);
                                                                             if (idx === activeFileIndex && displayFiles.length > 1) {
                                                                                 setActiveFileIndex(Math.max(0, idx - 1));
                                                                             } else if (idx < activeFileIndex) {

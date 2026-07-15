@@ -285,20 +285,48 @@ export const UploadProvider = ({ children }) => {
         setRecipients((prev) => prev.filter((_, i) => i !== idx));
     };
 
-    const removeFile = (idx) => {
+    const removeFile = (idx, subIndex = null) => {
         setUploadedFiles((prev) => {
-            const next = prev.filter((_, i) => i !== idx);
-            if (next.length === 0) {
-                setSelectedMethod(null);
-                setPassword('');
-                setPrice('0');
-                setIsSellMode(false);
-                setMessage('');
-                setRecipients([]);
-                setSelfDestruct(false);
-                setIsDownloadAble(false);
+            if (subIndex !== null && subIndex !== undefined && prev[idx] && prev[idx]._isFolder) {
+                const folder = prev[idx];
+                const newFiles = folder.files.filter((_, i) => i !== subIndex);
+                if (newFiles.length === 0) {
+                    const next = prev.filter((_, i) => i !== idx);
+                    if (next.length === 0) {
+                        setSelectedMethod(null);
+                        setPassword('');
+                        setPrice('0');
+                        setIsSellMode(false);
+                        setMessage('');
+                        setRecipients([]);
+                        setSelfDestruct(false);
+                        setIsDownloadAble(false);
+                    }
+                    return next;
+                } else {
+                    const next = [...prev];
+                    next[idx] = {
+                        ...folder,
+                        files: newFiles,
+                        size: newFiles.reduce((acc, f) => acc + (f.size || 0), 0),
+                        fileCount: newFiles.length
+                    };
+                    return next;
+                }
+            } else {
+                const next = prev.filter((_, i) => i !== idx);
+                if (next.length === 0) {
+                    setSelectedMethod(null);
+                    setPassword('');
+                    setPrice('0');
+                    setIsSellMode(false);
+                    setMessage('');
+                    setRecipients([]);
+                    setSelfDestruct(false);
+                    setIsDownloadAble(false);
+                }
+                return next;
             }
-            return next;
         });
     };
 
