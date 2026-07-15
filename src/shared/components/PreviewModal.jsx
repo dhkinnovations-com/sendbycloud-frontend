@@ -332,7 +332,7 @@ const PreviewModal = ({
         const handleKeyDown = (e) => {
             const activeFile = displayFiles[activeFileIndex] || null;
             const fileIsImage = activeFile && (
-                (activeFile.type || '').toLowerCase().startsWith('image/') || 
+                (activeFile.type || '').toLowerCase().startsWith('image/') ||
                 ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif'].includes((activeFile.name || activeFile.fileName || '').split('.').pop().toLowerCase())
             );
 

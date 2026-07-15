@@ -479,24 +479,28 @@ const Home = ({ isNavOpen }) => {
                         return true;
                     }
 
-                    // Fallback to backend ZIP streaming endpoint if no pre-generated zipUrl is found
-                    const fallbackZipUrl = buildZipDownloadUrl(transferId, verifiedPassword);
-                    if (fallbackZipUrl) {
-                        setZipProgress(100);
-                        setIsDownloadStarted(true);
-                        setIsPollingDownload(false);
+                    // Fallback: Fetch direct R2 URLs and zip client-side
+                    try {
+                        const urlResponse = await getDownloadUrlsForZip({ id: transferId, password: verifiedPassword }).unwrap();
+                        if (urlResponse.status && urlResponse.files) {
+                            setZipProgress(100);
+                            setIsDownloadStarted(true);
+                            setIsPollingDownload(false);
 
-                        await startDownload({
-                            file: { 
-                                fileName: `sendbycloud-${transferId}.zip`, 
-                                key: 'zip',
-                                url: fallbackZipUrl
-                            },
-                            transferId,
-                            downloadSessionId: `client-zip-${Date.now()}`,
-                            password: verifiedPassword
-                        });
-                        return true;
+                            await startDownload({
+                                file: { 
+                                    fileName: `sendbycloud-${transferId}.zip`, 
+                                    key: 'zip',
+                                    clientZipFiles: urlResponse.files
+                                },
+                                transferId,
+                                downloadSessionId: `client-zip-${Date.now()}`,
+                                password: verifiedPassword
+                            });
+                            return true;
+                        }
+                    } catch (zipErr) {
+                        console.error("Failed to fetch zip urls:", zipErr);
                     }
                     
                     return false;
