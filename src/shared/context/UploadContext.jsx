@@ -257,19 +257,16 @@ export const UploadProvider = ({ children }) => {
         const totalFileCount = allFilesList.length;
         const totalSize = allFilesList.reduce((acc, f) => acc + (f.size || 0), 0);
 
-        // 1) Max 50 files
         if (totalFileCount > 50) {
             alert(`Limit exceeded! You can upload a maximum of 50 files per transfer. Current total: ${totalFileCount} files.`);
             return { duplicatesSkipped };
         }
 
-        // 2) Max 10 GB for multiple files
         if (totalFileCount > 1 && totalSize > 10 * 1024 * 1024 * 1024) {
             alert(`Limit exceeded! For multiple files, the total upload size cannot exceed 10 GB. Current total: ${formatBytes(totalSize)}.`);
             return { duplicatesSkipped };
         }
-
-        // 3) Single file size and total size not more than remaining account storage
+        
         if (totalSize > remainingBytes) {
             alert(`Insufficient storage! The total size (${formatBytes(totalSize)}) exceeds your remaining account storage (${formatBytes(remainingBytes)}).`);
             return { duplicatesSkipped };
@@ -292,16 +289,6 @@ export const UploadProvider = ({ children }) => {
                 const newFiles = folder.files.filter((_, i) => i !== subIndex);
                 if (newFiles.length === 0) {
                     const next = prev.filter((_, i) => i !== idx);
-                    if (next.length === 0) {
-                        setSelectedMethod(null);
-                        setPassword('');
-                        setPrice('0');
-                        setIsSellMode(false);
-                        setMessage('');
-                        setRecipients([]);
-                        setSelfDestruct(false);
-                        setIsDownloadAble(false);
-                    }
                     return next;
                 } else {
                     const next = [...prev];
@@ -315,16 +302,6 @@ export const UploadProvider = ({ children }) => {
                 }
             } else {
                 const next = prev.filter((_, i) => i !== idx);
-                if (next.length === 0) {
-                    setSelectedMethod(null);
-                    setPassword('');
-                    setPrice('0');
-                    setIsSellMode(false);
-                    setMessage('');
-                    setRecipients([]);
-                    setSelfDestruct(false);
-                    setIsDownloadAble(false);
-                }
                 return next;
             }
         });

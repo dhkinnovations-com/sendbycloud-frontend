@@ -467,8 +467,8 @@ const Home = ({ isNavOpen }) => {
                         setIsPollingDownload(false);
 
                         await startDownload({
-                            file: { 
-                                fileName: `sendbycloud-${transferId}.zip`, 
+                            file: {
+                                fileName: `sendbycloud-${transferId}.zip`,
                                 key: 'zip',
                                 url: zipUrl
                             },
@@ -488,8 +488,8 @@ const Home = ({ isNavOpen }) => {
                             setIsPollingDownload(false);
 
                             await startDownload({
-                                file: { 
-                                    fileName: `sendbycloud-${transferId}.zip`, 
+                                file: {
+                                    fileName: `sendbycloud-${transferId}.zip`,
                                     key: 'zip',
                                     clientZipFiles: urlResponse.files
                                 },
@@ -502,7 +502,7 @@ const Home = ({ isNavOpen }) => {
                     } catch (zipErr) {
                         console.error("Failed to fetch zip urls:", zipErr);
                     }
-                    
+
                     return false;
                 }
 
@@ -916,7 +916,7 @@ const Home = ({ isNavOpen }) => {
                                                 />
                                             )}
 
-                                            {hasFiles && (
+                                            {selectedMethod !== null && (
                                                 <MethodSelector
                                                     selectedMethod={selectedMethod}
                                                     setSelectedMethod={setSelectedMethod}
@@ -992,7 +992,7 @@ const Home = ({ isNavOpen }) => {
                                             )}
                                         </div>
 
-                                        {hasFiles && (
+                                        {selectedMethod !== null && (
                                             <>
                                                 {totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)) && (
                                                     <div className="text-[11px] font-bold text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-xl mt-2 border border-red-100 dark:border-red-900/50 text-center">
@@ -1005,7 +1005,7 @@ const Home = ({ isNavOpen }) => {
                                                     onTransfer={startTransferProcess}
                                                     onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                                     isSettingsOpen={isSettingsOpen}
-                                                    isDisabled={(!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                                    isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
                                                 />
                                             </>
                                         )}

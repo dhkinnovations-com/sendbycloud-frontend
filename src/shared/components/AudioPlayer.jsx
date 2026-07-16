@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Minimize2 } from 'lucide-react';
 
 // ─── SVG skip icons ──────────────────────────────────────────────────────────
@@ -29,7 +29,6 @@ const generatePeaks = (seed) => {
     const s = String(seed || 'default');
     for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
     return Array.from({ length: NUM_PEAKS }, (_, i) => {
-        // High frequency chaotic noise
         const noise = Math.abs(Math.sin(h * i * 1.34) * 0.8 + Math.cos(h * i * 2.7) * 0.2);
         const raw = Math.abs(Math.sin(h + i * 0.18) * 0.55 + Math.cos(h + i * 0.08) * 0.3 + Math.sin(h + i * 0.35) * 0.15);
         const env = Math.sin((i / NUM_PEAKS) * Math.PI);
@@ -56,7 +55,6 @@ const fmtRemaining = (duration, current) => {
     return `-${fmtTime(rem)}`;
 };
 
-// ─── AudioPlayer ──────────────────────────────────────────────────────────────
 const AudioPlayer = ({ src, title, size }) => {
     const audioRef = useRef(null);
     const waveRef = useRef(null);
@@ -75,7 +73,6 @@ const AudioPlayer = ({ src, title, size }) => {
 
     const [downloadProgress, setDownloadProgress] = useState(0);
 
-    // Settings panel
     const [showSettings, setShowSettings] = useState(false);
     const [playbackRate, setPlaybackRate] = useState(1);
     const [showTechInfo, setShowTechInfo] = useState(false);
@@ -85,7 +82,6 @@ const AudioPlayer = ({ src, title, size }) => {
     const settingsRef = useRef(null);
     const volumeRef = useRef(null);
 
-    // ── Audio metadata (estimated per format) ────────────────────────────────
     const ext = (title || '').split('.').pop().toLowerCase();
     const baseMeta = (() => {
         const mb = size ? size / (1024 * 1024) : 48;
@@ -96,7 +92,6 @@ const AudioPlayer = ({ src, title, size }) => {
         return { sampleRate: '48 kHz', bitDepth: '24-bit', channels: 'Stereo 2.0', bitrate: '2304 kbps', loudness: '-14.2 LUFS', truePeak: '-1.0 dBTP' };
     })();
 
-    // Apply regex overrides synchronously
     const fallbackMeta = { ...baseMeta };
     const titleStr = String(title || '');
     const hzMatch = titleStr.match(/(\d+)(hz|khz)/i);
@@ -112,6 +107,10 @@ const AudioPlayer = ({ src, title, size }) => {
     if (kbpsMatch) {
         fallbackMeta.bitrate = `${kbpsMatch[1]} kbps`;
     }
+    const bitMatch = titleStr.match(/(?:bd)?(\d{2})bits?/i);
+    if (bitMatch) {
+        fallbackMeta.bitDepth = `${bitMatch[1]}-bit`;
+    }
     if (titleStr.toLowerCase().includes('_mono_')) {
         fallbackMeta.channels = 'Mono 1.0';
     } else if (titleStr.toLowerCase().includes('_stereo_')) {
@@ -120,12 +119,9 @@ const AudioPlayer = ({ src, title, size }) => {
 
     const metadata = dynamicMeta || fallbackMeta;
 
-    // ── Peaks decode / cache ─────────────────────────────────────────────────
     useEffect(() => {
         if (!src) { setPeaks([]); setPeaksR([]); return; }
         let cancelled = false;
-
-        // Helper: extract True Peak and RMS from a Float32Array channel
         const extractPeaksAndStats = (channelData) => {
             const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
             let maxVal = 0;
@@ -179,11 +175,10 @@ const AudioPlayer = ({ src, title, size }) => {
                         if (done) break;
                         chunks.push(value);
                         loaded += value.length;
-                        if (!cancelled) setDownloadProgress((loaded / total) * 90); // 90% for download, 10% for decode
+                        if (!cancelled) setDownloadProgress((loaded / total) * 90); 
                     }
                     blob = new Blob(chunks);
                 } else {
-                    // Fallback if no content-length or stream not available
                     const chunks = [];
                     const reader = res.body ? res.body.getReader() : null;
                     if (reader) {
@@ -191,7 +186,6 @@ const AudioPlayer = ({ src, title, size }) => {
                             const {done, value} = await reader.read();
                             if (done) break;
                             chunks.push(value);
-                            // indeterminate progress
                             setDownloadProgress(p => Math.min(85, p + 5)); 
                         }
                         blob = new Blob(chunks);
@@ -268,10 +262,21 @@ const AudioPlayer = ({ src, title, size }) => {
     const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
     const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
     
-    // Flatten waveform to a flat line when decoding/downloading
-    const flatLine = React.useMemo(() => Array.from({ length: NUM_PEAKS }, () => 2), []);
-    const waveformPeaks = isDecoding ? flatLine : (peaks.length > 0 ? peaks : fallbackPeaks);
-    const waveformPeaksR = isDecoding ? flatLine : (peaksR.length > 0 ? peaksR : fallbackPeaksR);
+    // Progressively reveal waveform as it downloads
+    const waveformPeaks = React.useMemo(() => {
+        if (isDecoding) {
+            return fallbackPeaks.map((p, i) => (i / NUM_PEAKS) * 100 <= downloadProgress ? p : 2);
+        }
+        return peaks.length > 0 ? peaks : fallbackPeaks;
+    }, [isDecoding, downloadProgress, peaks, fallbackPeaks]);
+
+    const waveformPeaksR = React.useMemo(() => {
+        if (isDecoding) {
+            return fallbackPeaksR.map((p, i) => (i / NUM_PEAKS) * 100 <= downloadProgress ? p : 2);
+        }
+        return peaksR.length > 0 ? peaksR : fallbackPeaksR;
+    }, [isDecoding, downloadProgress, peaksR, fallbackPeaksR]);
+    
     const progress = duration ? currentTime / duration : 0;
 
     // ── Audio sync ───────────────────────────────────────────────────────────
@@ -411,14 +416,7 @@ const AudioPlayer = ({ src, title, size }) => {
             />
 
             {/* ── Header ────────────────────────────────────────────────────── */}
-            <div className="px-6 pt-5 pb-4 text-center">
-                <h2 className="text-white font-bold text-[15px] sm:text-[17px] tracking-wide leading-snug truncate max-w-full">
-                    {title || 'Audio Track'}
-                </h2>
-                <p className="text-zinc-500 text-[11px] sm:text-[12px] mt-0.5">
-                    Audio preview · Preview only
-                </p>
-            </div>
+            <div className="pt-4"></div>
 
             {/* ── Tech info bar (shown when toggled) ───────────────────────── */}
             {showTechInfo && (

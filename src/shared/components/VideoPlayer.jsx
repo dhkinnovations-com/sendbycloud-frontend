@@ -40,11 +40,14 @@ const isHlsSource = (url) => {
     } catch { return false; }
 };
 
-const makeHlsConfig = (xhrSetup) => ({
+const playbackTimeCache = new Map();
+
+const makeHlsConfig = (xhrSetup, startPosition = -1) => ({
     startLevel: 0,
     capLevelToPlayerSize: false,
     enableWorker: true,
     startFragPrefetch: true,
+    startPosition,
     maxBufferLength: 60,
     maxMaxBufferLength: 600,
     abrEwmaDefaultEstimate: 500000,
@@ -411,6 +414,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const prevBufferedRef = useRef(0);
     const lastCheckTimeRef = useRef(Date.now());
     const speedHistoryRef = useRef([]);
+    const restoreTimeRef = useRef(0);
+    const hasRestoredRef = useRef(false);
 
     useEffect(() => {
         if (qualities && qualities.length > 0) return;
@@ -583,7 +588,11 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         activeSlotRef.current = 0; setActiveSlot(0);
 
         if (isHlsSource(src) && Hls.isSupported()) {
-            const hls = new Hls(makeHlsConfig(xhrSetup));
+            const savedTime = playbackTimeCache.get(src) || -1;
+            restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
+            hasRestoredRef.current = false;
+            
+            const hls = new Hls(makeHlsConfig(xhrSetup, savedTime));
             hlsSlot0Ref.current = hls;
             hls.loadSource(src);
             hls.attachMedia(video0);
@@ -746,7 +755,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         };
 
         if (isHlsSource(qUrl) && Hls.isSupported()) {
-            const hls = new Hls(makeHlsConfig(xhrSetup));
+            const hls = new Hls(makeHlsConfig(xhrSetup, activeEl.currentTime));
             if (inactiveIdx === 0) hlsSlot0Ref.current = hls;
             else hlsSlot1Ref.current = hls;
 
@@ -1094,6 +1103,13 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                             const c = e.target;
                             if (c) {
                                 setCurrentTime(fmt(c.currentTime));
+                                
+                                // Only save to cache if we have successfully bypassed the initial zero state
+                                if (hasRestoredRef.current || c.currentTime > 0.5) {
+                                    hasRestoredRef.current = true;
+                                    if (src) playbackTimeCache.set(src, c.currentTime);
+                                }
+                                
                                 if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100);
                                 // Guarantee the spinner hides if time is actively advancing
                                 if (!c.paused && !isChangingQualityRef.current) {

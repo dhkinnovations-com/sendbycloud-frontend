@@ -426,7 +426,7 @@ const SettingsTab = () => {
                     </div>
                     <div className="flex items-end justify-between gap-4 mt-2">
                         <div>
-                            <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers}</p>
+                            <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers + totalDestroyedTransfers}</p>
                             <p className="text-sm text-slate-500 dark:text-white/40 mt-2 font-medium truncate">total sent</p>
                         </div>
                         <div className="flex items-end gap-1.5 h-[50px] shrink-0">

@@ -68,6 +68,7 @@ const BackgroundMedia = ({
     bg,
     slot,
     isTransferBg,
+    poolLength = 1,
     onLoadedData,
     onCanPlay,
     onTimeUpdate,
@@ -86,7 +87,7 @@ const BackgroundMedia = ({
                 className="h-full w-full object-cover hide-safari-play-btn"
                 autoPlay
                 muted
-                loop={isTransferBg || slot <= 0}
+                loop={poolLength <= 1}
                 playsInline
                 webkit-playsinline="true"
                 controls={false}
@@ -277,9 +278,15 @@ const getRandomItemWithHistory = (list, storageKey, identityAccessor = (item) =>
     return nextItem;
 };
 
-const getInitialPlaybackId = (playbackPool, userPool) => {
+const getInitialPlaybackId = (playbackPool, userPool, hasTransferBg) => {
     if (!playbackPool.length) return '';
     
+    // If it's a transfer, ALWAYS start with the transfer's custom background first,
+    // ignoring history, so on every refresh it plays first.
+    if (hasTransferBg && userPool && userPool.length > 0) {
+        return resolveBackgroundIdentity(userPool[0]);
+    }
+
     // Filter active user backgrounds to prioritize on refresh
     const activeUserBgs = (userPool || []).filter(isBackgroundMarkedActive);
     const hasUserBgs = activeUserBgs.length > 0;
@@ -441,7 +448,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const valid = pid && playbackPool.some((b) => resolveBackgroundIdentity(b) === pid);
         if (!valid || !initialBgSetRef.current) {
             initialBgSetRef.current = true;
-            const firstId = getInitialPlaybackId(playbackPool, userPool);
+            const firstId = getInitialPlaybackId(playbackPool, userPool, hasTransferBg);
             setPlaybackIdentity(firstId);
         }
     // NOTE: userPool intentionally excluded — adding it would reset the cycle every
@@ -580,7 +587,17 @@ const BackgroundBlobs = ({ transferDetails }) => {
         if (!v) return;
 
         const slot = getSlotDurationSec(currentBg);
-        const effectiveSlot = slot > 0 ? slot : 15;
+        
+        // If slot <= 0, we let the video play to its natural end instead of cutting off at 15s
+        if (slot <= 0) {
+            if (v.ended) {
+                isFrozenRef.current = true;
+                triggerAdvance(resolveBackgroundIdentity(currentBg));
+            }
+            return;
+        }
+
+        const effectiveSlot = slot;
 
         const vLen = v.duration;
         const metaLen = parseDurationStr(currentBg?.orignalDuration || currentBg?.originalDuration);
@@ -816,6 +833,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             bg={floorBg}
                             slot={0}
                             isTransferBg={hasTransferBg}
+                            poolLength={backgrounds.length}
                             onError={handleBgLoadError}
                         />
                     </div>
@@ -838,10 +856,11 @@ const BackgroundBlobs = ({ transferDetails }) => {
                             bg={layer.bg}
                             slot={layer.isIncoming ? getSlotDurationSec(layer.bg) : slot}
                             isTransferBg={hasTransferBg}
+                            poolLength={backgrounds.length}
                             onLoadedData={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onCanPlay={layer.isIncoming ? handleIncomingVideoReady : tryPlayBackgroundVideo}
                             onTimeUpdate={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoTimeUpdate : undefined}
-                            onEnded={!layer.isIncoming && slot > 0 && !fadeToIncoming ? handleVideoEnded : undefined}
+                            onEnded={!layer.isIncoming && !fadeToIncoming ? handleVideoEnded : undefined}
                             onError={handleBgLoadError}
                         />
                     </div>
