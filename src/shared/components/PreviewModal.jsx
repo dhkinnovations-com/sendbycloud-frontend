@@ -1,6 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    motion,
+    AnimatePresence
+} from 'framer-motion';
 import {
     X,
     FileText,
@@ -18,6 +21,18 @@ import {
     Minimize2,
     HardDrive
 } from 'lucide-react';
+import VideoPlayer from './VideoPlayer';
+import AudioPlayer from './AudioPlayer';
+import {
+    MarkdownViewer,
+    ExcelViewer,
+    DocxViewer
+} from './DocumentViewers';
+import {
+    BASE_URL,
+    home_url
+} from '../../app/constant';
+
 
 const isGoogleDriveLink = (file) => {
     if (!file) return false;
@@ -32,11 +47,6 @@ const isGoogleDriveLink = (file) => {
         sourceType === 'gdrive'
     );
 };
-
-import VideoPlayer from './VideoPlayer';
-import AudioPlayer from './AudioPlayer';
-import { MarkdownViewer, ExcelViewer, DocxViewer } from './DocumentViewers';
-import { BASE_URL, home_url } from '../../app/constant';
 
 const FilePath = ({ path, isFolder, isDrive, suffix, className = "flex items-center gap-1.5 truncate", innerClass = "truncate" }) => {
     if (!path) return <span className={className}>Unknown Item{suffix}</span>;
@@ -197,17 +207,17 @@ const PreviewModal = ({
     onRemoveFile,
     status
 }) => {
-    const [activeFileIndex, setActiveFileIndex] = React.useState(0);
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
-    const [isPreparing, setIsPreparing] = React.useState(false);
-    const [isDocumentFullscreen, setIsDocumentFullscreen] = React.useState(false);
-    const [videoAspect, setVideoAspect] = React.useState(16 / 9);
-    const [brokenPreviews, setBrokenPreviews] = React.useState({});
-    const posterMapRef = React.useRef(new Map());
-    const documentContainerRef = React.useRef(null);
+    const [activeFileIndex, setActiveFileIndex] = useState(0);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    const [isPreparing, setIsPreparing] = useState(false);
+    const [isDocumentFullscreen, setIsDocumentFullscreen] = useState(false);
+    const [videoAspect, setVideoAspect] = useState(16 / 9);
+    const [brokenPreviews, setBrokenPreviews] = useState({});
+    const posterMapRef = useRef(new Map());
+    const documentContainerRef = useRef(null);
 
-    const [isCompactUi, setIsCompactUi] = React.useState(false);
-    const [isLandscape, setIsLandscape] = React.useState(false);
+    const [isCompactUi, setIsCompactUi] = useState(false);
+    const [isLandscape, setIsLandscape] = useState(false);
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const mqCompact = window.matchMedia('(max-width: 767px), (max-height: 520px)');
@@ -272,7 +282,7 @@ const PreviewModal = ({
         }
     };
 
-    const recordPoster = React.useCallback((file, dataUrl) => {
+    const recordPoster = useCallback((file, dataUrl) => {
         posterMapRef.current.set(file, dataUrl);
     }, []);
 
@@ -385,7 +395,7 @@ const PreviewModal = ({
     const totalCalculatedSize = displayFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
     const finalSize = totalSizeOverride || totalCalculatedSize;
 
-    const localPreviewUrls = React.useMemo(() => {
+    const localPreviewUrls = useMemo(() => {
         const urls = new Map();
 
         displayFiles.forEach((file) => {
@@ -479,7 +489,7 @@ const PreviewModal = ({
     };
 
     const getPreviewUrl = (file, isThumbnail = false) => {
-        if (!file) return null;
+        if (!file || status === 'destroyed') return null;
         const width = isThumbnail ? 240 : 1200;
         const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
         const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
@@ -534,7 +544,7 @@ const PreviewModal = ({
         }
     };
 
-    if (activeFile) {
+    if (activeFile && status !== 'destroyed') {
         const name = activeFile.name || activeFile.fileName;
         const url = getPreviewUrl(activeFile, false);
         if (isImage(activeFile)) {
@@ -609,35 +619,11 @@ const PreviewModal = ({
         }
     };
 
-    const playerPortalRef = React.useRef(null);
-    if (!playerPortalRef.current && typeof document !== 'undefined') {
-        playerPortalRef.current = document.createElement('div');
-        playerPortalRef.current.className = 'w-full h-full flex items-center justify-center relative';
-    }
 
-    const videoPortalContent = (activeVideoData && isCompactUi) ? createPortal(
-        <VideoPlayer
-            src={activeVideoData.url}
-            title={activeVideoData.title}
-            resolution={activeVideoData.resolution}
-            qualities={activeVideoData.qualities}
-            poster={activeVideoData.poster}
-            fileSize={activeFile?.size}
-            autoFullscreenOnRotate={displayFiles.length === 1}
-            fullBleed={isCompactUi && isLandscape}
-            onClose={handleClose}
-            onVideoReady={(width, height) => {
-                if (width > 0 && height > 0) {
-                    setVideoAspect(width / height);
-                }
-            }}
-        />,
-        playerPortalRef.current
-    ) : null;
 
     return (
         <>
-            {videoPortalContent}
+
             <AnimatePresence>
                 {isOpen && (
                     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-0 ${!isCompactUi ? 'bg-black/60 dark:bg-black/90 backdrop-blur-md' : ''}`}>
@@ -651,12 +637,9 @@ const PreviewModal = ({
                                 className="absolute inset-0 bg-black/60 dark:bg-black/90 backdrop-blur-md"
                             />
                         )}
-                        {/* Backdrop for desktop (click to close) */}
                         {!isCompactUi && (
                             <div onClick={handleClose} className="absolute inset-0 cursor-pointer" />
                         )}
-
-                        {/* Modal Container */}
                         <motion.div
                             initial={!isCompactUi ? { opacity: 0, scale: 0.96, y: 8 } : { opacity: 1 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -667,7 +650,7 @@ const PreviewModal = ({
                             <div className={`pointer-events-auto flex items-center justify-center ${isCompactUi ? 'w-full h-full' : ''}`}>
                                 {!isCompactUi ? (
                                     <div className="flex flex-col w-[70vw] h-[80vh] rounded-[22px] bg-[#26272d] border border-[#30313a] shadow-[0_50px_100px_-40px_rgba(0,0,0,.85)] overflow-hidden">
-                                        {/* HEADER band */}
+
                                         <div className="flex items-center justify-between py-[14px] px-[20px] bg-[#26272d] border-b border-[#232329] shrink-0">
                                             <div className="flex items-center gap-[12px]">
                                                 <button onClick={handleClose} className="w-[36px] h-[36px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white hover:bg-black transition-colors">
@@ -739,9 +722,7 @@ const PreviewModal = ({
                                             </div>
                                         </div>
 
-                                        {/* BODY band */}
                                         <div className="flex gap-[1%] relative flex-1 min-h-0 bg-[#26272d] overflow-hidden" style={{ padding: '0 10px' }}>
-                                            {/* file list sidebar */}
                                             {displayFiles.length > 1 && (
                                                 <div className={`flex-none ${isSidebarCollapsed ? 'w-[90px] bg-[#1F1F1F] border-[#232329]' : 'w-[250px] bg-[#1F1F1F] border-[#232329]'} transition-all duration-300 ease-in-out border-r rounded-[20px] relative overflow-visible my-[10px] z-20`}>
                                                     <button
@@ -948,13 +929,13 @@ const PreviewModal = ({
                                                                 </div>
                                                             ) : (
                                                                 <div className="flex flex-col items-center justify-center">
-                                                                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] bg-[#1a1c23] sm:bg-[#323642] flex items-center justify-center mb-6 shadow-xl border border-white/5">
+                                                                    <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] flex items-center justify-center mb-6 shadow-xl border ${status === 'destroyed' ? 'bg-red-500/10 border-red-500/20' : 'bg-[#1a1c23] sm:bg-[#323642] border-white/5'}`}>
                                                                         {isGoogleDriveLink(activeFile, isDriveTransfer) ? (
-                                                                            <HardDrive className="w-12 h-12 sm:w-14 sm:h-14 text-emerald-400 opacity-80" />
+                                                                            <HardDrive className={`w-12 h-12 sm:w-14 sm:h-14 opacity-80 ${status === 'destroyed' ? '!text-red-500' : 'text-emerald-400'}`} />
                                                                         ) : activeFile?._isFolder ? (
-                                                                            <Folder className="w-12 h-12 sm:w-14 sm:h-14 text-blue-400 opacity-80" />
+                                                                            <Folder className={`w-12 h-12 sm:w-14 sm:h-14 opacity-80 ${status === 'destroyed' ? '!text-red-500' : 'text-blue-400'}`} />
                                                                         ) : (
-                                                                            <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className="w-10 h-10 sm:w-12 sm:h-12" />
+                                                                            <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className={`w-10 h-10 sm:w-12 sm:h-12 ${status === 'destroyed' ? '!text-red-500' : ''}`} />
                                                                         )}
                                                                     </div>
                                                                     <div className="mb-2 text-center max-w-[200px] sm:max-w-md flex justify-center w-full">
@@ -965,12 +946,14 @@ const PreviewModal = ({
                                                                             className="flex items-center gap-1.5 truncate text-lg sm:text-xl font-bold text-white"
                                                                         />
                                                                     </div>
-                                                                    <p className="text-zinc-500 font-medium text-sm sm:text-base mt-1">
+                                                                    <p className={`font-medium text-sm sm:text-base mt-1 ${status === 'destroyed' && !activeFile?._isFolder ? 'text-red-500' : 'text-zinc-500'}`}>
                                                                         {activeFile?._isFolder ?
                                                                             `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}`
-                                                                            : isGoogleDriveLink(activeFile, isDriveTransfer) ?
-                                                                                "Preview unavailable for Google Drive links"
-                                                                                : 'Preview unavailable for this file type'
+                                                                            : status === 'destroyed' ?
+                                                                                "Preview unavailable for destroyed transfers"
+                                                                                : isGoogleDriveLink(activeFile, isDriveTransfer) ?
+                                                                                    "Preview unavailable for Google Drive links"
+                                                                                    : 'Preview unavailable for this file type'
                                                                         }
                                                                     </p>
                                                                 </div>
@@ -1044,7 +1027,7 @@ const PreviewModal = ({
                                                             }
                                                         }}
                                                         disabled={isPreparing || isDownloadAble}
-                                                        className="h-[44px] px-[24px] rounded-[13px] bg-[#3B82F6] hover:bg-blue-500 transition-colors text-white text-[14.5px] font-[800] flex items-center gap-[9px] shadow-[0_12px_26px_-8px_rgba(59,130,246,0.5)] disabled:opacity-50"
+                                                        className="h-[44px] px-[24px] rounded-[13px] bg-[#2e3d8e] hover:bg-[#1f295e] transition-colors text-white text-[14.5px] font-[800] flex items-center gap-[9px] shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] disabled:opacity-50"
                                                     >
                                                         {isPreparing ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <DownloadCloud className="w-[18px] h-[18px]" />}
                                                         {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
@@ -1200,13 +1183,13 @@ const PreviewModal = ({
                                                                 />
                                                             ) : (
                                                                 <div className="flex flex-col items-center justify-center w-full h-full">
-                                                                    <div className="w-24 h-24 rounded-[24px] bg-[#1a1c23] flex items-center justify-center mb-6 shadow-xl border border-white/5">
+                                                                    <div className={`w-24 h-24 rounded-[24px] flex items-center justify-center mb-6 shadow-xl border ${status === 'destroyed' ? 'bg-red-500/10 border-red-500/20' : 'bg-[#1a1c23] border-white/5'}`}>
                                                                         {isGoogleDriveLink(activeFile, isDriveTransfer) ? (
-                                                                            <HardDrive className="w-12 h-12 text-emerald-400 opacity-80" />
+                                                                            <HardDrive className={`w-12 h-12 opacity-80 ${status === 'destroyed' ? '!text-red-500' : 'text-emerald-400'}`} />
                                                                         ) : activeFile?._isFolder ? (
-                                                                            <Folder className="w-12 h-12 text-blue-400 opacity-80" />
+                                                                            <Folder className={`w-12 h-12 opacity-80 ${status === 'destroyed' ? '!text-red-500' : 'text-blue-400'}`} />
                                                                         ) : (
-                                                                            <LucideFile className="w-12 h-12 text-zinc-600" />
+                                                                            <LucideFile className={`w-12 h-12 ${status === 'destroyed' ? '!text-red-500' : 'text-zinc-600'}`} />
                                                                         )}
                                                                     </div>
                                                                     <div className="mb-2 text-center max-w-[200px] flex justify-center w-full">
@@ -1227,12 +1210,14 @@ const PreviewModal = ({
                                                                             </span>
                                                                         </div>
                                                                     </div>
-                                                                    <p className="text-zinc-500 font-medium text-sm mt-1">
+                                                                    <p className={`font-medium text-sm mt-1 ${status === 'destroyed' && !activeFile?._isFolder ? 'text-red-500' : 'text-zinc-500'}`}>
                                                                         {activeFile?._isFolder ?
                                                                             `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}`
-                                                                            : isGoogleDriveLink(activeFile, isDriveTransfer) ?
-                                                                                "Preview unavailable for Google Drive links"
-                                                                                : 'Preview unavailable for this file type'
+                                                                            : status === 'destroyed' ?
+                                                                                "Preview unavailable for destroyed transfers"
+                                                                                : isGoogleDriveLink(activeFile, isDriveTransfer) ?
+                                                                                    "Preview unavailable for Google Drive links"
+                                                                                    : 'Preview unavailable for this file type'
                                                                         }
                                                                     </p>
                                                                 </div>
@@ -1391,7 +1376,7 @@ const PreviewModal = ({
                                                                 }
                                                             }}
                                                             disabled={isPreparing || isDownloadAble}
-                                                            className="flex-1 h-[46px] rounded-[14px] bg-[#2A5BD7] hover:bg-[#1E4CB0] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(42,91,215,0.5)] active:scale-95 transition-all disabled:opacity-50"
+                                                            className="flex-1 h-[46px] rounded-[14px] bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] active:scale-95 transition-all disabled:opacity-50"
                                                         >
                                                             {isPreparing ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Download className="w-[18px] h-[18px]" strokeWidth={2.2} /> Download</>}
                                                         </button>
@@ -1637,26 +1622,35 @@ const PreviewModal = ({
                                                                             <div
                                                                                 className="relative shadow-2xl overflow-hidden bg-black sm:bg-transparent sm:rounded-[20px] flex items-center justify-center w-full h-full"
                                                                             >
-                                                                                <div
-                                                                                    className="relative w-full h-full overflow-hidden bg-transparent"
-                                                                                    ref={(node) => {
-                                                                                        if (node && playerPortalRef.current && !node.contains(playerPortalRef.current)) {
-                                                                                            node.appendChild(playerPortalRef.current);
-                                                                                        }
-                                                                                    }}
-                                                                                >
+                                                                                <div className="relative w-full h-full overflow-hidden bg-transparent">
+                                                                                    <VideoPlayer
+                                                                                        src={activeVideoData.url}
+                                                                                        title={activeVideoData.title}
+                                                                                        resolution={activeVideoData.resolution}
+                                                                                        qualities={activeVideoData.qualities}
+                                                                                        poster={activeVideoData.poster}
+                                                                                        fileSize={activeFile?.size}
+                                                                                        autoFullscreenOnRotate={displayFiles.length === 1}
+                                                                                        fullBleed={isCompactUi && isLandscape}
+                                                                                        onClose={handleClose}
+                                                                                        onVideoReady={(width, height) => {
+                                                                                            if (width > 0 && height > 0) {
+                                                                                                setVideoAspect(width / height);
+                                                                                            }
+                                                                                        }}
+                                                                                    />
                                                                                 </div>
                                                                             </div>
                                                                         </div>
                                                                     ) : (
                                                                         <div className="flex flex-col items-center justify-center">
-                                                                            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] bg-[#1a1c23] sm:bg-[#323642] flex items-center justify-center mb-6 shadow-xl border border-white/5">
+                                                                            <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] flex items-center justify-center mb-6 shadow-xl border ${status === 'destroyed' ? 'bg-red-500/10 border-red-500/20' : 'bg-[#1a1c23] sm:bg-[#323642] border-white/5'}`}>
                                                                                 {isGoogleDriveLink(activeFile, isDriveTransfer) ? (
-                                                                                    <HardDrive className="w-12 h-12 sm:w-14 sm:h-14 text-emerald-400 opacity-80" />
+                                                                                    <HardDrive className={`w-12 h-12 sm:w-14 sm:h-14 opacity-80 ${status === 'destroyed' ? '!text-red-500' : 'text-emerald-400'}`} />
                                                                                 ) : activeFile?._isFolder ? (
-                                                                                    <Folder className="w-12 h-12 sm:w-14 sm:h-14 text-blue-400 opacity-80" />
+                                                                                    <Folder className={`w-12 h-12 sm:w-14 sm:h-14 opacity-80 ${status === 'destroyed' ? '!text-red-500' : 'text-blue-400'}`} />
                                                                                 ) : (
-                                                                                    <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className="w-10 h-10 sm:w-12 sm:h-12" />
+                                                                                    <FileIcon type={activeFile?.type} name={activeFile?.name || activeFile?.fileName} className={`w-10 h-10 sm:w-12 sm:h-12 ${status === 'destroyed' ? '!text-red-500' : ''}`} />
                                                                                 )}
                                                                             </div>
                                                                             <div className="mb-2 text-center max-w-[200px] sm:max-w-md flex justify-center w-full">
@@ -1667,12 +1661,14 @@ const PreviewModal = ({
                                                                                     className="flex items-center gap-1.5 truncate text-lg sm:text-xl font-bold text-white"
                                                                                 />
                                                                             </div>
-                                                                            <p className="text-zinc-500 font-medium text-sm sm:text-base mt-1">
+                                                                            <p className={`font-medium text-sm sm:text-base mt-1 ${status === 'destroyed' && !activeFile?._isFolder ? 'text-red-500' : 'text-zinc-500'}`}>
                                                                                 {activeFile?._isFolder ?
                                                                                     `${activeFile.fileCount || activeFile.files?.length || 0} ${(activeFile.fileCount === 1 || activeFile.files?.length === 1) ? 'file' : 'files'}`
-                                                                                    : isGoogleDriveLink(activeFile, isDriveTransfer) ?
-                                                                                        "Preview unavailable for Google Drive links"
-                                                                                        : 'Preview unavailable for this file type'
+                                                                                    : status === 'destroyed' ?
+                                                                                        "Preview unavailable for destroyed transfers"
+                                                                                        : isGoogleDriveLink(activeFile, isDriveTransfer) ?
+                                                                                            "Preview unavailable for Google Drive links"
+                                                                                            : 'Preview unavailable for this file type'
                                                                                 }
                                                                             </p>
                                                                         </div>

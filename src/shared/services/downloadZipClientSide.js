@@ -256,4 +256,5 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
     await abortStream(error);
     throw error;
   }
+
 }

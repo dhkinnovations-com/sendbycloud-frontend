@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const ConfirmationModal = ({ 
@@ -16,7 +15,6 @@ const ConfirmationModal = ({
         <AnimatePresence>
             {isOpen && (
                 <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 sm:p-6">
-                    {/* Backdrop */}
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -25,7 +23,6 @@ const ConfirmationModal = ({
                         className="absolute inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm"
                     />
 
-                    {/* Modal Content */}
                     <motion.div
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}

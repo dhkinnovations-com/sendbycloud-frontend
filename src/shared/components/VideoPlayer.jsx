@@ -631,12 +631,28 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
         } else if (isHlsSource(src) && video0.canPlayType('application/vnd.apple.mpegurl')) {
             // Safari native HLS fallback
+            const savedTime = playbackTimeCache.get(src) || -1;
+            restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
+            hasRestoredRef.current = false;
+
             video0.src = src;
-            video0.onloadedmetadata = () => { setIsLoading(false); video0.play().catch(() => { }); };
+            video0.onloadedmetadata = () => { 
+                if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
+                setIsLoading(false); 
+                video0.play().catch(() => { }); 
+            };
             video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
         } else {
+            const savedTime = playbackTimeCache.get(src) || -1;
+            restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
+            hasRestoredRef.current = false;
+
             video0.src = src;
-            video0.onloadedmetadata = () => { setIsLoading(false); video0.play().catch(() => { }); };
+            video0.onloadedmetadata = () => { 
+                if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
+                setIsLoading(false); 
+                video0.play().catch(() => { }); 
+            };
             video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
         }
     }, [src, xhrSetup, destroyHlsSlot]);
@@ -1297,6 +1313,18 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 {isSplitLayout ? (
                     /* Controls bar below video — time left, gear+expand right */
                     <div className="flex items-center px-4 py-3 bg-black text-white">
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); togglePlay(e); }}
+                            className="mr-3 touch-manipulation hover:scale-110 active:scale-95 transition-transform"
+                            aria-label={isPlaying ? "Pause" : "Play"}
+                        >
+                            {isPlaying ? (
+                                <Pause className="h-5 w-5 fill-white text-white" />
+                            ) : (
+                                <Play className="h-5 w-5 fill-white text-white" />
+                            )}
+                        </button>
                         <span className="text-[13px] tabular-nums tracking-wide">
                             <span className="font-bold">{currentTime}</span>
                             <span className="text-white/45 font-medium"> / {duration}</span>
