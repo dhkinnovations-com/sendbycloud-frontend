@@ -48,6 +48,32 @@ const isGoogleDriveLink = (file) => {
     );
 };
 
+const getBaseName = (path) => {
+    if (!path) return '';
+    const parts = path.split('/');
+    return parts[parts.length - 1];
+};
+
+const TruncatedFileName = ({ fullName, className, title }) => {
+    const baseName = getBaseName(fullName);
+    if (!baseName) return null;
+    
+    const lastDot = baseName.lastIndexOf('.');
+    if (lastDot === -1 || lastDot === 0) {
+        return <div className={`truncate ${className}`} title={title}>{baseName}</div>;
+    }
+    
+    const namePart = baseName.substring(0, lastDot);
+    const extPart = baseName.substring(lastDot);
+    
+    return (
+        <div className={`flex items-center ${className}`} title={title}>
+            <span className="truncate">{namePart}</span>
+            <span className="shrink-0">{extPart}</span>
+        </div>
+    );
+};
+
 const FilePath = ({ path, isFolder, isDrive, suffix, className = "flex items-center gap-1.5 truncate", innerClass = "truncate" }) => {
     if (!path) return <span className={className}>Unknown Item{suffix}</span>;
     const parts = path.split('/');
@@ -653,33 +679,39 @@ const PreviewModal = ({
 
                                         <div className="flex items-center justify-between py-[14px] px-[20px] bg-[#26272d] border-b border-[#232329] shrink-0">
                                             <div className="flex items-center gap-[12px]">
-                                                <button onClick={handleClose} className="w-[36px] h-[36px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white hover:bg-black transition-colors">
+                                                <button onClick={handleClose} className="w-[36px] h-[36px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white hover:bg-black transition-colors shrink-0">
                                                     <ChevronLeft className="w-5 h-5" />
                                                 </button>
-                                                <div className="text-[10px] tracking-[2.5px] font-[800] text-[#3B82F6] uppercase flex items-center gap-2">
-                                                    PREVIEW TRANSFER &nbsp;·&nbsp; {displayFiles.length} FILES
-                                                    {status === 'destroyed' && (
-                                                        <span className="text-[9px] tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20">DESTROYED</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-[14px]">
-                                                <div className="text-right">
-                                                    <div className="text-[16px] font-[800] text-white tracking-[-0.3px] truncate max-w-[200px] sm:max-w-[300px]">
-                                                        {activeFile?.name || activeFile?.fileName}
+                                                <div className="flex flex-col items-start gap-[2px]">
+                                                    <div className="text-[10px] tracking-[2.5px] font-[800] text-[#3B82F6] uppercase flex items-center gap-2">
+                                                        PREVIEW TRANSFER &nbsp;·&nbsp; {displayFiles.length} FILES
+                                                        {status === 'destroyed' && (
+                                                            <span className="text-[9px] tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20">DESTROYED</span>
+                                                        )}
                                                     </div>
-                                                    <div className="text-[11.5px] text-[#9a9aa1] mt-[1px] font-[500] flex items-center justify-end gap-1">
+                                                    <div className="text-[11.5px] text-[#9a9aa1] font-[500] flex items-center justify-start gap-1">
                                                         <FilePath
                                                             path={activeFile?.name || activeFile?.fileName}
                                                             isFolder={activeFile?._isFolder}
                                                             isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)}
-                                                            className="flex items-center gap-1.5 truncate max-w-[150px]"
+                                                            className="flex items-center gap-1.5 truncate max-w-[250px] sm:max-w-[450px]"
                                                         />
-                                                        <span>· {formatBytes(activeFile?.size)}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-[14px]">
+                                                <div className="text-right flex flex-col items-end">
+                                                    <TruncatedFileName 
+                                                        fullName={activeFile?.name || activeFile?.fileName} 
+                                                        className="text-[16px] font-[800] text-white tracking-[-0.3px] max-w-[200px] sm:max-w-[300px] justify-end"
+                                                        title={activeFile?.name || activeFile?.fileName}
+                                                    />
+                                                    <div className="text-[11.5px] text-[#9a9aa1] mt-[1px] font-[500] flex items-center justify-end gap-1">
+                                                        <span>{formatBytes(activeFile?.size)}</span>
                                                         {activeVideoData?.resolution && <span>· {activeVideoData.resolution}</span>}
                                                     </div>
                                                 </div>
-                                                {transferId && !isDownloadAble && (
+                                                {transferId && !isDownloadAble && status !== 'destroyed' && (
                                                     <button
                                                         title="Download this file"
                                                         onClick={() => {
@@ -757,9 +789,11 @@ const PreviewModal = ({
                                                                     </div>
                                                                     {!isSidebarCollapsed && (
                                                                         <div className="min-w-0 flex-1 pr-4">
-                                                                            <div className={`text-[12px] truncate ${isActive ? 'font-[700] text-white' : 'font-[600] text-[#dcdce0]'}`}>
-                                                                                {file.name || file.fileName}
-                                                                            </div>
+                                                                            <TruncatedFileName 
+                                                                                fullName={file.name || file.fileName} 
+                                                                                className={`text-[12px] ${isActive ? 'font-[700] text-white' : 'font-[600] text-[#dcdce0]'}`} 
+                                                                                title={file.name || file.fileName}
+                                                                            />
                                                                             <div className="text-[10px] text-[#8b8b92] mt-[1px] truncate">
                                                                                 {isActive && fileIsVideo ? 'Now playing · ' : ''}{formatBytes(file.size)}
                                                                             </div>
@@ -901,7 +935,7 @@ const PreviewModal = ({
                                                                 <div className="w-full flex items-center justify-center">
                                                                     <AudioPlayer
                                                                         src={activeAudioData}
-                                                                        title={activeFile?.name || activeFile?.fileName}
+                                                                        title={getBaseName(activeFile?.name || activeFile?.fileName)}
                                                                         size={activeFile?.size}
                                                                     />
                                                                 </div>
@@ -912,7 +946,7 @@ const PreviewModal = ({
                                                                     >
                                                                         <VideoPlayer
                                                                             src={activeVideoData.url}
-                                                                            title={activeVideoData.title}
+                                                                            title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
                                                                             resolution={activeVideoData.resolution}
                                                                             qualities={activeVideoData.qualities}
                                                                             poster={activeVideoData.poster}
@@ -1026,11 +1060,11 @@ const PreviewModal = ({
                                                                 }
                                                             }
                                                         }}
-                                                        disabled={isPreparing || isDownloadAble}
+                                                        disabled={isPreparing || isDownloadAble || status === 'destroyed'}
                                                         className="h-[44px] px-[24px] rounded-[13px] bg-[#2e3d8e] hover:bg-[#1f295e] transition-colors text-white text-[14.5px] font-[800] flex items-center gap-[9px] shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] disabled:opacity-50"
                                                     >
                                                         {isPreparing ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <DownloadCloud className="w-[18px] h-[18px]" />}
-                                                        {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
+                                                        {status === 'destroyed' ? 'Destroyed' : isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
                                                     </button>
                                                 )}
                                             </div>
@@ -1092,7 +1126,7 @@ const PreviewModal = ({
                                                                 }
                                                             })()}
                                                         </div>
-                                                        {transferId && !isDownloadAble && (
+                                                        {transferId && !isDownloadAble && status !== 'destroyed' && (
                                                             <button
                                                                 type="button"
                                                                 onClick={(e) => { e.stopPropagation(); handleDownload(activeFile); }}
@@ -1164,12 +1198,12 @@ const PreviewModal = ({
                                                                 </div>
                                                             ) : activeAudioData ? (
                                                                 <div className="w-full h-full p-8 flex items-center justify-center">
-                                                                    <AudioPlayer src={activeAudioData} title={activeFile?.name || activeFile?.fileName} size={activeFile?.size} />
+                                                                    <AudioPlayer src={activeAudioData} title={getBaseName(activeFile?.name || activeFile?.fileName)} size={activeFile?.size} />
                                                                 </div>
                                                             ) : activeVideoData ? (
                                                                 <VideoPlayer
                                                                     src={activeVideoData.url}
-                                                                    title={activeVideoData.title}
+                                                                    title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
                                                                     resolution={activeVideoData.resolution}
                                                                     qualities={activeVideoData.qualities}
                                                                     poster={activeVideoData.poster}
@@ -1315,7 +1349,11 @@ const PreviewModal = ({
                                                                                 )}
                                                                             </div>
                                                                             <div className="min-w-0 flex-1">
-                                                                                <div className="text-[12.5px] font-semibold text-white truncate">{displayName}</div>
+                                                                                <TruncatedFileName 
+                                                                                    fullName={file.name || file.fileName} 
+                                                                                    className="text-[12.5px] font-semibold text-white" 
+                                                                                    title={file.name || file.fileName}
+                                                                                />
                                                                                 <div className="text-[10.5px] text-[#8a8a90] mt-[2px] font-medium truncate">{subtitle}</div>
                                                                             </div>
                                                                         </div>
@@ -1375,10 +1413,10 @@ const PreviewModal = ({
                                                                     }
                                                                 }
                                                             }}
-                                                            disabled={isPreparing || isDownloadAble}
+                                                            disabled={isPreparing || isDownloadAble || status === 'destroyed'}
                                                             className="flex-1 h-[46px] rounded-[14px] bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] active:scale-95 transition-all disabled:opacity-50"
                                                         >
-                                                            {isPreparing ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Download className="w-[18px] h-[18px]" strokeWidth={2.2} /> Download</>}
+                                                            {isPreparing ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Download className="w-[18px] h-[18px]" strokeWidth={2.2} /> {status === 'destroyed' ? 'Destroyed' : 'Download'}</>}
                                                         </button>
                                                     </div>
                                                 </div>
@@ -1399,8 +1437,8 @@ const PreviewModal = ({
                                                         <div className="w-[36px] shrink-0" />
                                                     </div>
                                                     <div className="flex flex-col items-center justify-center text-center w-full px-2">
-                                                        <div className="text-[18px] font-[700] text-white flex justify-center w-full leading-[1.3] tracking-tight">
-                                                            <FilePath path={activeFile?.name || activeFile?.fileName} isFolder={activeFile?._isFolder} isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)} className="flex items-center gap-1.5 max-w-full" innerClass="line-clamp-2 break-all" />
+                                                        <div className="text-[18px] font-[700] text-white flex justify-center w-full leading-[1.3] tracking-tight text-center">
+                                                            <span className="line-clamp-2 break-all">{getBaseName(activeFile?.name || activeFile?.fileName)}</span>
                                                         </div>
                                                         <p className="text-[14px] text-[#8a8a8e] mt-[6px] font-[500]">
                                                             {formatBytes(activeFile?.size)} • {activeFileIndex + 1} of {displayFiles.length} files
@@ -1612,7 +1650,7 @@ const PreviewModal = ({
                                                                         <div className="w-full flex items-center justify-center">
                                                                             <AudioPlayer
                                                                                 src={activeAudioData}
-                                                                                title={activeFile?.name || activeFile?.fileName}
+                                                                                title={getBaseName(activeFile?.name || activeFile?.fileName)}
                                                                                 size={activeFile?.size}
                                                                             />
                                                                         </div>
@@ -1625,7 +1663,7 @@ const PreviewModal = ({
                                                                                 <div className="relative w-full h-full overflow-hidden bg-transparent">
                                                                                     <VideoPlayer
                                                                                         src={activeVideoData.url}
-                                                                                        title={activeVideoData.title}
+                                                                                        title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
                                                                                         resolution={activeVideoData.resolution}
                                                                                         qualities={activeVideoData.qualities}
                                                                                         poster={activeVideoData.poster}

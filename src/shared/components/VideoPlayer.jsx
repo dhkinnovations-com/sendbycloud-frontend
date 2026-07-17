@@ -345,6 +345,20 @@ const YtPlayerSettings = ({
     );
 };
 
+const renderTruncatedTitle = (text) => {
+    if (!text) return null;
+    const lastDot = text.lastIndexOf('.');
+    if (lastDot === -1 || lastDot === 0) return <span className="truncate">{text}</span>;
+    const namePart = text.substring(0, lastDot);
+    const extPart = text.substring(lastDot);
+    return (
+        <>
+            <span className="truncate">{namePart}</span>
+            <span className="shrink-0">{extPart}</span>
+        </>
+    );
+};
+
 const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady, autoFullscreenOnRotate = false, fileSize, onDownload, fullBleed = false }) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
@@ -1302,7 +1316,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 {showTitleChrome && (
                     <div className="absolute top-0 left-0 w-full p-4 sm:p-6 flex items-center pointer-events-auto bg-gradient-to-b from-black/70 to-transparent">
                         <div className="flex min-w-0 max-w-[90%] items-center gap-2">
-                            <h3 className="truncate text-base font-bold text-white drop-shadow-md sm:text-lg">{title}</h3>
+                            <h3 className="flex items-center min-w-0 text-base font-bold text-white drop-shadow-md sm:text-lg">
+                                {renderTruncatedTitle(title)}
+                            </h3>
                             {actualRes && (
                                 <span className="shrink-0 rounded bg-[#2e3d8e] px-2 py-0.5 text-[10px] font-black uppercase tracking-tighter text-white">{actualRes}</span>
                             )}
