@@ -35,7 +35,8 @@ import { selectIsAuthenticated } from '../../../store/authSlice';
 
 // Components
 import SettingsModal from '../components/SettingsModal';
-import PreviewModal from '../../../shared/components/PreviewModal';
+
+import { PreviewModal } from '../../../shared/components/PreviewModal';
 import DownloadCard from '../components/DownloadCard';
 import DownloadStartedCard from '../components/DownloadStartedCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
@@ -425,7 +426,7 @@ const Home = ({ isNavOpen }) => {
 
         return file?.key || file?.objectKey || null;
     }, [transferData]);
-    const handleDownload = async (key) => {
+    const handleDownload = async (key, fromPreview = false) => {
         if (!transferId) return;
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
             transferData?.isDownloadAble ||
@@ -440,8 +441,11 @@ const Home = ({ isNavOpen }) => {
 
         if (!key) {
             const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
+            
+            // Identify if this is a single plain file (NOT a folder)
+            const isSinglePlainFile = files.length === 1 && !files[0].isFolder && !files[0]._isFolder && !(files[0].name || '').includes('/');
 
-            if (files.length === 1) {
+            if (isSinglePlainFile) {
                 const defaultKey = getDefaultDownloadKey();
                 if (!defaultKey) {
                     showToast("Unable to start download.");
@@ -450,8 +454,9 @@ const Home = ({ isNavOpen }) => {
                 await handleDownload(defaultKey);
                 return;
             }
-            // Let files.length > 1 fall through to the ZIP polling stream below
         }
+
+        let preOpenedWriter = null;
 
         isDownloadingRef.current = true;
         setIsPollingDownload(true);
@@ -463,7 +468,7 @@ const Home = ({ isNavOpen }) => {
                     const zipUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
                     if (zipUrl) {
                         setZipProgress(100);
-                        setIsDownloadStarted(true);
+                        if (!fromPreview) setIsDownloadStarted(true);
                         setIsPollingDownload(false);
 
                         await startDownload({
@@ -484,14 +489,15 @@ const Home = ({ isNavOpen }) => {
                         const urlResponse = await getDownloadUrlsForZip({ id: transferId, password: verifiedPassword }).unwrap();
                         if (urlResponse.status && urlResponse.files) {
                             setZipProgress(100);
-                            setIsDownloadStarted(true);
+                            if (!fromPreview) setIsDownloadStarted(true);
                             setIsPollingDownload(false);
 
                             await startDownload({
                                 file: {
                                     fileName: `sendbycloud-${transferId}.zip`,
                                     key: 'zip',
-                                    clientZipFiles: urlResponse.files
+                                    clientZipFiles: urlResponse.files,
+                                    preOpenedWriter
                                 },
                                 transferId,
                                 downloadSessionId: `client-zip-${Date.now()}`,

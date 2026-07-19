@@ -59,17 +59,25 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     const animatedBytes = useSpring(uploadedBytes || 0, { stiffness: 30, damping: 20, mass: 1 });
 
     useEffect(() => {
-        animatedProgress.set(uploadProgress || 0);
         animatedBytes.set(uploadedBytes || 0);
-    }, [uploadProgress, uploadedBytes, animatedProgress, animatedBytes]);
+    }, [uploadedBytes, animatedBytes]);
 
-    const progressText = useTransform(animatedProgress, (v) => `${Math.min(100, Math.max(0, Math.round(v)))}%`);
+    const progressText = useTransform(animatedBytes, (v) => {
+        if (!totalBytes) return "0%";
+        return `${Math.min(100, Math.max(0, Math.round((v / totalBytes) * 100)))}%`;
+    });
     const bytesText = useTransform(animatedBytes, (v) => `${formatBytes(Math.max(0, v))} of ${formatBytes(totalBytes)}`);
 
     // SVG Circle properties
     const radius = 90;
     const circumference = 2 * Math.PI * radius;
-    const offset = circumference - (uploadProgress / 100) * circumference;
+
+    // Use a motion value for the SVG stroke offset so it matches the bytes text perfectly
+    const strokeDashoffset = useTransform(animatedBytes, (v) => {
+        if (!totalBytes) return circumference;
+        const prog = (v / totalBytes) * 100;
+        return circumference * (1 - prog / 100);
+    });
 
     const isSlow = uploadProgress > 0 && uploadProgress < 100 && uploadSpeed > 0 && uploadSpeed < 375000;
 
@@ -103,17 +111,15 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         r={88}
                         stroke={isSlow ? "#ef4444" : "#2e3d8e"}
                         strokeWidth="8"
-                        strokeDasharray={2 * Math.PI * 88}
-                        initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
-                        animate={{
-                            strokeDashoffset: (2 * Math.PI * 88) * (1 - uploadProgress / 100),
+                        strokeDasharray={circumference}
+                        initial={{ strokeDashoffset: circumference }}
+                        style={{
+                            strokeDashoffset,
                             stroke: isSlow ? "#ef4444" : "#2e3d8e"
                         }}
                         transition={{
-                            strokeDashoffset: { duration: 0.3, ease: "easeOut" },
                             stroke: { duration: 0.5 }
                         }}
-                        style={{ transformOrigin: "50% 50%" }}
                         strokeLinecap="round"
                         fill="transparent"
                     />

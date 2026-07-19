@@ -188,28 +188,43 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
     const fetchQueue = [];
     let activeCount = 0;
     const MAX_BUFFERED_CHUNKS = 4;
+    let hasError = false;
 
     const maintainDownloads = () => {
+      if (hasError) return; // 🛑 STOP spawning if we failed!
       const completedCount = fetchQueue.length - activeCount;
 
       if (completedCount >= MAX_BUFFERED_CHUNKS) return;
 
-      while (activeCount < MAX_CONCURRENT && nextStart < size) {
+      while (activeCount < MAX_CONCURRENT && nextStart < size && !hasError) {
         const start = nextStart;
         const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
         nextStart = end + 1;
 
         activeCount++;
+        // We attach a dummy .catch to prevent Uncaught Promise Rejection in the console
+        // if the promise rejects BEFORE we await it in the main loop.
         const p = fetchRange(file.url, start, end)
-          .then(res => {
-            if (!res.ok) throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+          .then(async res => {
+            if (!res.ok) {
+                if (res.status === 416 && start === 0) {
+                    // The DB size is mismatched with R2 (likely a 0-byte corrupted upload).
+                    // Fallback to fetching whatever actually exists without a Range header.
+                    console.warn(`[ZIP] DB size mismatch for ${file.name}. Falling back to full fetch.`);
+                    const fallbackRes = await fetch(file.url);
+                    if (!fallbackRes.ok) throw new Error(`Fallback fetch HTTP ${fallbackRes.status}`);
+                    return fallbackRes.arrayBuffer();
+                }
+                throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+            }
             return res.arrayBuffer();
           })
           .finally(() => {
             activeCount--;
             maintainDownloads(); // 🚀 INSTANTLY start next chunk the millisecond this one finishes
           });
-
+          
+        p.catch(() => {}); // Prevent Uncaught (in promise)
         fetchQueue.push(p);
       }
     };
@@ -218,14 +233,15 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
 
     while (fetchQueue.length > 0) {
       const p = fetchQueue.shift();
-      const buffer = await p; // Wait for the oldest chunk
-
-      maintainDownloads(); // Tell producer there is free space in the RAM buffer
-
-      await waitForCapacity(); // Respect disk writing speed
-
-      // Push data to the ZIP engine
-      deflater.push(new Uint8Array(buffer), false);
+      try {
+        const buffer = await p;
+        await waitForCapacity();
+        deflater.push(new Uint8Array(buffer), false);
+      } catch (err) {
+        hasError = true; // 🛑 Flag error to stop loop
+        throw err;
+      }
+      maintainDownloads();
     }
 
     deflater.push(new Uint8Array(0), true);
