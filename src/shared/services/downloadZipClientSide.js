@@ -24,6 +24,25 @@ streamSaver.mitm = '/mitm.html';
  * @returns {Promise<{success:boolean, failedFiles:string[]}>}
  */
 export async function prepareZipWriter(zipName) {
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: zipName,
+        types: [{
+          description: 'ZIP Archive',
+          accept: { 'application/zip': ['.zip'] },
+        }],
+      });
+      const writable = await handle.createWritable();
+      return { writer: writable, useNativeFS: true };
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        throw new Error('USER_CANCELLED');
+      }
+      console.warn("Native File System API failed, falling back to StreamSaver:", err);
+    }
+  }
+
   const fs = streamSaver.createWriteStream(zipName);
   return { writer: fs.getWriter(), useNativeFS: false };
 }
@@ -171,77 +190,25 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
 
     const size = file.size || 0;
 
-    if (size < CHUNK_SIZE) {
+    for (let start = 0; start < size; start += CHUNK_SIZE) {
+      const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
       try {
-        const res = await fetch(file.url);
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${file.name}`);
+        const res = await fetchRange(file.url, start, end);
+        if (!res.ok) {
+          if (res.status === 416 && start === 0) {
+            console.warn(`[ZIP] DB size mismatch for ${file.name}. Falling back to full fetch.`);
+            const fallbackRes = await fetch(file.url);
+            if (!fallbackRes.ok) throw new Error(`Fallback fetch HTTP ${fallbackRes.status}`);
+            await pumpBodyToDeflater(fallbackRes, deflater);
+            break;
+          }
+          throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
+        }
         await pumpBodyToDeflater(res, deflater);
       } catch (error) {
-        console.error(`[ZIP] Network error fetching ${file.name}:`, error);
+        console.error(`[ZIP] Network error fetching chunk ${start}-${end} of ${file.name}:`, error);
         throw error;
       }
-      deflater.push(new Uint8Array(0), true);
-      return;
-    }
-
-    let nextStart = 0;
-    const fetchQueue = [];
-    let activeCount = 0;
-    const MAX_BUFFERED_CHUNKS = 4;
-    let hasError = false;
-
-    const maintainDownloads = () => {
-      if (hasError) return; // 🛑 STOP spawning if we failed!
-      const completedCount = fetchQueue.length - activeCount;
-
-      if (completedCount >= MAX_BUFFERED_CHUNKS) return;
-
-      while (activeCount < MAX_CONCURRENT && nextStart < size && !hasError) {
-        const start = nextStart;
-        const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
-        nextStart = end + 1;
-
-        activeCount++;
-        // We attach a dummy .catch to prevent Uncaught Promise Rejection in the console
-        // if the promise rejects BEFORE we await it in the main loop.
-        const p = fetchRange(file.url, start, end)
-          .then(async res => {
-            if (!res.ok) {
-                if (res.status === 416 && start === 0) {
-                    // The DB size is mismatched with R2 (likely a 0-byte corrupted upload).
-                    // Fallback to fetching whatever actually exists without a Range header.
-                    console.warn(`[ZIP] DB size mismatch for ${file.name}. Falling back to full fetch.`);
-                    const fallbackRes = await fetch(file.url);
-                    if (!fallbackRes.ok) throw new Error(`Fallback fetch HTTP ${fallbackRes.status}`);
-                    return fallbackRes.arrayBuffer();
-                }
-                throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
-            }
-            return res.arrayBuffer();
-          })
-          .finally(() => {
-            activeCount--;
-            maintainDownloads(); // 🚀 INSTANTLY start next chunk the millisecond this one finishes
-          });
-          
-        p.catch(() => {}); // Prevent Uncaught (in promise)
-        fetchQueue.push(p);
-      }
-    };
-
-    maintainDownloads();
-
-    while (fetchQueue.length > 0) {
-      const p = fetchQueue.shift();
-      try {
-        const buffer = await p;
-        await waitForCapacity();
-        deflater.push(new Uint8Array(buffer), false);
-      } catch (err) {
-        hasError = true; // 🛑 Flag error to stop loop
-        throw err;
-      }
-      maintainDownloads();
     }
 
     deflater.push(new Uint8Array(0), true);

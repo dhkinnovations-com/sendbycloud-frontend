@@ -441,7 +441,7 @@ const Home = ({ isNavOpen }) => {
 
         if (!key) {
             const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
-            
+
             // Identify if this is a single plain file (NOT a folder)
             const isSinglePlainFile = files.length === 1 && !files[0].isFolder && !files[0]._isFolder && !(files[0].name || '').includes('/');
 

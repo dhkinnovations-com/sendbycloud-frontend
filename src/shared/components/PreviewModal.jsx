@@ -57,15 +57,15 @@ const getBaseName = (path) => {
 const TruncatedFileName = ({ fullName, className, title }) => {
     const baseName = getBaseName(fullName);
     if (!baseName) return null;
-    
+
     const lastDot = baseName.lastIndexOf('.');
     if (lastDot === -1 || lastDot === 0) {
         return <div className={`truncate ${className}`} title={title}>{baseName}</div>;
     }
-    
+
     const namePart = baseName.substring(0, lastDot);
     const extPart = baseName.substring(lastDot);
-    
+
     return (
         <div className={`flex items-center ${className}`} title={title}>
             <span className="truncate">{namePart}</span>
@@ -335,9 +335,9 @@ export const PreviewModal = ({
 
     const handleDownloadClick = async (fileKey) => {
         if (!onDownload) return;
-        
+
         onDownload(fileKey, true);
-        
+
         setIsPreparing(true);
         setTimeout(() => setIsPreparing(false), 1000);
     };
@@ -712,8 +712,8 @@ export const PreviewModal = ({
                                             </div>
                                             <div className="flex items-center gap-[14px]">
                                                 <div className="text-right flex flex-col items-end">
-                                                    <TruncatedFileName 
-                                                        fullName={activeFile?.name || activeFile?.fileName} 
+                                                    <TruncatedFileName
+                                                        fullName={activeFile?.name || activeFile?.fileName}
                                                         className="text-[16px] font-[800] text-white tracking-[-0.3px] max-w-[200px] sm:max-w-[300px] justify-end"
                                                         title={activeFile?.name || activeFile?.fileName}
                                                     />
@@ -800,9 +800,9 @@ export const PreviewModal = ({
                                                                     </div>
                                                                     {!isSidebarCollapsed && (
                                                                         <div className="min-w-0 flex-1 pr-4">
-                                                                            <TruncatedFileName 
-                                                                                fullName={file.name || file.fileName} 
-                                                                                className={`text-[12px] ${isActive ? 'font-[700] text-white' : 'font-[600] text-[#dcdce0]'}`} 
+                                                                            <TruncatedFileName
+                                                                                fullName={file.name || file.fileName}
+                                                                                className={`text-[12px] ${isActive ? 'font-[700] text-white' : 'font-[600] text-[#dcdce0]'}`}
                                                                                 title={file.name || file.fileName}
                                                                             />
                                                                             <div className="text-[10px] text-[#8b8b92] mt-[1px] truncate">
@@ -838,13 +838,13 @@ export const PreviewModal = ({
 
                                             <div className={`flex-1 min-w-0 p-[18px] flex items-stretch rounded-[20px] bg-[#191919] my-[10px] ${displayFiles.length <= 1 ? 'ml-0' : ''}`}>
                                                 <div ref={documentContainerRef} className="rounded-[14px] overflow-hidden bg-black w-full flex flex-col relative justify-center items-center">
-                                                    <div 
+                                                    <div
                                                         className="w-full h-full"
                                                         ref={(node) => {
                                                             if (node && mediaContainer && mediaContainer.parentNode !== node) {
                                                                 node.appendChild(mediaContainer);
                                                             }
-                                                        }} 
+                                                        }}
                                                     />
                                                 </div>
                                             </div>
@@ -885,7 +885,7 @@ export const PreviewModal = ({
                                                                             await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                         } else {
                                                                             // Plain file — direct signed URL
-                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
                                                                             const data = await response.json();
                                                                             if (data.status) {
                                                                                 const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
@@ -1006,7 +1006,7 @@ export const PreviewModal = ({
                                                                             import('../services/downloadToDisk').then(({ downloadToDisk }) => {
                                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                                const response = fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`)
+                                                                                const response = fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`)
                                                                                     .then(res => res.json())
                                                                                     .then(data => {
                                                                                         if (data.status) {
@@ -1031,13 +1031,13 @@ export const PreviewModal = ({
 
                                                     <div className="flex-1 w-full relative flex flex-col items-center justify-center overflow-hidden min-h-0 px-[12px] pb-[16px] pt-1">
                                                         <div ref={documentContainerRef} className="w-full h-full relative rounded-[24px] overflow-hidden bg-black shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
-                                                            <div 
+                                                            <div
                                                                 className="w-full h-full"
                                                                 ref={(node) => {
                                                                     if (node && mediaContainer && mediaContainer.parentNode !== node) {
                                                                         node.appendChild(mediaContainer);
                                                                     }
-                                                                }} 
+                                                                }}
                                                             />
                                                         </div>
                                                     </div>
@@ -1046,167 +1046,167 @@ export const PreviewModal = ({
                                                 {/* info rail */}
                                                 {displayFiles.length > 1 && (
                                                     <div className="flex-none w-[300px] flex flex-col bg-[#2c2c33] border-r border-black z-20 shadow-2xl">
-                                                    {/* header */}
-                                                    <div className="flex-none flex items-center gap-[12px] px-[14px] pt-[12px] pb-[10px]">
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleClose}
-                                                            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#0e0f12] hover:bg-black text-white active:scale-95 transition-transform"
-                                                        >
-                                                            <ChevronLeft className="h-[19px] w-[19px]" strokeWidth={2.5} />
-                                                        </button>
-                                                        <div className="text-[13px] font-[800] text-[#2A5BD7] tracking-[1.5px] uppercase flex items-center gap-1.5">
-                                                            PREVIEW TRANSFER
-                                                            <span className="text-[#2A5BD7] font-[800]">· {displayFiles.length}</span>
-                                                            {status === 'destroyed' && (
-                                                                <span className="text-[9px] tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20">DESTROYED</span>
+                                                        {/* header */}
+                                                        <div className="flex-none flex items-center gap-[12px] px-[14px] pt-[12px] pb-[10px]">
+                                                            <button
+                                                                type="button"
+                                                                onClick={handleClose}
+                                                                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#0e0f12] hover:bg-black text-white active:scale-95 transition-transform"
+                                                            >
+                                                                <ChevronLeft className="h-[19px] w-[19px]" strokeWidth={2.5} />
+                                                            </button>
+                                                            <div className="text-[13px] font-[800] text-[#2A5BD7] tracking-[1.5px] uppercase flex items-center gap-1.5">
+                                                                PREVIEW TRANSFER
+                                                                <span className="text-[#2A5BD7] font-[800]">· {displayFiles.length}</span>
+                                                                {status === 'destroyed' && (
+                                                                    <span className="text-[9px] tracking-widest text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded border border-red-100 dark:border-red-500/20">DESTROYED</span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        {/* up next / thumbnails */}
+                                                        <div className="flex-1 mt-4 min-h-0 overflow-y-auto no-scrollbar px-[12px] py-2 rounded-lg bg-[#1f1f1f] mx-2">
+                                                            {displayFiles.length > 1 && (
+                                                                <div className="flex flex-col gap-[12px] pb-[16px]">
+                                                                    {displayFiles.map((file, idx) => {
+                                                                        const isActive = idx === activeFileIndex;
+                                                                        const previewUrl = getPreviewUrl(file, true);
+                                                                        const fileIsVideo = isVideo(file);
+                                                                        const fileIsImage = isImage(file);
+                                                                        const displayName = (file.name || file.fileName || '').split('/').pop();
+
+                                                                        // Build metadata subtitle
+                                                                        const subParts = [];
+                                                                        if (fileIsVideo) {
+                                                                            const dur = file.duration || file.metadata?.duration || file.durationSec;
+                                                                            if (dur) {
+                                                                                if (typeof dur === 'string' && dur.includes(':')) {
+                                                                                    subParts.push(dur);
+                                                                                } else {
+                                                                                    const totalSecs = parseInt(dur, 10);
+                                                                                    if (!isNaN(totalSecs)) {
+                                                                                        const m = Math.floor(totalSecs / 60);
+                                                                                        const s = totalSecs % 60;
+                                                                                        subParts.push(`${m}:${s < 10 ? '0' : ''}${s}`);
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                            const res = file.resolution || file.metadata?.resolution;
+                                                                            if (res) subParts.push(res);
+                                                                        } else if (fileIsImage) {
+                                                                            const w = file.width || file.metadata?.width;
+                                                                            const h = file.height || file.metadata?.height;
+                                                                            if (w && h) subParts.push(`${w} × ${h}`);
+                                                                        }
+                                                                        subParts.push(formatBytes(file.size));
+                                                                        const subtitle = subParts.join(' · ');
+
+                                                                        const hasError = brokenPreviews[idx];
+                                                                        const showImg = previewUrl && !hasError;
+
+                                                                        return (
+                                                                            <div
+                                                                                key={idx}
+                                                                                onClick={() => setActiveFileIndex(idx)}
+                                                                                className={`flex gap-[10px] items-center cursor-pointer p-[8px] rounded-[14px] transition-all duration-200 ${isActive ? 'bg-[#2c2e35]' : 'bg-transparent hover:bg-white/5'}`}
+                                                                            >
+                                                                                <div className="flex-none relative w-[74px] h-[48px] rounded-[8px] overflow-hidden bg-black flex items-center justify-center shadow-md">
+                                                                                    {showImg ? (
+                                                                                        <img
+                                                                                            src={previewUrl}
+                                                                                            className="absolute inset-0 w-full h-full object-cover"
+                                                                                            onError={() => setBrokenPreviews(prev => ({ ...prev, [idx]: true }))}
+                                                                                        />
+                                                                                    ) : (
+                                                                                        <div className="absolute inset-0 flex items-center justify-center">
+                                                                                            <FileIcon name={file.name || file.fileName} className="w-6 h-6 opacity-50" />
+                                                                                        </div>
+                                                                                    )}
+                                                                                    {fileIsVideo && (
+                                                                                        <div className="absolute inset-0 bg-black/25 flex items-center justify-center z-10">
+                                                                                            <div className="w-[24px] h-[24px] rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center border border-white/10 shadow-lg">
+                                                                                                <svg className="w-2.5 h-2.5 text-white fill-current ml-0.5" viewBox="0 0 24 24">
+                                                                                                    <path d="M8 5v14l11-7z" />
+                                                                                                </svg>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+                                                                                <div className="min-w-0 flex-1">
+                                                                                    <TruncatedFileName
+                                                                                        fullName={file.name || file.fileName}
+                                                                                        className="text-[12.5px] font-semibold text-white"
+                                                                                        title={file.name || file.fileName}
+                                                                                    />
+                                                                                    <div className="text-[10.5px] text-[#8a8a90] mt-[2px] font-medium truncate">{subtitle}</div>
+                                                                                </div>
+                                                                            </div>
+                                                                        );
+                                                                    })}
+                                                                </div>
                                                             )}
                                                         </div>
-                                                    </div>
 
-                                                    {/* up next / thumbnails */}
-                                                    <div className="flex-1 mt-4 min-h-0 overflow-y-auto no-scrollbar px-[12px] py-2 rounded-lg bg-[#1f1f1f] mx-2">
-                                                        {displayFiles.length > 1 && (
-                                                            <div className="flex flex-col gap-[12px] pb-[16px]">
-                                                                {displayFiles.map((file, idx) => {
-                                                                    const isActive = idx === activeFileIndex;
-                                                                    const previewUrl = getPreviewUrl(file, true);
-                                                                    const fileIsVideo = isVideo(file);
-                                                                    const fileIsImage = isImage(file);
-                                                                    const displayName = (file.name || file.fileName || '').split('/').pop();
-
-                                                                    // Build metadata subtitle
-                                                                    const subParts = [];
-                                                                    if (fileIsVideo) {
-                                                                        const dur = file.duration || file.metadata?.duration || file.durationSec;
-                                                                        if (dur) {
-                                                                            if (typeof dur === 'string' && dur.includes(':')) {
-                                                                                subParts.push(dur);
-                                                                            } else {
-                                                                                const totalSecs = parseInt(dur, 10);
-                                                                                if (!isNaN(totalSecs)) {
-                                                                                    const m = Math.floor(totalSecs / 60);
-                                                                                    const s = totalSecs % 60;
-                                                                                    subParts.push(`${m}:${s < 10 ? '0' : ''}${s}`);
-                                                                                }
-                                                                            }
-                                                                        }
-                                                                        const res = file.resolution || file.metadata?.resolution;
-                                                                        if (res) subParts.push(res);
-                                                                    } else if (fileIsImage) {
-                                                                        const w = file.width || file.metadata?.width;
-                                                                        const h = file.height || file.metadata?.height;
-                                                                        if (w && h) subParts.push(`${w} × ${h}`);
-                                                                    }
-                                                                    subParts.push(formatBytes(file.size));
-                                                                    const subtitle = subParts.join(' · ');
-
-                                                                    const hasError = brokenPreviews[idx];
-                                                                    const showImg = previewUrl && !hasError;
-
-                                                                    return (
-                                                                        <div
-                                                                            key={idx}
-                                                                            onClick={() => setActiveFileIndex(idx)}
-                                                                            className={`flex gap-[10px] items-center cursor-pointer p-[8px] rounded-[14px] transition-all duration-200 ${isActive ? 'bg-[#2c2e35]' : 'bg-transparent hover:bg-white/5'}`}
-                                                                        >
-                                                                            <div className="flex-none relative w-[74px] h-[48px] rounded-[8px] overflow-hidden bg-black flex items-center justify-center shadow-md">
-                                                                                {showImg ? (
-                                                                                    <img
-                                                                                        src={previewUrl}
-                                                                                        className="absolute inset-0 w-full h-full object-cover"
-                                                                                        onError={() => setBrokenPreviews(prev => ({ ...prev, [idx]: true }))}
-                                                                                    />
-                                                                                ) : (
-                                                                                    <div className="absolute inset-0 flex items-center justify-center">
-                                                                                        <FileIcon name={file.name || file.fileName} className="w-6 h-6 opacity-50" />
-                                                                                    </div>
-                                                                                )}
-                                                                                {fileIsVideo && (
-                                                                                    <div className="absolute inset-0 bg-black/25 flex items-center justify-center z-10">
-                                                                                        <div className="w-[24px] h-[24px] rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center border border-white/10 shadow-lg">
-                                                                                            <svg className="w-2.5 h-2.5 text-white fill-current ml-0.5" viewBox="0 0 24 24">
-                                                                                                <path d="M8 5v14l11-7z" />
-                                                                                            </svg>
-                                                                                        </div>
-                                                                                    </div>
-                                                                                )}
-                                                                            </div>
-                                                                            <div className="min-w-0 flex-1">
-                                                                                <TruncatedFileName 
-                                                                                    fullName={file.name || file.fileName} 
-                                                                                    className="text-[12.5px] font-semibold text-white" 
-                                                                                    title={file.name || file.fileName}
-                                                                                />
-                                                                                <div className="text-[10.5px] text-[#8a8a90] mt-[2px] font-medium truncate">{subtitle}</div>
-                                                                            </div>
-                                                                        </div>
-                                                                    );
-                                                                })}
+                                                        {/* download */}
+                                                        <div className="flex-none p-[11px_14px_14px] border-t border-[#3a3a41] flex items-center justify-between gap-[11px] bg-[#1c1d21]">
+                                                            <div className="flex-none">
+                                                                <div className="text-[10px] text-[#8a8a90] font-semibold">{activeFileIndex + 1} of {displayFiles.length} files</div>
+                                                                <div className="text-[15px] text-white font-[800] tracking-tight mt-0.5">{formatBytes(activeFile?.size)}</div>
                                                             </div>
-                                                        )}
-                                                    </div>
-
-                                                    {/* download */}
-                                                    <div className="flex-none p-[11px_14px_14px] border-t border-[#3a3a41] flex items-center justify-between gap-[11px] bg-[#1c1d21]">
-                                                        <div className="flex-none">
-                                                            <div className="text-[10px] text-[#8a8a90] font-semibold">{activeFileIndex + 1} of {displayFiles.length} files</div>
-                                                            <div className="text-[15px] text-white font-[800] tracking-tight mt-0.5">{formatBytes(activeFile?.size)}</div>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={async () => {
-                                                                if (onDownload) {
-                                                                    if (displayFiles.length > 1) {
-                                                                        handleDownloadClick(null);
+                                                            <button
+                                                                type="button"
+                                                                onClick={async () => {
+                                                                    if (onDownload) {
+                                                                        if (displayFiles.length > 1) {
+                                                                            handleDownloadClick(null);
+                                                                        } else {
+                                                                            handleDownloadClick(activeFile?.key);
+                                                                        }
                                                                     } else {
-                                                                        handleDownloadClick(activeFile?.key);
-                                                                    }
-                                                                } else {
-                                                                    const targetToDownload = activeFile || displayFiles[0];
-                                                                    const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
-                                                                    const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
+                                                                        const targetToDownload = activeFile || displayFiles[0];
+                                                                        const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                        const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
 
-                                                                    setIsPreparing(true);
-                                                                    try {
-                                                                        const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                                        setIsPreparing(true);
+                                                                        try {
+                                                                            const { downloadToDisk } = await import('../services/downloadToDisk');
 
-                                                                        if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
-                                                                            const targetToDownload = activeFile || displayFiles[0];
-                                                                            const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
-                                                                            const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                                            const data = await response.json();
-                                                                            if (data.status) {
-                                                                                const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                const targetUrl = targetFile?.url || targetToDownload?.url;
-                                                                                if (targetUrl) {
-                                                                                    await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
+                                                                            if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
+                                                                                const targetToDownload = activeFile || displayFiles[0];
+                                                                                const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                                const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
+                                                                                const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                const data = await response.json();
+                                                                                if (data.status) {
+                                                                                    const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
+                                                                                    const targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                    if (targetUrl) {
+                                                                                        await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
+                                                                                    }
+                                                                                }
+                                                                            } else {
+                                                                                const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                                const data = await urlResponse.json();
+                                                                                if (data.status && data.files) {
+                                                                                    const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
+                                                                                    setIsPreparing(false);
+                                                                                    downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`).catch(err => console.error("Zip download failed:", err));
                                                                                 }
                                                                             }
-                                                                        } else {
-                                                                            const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                                            const data = await urlResponse.json();
-                                                                            if (data.status && data.files) {
-                                                                                const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                                setIsPreparing(false);
-                                                                                downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`).catch(err => console.error("Zip download failed:", err));
-                                                                            }
+                                                                        } catch (err) {
+                                                                            console.error("Native download failed:", err);
+                                                                        } finally {
+                                                                            setIsPreparing(false);
                                                                         }
-                                                                    } catch (err) {
-                                                                        console.error("Native download failed:", err);
-                                                                    } finally {
-                                                                        setIsPreparing(false);
                                                                     }
-                                                                }
-                                                            }}
-                                                            disabled={isPreparing || isDownloadAble || status === 'destroyed'}
-                                                            className="flex-1 h-[46px] rounded-[14px] bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] active:scale-95 transition-all disabled:opacity-50"
-                                                        >
-                                                            {isPreparing ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Download className="w-[18px] h-[18px]" strokeWidth={2.2} /> {status === 'destroyed' ? 'Destroyed' : 'Download'}</>}
-                                                        </button>
+                                                                }}
+                                                                disabled={isPreparing || isDownloadAble || status === 'destroyed'}
+                                                                className="flex-1 h-[46px] rounded-[14px] bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] active:scale-95 transition-all disabled:opacity-50"
+                                                            >
+                                                                {isPreparing ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Download className="w-[18px] h-[18px]" strokeWidth={2.2} /> {status === 'destroyed' ? 'Destroyed' : 'Download'}</>}
+                                                            </button>
+                                                        </div>
                                                     </div>
-                                                </div>
                                                 )}
                                             </div>
                                         ) : (
@@ -1338,13 +1338,13 @@ export const PreviewModal = ({
                                                                 )}
 
                                                                 <div className="w-full flex-1 flex flex-col items-center justify-center min-h-0" ref={documentContainerRef}>
-                                                                    <div 
+                                                                    <div
                                                                         className="w-full h-full"
                                                                         ref={(node) => {
                                                                             if (node && mediaContainer && mediaContainer.parentNode !== node) {
                                                                                 node.appendChild(mediaContainer);
                                                                             }
-                                                                        }} 
+                                                                        }}
                                                                     />
                                                                 </div>
                                                             </motion.div>
@@ -1465,7 +1465,7 @@ export const PreviewModal = ({
                                                                                     await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                                 } else {
                                                                                     // Plain file — direct signed URL
-                                                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
                                                                                     const data = await response.json();
                                                                                     if (data.status) {
                                                                                         const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
@@ -1518,7 +1518,8 @@ export const PreviewModal = ({
             </AnimatePresence>
             {mediaContainer && createPortal(
                 <AnimatePresence mode="wait">
-                    <motion.div
+                    {isOpen && (
+                        <motion.div
                         key={activeFileIndex}
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -1682,6 +1683,7 @@ export const PreviewModal = ({
                             </div>
                         )}
                     </motion.div>
+                    )}
                 </AnimatePresence>,
                 mediaContainer
             )}

@@ -1,32 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
-import { motion, useAnimationFrame, useSpring, useTransform } from 'framer-motion';
+import { motion, useAnimationFrame, useSpring, useTransform, useMotionValue } from 'framer-motion';
 import { X } from 'lucide-react';
 
 const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel, label }) => {
     const [isCancelling, setIsCancelling] = useState(false);
-    const circleRef = useRef(null);
-    const rotationRef = useRef(0);
-
-    // Throttle logging
-    const lastLogRef = useRef(0);
-
-    useAnimationFrame((time, delta) => {
-        if (!uploadSpeed || uploadSpeed <= 0) return;
-        const mbps = (uploadSpeed * 8) / 1000000;
-
-        const speedMultiplier = Math.max(0.2, Math.min(10, Math.log10(1 + mbps) * 2.5));
-        const degreesPerMs = (360 / 3000) * speedMultiplier;
-
-        if (time - lastLogRef.current > 1000) {
-            console.log(`[Uploader Speed Test] Mbps: ${mbps.toFixed(2)}, Speed Multiplier: ${speedMultiplier.toFixed(2)}x`);
-            lastLogRef.current = time;
-        }
-
-        rotationRef.current = (rotationRef.current + degreesPerMs * delta) % 360;
-        if (circleRef.current) {
-            circleRef.current.style.transform = `rotate(${rotationRef.current}deg)`;
-        }
-    });
+    const rotation = useMotionValue(0);
     const calculateRemainingTime = () => {
         if (uploadSpeed <= 0) return null;
         const remainingBytes = totalBytes - uploadedBytes;
@@ -68,18 +46,25 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     });
     const bytesText = useTransform(animatedBytes, (v) => `${formatBytes(Math.max(0, v))} of ${formatBytes(totalBytes)}`);
 
-    // SVG Circle properties
-    const radius = 90;
+    const radius = 88;
     const circumference = 2 * Math.PI * radius;
-
-    // Use a motion value for the SVG stroke offset so it matches the bytes text perfectly
-    const strokeDashoffset = useTransform(animatedBytes, (v) => {
-        if (!totalBytes) return circumference;
-        const prog = (v / totalBytes) * 100;
-        return circumference * (1 - prog / 100);
+    const strokeDasharray = useTransform(animatedBytes, (v) => {
+        if (!totalBytes) return `0 ${circumference}`;
+        const prog = Math.min(100, Math.max(0, (v / totalBytes) * 100));
+        // Minimum segment length of 2% so it's visible when starting
+        const minLength = 0.02; 
+        const length = circumference * Math.max(minLength, prog / 100);
+        return `${length} ${circumference}`;
     });
 
     const isSlow = uploadProgress > 0 && uploadProgress < 100 && uploadSpeed > 0 && uploadSpeed < 375000;
+
+    useAnimationFrame((time, delta) => {
+        // Calculate degrees per ms. 360 degrees in rotationDuration seconds.
+        const degreesPerMs = 360 / (rotationDuration * 1000);
+        // Add rotation, wrap around 360
+        rotation.set((rotation.get() + degreesPerMs * delta) % 360);
+    });
 
     return (
         <motion.div
@@ -94,7 +79,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 <div className={`absolute inset-4 rounded-full blur-xl transition-colors ${isSlow ? 'bg-red-500/20' : 'bg-[#2e3d8e]/10'}`} />
 
                 {/* SVG Ring */}
-                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
+                <svg className="w-full h-full" viewBox="0 0 200 200">
                     <circle
                         cx="100"
                         cy="100"
@@ -105,23 +90,20 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         fill="transparent"
                     />
                     <motion.circle
-                        ref={circleRef}
                         cx="100"
                         cy="100"
                         r={88}
                         stroke={isSlow ? "#ef4444" : "#2e3d8e"}
                         strokeWidth="8"
-                        strokeDasharray={circumference}
-                        initial={{ strokeDashoffset: circumference }}
-                        style={{
-                            strokeDashoffset,
-                            stroke: isSlow ? "#ef4444" : "#2e3d8e"
-                        }}
-                        transition={{
-                            stroke: { duration: 0.5 }
-                        }}
                         strokeLinecap="round"
                         fill="transparent"
+                        style={{
+                            rotate: rotation,
+                            originX: "50%",
+                            originY: "50%",
+                            strokeDasharray
+                        }}
+                        transition={{ stroke: { duration: 0.5 } }}
                     />
                 </svg>
 

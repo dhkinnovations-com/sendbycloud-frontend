@@ -2,9 +2,9 @@ import { useState, useRef, useCallback } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import { streamDownloadToDisk } from '../../../shared/utils/streamDownloadToDisk';
 import {
-  useStartDownloadSessionMutation,
-  useCompleteDownloadSessionMutation,
-  useCancelDownloadSessionMutation,
+    useStartDownloadSessionMutation,
+    useCompleteDownloadSessionMutation,
+    useCancelDownloadSessionMutation,
 } from '../api/downloadApi';
 
 
@@ -33,7 +33,7 @@ export function useDownloadTransfer() {
         // context and throws a SecurityError, silently blocking the popup and falling back to a 3-minute memory buffer!
         let zipPromise = null;
         let singleFilePromise = null;
-        
+
         if (file.clientZipFiles) {
             zipPromise = downloadZipClientSide(file.clientZipFiles, file.fileName || file.name, file.preOpenedWriter);
         } else {
@@ -49,7 +49,7 @@ export function useDownloadTransfer() {
             try {
                 if (zipPromise) await zipPromise;
                 if (singleFilePromise) await singleFilePromise;
-                
+
                 setDownloads(prev => ({
                     ...prev,
                     [fileId]: { ...prev[fileId], status: 'completed' }
@@ -81,7 +81,7 @@ export function useDownloadTransfer() {
             }));
             try {
                 await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-            } catch (_) {}
+            } catch (_) { }
         }
     };
 
