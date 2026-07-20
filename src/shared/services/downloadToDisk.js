@@ -1,9 +1,3 @@
-/**
- * Shared utility for direct-to-disk streaming downloads.
- * Uses File System Access API if available to stream directly to disk, avoiding memory issues.
- * Fallback to Blob-based download for unsupported browsers.
- */
-
 export async function downloadToDisk({
     url,
     fileName,
