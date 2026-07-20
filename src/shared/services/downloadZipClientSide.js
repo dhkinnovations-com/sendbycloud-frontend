@@ -190,10 +190,17 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
 
     const size = file.size || 0;
 
+    let nextFetchPromise = null;
+
     for (let start = 0; start < size; start += CHUNK_SIZE) {
       const end = Math.min(start + CHUNK_SIZE - 1, size - 1);
+      const nextStart = start + CHUNK_SIZE;
+      const nextEnd = Math.min(nextStart + CHUNK_SIZE - 1, size - 1);
+
       try {
-        const res = await fetchRange(file.url, start, end);
+        // If we prefetched this chunk, use it. Otherwise, fetch it.
+        const res = nextFetchPromise ? await nextFetchPromise : await fetchRange(file.url, start, end);
+        
         if (!res.ok) {
           if (res.status === 416 && start === 0) {
             console.warn(`[ZIP] DB size mismatch for ${file.name}. Falling back to full fetch.`);
@@ -204,6 +211,13 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
           }
           throw new Error(`Range fetch HTTP ${res.status} for ${file.name}`);
         }
+
+        // Fire the fetch for the next chunk IMMEDIATELY (pipelining)
+        if (nextStart < size) {
+          nextFetchPromise = fetchRange(file.url, nextStart, nextEnd);
+        }
+
+        // While the next chunk is downloading, pump the current chunk to the disk
         await pumpBodyToDeflater(res, deflater);
       } catch (error) {
         console.error(`[ZIP] Network error fetching chunk ${start}-${end} of ${file.name}:`, error);
