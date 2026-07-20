@@ -56,7 +56,9 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
   // polling intervals, no multi-second stalls.
   const HIGH_WATER = 64 * 1024 * 1024;   // 64 MB
   const LOW_WATER = 32 * 1024 * 1024;   // 32 MB 
-  const BATCH_SIZE = 2 * 1024 * 1024;    // 2 MB batches for smooth Chrome speed graph
+  // Native File System handles 2MB blocks well. StreamSaver (Service Worker) 
+  // struggles with huge IPC payloads, so we use a smaller batch for it.
+  const BATCH_SIZE = useNativeFS ? 2 * 1024 * 1024 : 128 * 1024;
 
   const writeQueue = [];
   let isWriting = false;
