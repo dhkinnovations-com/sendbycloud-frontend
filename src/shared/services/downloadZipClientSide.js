@@ -24,8 +24,25 @@ streamSaver.mitm = '/mitm.html';
  * @returns {Promise<{success:boolean, failedFiles:string[]}>}
  */
 export async function prepareZipWriter(zipName) {
-  // Intentionally avoided window.showSaveFilePicker to respect
-  // the user's browser download settings (e.g. automatic download vs Save As).
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: zipName,
+        types: [{
+          description: 'ZIP Archive',
+          accept: { 'application/zip': ['.zip'] },
+        }],
+      });
+      const writable = await handle.createWritable();
+      return { writer: writable, useNativeFS: true };
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        throw new Error('USER_CANCELLED');
+      }
+      console.warn("Native File System API failed, falling back to StreamSaver:", err);
+    }
+  }
+
   const fs = streamSaver.createWriteStream(zipName);
   return { writer: fs.getWriter(), useNativeFS: false };
 }
@@ -56,9 +73,7 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
   // polling intervals, no multi-second stalls.
   const HIGH_WATER = 64 * 1024 * 1024;   // 64 MB
   const LOW_WATER = 32 * 1024 * 1024;   // 32 MB 
-  // Native File System handles 2MB blocks well. StreamSaver (Service Worker) 
-  // struggles with huge IPC payloads, so we use a smaller batch for it.
-  const BATCH_SIZE = useNativeFS ? 2 * 1024 * 1024 : 128 * 1024;
+  const BATCH_SIZE = 2 * 1024 * 1024;    // 2 MB batches for smooth Chrome speed graph
 
   const writeQueue = [];
   let isWriting = false;
