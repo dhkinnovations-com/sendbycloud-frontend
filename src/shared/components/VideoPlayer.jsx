@@ -400,13 +400,30 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const [currentTime, setCurrentTime] = useState('0:00');
     const [duration, setDuration] = useState('0:00');
     const [durationSec, setDurationSec] = useState(0);
-    const [isMuted, setIsMuted] = useState(false);
-    const [volume, setVolume] = useState(1);
+    const [isMuted, setIsMuted] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return window.localStorage.getItem('sbc_video_muted') === 'true';
+        }
+        return false;
+    });
+    const [volume, setVolume] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const saved = window.localStorage.getItem('sbc_video_volume');
+            return saved !== null ? parseFloat(saved) : 1;
+        }
+        return 1;
+    });
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [mobileViewportFullscreen, setMobileViewportFullscreen] = useState(false);
     const [showSettings, setShowSettings] = useState(false);
     const [settingsView, setSettingsView] = useState('main');
-    const [playbackRate, setPlaybackRate] = useState(1);
+    const [playbackRate, setPlaybackRate] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const saved = window.localStorage.getItem('sbc_video_speed');
+            return saved !== null ? parseFloat(saved) : 1;
+        }
+        return 1;
+    });
     const [quality, setQuality] = useState('Auto');
     const [currentSrc, setCurrentSrc] = useState(src);
     const [bufferedProgress, setBufferedProgress] = useState(0);
@@ -498,6 +515,20 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const volumeRef = useRef(volume);
     useEffect(() => { volumeRef.current = volume; }, [volume]);
 
+    // Persist settings to localStorage
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_video_volume', volume);
+            window.localStorage.setItem('sbc_video_muted', isMuted);
+        }
+    }, [volume, isMuted]);
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_video_speed', playbackRate);
+        }
+    }, [playbackRate]);
+
     const destroyHlsSlot = useCallback((slot) => {
         const r = slot === 0 ? hlsSlot0Ref : hlsSlot1Ref;
         if (r.current) { try { r.current.destroy(); } catch { } r.current = null; }
@@ -514,6 +545,21 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         if (el === videoSlot1Ref.current) return 1;
         return -1;
     }, []);
+
+    // Sync settings to active video element
+    const activeVideoEl = getActiveVideo();
+    useEffect(() => {
+        const v = getActiveVideo();
+        if (v) {
+            // Apply volume, muted state and speed
+            v.volume = volume;
+            v.muted = isMuted;
+            // Only set playbackRate if it differs to avoid redundant/noisy updates
+            if (v.playbackRate !== playbackRate) {
+                v.playbackRate = playbackRate;
+            }
+        }
+    }, [volume, isMuted, playbackRate, activeVideoEl, getActiveVideo, src, activeSlot]);
 
     useEffect(() => () => {
         destroyHlsSlot(0); destroyHlsSlot(1);

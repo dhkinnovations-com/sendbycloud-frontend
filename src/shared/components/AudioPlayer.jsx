@@ -63,8 +63,19 @@ const AudioPlayer = ({ src, title, size }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [volume, setVolume] = useState(0.8);
-    const [isMuted, setIsMuted] = useState(false);
+    const [volume, setVolume] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const saved = window.localStorage.getItem('sbc_audio_volume');
+            return saved !== null ? parseFloat(saved) : 0.8;
+        }
+        return 0.8;
+    });
+    const [isMuted, setIsMuted] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return window.localStorage.getItem('sbc_audio_muted') === 'true';
+        }
+        return false;
+    });
     const [peaks, setPeaks] = useState([]);
     const [peaksR, setPeaksR] = useState([]); 
     const [isDecoding, setIsDecoding] = useState(false);
@@ -74,9 +85,25 @@ const AudioPlayer = ({ src, title, size }) => {
     const [downloadProgress, setDownloadProgress] = useState(0);
 
     const [showSettings, setShowSettings] = useState(false);
-    const [playbackRate, setPlaybackRate] = useState(1);
-    const [showTechInfo, setShowTechInfo] = useState(false);
-    const [visualMode, setVisualMode] = useState('single'); 
+    const [playbackRate, setPlaybackRate] = useState(() => {
+        if (typeof window !== 'undefined') {
+            const saved = window.localStorage.getItem('sbc_audio_speed');
+            return saved !== null ? parseFloat(saved) : 1;
+        }
+        return 1;
+    });
+    const [showTechInfo, setShowTechInfo] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return window.localStorage.getItem('sbc_audio_showTechInfo') === 'true';
+        }
+        return false;
+    });
+    const [visualMode, setVisualMode] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return window.localStorage.getItem('sbc_audio_visualMode') || 'single';
+        }
+        return 'single';
+    }); 
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     const settingsRef = useRef(null);
@@ -279,8 +306,12 @@ const AudioPlayer = ({ src, title, size }) => {
     
     const progress = duration ? currentTime / duration : 0;
 
-    // ── Audio sync ───────────────────────────────────────────────────────────
+    // ── Audio sync & persistence ─────────────────────────────────────────────
     useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_audio_volume', volume);
+            window.localStorage.setItem('sbc_audio_muted', isMuted);
+        }
         if (audioRef.current) {
             audioRef.current.volume = isMuted ? 0 : volume;
             audioRef.current.muted = isMuted;
@@ -288,8 +319,34 @@ const AudioPlayer = ({ src, title, size }) => {
     }, [volume, isMuted]);
 
     useEffect(() => {
-        if (audioRef.current) audioRef.current.playbackRate = playbackRate;
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_audio_speed', playbackRate);
+        }
+        if (audioRef.current) {
+            audioRef.current.playbackRate = playbackRate;
+        }
     }, [playbackRate]);
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_audio_showTechInfo', showTechInfo);
+        }
+    }, [showTechInfo]);
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_audio_visualMode', visualMode);
+        }
+    }, [visualMode]);
+
+    // Extra sync on audio source change or when the ref is attached
+    useEffect(() => {
+        if (audioRef.current) {
+            audioRef.current.volume = isMuted ? 0 : volume;
+            audioRef.current.muted = isMuted;
+            audioRef.current.playbackRate = playbackRate;
+        }
+    }, [src]);
 
     // ── Click outside to close overlays ─────────────────────────────────────
     useEffect(() => {

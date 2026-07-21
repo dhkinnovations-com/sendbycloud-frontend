@@ -68,7 +68,7 @@ export async function downloadToDiskMultipart({
         try {
             const fileStream = streamSaver.createWriteStream(fileName);
             writer = fileStream.getWriter();
-            
+
             const queue = [...batch.parts];
 
             // Sequential streaming is much safer for disk writes and memory
@@ -128,7 +128,7 @@ export async function downloadToDiskMultipart({
         }
     });
     await Promise.all(workers);
-    
+
     const finalParts = chunks.flat(2);
     const finalBlob = new Blob(finalParts, { type: file.contentType || 'application/octet-stream' });
     const blobUrl = URL.createObjectURL(finalBlob);
