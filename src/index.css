@@ -390,9 +390,13 @@ video.object-cover {
 /* Mobile: single-column centred layout */
 @media (max-width: 1023px) {
   .sbc-auth-root {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     width: 100%;
-    height: auto;
+    height: 100dvh;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
@@ -400,7 +404,9 @@ video.object-cover {
     justify-content: center;
     padding: 80px 16px 40px;
     box-sizing: border-box;
+    overflow-y: auto;
     overflow-x: hidden;
+    z-index: 10;
   }
   .sbc-auth-card {
     position: static;
