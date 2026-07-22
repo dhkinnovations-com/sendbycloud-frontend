@@ -790,6 +790,8 @@ export const PreviewModal = ({
                                                                     <div className="flex-none relative w-[56px] h-[56px] rounded-[12px] overflow-hidden bg-black flex items-center justify-center">
                                                                         {fileIsImage ? (
                                                                             <img src={previewUrl} className="absolute inset-0 w-full h-full object-cover" />
+                                                                        ) : (fileIsVideo && file.thumbnailUrl) ? (
+                                                                            <img src={file.thumbnailUrl} className="absolute inset-0 w-full h-full object-cover" />
                                                                         ) : fileIsVideo ? (
                                                                             <div className="absolute inset-0 w-full h-full pointer-events-none">
                                                                                 <VideoThumbnail src={previewUrl} alt={file.name || file.fileName} onCapture={(dataUrl) => recordPoster(file, dataUrl)} />
@@ -1253,41 +1255,24 @@ export const PreviewModal = ({
                                                                 const fileIsVideo = previewUrl && isVideo(file);
 
                                                                 return (
-                                                                    <div key={idx} className="relative flex items-center justify-center w-full">
-                                                                        <button
-                                                                            onClick={(e) => { e.stopPropagation(); setActiveFileIndex(idx); }}
-                                                                            className={`w-12 h-12 rounded-[14px] flex items-center justify-center transition-all overflow-hidden ${isActive
-                                                                                ? 'bg-[#3b82f6]/10 border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.1)]'
-                                                                                : 'bg-[#2b2d35] hover:bg-[#343741]'
-                                                                                }`}
-                                                                            title={fileName}
-                                                                        >
-                                                                            {fileIsImage ? (
-                                                                                <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-90 hover:opacity-100 transition-opacity" loading="lazy" decoding="async" />
-                                                                            ) : fileIsVideo ? (
-                                                                                <div className="w-full h-full opacity-90 hover:opacity-100 transition-opacity">
-                                                                                    <VideoThumbnail
-                                                                                        src={previewUrl}
-                                                                                        alt={fileName}
-                                                                                        onCapture={(dataUrl) => recordPoster(file, dataUrl)}
-                                                                                    />
-                                                                                </div>
-                                                                            ) : isGoogleDriveLink(file) ? (
-                                                                                <HardDrive className={`w-6 h-6 ${isActive ? 'opacity-100 text-emerald-400' : 'opacity-70 text-emerald-500/70'}`} />
-                                                                            ) : file._isFolder ? (
-                                                                                isDriveTransfer ? (
-                                                                                    <HardDrive className={`w-6 h-6 ${isActive ? 'opacity-100 text-emerald-400' : 'opacity-70 text-emerald-500/70'}`} />
-                                                                                ) : (
-                                                                                    <Folder className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70 text-blue-400'}`} />
-                                                                                )
-                                                                            ) : (
-                                                                                <FileIcon type={file.type} name={fileName} className={`w-6 h-6 ${isActive ? 'opacity-100 text-[#3b82f6]' : 'opacity-70'}`} />
-                                                                            )}
-                                                                        </button>
+                                                                    <button
+                                                                        key={idx}
+                                                                        onClick={() => setActiveFileIndex(idx)}
+                                                                        className={`w-[48px] h-[48px] shrink-0 rounded-xl overflow-hidden relative border-2 ${isActive ? 'border-[#3b82f6]' : 'border-transparent hover:border-white/10'}`}
+                                                                    >
+                                                                        {fileIsImage ? (
+                                                                            <img src={previewUrl} className="w-full h-full object-cover" />
+                                                                        ) : fileIsVideo ? (
+                                                                            <VideoThumbnail src={previewUrl} className="w-full h-full object-cover" />
+                                                                        ) : (
+                                                                            <div className="w-full h-full bg-[#1c1d21] flex items-center justify-center text-[#4a4a55]">
+                                                                                <FileIcon name={fileName} className="w-6 h-6" />
+                                                                            </div>
+                                                                        )}
                                                                         {isActive && (
                                                                             <div className="absolute right-0 w-1.5 h-1.5 rounded-full bg-[#3b82f6] shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
                                                                         )}
-                                                                    </div>
+                                                                    </button>
                                                                 );
                                                             })}
                                                         </div>
@@ -1385,6 +1370,11 @@ export const PreviewModal = ({
                                                                                     <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-80" loading="lazy" decoding="async" />
                                                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                                                                                 </div>
+                                                                            ) : (fileIsVideo && file.thumbnailUrl) ? (
+                                                                                <div className="absolute inset-0 w-full h-full">
+                                                                                    <img src={file.thumbnailUrl} alt={fileName} className="h-full w-full object-cover opacity-80" loading="lazy" decoding="async" />
+                                                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                                                                                </div>
                                                                             ) : fileIsVideo ? (
                                                                                 <div className="absolute inset-0 w-full h-full pointer-events-none">
                                                                                     <VideoThumbnail
@@ -1394,20 +1384,16 @@ export const PreviewModal = ({
                                                                                     />
                                                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                                                                                 </div>
+                                                                            ) : isGoogleDriveLink(file, isDriveTransfer) ? (
+                                                                                <HardDrive className="w-6 h-6 text-emerald-400 opacity-80" />
+                                                                            ) : file._isFolder ? (
+                                                                                <Folder className="w-6 h-6 text-blue-400 opacity-80" />
+                                                                            ) : (isPdf(file) || isDoc(file) || isExcel(file) || isMarkdown(file) || isPpt(file)) ? (
+                                                                                <FileText className="w-5 h-5" />
+                                                                            ) : isAudio(file) ? (
+                                                                                <Music className="w-5 h-5 text-emerald-400" />
                                                                             ) : (
-                                                                                <div className="mb-1.5 relative z-10">
-                                                                                    {isGoogleDriveLink(file, isDriveTransfer) ? (
-                                                                                        <HardDrive className="w-6 h-6 text-emerald-400 opacity-80" />
-                                                                                    ) : file._isFolder ? (
-                                                                                        <Folder className="w-6 h-6 text-blue-400 opacity-80" />
-                                                                                    ) : (isPdf(file) || isDoc(file) || isExcel(file) || isMarkdown(file) || isPpt(file)) ? (
-                                                                                        <FileText className="w-5 h-5" />
-                                                                                    ) : isAudio(file) ? (
-                                                                                        <Music className="w-5 h-5 text-emerald-400" />
-                                                                                    ) : (
-                                                                                        <LucideFile className="w-5 h-5" />
-                                                                                    )}
-                                                                                </div>
+                                                                                <LucideFile className="w-5 h-5" />
                                                                             )}
 
                                                                             {(fileIsImage || fileIsVideo) ? (
