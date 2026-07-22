@@ -715,7 +715,10 @@ const Home = ({ isNavOpen }) => {
 
     return (
         <>
-            {transferError?.status === 404 ? (
+            {/* If transferId is set, always fall through to the DownloadCard.
+                The DownloadCard itself handles 404, 410, and 'destroyed' by displaying
+                the "Transfer Expired" card with a "New Transfer" button. */}
+            {false ? (
                 <NotFound />
             ) : (
                 <div className="fixed inset-0 w-screen h-[100svh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
