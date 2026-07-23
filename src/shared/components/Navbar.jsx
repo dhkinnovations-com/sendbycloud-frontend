@@ -2,6 +2,7 @@ import {
     useState,
     useEffect
 } from 'react';
+import { useUpload } from '../context/UploadContext';
 import {
     Link,
     useLocation
@@ -35,6 +36,7 @@ const navItemsPublic = [
 const navItemMyAccount = { name: "My Account", path: "/my-account" };
 
 const Navbar = ({ onMenuToggle }) => {
+    const { isUploading, uploadProgress } = useUpload() || {};
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
     const [isImageLoaded, setIsImageLoaded] = useState(false);
@@ -110,6 +112,66 @@ const Navbar = ({ onMenuToggle }) => {
             }
         }
     }, [profileImageUrl]);
+
+    useEffect(() => {
+        const originalTitle = "SendByCloud";
+        const originalFavicon = "/fevicon-white.png";
+        
+        let faviconLink = document.querySelector('link[rel="icon"]') || document.querySelector('link[rel*="icon"]');
+        if (!faviconLink) {
+            faviconLink = document.createElement('link');
+            faviconLink.rel = 'icon';
+            document.head.appendChild(faviconLink);
+        }
+
+        if (isUploading) {
+            const roundedProgress = Math.round(uploadProgress || 0);
+            document.title = `SendByCloud · ${roundedProgress}%`;
+
+            // Draw progress circle on favicon canvas
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+
+            if (ctx) {
+                // Background circle (grey)
+                ctx.beginPath();
+                ctx.arc(16, 16, 12, 0, 2 * Math.PI);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                // Progress circle (vibrant blue: #2563eb)
+                ctx.beginPath();
+                const startAngle = -0.5 * Math.PI; // Top of the circle
+                const endAngle = startAngle + (2 * Math.PI * (roundedProgress / 100));
+                ctx.arc(16, 16, 12, startAngle, endAngle);
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // Draw percentage text inside the circle
+                ctx.fillStyle = '#2563eb';
+                ctx.font = 'bold 8.5px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${roundedProgress}`, 16, 16.5);
+
+                faviconLink.href = canvas.toDataURL('image/png');
+            }
+        } else {
+            document.title = originalTitle;
+            faviconLink.href = originalFavicon;
+        }
+
+        return () => {
+            document.title = originalTitle;
+            if (faviconLink) {
+                faviconLink.href = originalFavicon;
+            }
+        };
+    }, [isUploading, uploadProgress]);
 
     const navItems = hasTokenInLocalStorage ? [navItemMyAccount, ...navItemsPublic] : navItemsPublic;
 

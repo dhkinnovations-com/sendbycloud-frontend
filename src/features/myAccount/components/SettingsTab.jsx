@@ -299,7 +299,19 @@ const SettingsTab = () => {
     const tier = settings.tier || 'free';
     const storageUsed = Math.max(storageData?.storage || settings.storageUsed || 0, 0);
     const totalTransfers = settings.totalTransfers || 0;
+    const activeTransfers = settings.activeTransfers || 0;
     const totalDestroyedTransfers = settings.totalDestroyedTransfers || 0;
+    const totalVideos = settings.totalVideos || 0;
+    const transcodedMinutes = settings.transcodedMinutes || 0;
+    const transcodedQualities = settings.transcodedQualities || 0;
+    const transcodedResolutions = settings.transcodedResolutions || {
+        "4K": 0,
+        "2K": 0,
+        "1080p": 0,
+        "720p": 0,
+        "480p": 0,
+        "360p": 0
+    };
 
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
     let storageLimitBytes = 7 * 1024 ** 3;
@@ -417,17 +429,22 @@ const SettingsTab = () => {
                 </div>
             </div>
 
-            {/* GRAPHS */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr] gap-4">
-                <div className="md:col-span-2 xl:col-span-1 bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
                     <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40 truncate">Transfers</p>
                         <span className="text-[10px] sm:text-xs font-bold px-2 py-1 rounded-md bg-[#2e3d8e]/10 dark:bg-[#2e3d8e]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
                     </div>
                     <div className="flex items-end justify-between gap-4 mt-2">
-                        <div>
-                            <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers}</p>
-                            <p className="text-sm text-slate-500 dark:text-white/40 mt-2 font-medium truncate">total sent</p>
+                        <div className="flex gap-6 sm:gap-8">
+                            <div>
+                                <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers}</p>
+                                <p className="text-[11px] font-bold text-slate-500 dark:text-white/40 mt-2 uppercase tracking-wider truncate">All Transfers</p>
+                            </div>
+                            <div className="border-l border-slate-200 dark:border-white/10 pl-6 sm:pl-8">
+                                <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{activeTransfers}</p>
+                                <p className="text-[11px] font-bold text-slate-500 dark:text-white/40 mt-2 uppercase tracking-wider truncate">Active Transfers</p>
+                            </div>
                         </div>
                         <div className="flex items-end gap-1.5 h-[50px] shrink-0">
                             {chartArray.map((val, idx) => {
@@ -451,6 +468,43 @@ const SettingsTab = () => {
                                 fill="none" stroke="rgba(46,61,142,.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                             <circle cx="200" cy="6" r="3" fill="#2e3d8e"/>
                         </svg>
+                    </div>
+                </div>
+
+                <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40 truncate">Videos</p>
+                        <span className="text-[10px] sm:text-xs font-bold px-2 py-1 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E] whitespace-nowrap shrink-0">Transcoded</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 mt-2 flex-1">
+                        <div className="flex flex-col justify-center gap-3.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Total Videos</span>
+                                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white shrink-0">{totalVideos}</span>
+                            </div>
+                            <div className="h-px bg-slate-100 dark:bg-white/5 w-full shrink-0" />
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Transcoded Minutes</span>
+                                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white shrink-0">{transcodedMinutes} mins</span>
+                            </div>
+                            <div className="h-px bg-slate-100 dark:bg-white/5 w-full shrink-0" />
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Transcoded Qualities</span>
+                                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white shrink-0">{transcodedQualities}</span>
+                            </div>
+                        </div>
+                        
+                        <div className="border-l border-slate-200 dark:border-white/10 pl-4 flex flex-col justify-center">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/40 mb-2">Resolution Breakdown</p>
+                            <div className="grid grid-cols-3 gap-1.5">
+                                {Object.entries(transcodedResolutions).map(([res, count]) => (
+                                    <div key={res} className="bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.04] rounded-lg py-1.5 px-1 flex flex-col items-center justify-center min-w-0">
+                                        <span className="text-[9px] font-bold text-slate-500 dark:text-white/40 truncate w-full text-center">{res}</span>
+                                        <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-0.5">{count}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 </div>
 

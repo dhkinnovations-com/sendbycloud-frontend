@@ -55,7 +55,7 @@ const fmtRemaining = (duration, current) => {
     return `-${fmtTime(rem)}`;
 };
 
-const AudioPlayer = ({ src, title, size }) => {
+const AudioPlayer = ({ src, title, size, file }) => {
     const audioRef = useRef(null);
     const waveRef = useRef(null);
     const containerRef = useRef(null);
@@ -76,8 +76,8 @@ const AudioPlayer = ({ src, title, size }) => {
         }
         return false;
     });
-    const [peaks, setPeaks] = useState([]);
-    const [peaksR, setPeaksR] = useState([]); 
+    const [peaks, setPeaks] = useState(() => (file?.peaks && file.peaks.length === NUM_PEAKS) ? file.peaks : []);
+    const [peaksR, setPeaksR] = useState(() => (file?.peaksR && file.peaksR.length === NUM_PEAKS) ? file.peaksR : (file?.peaks && file.peaks.length === NUM_PEAKS) ? file.peaks : []); 
     const [isDecoding, setIsDecoding] = useState(false);
     const [showVolumeSlider, setShowVolumeSlider] = useState(false);
     const [dynamicMeta, setDynamicMeta] = useState(null);
@@ -149,6 +149,15 @@ const AudioPlayer = ({ src, title, size }) => {
     useEffect(() => {
         if (!src) { setPeaks([]); setPeaksR([]); return; }
         let cancelled = false;
+
+        if (file?.peaks && file.peaks.length === NUM_PEAKS) {
+            setPeaks(file.peaks);
+            setPeaksR((file.peaksR && file.peaksR.length === NUM_PEAKS) ? file.peaksR : file.peaks);
+            setDownloadProgress(100);
+            setIsDecoding(false);
+            return;
+        }
+
         const extractPeaksAndStats = (channelData) => {
             const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
             let maxVal = 0;
@@ -291,18 +300,21 @@ const AudioPlayer = ({ src, title, size }) => {
     
     // Progressively reveal waveform as it downloads
     const waveformPeaks = React.useMemo(() => {
+        if (file?.peaks && file.peaks.length === NUM_PEAKS) return file.peaks;
         if (isDecoding) {
             return fallbackPeaks.map((p, i) => (i / NUM_PEAKS) * 100 <= downloadProgress ? p : 2);
         }
         return peaks.length > 0 ? peaks : fallbackPeaks;
-    }, [isDecoding, downloadProgress, peaks, fallbackPeaks]);
+    }, [isDecoding, downloadProgress, peaks, fallbackPeaks, file]);
 
     const waveformPeaksR = React.useMemo(() => {
+        if (file?.peaksR && file.peaksR.length === NUM_PEAKS) return file.peaksR;
+        if (file?.peaks && file.peaks.length === NUM_PEAKS) return file.peaks;
         if (isDecoding) {
             return fallbackPeaksR.map((p, i) => (i / NUM_PEAKS) * 100 <= downloadProgress ? p : 2);
         }
         return peaksR.length > 0 ? peaksR : fallbackPeaksR;
-    }, [isDecoding, downloadProgress, peaksR, fallbackPeaksR]);
+    }, [isDecoding, downloadProgress, peaksR, fallbackPeaksR, file]);
     
     const progress = duration ? currentTime / duration : 0;
 

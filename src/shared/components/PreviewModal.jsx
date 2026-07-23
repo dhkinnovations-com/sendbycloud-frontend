@@ -536,6 +536,11 @@ export const PreviewModal = ({
 
         const fileKey = file.key || file.objectKey;
 
+        if (isVideo(file) && isThumbnail) {
+            if (file.thumbnailUrl) return file.thumbnailUrl;
+            if (file.thumbnailKey) return getStreamImageUrl(file.thumbnailKey);
+        }
+
         if (isImage(file) && transferId && fileKey) {
             const ext = (file.name || file.fileName || '').split('.').pop().toLowerCase();
             if (ext === 'ico') {
@@ -600,6 +605,7 @@ export const PreviewModal = ({
             activeMdData = url;
         } else if (isVideo(activeFile)) {
             const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
+            const getStreamImageUrl = (key, width = 1200) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
             const hlsMaster = activeFile?.qualities?.find(q => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || activeFile.key || activeFile.objectKey;
             const activeUrl = activeFile.hlsStreamUrl ||
@@ -608,11 +614,16 @@ export const PreviewModal = ({
                 localPreviewUrls.get(activeFile) ||
                 activeFile.url;
 
+            const posterUrl = activeFile.thumbnailUrl ||
+                (activeFile.thumbnailKey ? getStreamImageUrl(activeFile.thumbnailKey, 1200) : null) ||
+                posterMapRef.current.get(activeFile) ||
+                null;
+
             activeVideoData = {
                 url: activeUrl,
                 title: name,
                 resolution: activeFile.resolution || activeFile.metadata?.resolution,
-                poster: posterMapRef.current.get(activeFile) || null,
+                poster: posterUrl,
                 qualities: (activeFile.qualities || []).map(q => ({
                     ...q,
                     url: (transferId && q.key) ? getStreamUrl(q.key) : q.url
@@ -781,6 +792,9 @@ export const PreviewModal = ({
                                                             const fileIsImage = previewUrl && isImage(file);
                                                             const fileIsVideo = previewUrl && isVideo(file);
 
+                                                            const getStreamImageUrl = (key, width = 240) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
+                                                            const thumbUrl = file.thumbnailUrl || (file.thumbnailKey ? getStreamImageUrl(file.thumbnailKey, 240) : null);
+
                                                             return (
                                                                 <div
                                                                     key={idx}
@@ -790,8 +804,8 @@ export const PreviewModal = ({
                                                                     <div className="flex-none relative w-[56px] h-[56px] rounded-[12px] overflow-hidden bg-black flex items-center justify-center">
                                                                         {fileIsImage ? (
                                                                             <img src={previewUrl} className="absolute inset-0 w-full h-full object-cover" />
-                                                                        ) : (fileIsVideo && file.thumbnailUrl) ? (
-                                                                            <img src={file.thumbnailUrl} className="absolute inset-0 w-full h-full object-cover" />
+                                                                        ) : (fileIsVideo && thumbUrl) ? (
+                                                                            <img src={thumbUrl} className="absolute inset-0 w-full h-full object-cover" />
                                                                         ) : fileIsVideo ? (
                                                                             <div className="absolute inset-0 w-full h-full pointer-events-none">
                                                                                 <VideoThumbnail src={previewUrl} alt={file.name || file.fileName} onCapture={(dataUrl) => recordPoster(file, dataUrl)} />
@@ -1073,8 +1087,10 @@ export const PreviewModal = ({
                                                                     {displayFiles.map((file, idx) => {
                                                                         const isActive = idx === activeFileIndex;
                                                                         const previewUrl = getPreviewUrl(file, true);
+                                                                        const fileIsImage = previewUrl && isImage(file);
                                                                         const fileIsVideo = isVideo(file);
-                                                                        const fileIsImage = isImage(file);
+                                                                        const getStreamImageUrl = (key, width = 240) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
+                                                                        const thumbUrl = file.thumbnailUrl || (file.thumbnailKey ? getStreamImageUrl(file.thumbnailKey, 240) : null);
                                                                         const displayName = (file.name || file.fileName || '').split('/').pop();
 
                                                                         // Build metadata subtitle
@@ -1614,6 +1630,7 @@ export const PreviewModal = ({
                                     src={activeAudioData}
                                     title={getBaseName(activeFile?.name || activeFile?.fileName)}
                                     size={activeFile?.size}
+                                    file={activeFile}
                                 />
                             </div>
                         ) : activeVideoData ? (

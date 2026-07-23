@@ -277,6 +277,56 @@ export const useFileTransfer = ({
 
         const activeChunkSize = chunkSizeRef.current;
 
+        // Background audio peak extraction
+        const audioPeaksPromise = (async () => {
+            if (!file.type || !file.type.startsWith('audio/')) return null;
+            try {
+                const buf = await file.arrayBuffer();
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return null;
+                const ctx = new Ctx();
+                const audioBuffer = await ctx.decodeAudioData(buf);
+                await ctx.close();
+
+                const channelData = audioBuffer.getChannelData(0);
+                const NUM_PEAKS = 800;
+                const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
+                let maxVal = 0;
+                const raw = Array.from({ length: NUM_PEAKS }, (_, i) => {
+                    let sum = 0;
+                    for (let j = 0; j < block && (i * block + j) < channelData.length; j++) {
+                        const val = channelData[i * block + j];
+                        sum += Math.abs(val);
+                        if (Math.abs(val) > maxVal) maxVal = Math.abs(val);
+                    }
+                    return sum / block;
+                });
+                const mx = Math.max(...raw) || 1;
+                const peaks = raw.map(p => Math.max(2, Math.min(98, Math.pow(p / mx, 0.85) * 98)));
+                
+                let peaksR = peaks;
+                if (audioBuffer.numberOfChannels >= 2) {
+                    const channelDataR = audioBuffer.getChannelData(1);
+                    let maxValR = 0;
+                    const rawR = Array.from({ length: NUM_PEAKS }, (_, i) => {
+                        let sum = 0;
+                        for (let j = 0; j < block && (i * block + j) < channelDataR.length; j++) {
+                            const val = channelDataR[i * block + j];
+                            sum += Math.abs(val);
+                            if (Math.abs(val) > maxValR) maxValR = Math.abs(val);
+                        }
+                        return sum / block;
+                    });
+                    const mxR = Math.max(...rawR) || 1;
+                    peaksR = rawR.map(p => Math.max(2, Math.min(98, Math.pow(p / mxR, 0.85) * 98)));
+                }
+                return { peaks, peaksR };
+            } catch (e) {
+                console.error('[AudioPeaks] Extraction error:', e);
+                return null;
+            }
+        })();
+
         const { uploadId, key } = prefetched
             ? prefetched
             : await initiateMultipart({ fileName: file.webkitRelativePath || file.name, fileType: file.type }).unwrap();
@@ -325,11 +375,19 @@ export const useFileTransfer = ({
                     }
                     const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
                     console.log(`[UPLOAD] Completing ${file.webkitRelativePath || file.name} with ${sortedParts.length} parts`);
-                    completeMultipart({ uploadId, key, parts: sortedParts })
-                        .unwrap()
-                        .then(() => {
+                    Promise.all([
+                        completeMultipart({ uploadId, key, parts: sortedParts }).unwrap(),
+                        audioPeaksPromise
+                    ])
+                        .then(([_, audioPeaks]) => {
                             markSessionComplete(uploadId, key);
-                            resolve({ fileName: file.webkitRelativePath || file.name, key, size: file.size });
+                            resolve({
+                                fileName: file.webkitRelativePath || file.name,
+                                key,
+                                size: file.size,
+                                peaks: audioPeaks?.peaks || null,
+                                peaksR: audioPeaks?.peaksR || null
+                            });
                         })
                         .catch(failOnce);
                     return;
@@ -624,7 +682,13 @@ export const useFileTransfer = ({
 
             // Combine local and remote for finalization
             const allCompleted = [
-                ...completedFiles.map(f => ({ name: f.fileName, key: f.key, size: f.size })),
+                ...completedFiles.map(f => ({
+                    name: f.fileName,
+                    key: f.key,
+                    size: f.size,
+                    peaks: f.peaks || null,
+                    peaksR: f.peaksR || null
+                })),
                 ...remoteFiles.map(f => ({ name: f.name, url: f.url, size: 0, isRemote: true })),
                 ...allFiles.filter(f => f._isEmptyFolder).map(f => ({ name: f.name, isFolder: true, key: null, size: 0 }))
             ];
