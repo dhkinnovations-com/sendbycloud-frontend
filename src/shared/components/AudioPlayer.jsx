@@ -468,7 +468,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
     return (
         <div
             ref={containerRef}
-            className={`w-full max-w-4xl mx-auto bg-[#18191f] border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_32px_64px_rgba(0,0,0,0.6)] flex flex-col font-sans select-none ${isFullscreen ? 'justify-center' : ''}`}
+            className={`w-full max-w-4xl mx-auto bg-[#1c1d21] border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_32px_64px_rgba(0,0,0,0.6)] flex flex-col font-sans select-none ${isFullscreen ? 'justify-center' : ''}`}
             style={{ minWidth: 0 }}
         >
             {/* Hidden audio element */}

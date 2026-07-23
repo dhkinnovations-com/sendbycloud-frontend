@@ -853,7 +853,7 @@ export const PreviewModal = ({
                                             )}
 
                                             <div className={`flex-1 min-w-0 p-[18px] flex items-stretch rounded-[20px] bg-[#191919] my-[10px] ${displayFiles.length <= 1 ? 'ml-0' : ''}`}>
-                                                <div ref={documentContainerRef} className="rounded-[14px] overflow-hidden bg-black w-full flex flex-col relative justify-center items-center">
+                                                <div ref={documentContainerRef} className="rounded-[14px] overflow-hidden bg-[#1c1d21] w-full flex flex-col relative justify-center items-center">
                                                     <div
                                                         className="w-full h-full"
                                                         ref={(node) => {
@@ -1046,7 +1046,7 @@ export const PreviewModal = ({
                                                     </div>
 
                                                     <div className="flex-1 w-full relative flex flex-col items-center justify-center overflow-hidden min-h-0 px-[12px] pb-[16px] pt-1">
-                                                        <div ref={documentContainerRef} className="w-full h-full relative rounded-[24px] overflow-hidden bg-black shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
+                                                        <div ref={documentContainerRef} className="w-full h-full relative rounded-[24px] overflow-hidden bg-[#1c1d21] shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
                                                             <div
                                                                 className="w-full h-full"
                                                                 ref={(node) => {
@@ -1634,7 +1634,7 @@ export const PreviewModal = ({
                                 />
                             </div>
                         ) : activeVideoData ? (
-                            <div className="w-full h-full flex items-center justify-center min-h-0 bg-black">
+                            <div className="w-full h-full flex items-center justify-center min-h-0 bg-[#1c1d21]">
                                 <div className="relative w-full h-full overflow-hidden bg-transparent">
                                     <VideoPlayer
                                         src={activeVideoData.url}
