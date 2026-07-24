@@ -411,13 +411,12 @@ const SettingsTab = () => {
                         </label>
                     </div>
                     <div>
-                        <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight">{displayName}</p>
+                        <div className="flex items-center gap-2">
+                            <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight">{displayName}</p>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E] capitalize border border-[#22C55E]/20">{tier}</span>
+                        </div>
                         <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">{displayEmail}</p>
                     </div>
-                    {/* <div className="flex items-center gap-1.5 text-xs font-bold text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/10 rounded-lg px-2.5 py-1 ml-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]"></span>
-                        Active
-                    </div> */}
                 </div>
                 <div className="flex items-center gap-6 text-right">
                     <div>
@@ -429,78 +428,71 @@ const SettingsTab = () => {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+
+                {/* TRANSFERS CARD */}
+                <div className="bg-white dark:bg-[#13151C] border border-slate-200 dark:border-white/[.06] rounded-xl p-4 flex flex-col gap-3 shadow-sm dark:shadow-none min-w-0 xl:col-span-2 min-h-[180px]">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40 truncate">Transfers</p>
-                        <span className="text-[10px] sm:text-xs font-bold px-2 py-1 rounded-md bg-[#2e3d8e]/10 dark:bg-[#2e3d8e]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
+                        <p className="text-[10px] font-black tracking-widest uppercase text-slate-500 dark:text-white/40">Transfers</p>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#2e3d8e]/10 dark:bg-[#2e3d8e]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
                     </div>
-                    <div className="flex items-end justify-between gap-4 mt-2">
-                        <div className="flex gap-6 sm:gap-8">
-                            <div>
-                                <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers}</p>
-                                <p className="text-[11px] font-bold text-slate-500 dark:text-white/40 mt-2 uppercase tracking-wider truncate">All Transfers</p>
-                            </div>
-                            <div className="border-l border-slate-200 dark:border-white/10 pl-6 sm:pl-8">
-                                <p className="text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-none">{activeTransfers}</p>
-                                <p className="text-[11px] font-bold text-slate-500 dark:text-white/40 mt-2 uppercase tracking-wider truncate">Active Transfers</p>
-                            </div>
+                    <div className="flex items-end gap-6">
+                        <div>
+                            <p className="text-[38px] font-black text-slate-900 dark:text-white tracking-tight leading-none">{totalTransfers}</p>
+                            <p className="text-[10px] font-bold text-slate-500 dark:text-white/30 mt-1.5 uppercase tracking-wider">All Transfers</p>
                         </div>
-                        <div className="flex items-end gap-1.5 h-[50px] shrink-0">
-                            {chartArray.map((val, idx) => {
-                                const isToday = idx === chartArray.length - 1;
-                                const isMax = val > 0 && val === maxChartValue;
-                                const heightPercent = Math.max((val / maxChartValue) * 100, 10);
-                                return (
-                                    <div 
-                                        key={idx} 
-                                        className={`w-2.5 rounded-t-sm ${isToday || isMax ? 'bg-[#2e3d8e]' : 'bg-[#2e3d8e]/20'}`} 
-                                        style={{ height: `${heightPercent}%` }}
-                                        title={`${val} transfers`}
-                                    ></div>
-                                );
-                            })}
+                        <div className="border-l border-slate-200 dark:border-white/10 pl-5">
+                            <p className="text-[38px] font-black text-slate-900 dark:text-white tracking-tight leading-none">{activeTransfers}</p>
+                            <p className="text-[10px] font-bold text-slate-500 dark:text-white/30 mt-1.5 uppercase tracking-wider">Active Transfers</p>
                         </div>
                     </div>
-                    <div className="mt-2">
-                        <svg width="100%" height="24" viewBox="0 0 200 24" preserveAspectRatio="none">
-                            <polyline points="0,20 20,14 40,18 60,8 80,12 100,6 120,10 140,4 160,8 180,2 200,6"
-                                fill="none" stroke="rgba(46,61,142,.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                            <circle cx="200" cy="6" r="3" fill="#2e3d8e"/>
+                    <div className="mt-auto">
+                        <svg width="100%" height="28" viewBox="0 0 200 28" preserveAspectRatio="none">
+                            <defs>
+                                <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#2e3d8e" stopOpacity="0.3" />
+                                    <stop offset="100%" stopColor="#2e3d8e" stopOpacity="0" />
+                                </linearGradient>
+                            </defs>
+                            <polyline
+                                points="0,24 20,18 40,22 60,10 80,16 100,8 120,13 140,5 160,10 180,4 200,8"
+                                fill="none" stroke="rgba(46,61,142,.45)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+                            />
+                            <circle cx="200" cy="8" r="2.5" fill="#2e3d8e" />
                         </svg>
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
+                {/* VIDEOS CARD */}
+                <div className="bg-white dark:bg-[#13151C] border border-slate-200 dark:border-white/[.06] rounded-xl p-4 flex flex-col gap-3 shadow-sm dark:shadow-none min-w-0 xl:col-span-2 min-h-[180px]">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40 truncate">Videos</p>
-                        <span className="text-[10px] sm:text-xs font-bold px-2 py-1 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E] whitespace-nowrap shrink-0">Transcoded</span>
+                        <p className="text-[10px] font-black tracking-widest uppercase text-slate-500 dark:text-white/40">Videos</p>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E] whitespace-nowrap shrink-0">Transcoded</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-4 mt-2 flex-1">
-                        <div className="flex flex-col justify-center gap-3.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Total Videos</span>
-                                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white shrink-0">{totalVideos}</span>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-0 flex-1">
+                        {/* Left column: rows */}
+                        <div className="flex flex-col justify-center gap-0">
+                            <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/[.04]">
+                                <span className="text-[11px] text-slate-500 dark:text-white/40 font-medium">Total Videos</span>
+                                <span className="text-[13px] font-black text-slate-900 dark:text-white">{totalVideos}</span>
                             </div>
-                            <div className="h-px bg-slate-100 dark:bg-white/5 w-full shrink-0" />
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Transcoded Minutes</span>
-                                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white shrink-0">{transcodedMinutes} mins</span>
+                            <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/[.04]">
+                                <span className="text-[11px] text-slate-500 dark:text-white/40 font-medium">Transcoded Minutes</span>
+                                <span className="text-[13px] font-black text-slate-900 dark:text-white">{transcodedMinutes} <span className="text-[10px] font-bold text-slate-400 dark:text-white/30">mins</span></span>
                             </div>
-                            <div className="h-px bg-slate-100 dark:bg-white/5 w-full shrink-0" />
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Transcoded Qualities</span>
-                                <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white shrink-0">{transcodedQualities}</span>
+                            <div className="flex items-center justify-between py-1.5">
+                                <span className="text-[11px] text-slate-500 dark:text-white/40 font-medium">Qualities</span>
+                                <span className="text-[13px] font-black text-slate-900 dark:text-white">{transcodedQualities}</span>
                             </div>
                         </div>
-                        
-                        <div className="border-l border-slate-200 dark:border-white/10 pl-4 flex flex-col justify-center">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/40 mb-2">Resolution Breakdown</p>
-                            <div className="grid grid-cols-3 gap-1.5">
+                        {/* Right column: resolution breakdown */}
+                        <div className="border-l border-slate-200 dark:border-white/10 pl-3 flex flex-col justify-center">
+                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/30 mb-1.5">Resolution Breakdown</p>
+                            <div className="grid grid-cols-3 gap-1">
                                 {Object.entries(transcodedResolutions).map(([res, count]) => (
-                                    <div key={res} className="bg-slate-50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/[0.04] rounded-lg py-1.5 px-1 flex flex-col items-center justify-center min-w-0">
-                                        <span className="text-[9px] font-bold text-slate-500 dark:text-white/40 truncate w-full text-center">{res}</span>
-                                        <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-0.5">{count}</span>
+                                    <div key={res} className="flex flex-col items-center py-1 rounded-lg bg-slate-50 dark:bg-white/[.02] border border-slate-100 dark:border-white/[.03]">
+                                        <span className="text-[8px] font-bold text-slate-400 dark:text-white/30 uppercase">{res}</span>
+                                        <span className="text-[12px] font-black text-slate-900 dark:text-white mt-0.5">{count}</span>
                                     </div>
                                 ))}
                             </div>
@@ -508,49 +500,49 @@ const SettingsTab = () => {
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
+                {/* STORAGE CARD */}
+                <div className="bg-white dark:bg-[#13151C] border border-slate-200 dark:border-white/[.06] rounded-xl p-4 flex flex-col gap-3 shadow-sm dark:shadow-none min-w-0 xl:col-span-1 min-h-[180px]">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40 truncate">Storage</p>
-                        <span className="text-[10px] sm:text-xs font-bold px-2 py-1 rounded-md bg-[#FBBF24]/10 text-[#F59E0B] dark:text-[#FBBF24] whitespace-nowrap shrink-0">{Math.round(storageProgress)}% used</span>
+                        <p className="text-[10px] font-black tracking-widest uppercase text-slate-500 dark:text-white/40">Storage</p>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FBBF24]/10 text-[#F59E0B] dark:text-[#FBBF24] whitespace-nowrap shrink-0">{Math.round(storageProgress)}% used</span>
                     </div>
-                    <div className="flex items-center gap-4 mt-2">
-                        <div 
-                            className="w-[60px] h-[60px] rounded-full flex items-center justify-center shrink-0 shadow-inner"
-                            style={{ background: `conic-gradient(#2e3d8e 0deg ${storageProgress * 3.6}deg, rgba(148,163,184,.2) ${storageProgress * 3.6}deg)` }}
-                        >
-                            <div className="w-[46px] h-[46px] rounded-full bg-white dark:bg-[#0F1117] flex items-center justify-center">
-                                <span className="text-[10px] font-black text-slate-900 dark:text-white">{Math.round(storageProgress)}%</span>
+                    <div className="flex items-center gap-4 flex-1">
+                        {/* Donut */}
+                        <div className="shrink-0 relative w-[68px] h-[68px]">
+                            <svg width="68" height="68" viewBox="0 0 68 68">
+                                <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(148,163,184,0.15)" strokeWidth="7" />
+                                <circle
+                                    cx="34" cy="34" r="28"
+                                    fill="none"
+                                    stroke="#2e3d8e"
+                                    strokeWidth="7"
+                                    strokeLinecap="round"
+                                    strokeDasharray={`${2 * Math.PI * 28}`}
+                                    strokeDashoffset={`${2 * Math.PI * 28 * (1 - storageProgress / 100)}`}
+                                    transform="rotate(-90 34 34)"
+                                />
+                            </svg>
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <span className="text-[11px] font-black text-slate-900 dark:text-white">{Math.round(storageProgress)}%</span>
                             </div>
                         </div>
-                        <div className="flex-1 flex flex-col justify-center min-w-0">
-                            <div className="flex items-center justify-between mb-1.5 gap-2">
-                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Used</span>
-                                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-white/60 shrink-0 whitespace-nowrap">{formatBytes(cappedStorageUsed)}</span>
+                        {/* Details */}
+                        <div className="flex-1 flex flex-col justify-center gap-2 min-w-0">
+                            <div>
+                                <p className="text-[15px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(cappedStorageUsed)}</p>
+                                <p className="text-[10px] font-bold text-slate-400 dark:text-white/30 uppercase tracking-wide mt-0.5">Used</p>
                             </div>
-                            <div className="h-1.5 bg-slate-100 dark:bg-white/5 rounded-full overflow-hidden mb-1.5 shrink-0">
-                                <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }}></div>
+                            <div className="h-1.5 bg-slate-100 dark:bg-white/[.06] rounded-full overflow-hidden">
+                                <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }} />
                             </div>
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs text-slate-500 dark:text-white/40 font-medium truncate">Quota</span>
-                                <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-white/60 shrink-0 whitespace-nowrap">{storageString}</span>
+                            <div>
+                                <p className="text-[15px] font-black text-slate-900 dark:text-white leading-tight">{storageString}</p>
+                                <p className="text-[10px] font-bold text-slate-400 dark:text-white/30 uppercase tracking-wide mt-0.5">Quota</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-white/[.025] border border-slate-200 dark:border-white/[.06] rounded-xl p-5 flex flex-col gap-4 shadow-sm dark:shadow-none min-w-0">
-                    <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-white/40">Plan</p>
-                        <span className="text-xs font-bold px-2 py-1 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E]">Active</span>
-                    </div>
-                    <div className="mt-2">
-                        <p className="text-2xl font-black text-slate-900 dark:text-white leading-none capitalize">{tier}</p>
-                        <p className="text-xs text-slate-500 dark:text-white/40 mt-2 font-medium">Upgrade for more quota & transfers</p>
-                    </div>
-                    {/* <button className="text-sm font-bold text-[#2C50CC] dark:text-[#7C9EFF] cursor-pointer text-left mt-auto hover:text-[#1E3BA8] dark:hover:text-[#4F70FF] transition-colors inline-block w-fit">
-                            Upgrade →
-                        </button> */}
-                </div>
             </div>
 
             {/* FORM */}

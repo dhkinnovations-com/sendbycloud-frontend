@@ -298,23 +298,17 @@ const AudioPlayer = ({ src, title, size, file }) => {
     const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
     const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
     
-    // Progressively reveal waveform as it downloads
+    // Always use real peaks if available, otherwise use fallback peaks
     const waveformPeaks = React.useMemo(() => {
         if (file?.peaks && file.peaks.length === NUM_PEAKS) return file.peaks;
-        if (isDecoding) {
-            return fallbackPeaks.map((p, i) => (i / NUM_PEAKS) * 100 <= downloadProgress ? p : 2);
-        }
         return peaks.length > 0 ? peaks : fallbackPeaks;
-    }, [isDecoding, downloadProgress, peaks, fallbackPeaks, file]);
+    }, [peaks, fallbackPeaks, file]);
 
     const waveformPeaksR = React.useMemo(() => {
         if (file?.peaksR && file.peaksR.length === NUM_PEAKS) return file.peaksR;
         if (file?.peaks && file.peaks.length === NUM_PEAKS) return file.peaks;
-        if (isDecoding) {
-            return fallbackPeaksR.map((p, i) => (i / NUM_PEAKS) * 100 <= downloadProgress ? p : 2);
-        }
         return peaksR.length > 0 ? peaksR : fallbackPeaksR;
-    }, [isDecoding, downloadProgress, peaksR, fallbackPeaksR, file]);
+    }, [peaksR, fallbackPeaksR, file]);
     
     const progress = duration ? currentTime / duration : 0;
 
@@ -411,19 +405,32 @@ const AudioPlayer = ({ src, title, size, file }) => {
     }, []);
 
     // ── Waveform SVG renderer ─────────────────────────────────────────────────
-    const renderWave = (peaks, heightPx, progressPct, vol = 1, muted = false) => {
+    const renderWave = (peaks, fallbackPeaks, heightPx, progressPct, downloadProgress, isDecoding, vol = 1, muted = false) => {
         const totalW = 1000;
         const mid = heightPx / 2;
         const playedX = progressPct * totalW;
+        const loadX = (downloadProgress / 100) * totalW;
+        
         // Volume-responsive height: muted → nearly flat (5%), else scale 1:1 with volume
         const volScale = muted ? 0.05 : Math.max(0.05, vol);
 
         const n = peaks.length;
-        let pathD = '';
+        
+        // Generate actual peaks path
+        let pathActual = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
             const hh = Math.max(2, (peaks[i] / 100) * (mid * 0.95) * volScale);
-            pathD += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
+            pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
+        }
+
+        // Generate dummy fallback peaks path
+        let pathDummy = '';
+        const nF = fallbackPeaks.length;
+        for (let i = 0; i < nF; i++) {
+            const x = (i / (nF - 1)) * totalW;
+            const hh = Math.max(2, (fallbackPeaks[i] / 100) * (mid * 0.95) * volScale);
+            pathDummy += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
         return (
@@ -442,13 +449,35 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <clipPath id={`clip-unplayed-${heightPx}`}>
                         <rect x={playedX} y={0} width={totalW - playedX} height={heightPx} />
                     </clipPath>
+                    
+                    {/* Clips for downloaded vs loading zones */}
+                    <clipPath id={`clip-loaded-${heightPx}`}>
+                        <rect x={0} y={0} width={isDecoding ? loadX : totalW} height={heightPx} />
+                    </clipPath>
+                    <clipPath id={`clip-loading-${heightPx}`}>
+                        <rect x={isDecoding ? loadX : totalW} y={0} width={isDecoding ? totalW - loadX : 0} height={heightPx} />
+                    </clipPath>
                 </defs>
 
-                {/* Unplayed — dark gray */}
-                <path d={pathD} stroke="#48484a" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-unplayed-${heightPx})`} />
+                {/* ── BACKGROUND (UNPLAYED) WAVE ── */}
+                {/* Loaded part: shows actual peaks in dark gray */}
+                <path d={pathActual} stroke="#48484a" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
+                {/* Unloaded part: shows dummy fallback peaks in even darker gray */}
+                {isDecoding && (
+                    <path d={pathDummy} stroke="#2c2c2e" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loading-${heightPx})`} />
+                )}
 
-                {/* Played — amber */}
-                <path d={pathD} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
+                {/* ── FOREGROUND (PLAYED/ACTIVE) WAVE ── */}
+                {/* Played part: shows actual peaks in amber */}
+                <path d={pathActual} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
+
+                {/* Loading Front vertical line indicator */}
+                {isDecoding && downloadProgress > 0 && downloadProgress < 100 && (
+                    <g transform={`translate(${loadX}, 0)`}>
+                        <rect x={-1} y={0} width={2} height={heightPx} fill="#f59e0b" opacity={0.8} />
+                        <line x1={0} y1={0} x2={0} y2={heightPx} stroke="#f59e0b" strokeWidth="1" strokeDasharray="2,2" />
+                    </g>
+                )}
 
                 {/* Playhead line */}
                 {duration > 0 && (
@@ -489,7 +518,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
 
             {/* ── Tech info bar (shown when toggled) ───────────────────────── */}
             {showTechInfo && (
-                <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015]">
                     {[
                         { label: 'SAMPLE RATE', val: metadata.sampleRate },
                         { label: 'BIT DEPTH', val: metadata.bitDepth },
@@ -501,12 +530,14 @@ const AudioPlayer = ({ src, title, size, file }) => {
                         <div
                             key={idx}
                             className={`flex flex-col p-3 sm:p-4 text-left border-white/[0.07]
-                                ${idx < 5 ? 'border-r' : ''}
-                                ${idx >= 3 ? 'border-t sm:border-t-0' : ''}
+                                border-b xl:border-b-0
+                                ${idx % 2 === 0 ? 'border-r' : 'border-r-0'}
+                                sm:${idx % 3 !== 2 ? 'border-r' : 'border-r-0'}
+                                xl:border-r xl:last:border-r-0
                             `}
                         >
                             <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-zinc-500">{item.label}</span>
-                            <span className="text-[12px] sm:text-[14px] font-bold text-white mt-1">{item.val}</span>
+                            <span className="text-[12px] sm:text-[14px] font-bold text-white mt-1 whitespace-nowrap">{item.val}</span>
                         </div>
                     ))}
                 </div>
@@ -516,15 +547,18 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 {visualMode === 'single' ? (
                     /* Single waveform */
                     <div className="relative w-full" style={{ height: '140px' }}>
-                        {renderWave(waveformPeaks, 140, progress, volume, isMuted)}
+                        {renderWave(waveformPeaks, fallbackPeaks, 140, progress, downloadProgress, isDecoding, volume, isMuted)}
                         {isDecoding && (
-                            <div className="absolute inset-0 pointer-events-none">
-                                <div className="absolute inset-y-0 left-0 bg-white/[0.03] border-r border-white/20 transition-all duration-300" style={{ width: `${downloadProgress}%` }} />
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                    <span className="text-zinc-500 text-[11px] tracking-wider animate-pulse">
-                                        {downloadProgress < 90 ? `Loading ${Math.round(downloadProgress)}%` : 'Analyzing audio…'}
+                            <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2.5 h-2.5 border-[2px] border-[#f59e0b] border-t-transparent rounded-full animate-spin" />
+                                    <span className="text-white text-[10px] font-bold tracking-wider">
+                                        {downloadProgress < 90 ? `Fetching: ${Math.round(downloadProgress)}%` : 'Analyzing…'}
                                     </span>
                                 </div>
+                                <span className="text-[8px] text-zinc-400 font-medium tracking-widest uppercase">
+                                    {ext.toUpperCase()} • {metadata.bitrate}
+                                </span>
                             </div>
                         )}
                     </div>
@@ -533,20 +567,23 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <div className="flex flex-col relative">
                         <div className="relative" style={{ height: '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">L</span>
-                            {renderWave(waveformPeaks, 72, progress, volume, isMuted)}
+                            {renderWave(waveformPeaks, fallbackPeaks, 72, progress, downloadProgress, isDecoding, volume, isMuted)}
                         </div>
                         <div className="relative border-t border-white/[0.05]" style={{ height: '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
-                            {renderWave(waveformPeaksR, 72, progress, volume, isMuted)}
+                            {renderWave(waveformPeaksR, fallbackPeaksR, 72, progress, downloadProgress, isDecoding, volume, isMuted)}
                         </div>
                         {isDecoding && (
-                            <div className="absolute inset-0 z-20 pointer-events-none">
-                                <div className="absolute inset-y-0 left-0 bg-white/[0.03] border-r border-white/20 transition-all duration-300" style={{ width: `${downloadProgress}%` }} />
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                    <span className="text-zinc-500 text-[11px] tracking-wider animate-pulse bg-[#0f1014]/80 px-2 py-0.5 rounded">
-                                        {downloadProgress < 90 ? `Loading ${Math.round(downloadProgress)}%` : 'Analyzing audio…'}
+                            <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-2.5 h-2.5 border-[2px] border-[#f59e0b] border-t-transparent rounded-full animate-spin" />
+                                    <span className="text-white text-[10px] font-bold tracking-wider">
+                                        {downloadProgress < 90 ? `Fetching: ${Math.round(downloadProgress)}%` : 'Analyzing…'}
                                     </span>
                                 </div>
+                                <span className="text-[8px] text-zinc-400 font-medium tracking-widest uppercase">
+                                    {ext.toUpperCase()} • {metadata.bitrate}
+                                </span>
                             </div>
                         )}
                     </div>
