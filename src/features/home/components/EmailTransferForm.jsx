@@ -110,7 +110,6 @@ const EmailTransferForm = ({
                         />
                         {showSuggestions && filteredSuggestions.length > 0 && (
                             <div className="absolute top-[calc(100%+4px)] left-0 right-0 mt-1 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl z-[100] max-h-[160px] overflow-y-auto py-1 shadow-2xl">
-                                <div className="px-2.5 py-1.5 text-[9px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider border-b border-gray-100 dark:border-zinc-800/60 mb-1">Recently Used</div>
                                 {filteredSuggestions.map((email) => (
                                     <button
                                         key={email}
@@ -128,7 +127,6 @@ const EmailTransferForm = ({
                                         }}
                                         className="w-full text-left px-3 py-1.5 text-[11.5px] font-semibold text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800/60 transition-colors flex items-center gap-1.5 cursor-pointer"
                                     >
-                                        <span className="text-[10px]">📧</span>
                                         <span className="truncate">{email}</span>
                                     </button>
                                 ))}

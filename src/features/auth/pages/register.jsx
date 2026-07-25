@@ -200,10 +200,10 @@ const Register = () => {
             ) : (
                 /* ── Registration form ── */
                 <div>
-                    <h1 style={{ fontSize: 26, fontWeight: 800, color: 'var(--sbc-strong)', margin: '0 0 5px', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                    <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 6px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                         Create account
                     </h1>
-                    <p style={{ fontSize: 14, color: 'var(--sbc-body)', margin: '0 0 24px', fontWeight: 500 }}>
+                    <p style={{ fontSize: 14, color: 'var(--sbc-muted)', margin: '0 0 24px', fontWeight: 400 }}>
                         Start sending files securely today
                     </p>
 
@@ -224,7 +224,7 @@ const Register = () => {
 
                     <form id="sbc-register-form" onSubmit={handleInitialSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         {/* Name + Email side-by-side */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="sbc-register-grid">
                             <div>
                                 <label htmlFor="sbc-register-name" style={labelStyle}>Full Name</label>
                                 <input

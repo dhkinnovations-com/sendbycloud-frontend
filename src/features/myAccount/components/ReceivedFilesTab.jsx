@@ -93,6 +93,7 @@ const ReceivedFilesTab = () => {
     const localSearch = searchQuery.toLowerCase();
     const receivedFiles = (receivedData?.data || []).filter(file => {
         if (optimisticallyDeletedIds.has(file._id || file.id || file.shortId)) return false;
+        if (file.status === 'deleted' || file.transferDetails?.status === 'deleted') return false;
         if (!localSearch) return true;
         
         const shortId = String(file.shortId || '').toLowerCase();

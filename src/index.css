@@ -362,6 +362,20 @@ video.object-cover {
   z-index: 20;
 }
 
+.sbc-register-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .sbc-register-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+
 /* Input field */
 .sbc-auth-input {
   width: 100%;

@@ -313,8 +313,11 @@ const Home = ({ isNavOpen }) => {
     const isRestrictedToDownload = isDownloadRestrictedBySettings && !isOwner;
 
     useEffect(() => {
-        if (whoamiData?.user?.profilePicture) {
-            localStorage.setItem('profileImage', whoamiData.user.profilePicture);
+        if (whoamiData?.user) {
+            if (whoamiData.user.profilePicture) {
+                localStorage.setItem('profileImage', whoamiData.user.profilePicture);
+            }
+            localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
         }
     }, [whoamiData]);
 
@@ -906,6 +909,7 @@ const Home = ({ isNavOpen }) => {
                                                 onImportProgress={handleImportProgress}
                                                 onImportDone={handleImportDone}
                                                 onImportCancelRef={handleImportCancelRef}
+                                                googleDriveConnected={whoamiData?.user?.googleDriveConnected}
                                             />
 
                                             {hasFiles && (

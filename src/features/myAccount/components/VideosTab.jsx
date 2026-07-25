@@ -216,7 +216,7 @@ const VideosTab = () => {
     const totalPages = Math.ceil(totalVideosCount / limit) || 1;
 
     const displayVideos = rawVideos
-        .filter(v => !optimisticallyDeletedIds.has(v._id))
+        .filter(v => !optimisticallyDeletedIds.has(v._id) && v.status !== 'deleted' && v.transferDetails?.status !== 'deleted')
         .map((v) => {
             const file = v.files && v.files[0];
             const shortId = v.shortId || v._id;
@@ -241,7 +241,7 @@ const VideosTab = () => {
                 duration: file?.duration ? `${Math.floor(file.duration / 60)}:${Math.floor(file.duration % 60).toString().padStart(2, '0')}` : '0:00',
                 size: formatBytes(v.totalSize),
                 date: new Date(v.createdAt).toLocaleDateString(),
-                thumbnail: null,
+                thumbnail: file?.thumbnailUrl || (file?.thumbnailKey ? `${BASE_URL}${home_url}/stream-image/${v._id}?key=${file.thumbnailKey}&w=240` : null),
                 isTranscoding,
                 avgProgress,
                 allFiles: v.files || []

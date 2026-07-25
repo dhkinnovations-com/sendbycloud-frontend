@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Minimize2 } from 'lucide-react';
 
-// ─── SVG skip icons ──────────────────────────────────────────────────────────
+
 const SkipBack15Icon = ({ className = '' }) => (
     <svg className={className} viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 18a12 12 0 1 1 3.5 8.5L6 29v-6" />
@@ -20,8 +20,8 @@ const SkipForward15Icon = ({ className = '' }) => (
 
 
 const NUM_PEAKS = 800;
-const ACCENT = '#f59e0b';   
-const ACCENT_DIM = '#78350f'; 
+const ACCENT = '#f59e0b';
+const ACCENT_DIM = '#78350f';
 const ACCENT_PLAYED_MID = '#d97706';
 
 const generatePeaks = (seed) => {
@@ -42,6 +42,14 @@ const cacheKey = (url) => {
     const s = String(url || '');
     for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
     return `sbc_peaks_v6_${h >>> 0}`;
+};
+
+const isFlat = (arr) => {
+    if (!arr || arr.length < 10) return true;
+    const min = Math.min(...arr);
+    const closeToMinCount = arr.filter(v => v <= min + 1).length;
+    const percentMin = closeToMinCount / arr.length;
+    return percentMin > 0.80;
 };
 
 const pad = (n) => String(Math.floor(n)).padStart(2, '0');
@@ -76,13 +84,15 @@ const AudioPlayer = ({ src, title, size, file }) => {
         }
         return false;
     });
-    const [peaks, setPeaks] = useState(() => (file?.peaks && file.peaks.length === NUM_PEAKS) ? file.peaks : []);
-    const [peaksR, setPeaksR] = useState(() => (file?.peaksR && file.peaksR.length === NUM_PEAKS) ? file.peaksR : (file?.peaks && file.peaks.length === NUM_PEAKS) ? file.peaks : []); 
+    const [peaks, setPeaks] = useState(() => (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) ? file.peaks : []);
+    const [peaksR, setPeaksR] = useState(() => (file?.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) ? file.peaksR : (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) ? file.peaks : []);
     const [isDecoding, setIsDecoding] = useState(false);
     const [showVolumeSlider, setShowVolumeSlider] = useState(false);
     const [dynamicMeta, setDynamicMeta] = useState(null);
 
     const [downloadProgress, setDownloadProgress] = useState(0);
+    const [isLoadingMemory, setIsLoadingMemory] = useState(true);
+    const activeObjectUrlRef = useRef(null);
 
     const [showSettings, setShowSettings] = useState(false);
     const [playbackRate, setPlaybackRate] = useState(() => {
@@ -103,7 +113,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
             return window.localStorage.getItem('sbc_audio_visualMode') || 'single';
         }
         return 'single';
-    }); 
+    });
+    const [autoplay, setAutoplay] = useState(() => {
+        if (typeof window !== 'undefined') {
+            return window.localStorage.getItem('sbc_audio_autoplay') !== 'false';
+        }
+        return true;
+    });
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     const settingsRef = useRef(null);
@@ -147,16 +163,14 @@ const AudioPlayer = ({ src, title, size, file }) => {
     const metadata = dynamicMeta || fallbackMeta;
 
     useEffect(() => {
-        if (!src) { setPeaks([]); setPeaksR([]); return; }
-        let cancelled = false;
-
-        if (file?.peaks && file.peaks.length === NUM_PEAKS) {
-            setPeaks(file.peaks);
-            setPeaksR((file.peaksR && file.peaksR.length === NUM_PEAKS) ? file.peaksR : file.peaks);
-            setDownloadProgress(100);
-            setIsDecoding(false);
-            return;
+        if (!src) { 
+            setPeaks([]); 
+            setPeaksR([]); 
+            setAudioUrl(null);
+            setIsLoadingMemory(false);
+            return; 
         }
+        let cancelled = false;
 
         const extractPeaksAndStats = (channelData) => {
             const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
@@ -174,142 +188,131 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 return sum / block;
             });
             const mx = Math.max(...raw) || 1;
-            // Linear/slight curve scaling to preserve sharp transients. Base height 2%.
             const peaks = raw.map(p => Math.max(2, Math.min(98, Math.pow(p / mx, 0.85) * 98)));
             const rms = Math.sqrt(sumSq / channelData.length);
             return { peaks, maxVal, rms };
         };
 
-        // try cache (stores { l, r })
-        try {
-            const cached = JSON.parse(window.localStorage.getItem(cacheKey(src)));
-            if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS) {
-                setPeaks(cached.l);
-                setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS ? cached.r : cached.l);
-                return () => { cancelled = true; };
+        const isFlat = (arr) => {
+            if (!arr || arr.length < 10) return true;
+            const min = Math.min(...arr);
+            const closeToMinCount = arr.filter(v => v <= min + 1).length;
+            const percentMin = closeToMinCount / arr.length;
+            if (percentMin > 0.80) {
+                console.warn(`[AudioPlayer] Flat waveform detected (${(percentMin * 100).toFixed(1)}% baseline). Rejecting server peaks.`);
+                return true;
             }
-        } catch (_) { }
+            return false;
+        };
 
-        setIsDecoding(true);
-        setDownloadProgress(0);
-        setPeaks([]);
-        setPeaksR([]);
-
-        (async () => {
+        let hasPeaks = false;
+        if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) {
+            setPeaks(file.peaks);
+            setPeaksR((file.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) ? file.peaksR : file.peaks);
+            hasPeaks = true;
+        } else {
             try {
-                const res = await fetch(src);
-                const contentLength = res.headers.get('content-length');
-                const total = contentLength ? parseInt(contentLength, 10) : 0;
-                
-                let blob;
-                if (total > 0 && res.body) {
-                    const reader = res.body.getReader();
-                    const chunks = [];
-                    let loaded = 0;
-                    while (true) {
-                        const {done, value} = await reader.read();
-                        if (done) break;
-                        chunks.push(value);
-                        loaded += value.length;
-                        if (!cancelled) setDownloadProgress((loaded / total) * 90); 
+                const cached = JSON.parse(window.localStorage.getItem(cacheKey(src)));
+                if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS && !isFlat(cached.l)) {
+                    setPeaks(cached.l);
+                    setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS && !isFlat(cached.r) ? cached.r : cached.l);
+                    hasPeaks = true;
+                }
+            } catch (_) { }
+        }
+
+        setIsDecoding(!hasPeaks);
+        setIsLoadingMemory(true);
+        setDownloadProgress(0);
+
+        if (!hasPeaks) {
+            setPeaks([]);
+            setPeaksR([]);
+
+            (async () => {
+                try {
+                    const res = await fetch(src);
+                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+                    const blob = await res.blob();
+                    if (cancelled) return;
+
+                    const buf = await blob.arrayBuffer();
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) throw new Error('No WebAudio');
+                    const ctx = new Ctx();
+                    const audio = await ctx.decodeAudioData(buf);
+                    await ctx.close();
+                    if (cancelled) return;
+
+                    const left = extractPeaksAndStats(audio.getChannelData(0));
+                    const right = audio.numberOfChannels >= 2
+                        ? extractPeaksAndStats(audio.getChannelData(1))
+                        : left;
+
+                    let actualChannels = fallbackMeta.channels;
+                    if (audio.numberOfChannels) {
+                        actualChannels = audio.numberOfChannels === 1 ? 'Mono 1.0' : audio.numberOfChannels === 2 ? 'Stereo 2.0' : `${audio.numberOfChannels} Channels`;
                     }
-                    blob = new Blob(chunks);
-                } else {
-                    const chunks = [];
-                    const reader = res.body ? res.body.getReader() : null;
-                    if (reader) {
-                        while (true) {
-                            const {done, value} = await reader.read();
-                            if (done) break;
-                            chunks.push(value);
-                            setDownloadProgress(p => Math.min(85, p + 5)); 
-                        }
-                        blob = new Blob(chunks);
-                    } else {
-                        blob = await res.blob();
+                    
+                    let actualBitrate = fallbackMeta.bitrate;
+                    if (!kbpsMatch && audio.duration > 0 && blob.size > 0) {
+                        const kbps = Math.round((blob.size * 8) / audio.duration / 1000);
+                        actualBitrate = `${kbps} kbps`;
+                    }
+
+                    const truePeakMax = Math.max(left.maxVal, right.maxVal);
+                    const truePeakDb = truePeakMax > 0 ? (20 * Math.log10(truePeakMax)).toFixed(1) : '-∞';
+                    
+                    const rmsAvg = (left.rms + right.rms) / 2;
+                    const loudnessDb = rmsAvg > 0 ? (20 * Math.log10(rmsAvg) + 3).toFixed(1) : '-∞';
+
+                    setDynamicMeta({
+                        ...fallbackMeta,
+                        sampleRate: `${(audio.sampleRate / 1000).toFixed(1)} kHz`,
+                        channels: actualChannels,
+                        bitrate: actualBitrate,
+                        truePeak: `${truePeakDb} dBTP`,
+                        loudness: `${loudnessDb} LUFS`
+                    });
+
+                    const normL = left.peaks;
+                    const normR = right.peaks;
+
+                    if (!cancelled) {
+                        setPeaks(normL);
+                        setPeaksR(normR);
+                        setIsDecoding(false);
+                        try { window.localStorage.setItem(cacheKey(src), JSON.stringify({ l: normL, r: normR })); } catch (_) { }
+                    }
+                } catch (err) {
+                    console.error('[AudioPlayer] decode error:', err);
+                    if (!cancelled) {
+                        setIsDecoding(false);
                     }
                 }
-                if (cancelled) return;
-                
-                if (!cancelled) setDownloadProgress(95);
+            })();
+        }
 
-                const buf = await blob.arrayBuffer();
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (!Ctx) throw new Error('No WebAudio');
-                const ctx = new Ctx();
-                const audio = await ctx.decodeAudioData(buf);
-                await ctx.close();
-                if (cancelled) return;
-
-                // Left channel (always exists)
-                const left = extractPeaksAndStats(audio.getChannelData(0));
-                // Right channel — use ch1 if stereo, otherwise mirror L
-                const right = audio.numberOfChannels >= 2
-                    ? extractPeaksAndStats(audio.getChannelData(1))
-                    : left;
-
-                // Extract real metadata
-                let actualChannels = fallbackMeta.channels;
-                if (audio.numberOfChannels) {
-                    actualChannels = audio.numberOfChannels === 1 ? 'Mono 1.0' : audio.numberOfChannels === 2 ? 'Stereo 2.0' : `${audio.numberOfChannels} Channels`;
-                }
-                
-                let actualBitrate = fallbackMeta.bitrate;
-                if (!kbpsMatch && audio.duration > 0 && blob.size > 0) {
-                    const kbps = Math.round((blob.size * 8) / audio.duration / 1000);
-                    actualBitrate = `${kbps} kbps`;
-                }
-
-                const truePeakMax = Math.max(left.maxVal, right.maxVal);
-                const truePeakDb = truePeakMax > 0 ? (20 * Math.log10(truePeakMax)).toFixed(1) : '-∞';
-                
-                const rmsAvg = (left.rms + right.rms) / 2;
-                // Add a small offset to align standard RMS with approximate LUFS scaling
-                const loudnessDb = rmsAvg > 0 ? (20 * Math.log10(rmsAvg) + 3).toFixed(1) : '-∞';
-
-                setDynamicMeta({
-                    ...fallbackMeta,
-                    sampleRate: `${(audio.sampleRate / 1000).toFixed(1)} kHz`,
-                    channels: actualChannels,
-                    bitrate: actualBitrate,
-                    truePeak: `${truePeakDb} dBTP`,
-                    loudness: `${loudnessDb} LUFS`
-                });
-
-                const normL = left.peaks;
-                const normR = right.peaks;
-
-                if (!cancelled) {
-                    setDownloadProgress(100);
-                    setPeaks(normL);
-                    setPeaksR(normR);
-                    setIsDecoding(false);
-                    try { window.localStorage.setItem(cacheKey(src), JSON.stringify({ l: normL, r: normR })); } catch (_) { }
-                }
-            } catch (err) {
-                console.error('[AudioPlayer] decode error:', err);
-                if (!cancelled) { setIsDecoding(false); setDownloadProgress(0); }
-            }
-        })();
-
-        return () => { cancelled = true; };
+        return () => { 
+            cancelled = true; 
+        };
     }, [src]);
 
     const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
     const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
-    
+
     // Always use real peaks if available, otherwise use fallback peaks
     const waveformPeaks = React.useMemo(() => {
-        if (file?.peaks && file.peaks.length === NUM_PEAKS) return file.peaks;
+        if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) return file.peaks;
         return peaks.length > 0 ? peaks : fallbackPeaks;
     }, [peaks, fallbackPeaks, file]);
 
     const waveformPeaksR = React.useMemo(() => {
-        if (file?.peaksR && file.peaksR.length === NUM_PEAKS) return file.peaksR;
-        if (file?.peaks && file.peaks.length === NUM_PEAKS) return file.peaks;
+        if (file?.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) return file.peaksR;
+        if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) return file.peaks;
         return peaksR.length > 0 ? peaksR : fallbackPeaksR;
     }, [peaksR, fallbackPeaksR, file]);
-    
+
     const progress = duration ? currentTime / duration : 0;
 
     // ── Audio sync & persistence ─────────────────────────────────────────────
@@ -345,14 +348,23 @@ const AudioPlayer = ({ src, title, size, file }) => {
         }
     }, [visualMode]);
 
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('sbc_audio_autoplay', autoplay);
+        }
+    }, [autoplay]);
+
     // Extra sync on audio source change or when the ref is attached
     useEffect(() => {
         if (audioRef.current) {
             audioRef.current.volume = isMuted ? 0 : volume;
             audioRef.current.muted = isMuted;
             audioRef.current.playbackRate = playbackRate;
+            if (autoplay) {
+                audioRef.current.play().catch(e => console.log('Autoplay blocked:', e));
+            }
         }
-    }, [src]);
+    }, [src, autoplay]);
 
     // ── Click outside to close overlays ─────────────────────────────────────
     useEffect(() => {
@@ -366,6 +378,28 @@ const AudioPlayer = ({ src, title, size, file }) => {
     }, []);
 
     // ── Controls ─────────────────────────────────────────────────────────────
+    const handleProgress = () => {
+        if (!audioRef.current) return;
+        const audio = audioRef.current;
+        if (audio.duration && audio.buffered.length > 0) {
+            let maxBuffered = 0;
+            for (let i = 0; i < audio.buffered.length; i++) {
+                const end = audio.buffered.end(i);
+                if (end > maxBuffered) maxBuffered = end;
+            }
+            const pct = (maxBuffered / audio.duration) * 100;
+            setDownloadProgress(pct);
+            if (maxBuffered >= audio.duration - 0.5) {
+                setIsLoadingMemory(false);
+            }
+        }
+    };
+
+    const handleCanPlayThrough = () => {
+        setIsLoadingMemory(false);
+        setDownloadProgress(100);
+    };
+
     const handlePlayPause = () => {
         if (!audioRef.current) return;
         isPlaying ? audioRef.current.pause() : audioRef.current.play().catch(e => console.error('Audio play error:', e));
@@ -373,14 +407,27 @@ const AudioPlayer = ({ src, title, size, file }) => {
 
     const handleSkip = (sec) => {
         if (!audioRef.current) return;
-        audioRef.current.currentTime = Math.max(0, Math.min(duration, audioRef.current.currentTime + sec));
+        const targetTime = audioRef.current.currentTime + sec;
+        if (isLoadingMemory) {
+            const maxSeekable = (downloadProgress / 100) * duration;
+            audioRef.current.currentTime = Math.max(0, Math.min(maxSeekable, targetTime));
+        } else {
+            audioRef.current.currentTime = Math.max(0, Math.min(duration, targetTime));
+        }
     };
 
     const handleWaveClick = (e) => {
         if (!duration) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        audioRef.current.currentTime = pct * duration;
+        if (isLoadingMemory) {
+            const loadPct = downloadProgress / 100;
+            if (pct <= loadPct) {
+                audioRef.current.currentTime = pct * duration;
+            }
+        } else {
+            audioRef.current.currentTime = pct * duration;
+        }
     };
 
     const handleVolumeChange = (e) => {
@@ -410,12 +457,12 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const mid = heightPx / 2;
         const playedX = progressPct * totalW;
         const loadX = (downloadProgress / 100) * totalW;
-        
+
         // Volume-responsive height: muted → nearly flat (5%), else scale 1:1 with volume
         const volScale = muted ? 0.05 : Math.max(0.05, vol);
 
         const n = peaks.length;
-        
+
         // Generate actual peaks path
         let pathActual = '';
         for (let i = 0; i < n; i++) {
@@ -424,14 +471,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
             pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
-        // Generate dummy fallback peaks path
-        let pathDummy = '';
-        const nF = fallbackPeaks.length;
-        for (let i = 0; i < nF; i++) {
-            const x = (i / (nF - 1)) * totalW;
-            const hh = Math.max(2, (fallbackPeaks[i] / 100) * (mid * 0.95) * volScale);
-            pathDummy += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
-        }
+        // Generate straight horizontal line path for unloaded sections
+        const pathStraight = `M0 ${mid} L${totalW} ${mid}`;
 
         return (
             <svg
@@ -449,7 +490,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <clipPath id={`clip-unplayed-${heightPx}`}>
                         <rect x={playedX} y={0} width={totalW - playedX} height={heightPx} />
                     </clipPath>
-                    
+
                     {/* Clips for downloaded vs loading zones */}
                     <clipPath id={`clip-loaded-${heightPx}`}>
                         <rect x={0} y={0} width={isDecoding ? loadX : totalW} height={heightPx} />
@@ -462,9 +503,27 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 {/* ── BACKGROUND (UNPLAYED) WAVE ── */}
                 {/* Loaded part: shows actual peaks in dark gray */}
                 <path d={pathActual} stroke="#48484a" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
-                {/* Unloaded part: shows dummy fallback peaks in even darker gray */}
+                {/* Unloaded part: shows a straight line, dark overlay, and buffering label */}
                 {isDecoding && (
-                    <path d={pathDummy} stroke="#2c2c2e" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loading-${heightPx})`} />
+                    <>
+                        <rect x={loadX} y={0} width={totalW - loadX} height={heightPx} fill="rgba(0, 0, 0, 0.45)" clipPath={`url(#clip-loading-${heightPx})`} />
+                        <path d={pathStraight} stroke="#3a3a3c" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loading-${heightPx})`} />
+                        {(totalW - loadX) > 140 && (
+                            <text
+                                x={loadX + (totalW - loadX) / 2}
+                                y={mid + 3}
+                                fill="rgba(255, 255, 255, 0.25)"
+                                fontSize="11"
+                                fontWeight="600"
+                                letterSpacing="0.06em"
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                style={{ pointerEvents: 'none', fontFamily: 'system-ui, sans-serif' }}
+                            >
+                                Buffering audio...
+                            </text>
+                        )}
+                    </>
                 )}
 
                 {/* ── FOREGROUND (PLAYED/ACTIVE) WAVE ── */}
@@ -503,7 +562,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
             {/* Hidden audio element */}
             <audio
                 ref={audioRef}
-                src={src}
+                src={src || ''}
                 crossOrigin="anonymous"
                 preload="auto"
                 onPlay={() => setIsPlaying(true)}
@@ -511,6 +570,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 onEnded={() => setIsPlaying(false)}
                 onDurationChange={(e) => setDuration(e.currentTarget.duration)}
                 onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                onProgress={handleProgress}
+                onCanPlayThrough={handleCanPlayThrough}
             />
 
             {/* ── Header ────────────────────────────────────────────────────── */}
@@ -547,13 +608,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 {visualMode === 'single' ? (
                     /* Single waveform */
                     <div className="relative w-full" style={{ height: '140px' }}>
-                        {renderWave(waveformPeaks, fallbackPeaks, 140, progress, downloadProgress, isDecoding, volume, isMuted)}
-                        {isDecoding && (
+                        {renderWave(waveformPeaks, fallbackPeaks, 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                        {isDecoding && !isLoadingMemory && (
                             <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
                                 <div className="flex items-center gap-2">
                                     <div className="w-2.5 h-2.5 border-[2px] border-[#f59e0b] border-t-transparent rounded-full animate-spin" />
                                     <span className="text-white text-[10px] font-bold tracking-wider">
-                                        {downloadProgress < 90 ? `Fetching: ${Math.round(downloadProgress)}%` : 'Analyzing…'}
+                                        Analyzing…
                                     </span>
                                 </div>
                                 <span className="text-[8px] text-zinc-400 font-medium tracking-widest uppercase">
@@ -567,18 +628,18 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <div className="flex flex-col relative">
                         <div className="relative" style={{ height: '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">L</span>
-                            {renderWave(waveformPeaks, fallbackPeaks, 72, progress, downloadProgress, isDecoding, volume, isMuted)}
+                            {renderWave(waveformPeaks, fallbackPeaks, 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
                         <div className="relative border-t border-white/[0.05]" style={{ height: '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
-                            {renderWave(waveformPeaksR, fallbackPeaksR, 72, progress, downloadProgress, isDecoding, volume, isMuted)}
+                            {renderWave(waveformPeaksR, fallbackPeaksR, 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
-                        {isDecoding && (
+                        {isDecoding && !isLoadingMemory && (
                             <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
                                 <div className="flex items-center gap-2">
                                     <div className="w-2.5 h-2.5 border-[2px] border-[#f59e0b] border-t-transparent rounded-full animate-spin" />
                                     <span className="text-white text-[10px] font-bold tracking-wider">
-                                        {downloadProgress < 90 ? `Fetching: ${Math.round(downloadProgress)}%` : 'Analyzing…'}
+                                        Analyzing…
                                     </span>
                                 </div>
                                 <span className="text-[8px] text-zinc-400 font-medium tracking-widest uppercase">
@@ -607,7 +668,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 <button
                     id="audio-play-pause"
                     onClick={handlePlayPause}
-                    className="text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer focus:outline-none"
+                    disabled={isLoadingMemory}
+                    className={`text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer focus:outline-none ${isLoadingMemory ? 'opacity-40 cursor-not-allowed' : ''}`}
                 >
                     {isPlaying
                         ? <Pause className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
@@ -654,8 +716,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                                 key={s}
                                                 onClick={() => setPlaybackRate(s)}
                                                 className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${playbackRate === s
-                                                        ? 'bg-[#f59e0b] text-black'
-                                                        : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                    ? 'bg-[#f59e0b] text-black'
+                                                    : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
                                             >
                                                 {s}×
@@ -673,8 +735,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                                 key={opt.label}
                                                 onClick={() => setShowTechInfo(opt.val)}
                                                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${showTechInfo === opt.val
-                                                        ? 'bg-[#f59e0b] text-black'
-                                                        : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                    ? 'bg-[#f59e0b] text-black'
+                                                    : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
                                             >
                                                 {opt.label}
@@ -692,8 +754,27 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                                 key={opt.val}
                                                 onClick={() => setVisualMode(opt.val)}
                                                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${visualMode === opt.val
-                                                        ? 'bg-[#f59e0b] text-black'
-                                                        : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                    ? 'bg-[#f59e0b] text-black'
+                                                    : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
+                                                    }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Autoplay toggle */}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[12px] text-zinc-300">Autoplay next</span>
+                                    <div className="flex items-center gap-1">
+                                        {[{ label: 'On', val: true }, { label: 'Off', val: false }].map(opt => (
+                                            <button
+                                                key={opt.label}
+                                                onClick={() => setAutoplay(opt.val)}
+                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${autoplay === opt.val
+                                                    ? 'bg-[#f59e0b] text-black'
+                                                    : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
                                             >
                                                 {opt.label}

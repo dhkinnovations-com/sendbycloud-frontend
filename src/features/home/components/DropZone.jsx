@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Plus, File, Folder, Video, Link, Loader2, X, Check } from 'lucide-react';
@@ -8,6 +8,7 @@ import {
     useImportFromLinkMutation,
     useLazyGetImportJobStatusQuery,
 } from '../api/homeApi';
+import { useLazyGetGoogleDriveUrlQuery } from '../../auth/api/auth';
 
 const DropZone = ({
     transferType,
@@ -26,6 +27,7 @@ const DropZone = ({
     onImportProgress,
     onImportDone,
     onImportCancelRef,
+    googleDriveConnected = false,
 }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
@@ -38,6 +40,19 @@ const DropZone = ({
 
     const [importFromLink] = useImportFromLinkMutation();
     const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
+    const [getGDriveUrl, { isLoading: isGDriveUrlLoading }] = useLazyGetGoogleDriveUrlQuery();
+
+    const handleConnectGDrive = async () => {
+        try {
+            const res = await getGDriveUrl().unwrap();
+            if (res.url) {
+                window.location.href = res.url;
+            }
+        } catch (err) {
+            console.error('Failed to initiate Google Drive connection:', err);
+            alert(err?.data?.msg || 'Failed to initiate Google Drive connection');
+        }
+    };
 
     const handleLinkSubmit = async () => {
         const urlString = linkInput.trim();
@@ -214,6 +229,44 @@ const DropZone = ({
                                         </button>
                                     </div>
                                 </motion.div>
+                            ) : transferType === 'gdrive-connect' ? (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                        border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
+                                >
+                                    {/* Close View Icon */}
+                                    <div
+                                        className="absolute top-2.5 right-2.5 p-1 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-colors z-20 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setTransferType(previousTransferType);
+                                        }}
+                                        title="Cancel"
+                                    >
+                                        <X className="w-3.5 h-3.5" strokeWidth={2.5} />
+                                    </div>
+
+                                    <h3 className="text-[12px] font-bold text-gray-800 dark:text-gray-200 mb-1">Google Drive Not Connected</h3>
+                                    <p className="text-[10px] text-gray-500 dark:text-zinc-400 mb-3 px-2">
+                                        Please connect your Google Drive account to import files directly.
+                                    </p>
+                                    <button
+                                        onClick={handleConnectGDrive}
+                                        disabled={isGDriveUrlLoading}
+                                        className="bg-[#2e3d8e] hover:bg-blue-700 text-white rounded-xl text-[12px] font-bold px-4 py-2 flex items-center justify-center transition-colors disabled:opacity-50 w-full max-w-[180px]"
+                                    >
+                                        {isGDriveUrlLoading ? (
+                                            <>
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                Connecting...
+                                            </>
+                                        ) : (
+                                            "Connect Google Drive"
+                                        )}
+                                    </button>
+                                </motion.div>
                             ) : transferType === 'link' ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
@@ -294,8 +347,13 @@ const DropZone = ({
                                                 setShowLoginModal(true);
                                                 return;
                                             }
+                                            const gConnected = googleDriveConnected || localStorage.getItem('googleDriveConnected') === 'true';
                                             setPreviousTransferType(transferType);
-                                            setTransferType('link');
+                                            if (gConnected) {
+                                                setTransferType('link');
+                                            } else {
+                                                setTransferType('gdrive-connect');
+                                            }
                                         }}
                                         title="Paste a link"
                                     >

@@ -249,10 +249,10 @@ const Login = () => {
             {!isTwoFactorRequired ? (
                 /* ── Standard login form ── */
                 <div>
-                    <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 7px', letterSpacing: '-.03em' }}>
+                    <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 6px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                         Welcome back
                     </h1>
-                    <p style={{ margin: '0 0 28px', fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 400 }}>
+                    <p style={{ margin: '0 0 24px', fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 400 }}>
                         Sign in to your SendByCloud account.
                     </p>
 
@@ -263,7 +263,7 @@ const Login = () => {
                         type="button"
                         onClick={handleGoogleSignIn}
                         disabled={isSocialLoading || isGoogleLoading}
-                        style={{ marginBottom: 24 }}
+                        style={{ marginBottom: 20 }}
                     >
                         <GoogleIcon />
                         {(isSocialLoading || isGoogleLoading) ? 'Connecting…' : 'Continue with Google'}
@@ -282,7 +282,7 @@ const Login = () => {
                             onChange={e => setEmail(e.target.value)}
                             placeholder="you@company.com"
                             required
-                            style={{ marginBottom: 20 }}
+                            style={{ marginBottom: 16 }}
                         />
 
                         {/* Password */}
@@ -292,7 +292,7 @@ const Login = () => {
                                 Forgot?
                             </Link>
                         </div>
-                        <div style={{ position: 'relative', marginBottom: 28 }}>
+                        <div style={{ position: 'relative', marginBottom: 22 }}>
                             <input
                                 id="sbc-login-password"
                                 className="sbc-auth-input"
