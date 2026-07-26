@@ -163,12 +163,12 @@ const AudioPlayer = ({ src, title, size, file }) => {
     const metadata = dynamicMeta || fallbackMeta;
 
     useEffect(() => {
-        if (!src) { 
-            setPeaks([]); 
-            setPeaksR([]); 
+        if (!src) {
+            setPeaks([]);
+            setPeaksR([]);
             setAudioUrl(null);
             setIsLoadingMemory(false);
-            return; 
+            return;
         }
         let cancelled = false;
 
@@ -253,7 +253,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     if (audio.numberOfChannels) {
                         actualChannels = audio.numberOfChannels === 1 ? 'Mono 1.0' : audio.numberOfChannels === 2 ? 'Stereo 2.0' : `${audio.numberOfChannels} Channels`;
                     }
-                    
+
                     let actualBitrate = fallbackMeta.bitrate;
                     if (!kbpsMatch && audio.duration > 0 && blob.size > 0) {
                         const kbps = Math.round((blob.size * 8) / audio.duration / 1000);
@@ -262,7 +262,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
 
                     const truePeakMax = Math.max(left.maxVal, right.maxVal);
                     const truePeakDb = truePeakMax > 0 ? (20 * Math.log10(truePeakMax)).toFixed(1) : '-∞';
-                    
+
                     const rmsAvg = (left.rms + right.rms) / 2;
                     const loudnessDb = rmsAvg > 0 ? (20 * Math.log10(rmsAvg) + 3).toFixed(1) : '-∞';
 
@@ -293,8 +293,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
             })();
         }
 
-        return () => { 
-            cancelled = true; 
+        return () => {
+            cancelled = true;
         };
     }, [src]);
 
@@ -458,12 +458,10 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const playedX = progressPct * totalW;
         const loadX = (downloadProgress / 100) * totalW;
 
-        // Volume-responsive height: muted → nearly flat (5%), else scale 1:1 with volume
         const volScale = muted ? 0.05 : Math.max(0.05, vol);
 
         const n = peaks.length;
 
-        // Generate actual peaks path
         let pathActual = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
@@ -471,7 +469,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
             pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
-        // Generate straight horizontal line path for unloaded sections
         const pathStraight = `M0 ${mid} L${totalW} ${mid}`;
 
         return (
@@ -556,7 +553,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
     return (
         <div
             ref={containerRef}
-            className={`w-full max-w-4xl mx-auto bg-[#1c1d21] border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_32px_64px_rgba(0,0,0,0.6)] flex flex-col font-sans select-none ${isFullscreen ? 'justify-center' : ''}`}
+            className={`w-full max-w-4xl mx-auto bg-[#1c1d21] border border-white/[0.08] rounded-2xl overflow-hidden flex flex-col font-sans select-none transition-all duration-300 ${isFullscreen ? 'justify-center' : ''} ${showTechInfo ? '-translate-y-8 sm:translate-y-0' : ''}`}
             style={{ minWidth: 0 }}
         >
             {/* Hidden audio element */}
@@ -574,12 +571,10 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 onCanPlayThrough={handleCanPlayThrough}
             />
 
-            {/* ── Header ────────────────────────────────────────────────────── */}
             <div className="pt-4"></div>
 
-            {/* ── Tech info bar (shown when toggled) ───────────────────────── */}
             {showTechInfo && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015]">
+                <div className="grid grid-cols-3 xl:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015] landscape:hidden xl:landscape:grid">
                     {[
                         { label: 'SAMPLE RATE', val: metadata.sampleRate },
                         { label: 'BIT DEPTH', val: metadata.bitDepth },
@@ -592,8 +587,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                             key={idx}
                             className={`flex flex-col p-3 sm:p-4 text-left border-white/[0.07]
                                 border-b xl:border-b-0
-                                ${idx % 2 === 0 ? 'border-r' : 'border-r-0'}
-                                sm:${idx % 3 !== 2 ? 'border-r' : 'border-r-0'}
+                                ${idx % 3 !== 2 ? 'border-r' : 'border-r-0'}
                                 xl:border-r xl:last:border-r-0
                             `}
                         >
@@ -685,8 +679,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <SkipForward15Icon className="w-8 h-8 sm:w-9 sm:h-9" />
                 </button>
             </div>
-
-            {/* ── Footer toolbar ────────────────────────────────────────────── */}
+            
             <div className="flex items-center justify-between px-4 sm:px-5 pb-4 pt-1 relative">
                 {/* Left: Settings + Volume */}
                 <div className="flex items-center gap-3">

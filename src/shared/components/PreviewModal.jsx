@@ -853,7 +853,7 @@ export const PreviewModal = ({
                                             )}
 
                                             <div className={`flex-1 min-w-0 p-[18px] flex items-stretch rounded-[20px] bg-[#191919] my-[10px] ${displayFiles.length <= 1 ? 'ml-0' : ''}`}>
-                                                <div ref={documentContainerRef} className="rounded-[14px] overflow-hidden bg-[#1c1d21] w-full flex flex-col relative justify-center items-center">
+                                                <div ref={documentContainerRef} className={`rounded-[14px] overflow-hidden w-full flex flex-col relative justify-center items-center ${activeAudioData ? 'bg-[#191919]' : 'bg-[#1c1d21]'}`}>
                                                     <div
                                                         className="w-full h-full"
                                                         ref={(node) => {
@@ -1635,7 +1635,10 @@ export const PreviewModal = ({
                             </div>
                         ) : activeVideoData ? (
                             <div className="w-full h-full flex items-center justify-center min-h-0 bg-[#1c1d21]">
-                                <div className="relative w-full h-full overflow-hidden bg-transparent">
+                                <div 
+                                    className="relative w-full overflow-hidden bg-transparent"
+                                    style={isCompactUi ? { height: `calc(100vw / ${videoAspect})`, maxHeight: '100%' } : { height: '100%' }}
+                                >
                                     <VideoPlayer
                                         src={activeVideoData.url}
                                         title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}

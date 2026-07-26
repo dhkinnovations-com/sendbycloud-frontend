@@ -347,13 +347,8 @@ const DropZone = ({
                                                 setShowLoginModal(true);
                                                 return;
                                             }
-                                            const gConnected = googleDriveConnected || localStorage.getItem('googleDriveConnected') === 'true';
                                             setPreviousTransferType(transferType);
-                                            if (gConnected) {
-                                                setTransferType('link');
-                                            } else {
-                                                setTransferType('gdrive-connect');
-                                            }
+                                            setTransferType('link');
                                         }}
                                         title="Paste a link"
                                     >
