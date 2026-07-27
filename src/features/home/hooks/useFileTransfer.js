@@ -213,13 +213,13 @@ export const useFileTransfer = ({
             const handleFailure = (errorMsg) => {
                 if (handled) return;
                 handled = true;
-                
+
                 if (isUploadCancelled()) {
                     reject(new Error('UPLOAD_CANCELLED'));
                     return;
                 }
                 if (committedBytes > 0) onProgressDelta(-committedBytes);
-                
+
                 if (retryCount < MAX_RETRIES) {
                     const delay = Math.min(10000, 1000 * Math.pow(2, retryCount));
                     setTimeout(() => {
@@ -312,7 +312,7 @@ export const useFileTransfer = ({
                 });
                 const mx = Math.max(...raw) || 1;
                 const peaks = raw.map(p => Math.max(2, Math.min(98, Math.pow(p / mx, 0.85) * 98)));
-                
+
                 let peaksR = peaks;
                 if (audioBuffer.numberOfChannels >= 2) {
                     const channelDataR = audioBuffer.getChannelData(1);

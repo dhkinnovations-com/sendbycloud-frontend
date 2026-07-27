@@ -4,10 +4,10 @@
 export const formatBytes = (bytes) => {
     const val = Number(bytes);
     if (isNaN(val) || val <= 0) return '0 B';
-    if (val < 1000) return val + ' B';
-    if (val < 1000 * 1000) return (val / 1000).toFixed(1) + ' KB';
-    if (val < 1000 * 1000 * 1000) return (val / (1000 * 1000)).toFixed(1) + ' MB';
-    return (val / (1000 * 1000 * 1000)).toFixed(2) + ' GB';
+    if (val < 1024) return val + ' B';
+    if (val < 1024 * 1024) return (val / 1024).toFixed(1) + ' KB';
+    if (val < 1024 * 1024 * 1024) return (val / (1024 * 1024)).toFixed(1) + ' MB';
+    return (val / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
 };
 
 /**

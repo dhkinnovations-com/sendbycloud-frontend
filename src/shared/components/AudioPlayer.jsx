@@ -91,8 +91,10 @@ const AudioPlayer = ({ src, title, size, file }) => {
     const [dynamicMeta, setDynamicMeta] = useState(null);
 
     const [downloadProgress, setDownloadProgress] = useState(0);
-    const [isLoadingMemory, setIsLoadingMemory] = useState(true);
+    const [isLoadingMemory, setIsLoadingMemory] = useState(false);
+    const [isBuffering, setIsBuffering] = useState(false);
     const activeObjectUrlRef = useRef(null);
+    const hasAutoPlayed10PercentRef = useRef(false);
 
     const [showSettings, setShowSettings] = useState(false);
     const [playbackRate, setPlaybackRate] = useState(() => {
@@ -176,43 +178,16 @@ const AudioPlayer = ({ src, title, size, file }) => {
         if (!src) {
             setPeaks([]);
             setPeaksR([]);
-            setAudioUrl(null);
             setIsLoadingMemory(false);
             return;
         }
-        let cancelled = false;
-
-        const extractPeaksAndStats = (channelData) => {
-            const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
-            let maxVal = 0;
-            let sumSq = 0;
-            const raw = Array.from({ length: NUM_PEAKS }, (_, i) => {
-                let sum = 0;
-                for (let j = 0; j < block && (i * block + j) < channelData.length; j++) {
-                    const val = channelData[i * block + j];
-                    const absVal = Math.abs(val);
-                    sum += absVal;
-                    if (absVal > maxVal) maxVal = absVal;
-                    sumSq += val * val;
-                }
-                return sum / block;
-            });
-            const mx = Math.max(...raw) || 1;
-            const peaks = raw.map(p => Math.max(2, Math.min(98, Math.pow(p / mx, 0.85) * 98)));
-            const rms = Math.sqrt(sumSq / channelData.length);
-            return { peaks, maxVal, rms };
-        };
 
         const isFlat = (arr) => {
             if (!arr || arr.length < 10) return true;
             const min = Math.min(...arr);
             const closeToMinCount = arr.filter(v => v <= min + 1).length;
             const percentMin = closeToMinCount / arr.length;
-            if (percentMin > 0.80) {
-                console.warn(`[AudioPlayer] Flat waveform detected (${(percentMin * 100).toFixed(1)}% baseline). Rejecting server peaks.`);
-                return true;
-            }
-            return false;
+            return percentMin > 0.80;
         };
 
         let hasPeaks = false;
@@ -231,81 +206,16 @@ const AudioPlayer = ({ src, title, size, file }) => {
             } catch (_) { }
         }
 
-        setIsDecoding(!hasPeaks);
+        setIsDecoding(false);
         setIsLoadingMemory(true);
         setDownloadProgress(0);
+        hasAutoPlayed10PercentRef.current = false;
 
         if (!hasPeaks) {
-            setPeaks([]);
-            setPeaksR([]);
-
-            (async () => {
-                try {
-                    const res = await fetch(src);
-                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                    const blob = await res.blob();
-                    if (cancelled) return;
-
-                    const buf = await blob.arrayBuffer();
-                    const Ctx = window.AudioContext || window.webkitAudioContext;
-                    if (!Ctx) throw new Error('No WebAudio');
-                    const ctx = new Ctx();
-                    const audio = await ctx.decodeAudioData(buf);
-                    await ctx.close();
-                    if (cancelled) return;
-
-                    const left = extractPeaksAndStats(audio.getChannelData(0));
-                    const right = audio.numberOfChannels >= 2
-                        ? extractPeaksAndStats(audio.getChannelData(1))
-                        : left;
-
-                    let actualChannels = fallbackMeta.channels;
-                    if (audio.numberOfChannels) {
-                        actualChannels = audio.numberOfChannels === 1 ? 'Mono 1.0' : audio.numberOfChannels === 2 ? 'Stereo 2.0' : `${audio.numberOfChannels} Channels`;
-                    }
-
-                    let actualBitrate = fallbackMeta.bitrate;
-                    if (!kbpsMatch && audio.duration > 0 && blob.size > 0) {
-                        const kbps = Math.round((blob.size * 8) / audio.duration / 1000);
-                        actualBitrate = `${kbps} kbps`;
-                    }
-
-                    const truePeakMax = Math.max(left.maxVal, right.maxVal);
-                    const truePeakDb = truePeakMax > 0 ? (20 * Math.log10(truePeakMax)).toFixed(1) : '-∞';
-
-                    const rmsAvg = (left.rms + right.rms) / 2;
-                    const loudnessDb = rmsAvg > 0 ? (20 * Math.log10(rmsAvg) + 3).toFixed(1) : '-∞';
-
-                    setDynamicMeta({
-                        ...fallbackMeta,
-                        sampleRate: `${(audio.sampleRate / 1000).toFixed(1)} kHz`,
-                        channels: actualChannels,
-                        bitrate: actualBitrate,
-                        truePeak: `${truePeakDb} dBTP`,
-                        loudness: `${loudnessDb} LUFS`
-                    });
-
-                    const normL = left.peaks;
-                    const normR = right.peaks;
-
-                    if (!cancelled) {
-                        setPeaks(normL);
-                        setPeaksR(normR);
-                        setIsDecoding(false);
-                        try { window.localStorage.setItem(cacheKey(src), JSON.stringify({ l: normL, r: normR })); } catch (_) { }
-                    }
-                } catch (err) {
-                    console.error('[AudioPlayer] decode error:', err);
-                    if (!cancelled) {
-                        setIsDecoding(false);
-                    }
-                }
-            })();
+            const fallbackWave = generatePeaks(src || title || 'audio');
+            setPeaks(fallbackWave);
+            setPeaksR(fallbackWave);
         }
-
-        return () => {
-            cancelled = true;
-        };
     }, [src]);
 
     const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
@@ -398,7 +308,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 if (end > maxBuffered) maxBuffered = end;
             }
             const pct = (maxBuffered / audio.duration) * 100;
-            setDownloadProgress(pct);
+            setDownloadProgress((prev) => Math.max(prev, pct));
+
+            if (pct >= 10 && !hasAutoPlayed10PercentRef.current) {
+                hasAutoPlayed10PercentRef.current = true;
+                audio.play().then(() => setIsPlaying(true)).catch(e => console.log('10% buffered play:', e));
+            }
+
             if (maxBuffered >= audio.duration - 0.5) {
                 setIsLoadingMemory(false);
             }
@@ -470,91 +386,93 @@ const AudioPlayer = ({ src, title, size, file }) => {
 
         const volScale = muted ? 0.05 : Math.max(0.05, vol);
 
-        const n = peaks.length;
+        const activePeaks = (peaks && peaks.length === NUM_PEAKS) ? peaks : fallbackPeaks;
+        const n = activePeaks.length;
 
         let pathActual = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
-            const hh = Math.max(2, (peaks[i] / 100) * (mid * 0.95) * volScale);
+            const hh = Math.max(2, (activePeaks[i] / 100) * (mid * 0.95) * volScale);
             pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
-        const pathStraight = `M0 ${mid} L${totalW} ${mid}`;
-
         return (
-            <svg
-                width="100%"
-                height={heightPx}
-                viewBox={`0 0 ${totalW} ${heightPx}`}
-                preserveAspectRatio="none"
-                className="absolute inset-0 w-full h-full cursor-pointer"
-                onClick={handleWaveClick}
-            >
-                <defs>
-                    <clipPath id={`clip-played-${heightPx}`}>
-                        <rect x={0} y={0} width={playedX} height={heightPx} />
-                    </clipPath>
-                    <clipPath id={`clip-unplayed-${heightPx}`}>
-                        <rect x={playedX} y={0} width={totalW - playedX} height={heightPx} />
-                    </clipPath>
+            <div className="relative w-full h-full">
+                <svg
+                    width="100%"
+                    height={heightPx}
+                    viewBox={`0 0 ${totalW} ${heightPx}`}
+                    preserveAspectRatio="none"
+                    className="absolute inset-0 w-full h-full cursor-pointer"
+                    onClick={handleWaveClick}
+                >
+                    <defs>
+                        <clipPath id={`clip-played-${heightPx}`}>
+                            <rect x={0} y={0} width={playedX} height={heightPx} />
+                        </clipPath>
+                        <clipPath id={`clip-loaded-${heightPx}`}>
+                            <rect x={0} y={0} width={loadX} height={heightPx} />
+                        </clipPath>
+                        <clipPath id={`clip-unloaded-${heightPx}`}>
+                            <rect x={loadX} y={0} width={Math.max(0, totalW - loadX)} height={heightPx} />
+                        </clipPath>
+                    </defs>
 
-                    {/* Clips for downloaded vs loading zones */}
-                    <clipPath id={`clip-loaded-${heightPx}`}>
-                        <rect x={0} y={0} width={isDecoding ? loadX : totalW} height={heightPx} />
-                    </clipPath>
-                    <clipPath id={`clip-loading-${heightPx}`}>
-                        <rect x={isDecoding ? loadX : totalW} y={0} width={isDecoding ? totalW - loadX : 0} height={heightPx} />
-                    </clipPath>
-                </defs>
+                    {/* ── UNLOADED WAVE (Dim dark gray) ── */}
+                    <path d={pathActual} stroke="#2e2e30" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-unloaded-${heightPx})`} />
 
-                {/* ── BACKGROUND (UNPLAYED) WAVE ── */}
-                {/* Loaded part: shows actual peaks in dark gray */}
-                <path d={pathActual} stroke="#48484a" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
-                {/* Unloaded part: shows a straight line, dark overlay, and buffering label */}
-                {isDecoding && (
-                    <>
-                        <rect x={loadX} y={0} width={totalW - loadX} height={heightPx} fill="rgba(0, 0, 0, 0.45)" clipPath={`url(#clip-loading-${heightPx})`} />
-                        <path d={pathStraight} stroke="#3a3a3c" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loading-${heightPx})`} />
-                        {(totalW - loadX) > 140 && (
-                            <text
-                                x={loadX + (totalW - loadX) / 2}
-                                y={mid + 3}
-                                fill="rgba(255, 255, 255, 0.25)"
-                                fontSize="11"
-                                fontWeight="600"
-                                letterSpacing="0.06em"
-                                textAnchor="middle"
-                                dominantBaseline="middle"
-                                style={{ pointerEvents: 'none', fontFamily: 'system-ui, sans-serif' }}
-                            >
-                                Buffering audio...
-                            </text>
+                    {/* ── LOADED WAVE (Dark gray) ── */}
+                    <path d={pathActual} stroke="#58585b" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
+
+                    {/* ── FOREGROUND PLAYED WAVE (Amber accent) ── */}
+                    <path d={pathActual} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
+
+                    {/* ── LINEAR MOVING LOADER BAR (Linear left to right) ── */}
+                    {downloadProgress > 0 && downloadProgress < 100 && (
+                        <g transform={`translate(${loadX}, 0)`}>
+                            <rect x={-1.5} y={0} width={3} height={heightPx} fill="#f59e0b" opacity={0.9} />
+                        </g>
+                    )}
+
+                    {/* Playhead line */}
+                    {duration > 0 && (
+                        <g transform={`translate(${playedX}, 0)`}>
+                            <rect x={-0.75} y={0} width={1.5} height={heightPx} fill={ACCENT} opacity={0.95} />
+                            <circle cx={0} cy={0} r={4} fill={ACCENT} />
+                            <circle cx={0} cy={heightPx} r={4} fill={ACCENT} />
+                        </g>
+                    )}
+                </svg>
+
+                {/* ── LINEAR PROGRESS BAR ON TOP OF WAVEFORM ── */}
+                {downloadProgress < 100 && (
+                    <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/10 overflow-hidden pointer-events-none z-20">
+                        {downloadProgress === 0 ? (
+                            <>
+                                <style>{`
+                                    @keyframes sbc_linear_slide {
+                                        0% { left: -30%; width: 30%; }
+                                        50% { left: 100%; width: 30%; }
+                                        100% { left: 100%; width: 30%; }
+                                    }
+                                `}</style>
+                                <div
+                                    className="absolute h-full bg-[#f59e0b]"
+                                    style={{
+                                        animation: 'sbc_linear_slide 1.5s infinite linear',
+                                        boxShadow: '0 0 8px #f59e0b'
+                                    }}
+                                />
+                            </>
+                        ) : (
+                            <div
+                                className="h-full bg-[#f59e0b] transition-all duration-150 ease-out shadow-[0_0_8px_#f59e0b]"
+                                style={{ width: `${downloadProgress}%` }}
+                            />
                         )}
-                    </>
+                    </div>
                 )}
-
-                {/* ── FOREGROUND (PLAYED/ACTIVE) WAVE ── */}
-                {/* Played part: shows actual peaks in amber */}
-                <path d={pathActual} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
-
-                {/* Loading Front vertical line indicator */}
-                {isDecoding && downloadProgress > 0 && downloadProgress < 100 && (
-                    <g transform={`translate(${loadX}, 0)`}>
-                        <rect x={-1} y={0} width={2} height={heightPx} fill="#f59e0b" opacity={0.8} />
-                        <line x1={0} y1={0} x2={0} y2={heightPx} stroke="#f59e0b" strokeWidth="1" strokeDasharray="2,2" />
-                    </g>
-                )}
-
-                {/* Playhead line */}
-                {duration > 0 && (
-                    <g transform={`translate(${playedX}, 0)`}>
-                        <rect x={-0.75} y={0} width={1.5} height={heightPx} fill={ACCENT} opacity={0.95} />
-                        {/* dot handle at top and bottom */}
-                        <circle cx={0} cy={0} r={4} fill={ACCENT} />
-                        <circle cx={0} cy={heightPx} r={4} fill={ACCENT} />
-                    </g>
-                )}
-            </svg>
+            </div>
         );
     };
 
@@ -572,13 +490,20 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 src={src || ''}
                 crossOrigin="anonymous"
                 preload="auto"
-                onPlay={() => setIsPlaying(true)}
+                onPlay={() => { setIsPlaying(true); setIsBuffering(false); }}
+                onPlaying={() => { setIsPlaying(true); setIsBuffering(false); }}
                 onPause={() => setIsPlaying(false)}
-                onEnded={() => setIsPlaying(false)}
+                onEnded={() => { setIsPlaying(false); setIsBuffering(false); }}
+                onWaiting={() => setIsBuffering(true)}
+                onLoadStart={() => setIsBuffering(true)}
+                onCanPlay={() => setIsBuffering(false)}
+                onCanPlayThrough={() => { setIsBuffering(false); setIsLoadingMemory(false); setDownloadProgress(100); }}
                 onDurationChange={(e) => setDuration(e.currentTarget.duration)}
-                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                onTimeUpdate={(e) => {
+                    setCurrentTime(e.currentTarget.currentTime);
+                    if (e.currentTarget.currentTime > 0) setIsBuffering(false);
+                }}
                 onProgress={handleProgress}
-                onCanPlayThrough={handleCanPlayThrough}
             />
 
             <div className="pt-4"></div>
@@ -672,13 +597,19 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 <button
                     id="audio-play-pause"
                     onClick={handlePlayPause}
-                    disabled={isLoadingMemory}
-                    className={`text-white hover:scale-105 active:scale-95 transition-transform cursor-pointer focus:outline-none ${isLoadingMemory ? 'opacity-40 cursor-not-allowed' : ''}`}
+                    disabled={downloadProgress < 10}
+                    className={`transition-all focus:outline-none relative flex items-center justify-center min-w-[48px] min-h-[48px] ${downloadProgress < 10
+                        ? 'opacity-40 cursor-not-allowed text-zinc-500'
+                        : 'text-white hover:scale-105 active:scale-95 cursor-pointer'
+                        }`}
                 >
-                    {isPlaying
-                        ? <Pause className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
-                        : <Play className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
-                    }
+                    {downloadProgress < 10 ? (
+                        <Pause className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
+                    ) : isPlaying ? (
+                        <Pause className="w-10 h-10 sm:w-12 sm:h-12 fill-white" strokeWidth={0} />
+                    ) : (
+                        <Play className="w-10 h-10 sm:w-12 sm:h-12 fill-white ml-1" strokeWidth={0} />
+                    )}
                 </button>
 
                 <button
