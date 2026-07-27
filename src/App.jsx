@@ -68,7 +68,9 @@ const AppContent = () => {
     return () => clearInterval(interval);
   }, [loginTimestamp, dispatch]);
 
-useEffect(() => {
+
+
+  useEffect(() => {
     let scrollTimeout;
     const handleScroll = () => {
       document.documentElement.classList.add('is-scrolling');

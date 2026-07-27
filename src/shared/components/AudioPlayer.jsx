@@ -308,7 +308,12 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 if (end > maxBuffered) maxBuffered = end;
             }
             const pct = (maxBuffered / audio.duration) * 100;
-            setDownloadProgress((prev) => Math.max(prev, pct));
+            const roundedPct = Math.round(pct);
+
+            setDownloadProgress((prev) => {
+                if (Math.abs(prev - roundedPct) < 1) return prev;
+                return Math.max(prev, roundedPct);
+            });
 
             if (pct >= 10 && !hasAutoPlayed10PercentRef.current) {
                 hasAutoPlayed10PercentRef.current = true;
@@ -319,6 +324,15 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 setIsLoadingMemory(false);
             }
         }
+    };
+
+    const handleTimeUpdate = (e) => {
+        const time = e.currentTarget.currentTime;
+        setCurrentTime((prev) => {
+            if (Math.abs(prev - time) < 0.25) return prev;
+            return time;
+        });
+        if (time > 0) setIsBuffering(false);
     };
 
     const handleCanPlayThrough = () => {
@@ -418,21 +432,32 @@ const AudioPlayer = ({ src, title, size, file }) => {
                         </clipPath>
                     </defs>
 
-                    {/* ── UNLOADED WAVE (Dim dark gray) ── */}
-                    <path d={pathActual} stroke="#2e2e30" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-unloaded-${heightPx})`} />
+                    {/* ── UNLOADED WAVE (Flat line in the middle) ── */}
+                    <path d={`M0 ${mid} L${totalW} ${mid}`} stroke="#2e2e30" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-unloaded-${heightPx})`} />
 
-                    {/* ── LOADED WAVE (Dark gray) ── */}
-                    <path d={pathActual} stroke="#58585b" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
-
-                    {/* ── FOREGROUND PLAYED WAVE (Amber accent) ── */}
-                    <path d={pathActual} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
-
-                    {/* ── LINEAR MOVING LOADER BAR (Linear left to right) ── */}
-                    {downloadProgress > 0 && downloadProgress < 100 && (
-                        <g transform={`translate(${loadX}, 0)`}>
-                            <rect x={-1.5} y={0} width={3} height={heightPx} fill="#f59e0b" opacity={0.9} />
+                    {/* ── UNLOADED REGION OVERLAY MASK & TEXT ── */}
+                    {downloadProgress < 100 && (
+                        <g clipPath={`url(#clip-unloaded-${heightPx})`}>
+                            <rect x={loadX} y={0} width={Math.max(0, totalW - loadX)} height={heightPx} fill="rgba(15, 16, 20, 0.6)" />
+                            <text
+                                x={loadX + (totalW - loadX) / 2}
+                                y={mid + 5}
+                                fill="#4b4d56"
+                                fontSize="20"
+                                fontWeight="800"
+                                textAnchor="middle"
+                                style={{ letterSpacing: '0.05em', pointerEvents: 'none' }}
+                            >
+                                Analyzing audio...
+                            </text>
                         </g>
                     )}
+
+                    {/* ── LOADED WAVE (Dark gray peaks) ── */}
+                    <path d={pathActual} stroke="#58585b" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
+
+                    {/* ── FOREGROUND PLAYED WAVE (Amber accent peaks) ── */}
+                    <path d={pathActual} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
 
                     {/* Playhead line */}
                     {duration > 0 && (
@@ -443,35 +468,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
                         </g>
                     )}
                 </svg>
-
-                {/* ── LINEAR PROGRESS BAR ON TOP OF WAVEFORM ── */}
-                {downloadProgress < 100 && (
-                    <div className="absolute top-0 left-0 right-0 h-[3px] bg-white/10 overflow-hidden pointer-events-none z-20">
-                        {downloadProgress === 0 ? (
-                            <>
-                                <style>{`
-                                    @keyframes sbc_linear_slide {
-                                        0% { left: -30%; width: 30%; }
-                                        50% { left: 100%; width: 30%; }
-                                        100% { left: 100%; width: 30%; }
-                                    }
-                                `}</style>
-                                <div
-                                    className="absolute h-full bg-[#f59e0b]"
-                                    style={{
-                                        animation: 'sbc_linear_slide 1.5s infinite linear',
-                                        boxShadow: '0 0 8px #f59e0b'
-                                    }}
-                                />
-                            </>
-                        ) : (
-                            <div
-                                className="h-full bg-[#f59e0b] transition-all duration-150 ease-out shadow-[0_0_8px_#f59e0b]"
-                                style={{ width: `${downloadProgress}%` }}
-                            />
-                        )}
-                    </div>
-                )}
             </div>
         );
     };
@@ -499,10 +495,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 onCanPlay={() => setIsBuffering(false)}
                 onCanPlayThrough={() => { setIsBuffering(false); setIsLoadingMemory(false); setDownloadProgress(100); }}
                 onDurationChange={(e) => setDuration(e.currentTarget.duration)}
-                onTimeUpdate={(e) => {
-                    setCurrentTime(e.currentTarget.currentTime);
-                    if (e.currentTarget.currentTime > 0) setIsBuffering(false);
-                }}
+                onTimeUpdate={handleTimeUpdate}
                 onProgress={handleProgress}
             />
 
