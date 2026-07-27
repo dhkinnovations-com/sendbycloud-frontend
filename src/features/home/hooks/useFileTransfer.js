@@ -18,6 +18,15 @@ import { formatBytes } from '../../../shared/utils/formatBytes';
 import { baseApi } from '../../../app/baseApi';
 
 
+const generateShortId = (length = 8) => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
+};
+
 export const useFileTransfer = ({
     uploadedFiles,
     setUploadedFiles,
@@ -594,6 +603,7 @@ export const useFileTransfer = ({
             }
 
             // ─── STANDARD MULTIPART UPLOAD FLOW ───
+            const txId = generateShortId();
             await measureUploadSpeed();
 
             if (isUploadCancelled()) {
@@ -606,7 +616,7 @@ export const useFileTransfer = ({
             if (localFiles.length > 0) {
                 const multipartResults = await Promise.all(
                     localFiles.map((file) =>
-                        initiateMultipart({ fileName: file.name, fileType: file.type }).unwrap()
+                        initiateMultipart({ fileName: file.name, fileType: file.type, transferId: txId }).unwrap()
                     )
                 );
 
@@ -707,6 +717,7 @@ export const useFileTransfer = ({
 
             const finalizeResponse = await finalizeTransfer({
                 body: {
+                    transferId: txId,
                     senderEmail,
                     recevierEmails: recipients,
                     files: allCompleted,

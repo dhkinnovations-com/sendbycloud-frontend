@@ -327,10 +327,10 @@ export const PreviewModal = ({
     const formatBytes = (bytes) => {
         const val = Number(bytes);
         if (isNaN(val) || val <= 0) return '0 B';
-        if (val < 1024) return val + ' B';
-        if (val < 1024 * 1024) return (val / 1024).toFixed(1) + ' KB';
-        if (val < 1024 * 1024 * 1024) return (val / (1024 * 1024)).toFixed(1) + ' MB';
-        return (val / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        if (val < 1000) return val + ' B';
+        if (val < 1000 * 1000) return (val / 1000).toFixed(1) + ' KB';
+        if (val < 1000 * 1000 * 1000) return (val / (1000 * 1000)).toFixed(1) + ' MB';
+        return (val / (1000 * 1000 * 1000)).toFixed(2) + ' GB';
     };
 
     const handleDownloadClick = async (fileKey) => {
@@ -1230,7 +1230,7 @@ export const PreviewModal = ({
                                         ) : (
                                             <>
                                                 {/* Mobile Header */}
-                                                <div className={`${!isCompactUi ? 'flex sm:hidden' : 'flex'} shrink-0 flex-col px-4 pt-8 pb-4 z-20 bg-transparent gap-8`}>
+                                                <div className={`${!isCompactUi ? 'flex sm:hidden' : 'flex'} shrink-0 flex-col px-4 pt-5 pb-2 z-20 bg-transparent gap-4`}>
                                                     <div className="flex items-center justify-between w-full">
                                                         <button
                                                             type="button"

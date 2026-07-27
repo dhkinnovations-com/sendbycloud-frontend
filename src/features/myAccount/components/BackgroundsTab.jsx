@@ -748,7 +748,7 @@ const BackgroundsTab = () => {
                                                 {bg.size && (
                                                     <>
                                                         <span>•</span>
-                                                        <span>{(bg.size / (1024 * 1024)).toFixed(2)} MB</span>
+                                                        <span>{(bg.size / (1000 * 1000)).toFixed(2)} MB</span>
                                                     </>
                                                 )}
                                                 {bg.type === 'video' && bg.duration && (

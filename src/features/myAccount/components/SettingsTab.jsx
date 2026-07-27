@@ -304,6 +304,7 @@ const SettingsTab = () => {
     const totalVideos = settings.totalVideos || 0;
     const transcodedMinutes = settings.transcodedMinutes || 0;
     const transcodedQualities = settings.transcodedQualities || 0;
+    const transcodedStorage = settings.transcodedStorage || 0;
     const transcodedResolutions = settings.transcodedResolutions || {
         "4K": 0,
         "2K": 0,
@@ -478,11 +479,15 @@ const SettingsTab = () => {
                             </div>
                             <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/[.04]">
                                 <span className="text-[11px] text-slate-500 dark:text-white/40 font-medium">Transcoded Minutes</span>
-                                <span className="text-[13px] font-black text-slate-900 dark:text-white">{transcodedMinutes} <span className="text-[10px] font-bold text-slate-400 dark:text-white/30">mins</span></span>
+                                <span className="text-[13px] font-black text-slate-900 dark:text-white">{transcodedMinutes}</span>
                             </div>
-                            <div className="flex items-center justify-between py-1.5">
+                            <div className="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-white/[.04]">
                                 <span className="text-[11px] text-slate-500 dark:text-white/40 font-medium">Qualities</span>
                                 <span className="text-[13px] font-black text-slate-900 dark:text-white">{transcodedQualities}</span>
+                            </div>
+                            <div className="flex items-center justify-between py-1.5">
+                                <span className="text-[11px] text-slate-500 dark:text-white/40 font-medium">Transcoded Storage</span>
+                                <span className="text-[13px] font-black text-slate-900 dark:text-white">{formatBytes(transcodedStorage)}</span>
                             </div>
                         </div>
                         {/* Right column: resolution breakdown */}

@@ -121,6 +121,16 @@ const AudioPlayer = ({ src, title, size, file }) => {
         return true;
     });
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [isMobileLandscape, setIsMobileLandscape] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const query = window.matchMedia('(max-width: 932px) and (orientation: landscape), (max-height: 520px)');
+        const update = () => setIsMobileLandscape(query.matches);
+        update();
+        query.addEventListener('change', update);
+        return () => query.removeEventListener('change', update);
+    }, []);
 
     const settingsRef = useRef(null);
     const volumeRef = useRef(null);
@@ -553,7 +563,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
     return (
         <div
             ref={containerRef}
-            className={`w-full max-w-4xl mx-auto bg-[#1c1d21] border border-white/[0.08] rounded-2xl overflow-hidden flex flex-col font-sans select-none transition-all duration-300 ${isFullscreen ? 'justify-center' : ''} ${showTechInfo ? '-translate-y-8 sm:translate-y-0' : ''}`}
+            className={`w-full max-w-4xl mx-auto bg-[#1c1d21] border border-white/[0.08] rounded-2xl flex flex-col font-sans select-none transition-all duration-300 ${isFullscreen ? 'justify-center' : ''}`}
             style={{ minWidth: 0 }}
         >
             {/* Hidden audio element */}
@@ -598,11 +608,11 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 </div>
             )}
 
-            <div className="mx-4 sm:mx-5 mt-3 mb-0 relative rounded-xl overflow-hidden" style={{ background: '#0f1014' }}>
+            <div className={`mx-4 sm:mx-5 relative rounded-xl overflow-hidden ${isMobileLandscape ? 'mt-1.5' : 'mt-3 mb-0'}`} style={{ background: '#0f1014' }}>
                 {visualMode === 'single' ? (
                     /* Single waveform */
-                    <div className="relative w-full" style={{ height: '140px' }}>
-                        {renderWave(waveformPeaks, fallbackPeaks, 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                    <div className="relative w-full" style={{ height: isMobileLandscape ? '64px' : '140px' }}>
+                        {renderWave(waveformPeaks, fallbackPeaks, isMobileLandscape ? 64 : 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         {isDecoding && !isLoadingMemory && (
                             <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
                                 <div className="flex items-center gap-2">
@@ -620,13 +630,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 ) : (
                     /* L / R dual waveform */
                     <div className="flex flex-col relative">
-                        <div className="relative" style={{ height: '72px' }}>
+                        <div className="relative" style={{ height: isMobileLandscape ? '36px' : '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">L</span>
-                            {renderWave(waveformPeaks, fallbackPeaks, 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                            {renderWave(waveformPeaks, fallbackPeaks, isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
-                        <div className="relative border-t border-white/[0.05]" style={{ height: '72px' }}>
+                        <div className="relative border-t border-white/[0.05]" style={{ height: isMobileLandscape ? '36px' : '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
-                            {renderWave(waveformPeaksR, fallbackPeaksR, 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                            {renderWave(waveformPeaksR, fallbackPeaksR, isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
                         {isDecoding && !isLoadingMemory && (
                             <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
@@ -650,7 +660,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 <span className="text-[11px] sm:text-[12px] font-semibold text-zinc-400 tabular-nums">{fmtRemaining(duration, currentTime)}</span>
             </div>
 
-            <div className="flex items-center justify-center gap-8 sm:gap-10 py-4">
+            <div className={`flex items-center justify-center gap-8 sm:gap-10 ${isMobileLandscape ? 'py-1.5' : 'py-4'}`}>
                 <button
                     id="audio-skip-back"
                     onClick={() => handleSkip(-15)}
@@ -679,8 +689,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <SkipForward15Icon className="w-8 h-8 sm:w-9 sm:h-9" />
                 </button>
             </div>
-            
-            <div className="flex items-center justify-between px-4 sm:px-5 pb-4 pt-1 relative">
+
+            <div className={`flex items-center justify-between px-4 sm:px-5 relative ${isMobileLandscape ? 'pb-2 pt-0.5' : 'pb-4 pt-1'}`}>
                 {/* Left: Settings + Volume */}
                 <div className="flex items-center gap-3">
                     {/* Settings button */}
@@ -697,18 +707,18 @@ const AudioPlayer = ({ src, title, size, file }) => {
                         {showSettings && (
                             <div
                                 id="audio-settings-panel"
-                                className="absolute bottom-full left-0 mb-2 z-50 rounded-xl border border-white/[0.1] shadow-2xl p-4 flex flex-col gap-4 min-w-[200px]"
+                                className={`absolute bottom-full left-0 mb-2 z-50 rounded-xl border border-white/[0.1] shadow-2xl flex flex-col min-w-[200px] ${isMobileLandscape ? 'p-2.5 gap-2.5' : 'p-4 gap-4'}`}
                                 style={{ background: '#1c1e26' }}
                             >
                                 {/* Playback speed */}
                                 <div>
-                                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500 mb-2">Playback Speed</p>
-                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className={`font-black uppercase tracking-widest text-zinc-500 ${isMobileLandscape ? 'text-[8px] mb-1' : 'text-[9px] mb-2'}`}>Playback Speed</p>
+                                    <div className={`flex items-center flex-wrap ${isMobileLandscape ? 'gap-1' : 'gap-1.5'}`}>
                                         {SPEEDS.map(s => (
                                             <button
                                                 key={s}
                                                 onClick={() => setPlaybackRate(s)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors focus:outline-none ${playbackRate === s
+                                                className={`rounded-md font-bold cursor-pointer transition-colors focus:outline-none ${isMobileLandscape ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'} ${playbackRate === s
                                                     ? 'bg-[#f59e0b] text-black'
                                                     : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
@@ -720,14 +730,14 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                 </div>
 
                                 {/* Technical info toggle */}
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[12px] text-zinc-300">Technical info</span>
+                                <div className="flex items-center justify-between gap-4">
+                                    <span className={`text-zinc-300 ${isMobileLandscape ? 'text-[10px]' : 'text-[12px]'}`}>Technical info</span>
                                     <div className="flex items-center gap-1">
                                         {[{ label: 'Show', val: true }, { label: 'Hide', val: false }].map(opt => (
                                             <button
                                                 key={opt.label}
                                                 onClick={() => setShowTechInfo(opt.val)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${showTechInfo === opt.val
+                                                className={`rounded-md font-semibold cursor-pointer transition-colors focus:outline-none ${isMobileLandscape ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'} ${showTechInfo === opt.val
                                                     ? 'bg-[#f59e0b] text-black'
                                                     : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
@@ -739,14 +749,14 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                 </div>
 
                                 {/* Visualisation toggle */}
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[12px] text-zinc-300">Visualisation</span>
+                                <div className="flex items-center justify-between gap-4">
+                                    <span className={`text-zinc-300 ${isMobileLandscape ? 'text-[10px]' : 'text-[12px]'}`}>Visualisation</span>
                                     <div className="flex items-center gap-1">
                                         {[{ label: 'Single', val: 'single' }, { label: 'L / R', val: 'lr' }].map(opt => (
                                             <button
                                                 key={opt.val}
                                                 onClick={() => setVisualMode(opt.val)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${visualMode === opt.val
+                                                className={`rounded-md font-semibold cursor-pointer transition-colors focus:outline-none ${isMobileLandscape ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'} ${visualMode === opt.val
                                                     ? 'bg-[#f59e0b] text-black'
                                                     : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
@@ -758,14 +768,14 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                 </div>
 
                                 {/* Autoplay toggle */}
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[12px] text-zinc-300">Autoplay next</span>
+                                <div className="flex items-center justify-between gap-4">
+                                    <span className={`text-zinc-300 ${isMobileLandscape ? 'text-[10px]' : 'text-[12px]'}`}>Autoplay next</span>
                                     <div className="flex items-center gap-1">
                                         {[{ label: 'On', val: true }, { label: 'Off', val: false }].map(opt => (
                                             <button
                                                 key={opt.label}
                                                 onClick={() => setAutoplay(opt.val)}
-                                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors focus:outline-none ${autoplay === opt.val
+                                                className={`rounded-md font-semibold cursor-pointer transition-colors focus:outline-none ${isMobileLandscape ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'} ${autoplay === opt.val
                                                     ? 'bg-[#f59e0b] text-black'
                                                     : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
@@ -778,13 +788,12 @@ const AudioPlayer = ({ src, title, size, file }) => {
                             </div>
                         )}
                     </div>
-
                     {/* Volume button */}
                     <div ref={volumeRef} className="relative">
                         <button
                             id="audio-volume-btn"
-                            onClick={() => setShowVolumeSlider(p => !p)}
-                            className="text-zinc-400 hover:text-white transition-colors cursor-pointer focus:outline-none p-1.5"
+                            onClick={() => setShowVolumeSlider(true)}
+                            className={`text-zinc-400 hover:text-white transition-colors cursor-pointer focus:outline-none p-1.5 ${showVolumeSlider ? 'invisible' : ''}`}
                         >
                             {isMuted
                                 ? <VolumeX className="w-[18px] h-[18px] text-red-400" />
@@ -793,16 +802,26 @@ const AudioPlayer = ({ src, title, size, file }) => {
                         </button>
 
                         {showVolumeSlider && (
-                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-[#1d1f26] border border-white/[0.1] px-2.5 py-4 rounded-xl shadow-2xl flex flex-col items-center z-50 gap-2.5">
+                            <div className="absolute bottom-[-6px] left-1/2 -translate-x-1/2 bg-[#1d1f26] border border-white/[0.1] w-10 pt-3 pb-1.5 rounded-2xl shadow-2xl flex flex-col items-center z-50 gap-2.5">
                                 <input
                                     type="range" min={0} max={1} step={0.05}
                                     value={isMuted ? 0 : volume}
                                     onChange={handleVolumeChange}
-                                    className="cursor-pointer accent-[#f59e0b]"
-                                    style={{ writingMode: 'bt-lr', WebkitAppearance: 'slider-vertical', width: '6px', height: '80px' }}
+                                    className="cursor-pointer accent-[#f59e0b] w-[6px]"
+                                    style={{
+                                        writingMode: 'bt-lr',
+                                        WebkitAppearance: 'slider-vertical',
+                                        width: '6px',
+                                        height: '80px',
+                                        padding: 0,
+                                        margin: 0
+                                    }}
                                 />
-                                <button onClick={() => setIsMuted(p => !p)} className="text-zinc-400 hover:text-white cursor-pointer focus:outline-none">
-                                    {isMuted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+                                <button
+                                    onClick={() => setIsMuted(p => !p)}
+                                    className="text-zinc-400 hover:text-white cursor-pointer focus:outline-none p-1.5 flex items-center justify-center"
+                                >
+                                    {isMuted ? <VolumeX className="w-[18px] h-[18px] text-red-400" /> : <Volume2 className="w-[18px] h-[18px]" />}
                                 </button>
                             </div>
                         )}
@@ -813,7 +832,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 <button
                     id="audio-fullscreen-btn"
                     onClick={toggleFullscreen}
-                    className="text-zinc-400 hover:text-white transition-colors cursor-pointer focus:outline-none p-1.5"
+                    className="hidden lg:block text-zinc-400 hover:text-white transition-colors cursor-pointer focus:outline-none p-1.5"
                 >
                     {isFullscreen
                         ? <Minimize2 className="w-[18px] h-[18px]" />
