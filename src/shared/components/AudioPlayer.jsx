@@ -844,7 +844,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                                             <button
                                                 key={opt.val}
                                                 onClick={() => setVisualMode(opt.val)}
-                                                className={`rounded-md font-semibold cursor-pointer transition-colors focus:outline-none ${isMobileLandscape ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'} ${visualMode === opt.val
+                                                className={`flex flex-row items-center justify-center whitespace-nowrap rounded-md font-semibold cursor-pointer transition-colors focus:outline-none ${isMobileLandscape ? 'px-2 py-0.5 text-[9px]' : 'px-2.5 py-1 text-[11px]'} ${visualMode === opt.val
                                                     ? 'bg-[#f59e0b] text-black'
                                                     : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'
                                                     }`}
