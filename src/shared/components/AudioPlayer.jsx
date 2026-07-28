@@ -37,11 +37,46 @@ const generatePeaks = (seed) => {
     });
 };
 
+
+const stableUrl = (url) => {
+    try { return new URL(url).pathname; } catch (_) { return String(url || ''); }
+};
+
 const cacheKey = (url) => {
     let h = 0;
-    const s = String(url || '');
+    const s = stableUrl(url);
     for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
-    return `sbc_peaks_v6_${h >>> 0}`;
+    return `sbc_peaks_v7_${h >>> 0}`;
+};
+
+const PEAKS_TTL_MS = 30 * 24 * 60 * 60 * 1000; 
+const MAX_PEAKS_ENTRIES = 50;
+
+const readPeaksCache = (url) => {
+    try {
+        const raw = window.localStorage.getItem(cacheKey(url));
+        if (!raw) return null;
+        const entry = JSON.parse(raw);
+        if (Date.now() - (entry.ts || 0) > PEAKS_TTL_MS) {
+            window.localStorage.removeItem(cacheKey(url));
+            return null;
+        }
+        return entry;
+    } catch (_) { return null; }
+};
+
+const writePeaksCache = (url, l, r) => {
+    try {
+        // Evict oldest entries if we're at the limit
+        const allKeys = Object.keys(localStorage).filter(k => k.startsWith('sbc_peaks_v7_'));
+        if (allKeys.length >= MAX_PEAKS_ENTRIES) {
+            const entries = allKeys.map(k => {
+                try { return { k, ts: JSON.parse(localStorage.getItem(k))?.ts || 0 }; } catch (_) { return { k, ts: 0 }; }
+            }).sort((a, b) => a.ts - b.ts);
+            entries.slice(0, allKeys.length - MAX_PEAKS_ENTRIES + 1).forEach(e => localStorage.removeItem(e.k));
+        }
+        window.localStorage.setItem(cacheKey(url), JSON.stringify({ l, r, ts: Date.now() }));
+    } catch (_) { }
 };
 
 const isFlat = (arr) => {
@@ -93,7 +128,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
     const [downloadProgress, setDownloadProgress] = useState(0);
     const [isLoadingMemory, setIsLoadingMemory] = useState(false);
     const [isBuffering, setIsBuffering] = useState(false);
-    const activeObjectUrlRef = useRef(null);
     const hasAutoPlayed10PercentRef = useRef(false);
 
     const [showSettings, setShowSettings] = useState(false);
@@ -185,10 +219,16 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const isFlat = (arr) => {
             if (!arr || arr.length < 10) return true;
             const min = Math.min(...arr);
+            // Only reject if 95%+ of values are at/near the minimum
+            // (80% was too strict — real audio with quiet sections was being rejected)
             const closeToMinCount = arr.filter(v => v <= min + 1).length;
             const percentMin = closeToMinCount / arr.length;
-            return percentMin > 0.80;
+            return percentMin > 0.95;
         };
+
+        console.log('[AudioPlayer] file.peaks:', file?.peaks?.length, '| file.peaksR:', file?.peaksR?.length,
+            '| isFlat(peaks):', file?.peaks ? isFlat(file.peaks) : 'no peaks',
+            '| file.size:', file?.size);
 
         let hasPeaks = false;
         if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) {
@@ -196,46 +236,119 @@ const AudioPlayer = ({ src, title, size, file }) => {
             setPeaksR((file.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) ? file.peaksR : file.peaks);
             hasPeaks = true;
         } else {
-            try {
-                const cached = JSON.parse(window.localStorage.getItem(cacheKey(src)));
-                if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS && !isFlat(cached.l)) {
-                    setPeaks(cached.l);
-                    setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS && !isFlat(cached.r) ? cached.r : cached.l);
-                    hasPeaks = true;
-                }
-            } catch (_) { }
+            const cached = readPeaksCache(src);
+            if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS && !isFlat(cached.l)) {
+                setPeaks(cached.l);
+                setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS && !isFlat(cached.r) ? cached.r : cached.l);
+                hasPeaks = true;
+            }
         }
 
-        setIsDecoding(false);
+        // isDecoding is managed by the decode() async function below
         setIsLoadingMemory(true);
         setDownloadProgress(0);
         hasAutoPlayed10PercentRef.current = false;
 
+        const controller = new AbortController();
+
         if (!hasPeaks) {
-            const fallbackWave = generatePeaks(src || title || 'audio');
-            setPeaks(fallbackWave);
-            setPeaksR(fallbackWave);
+            const MAX_DECODE_BYTES = 20 * 1024 * 1024; // 20 MB
+            const fileSizeBytes = file?.size || size || 0;
+
+            if (fileSizeBytes > MAX_DECODE_BYTES) {
+                const fallbackWave = generatePeaks(src || title || 'audio');
+                setPeaks(fallbackWave);
+                setPeaksR(fallbackWave);
+                setIsDecoding(false);
+            } else {
+                setIsDecoding(true);
+                const decode = async () => {
+                    try {
+                        if (!fileSizeBytes) {
+                            try {
+                                const head = await fetch(src, { method: 'HEAD', signal: controller.signal });
+                                const cl = parseInt(head.headers.get('Content-Length') || '0', 10);
+                                if (cl > MAX_DECODE_BYTES) {
+                                    throw new Error(`File too large for browser decode (${(cl / 1024 / 1024).toFixed(0)} MB)`);
+                                }
+                            } catch (headErr) {
+                                if (headErr.name === 'AbortError') return;
+                                if (headErr.message.includes('too large')) throw headErr;
+                            }
+                        }
+
+                        const response = await fetch(src, { signal: controller.signal });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        const arrayBuffer = await response.arrayBuffer();
+                        if (controller.signal.aborted) return;
+
+                        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                        audioContext.close();
+                        if (controller.signal.aborted) return;
+
+                        const getPeaks = (channel) => {
+                            const data = audioBuffer.getChannelData(channel);
+                            const step = Math.floor(data.length / NUM_PEAKS) || 1;
+                            const amp = new Float32Array(NUM_PEAKS);
+                            for (let i = 0; i < NUM_PEAKS; i++) {
+                                let max = 0;
+                                for (let j = 0; j < step; j++) {
+                                    const val = Math.abs(data[i * step + j]);
+                                    if (val > max) max = val;
+                                }
+                                amp[i] = max * 100;
+                            }
+                            return Array.from(amp);
+                        };
+
+                        const l = getPeaks(0);
+                        const r = audioBuffer.numberOfChannels > 1 ? getPeaks(1) : l;
+
+                        if (!controller.signal.aborted) {
+                            setPeaks(l);
+                            setPeaksR(r);
+                            writePeaksCache(src, l, r);
+                        }
+                    } catch (e) {
+                        if (e.name === 'AbortError') return;
+                        console.warn('[AudioPlayer] Web Audio decode skipped/failed:', e.message);
+                        const fallbackWave = generatePeaks(src || title || 'audio');
+                        if (!controller.signal.aborted) {
+                            setPeaks(fallbackWave);
+                            setPeaksR(fallbackWave);
+                        }
+                    } finally {
+                        if (!controller.signal.aborted) setIsDecoding(false);
+                    }
+                };
+                decode();
+            }
         }
+
+        return () => controller.abort();
     }, [src]);
 
     const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
     const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
 
-    // Always use real peaks if available, otherwise use fallback peaks
     const waveformPeaks = React.useMemo(() => {
         if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) return file.peaks;
-        return peaks.length > 0 ? peaks : fallbackPeaks;
-    }, [peaks, fallbackPeaks, file]);
+        if (peaks.length > 0) return peaks;
+        if (isDecoding) return []; 
+        return fallbackPeaks;
+    }, [peaks, fallbackPeaks, file, isDecoding]);
 
     const waveformPeaksR = React.useMemo(() => {
         if (file?.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) return file.peaksR;
         if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) return file.peaks;
-        return peaksR.length > 0 ? peaksR : fallbackPeaksR;
-    }, [peaksR, fallbackPeaksR, file]);
+        if (peaksR.length > 0) return peaksR;
+        if (isDecoding) return []; 
+        return fallbackPeaksR;
+    }, [peaksR, fallbackPeaksR, file, isDecoding]);
 
     const progress = duration ? currentTime / duration : 0;
 
-    // ── Audio sync & persistence ─────────────────────────────────────────────
     useEffect(() => {
         if (typeof window !== 'undefined') {
             window.localStorage.setItem('sbc_audio_volume', volume);
@@ -286,7 +399,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
         }
     }, [src, autoplay]);
 
-    // ── Click outside to close overlays ─────────────────────────────────────
     useEffect(() => {
         const handler = (e) => {
             if (settingsRef.current && !settingsRef.current.contains(e.target)) setShowSettings(false);
@@ -391,7 +503,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
         return () => document.removeEventListener('fullscreenchange', handler);
     }, []);
 
-    // ── Waveform SVG renderer ─────────────────────────────────────────────────
     const renderWave = (peaks, fallbackPeaks, heightPx, progressPct, downloadProgress, isDecoding, vol = 1, muted = false) => {
         const totalW = 1000;
         const mid = heightPx / 2;
@@ -453,10 +564,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
                         </g>
                     )}
 
-                    {/* ── LOADED WAVE (Dark gray peaks) ── */}
                     <path d={pathActual} stroke="#58585b" strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-loaded-${heightPx})`} />
 
-                    {/* ── FOREGROUND PLAYED WAVE (Amber accent peaks) ── */}
                     <path d={pathActual} stroke={ACCENT} strokeWidth="1.5" shapeRendering="crispEdges" fill="none" clipPath={`url(#clip-played-${heightPx})`} />
 
                     {/* Playhead line */}
@@ -531,17 +640,45 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     /* Single waveform */
                     <div className="relative w-full" style={{ height: isMobileLandscape ? '64px' : '140px' }}>
                         {renderWave(waveformPeaks, fallbackPeaks, isMobileLandscape ? 64 : 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
-                        {isDecoding && !isLoadingMemory && (
-                            <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2.5 h-2.5 border-[2px] border-[#f59e0b] border-t-transparent rounded-full animate-spin" />
-                                    <span className="text-white text-[10px] font-bold tracking-wider">
-                                        Analyzing…
-                                    </span>
+                        {isDecoding && (
+                            <div className="absolute inset-0 z-20 overflow-hidden rounded-xl flex items-center justify-center" style={{ background: '#0f1014' }}>
+                                {/* Skeleton bars */}
+                                <div className="absolute inset-0 flex items-end justify-around px-1" style={{ paddingBottom: '50%', paddingTop: '50%' }}>
+                                    {Array.from({ length: 60 }, (_, i) => {
+                                        const h = Math.max(12, Math.abs(Math.sin(i * 0.43) * 72 + Math.sin(i * 0.17) * 24));
+                                        return (
+                                            <div
+                                                key={i}
+                                                className="flex-1 mx-[0.5px] rounded-[1px]"
+                                                style={{
+                                                    height: `${h}%`,
+                                                    background: '#2c2c30',
+                                                    transformOrigin: 'center',
+                                                    animation: `sbc-bar-pulse ${1.1 + (i % 6) * 0.13}s ease-in-out infinite`,
+                                                    animationDelay: `${(i % 10) * 0.08}s`,
+                                                }}
+                                            />
+                                        );
+                                    })}
                                 </div>
-                                <span className="text-[8px] text-zinc-400 font-medium tracking-widest uppercase">
-                                    {ext.toUpperCase()} • {metadata.bitrate}
-                                </span>
+                                {/* Amber sweep */}
+                                <div
+                                    className="absolute top-0 bottom-0"
+                                    style={{
+                                        width: '28%',
+                                        background: 'linear-gradient(90deg, transparent 0%, rgba(245,158,11,0.12) 40%, rgba(245,158,11,0.22) 50%, rgba(245,158,11,0.12) 60%, transparent 100%)',
+                                        animation: 'sbc-scan-sweep 2s ease-in-out infinite',
+                                    }}
+                                />
+                                {/* Center pill */}
+                                <div className="relative z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/[0.08]" style={{ background: 'rgba(15,16,20,0.75)', backdropFilter: 'blur(8px)' }}>
+                                    <div className="flex items-end gap-[3px]" style={{ height: 14 }}>
+                                        {[0, 1, 2].map(i => (
+                                            <div key={i} className="w-[3px] rounded-full" style={{ height: 14, background: '#f59e0b', animation: 'sbc-dot-bounce 1.1s ease-in-out infinite', animationDelay: `${i * 0.15}s` }} />
+                                        ))}
+                                    </div>
+                                    <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: '#9ca3af' }}>Analyzing audio</span>
+                                </div>
                             </div>
                         )}
                     </div>
@@ -556,17 +693,45 @@ const AudioPlayer = ({ src, title, size, file }) => {
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
                             {renderWave(waveformPeaksR, fallbackPeaksR, isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
-                        {isDecoding && !isLoadingMemory && (
-                            <div className="absolute top-2 right-2 pointer-events-none bg-black/85 backdrop-blur-[6px] border border-white/10 rounded-lg px-2.5 py-1.5 flex flex-col gap-1 items-end z-20 shadow-lg">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-2.5 h-2.5 border-[2px] border-[#f59e0b] border-t-transparent rounded-full animate-spin" />
-                                    <span className="text-white text-[10px] font-bold tracking-wider">
-                                        Analyzing…
-                                    </span>
+                        {isDecoding && (
+                            <div className="absolute inset-0 z-20 overflow-hidden rounded-xl flex items-center justify-center" style={{ background: '#0f1014' }}>
+                                {/* Skeleton bars */}
+                                <div className="absolute inset-0 flex items-end justify-around px-1" style={{ paddingBottom: '50%', paddingTop: '50%' }}>
+                                    {Array.from({ length: 60 }, (_, i) => {
+                                        const h = Math.max(12, Math.abs(Math.sin(i * 0.43) * 72 + Math.sin(i * 0.17) * 24));
+                                        return (
+                                            <div
+                                                key={i}
+                                                className="flex-1 mx-[0.5px] rounded-[1px]"
+                                                style={{
+                                                    height: `${h}%`,
+                                                    background: '#2c2c30',
+                                                    transformOrigin: 'center',
+                                                    animation: `sbc-bar-pulse ${1.1 + (i % 6) * 0.13}s ease-in-out infinite`,
+                                                    animationDelay: `${(i % 10) * 0.08}s`,
+                                                }}
+                                            />
+                                        );
+                                    })}
                                 </div>
-                                <span className="text-[8px] text-zinc-400 font-medium tracking-widest uppercase">
-                                    {ext.toUpperCase()} • {metadata.bitrate}
-                                </span>
+                                {/* Amber sweep */}
+                                <div
+                                    className="absolute top-0 bottom-0"
+                                    style={{
+                                        width: '28%',
+                                        background: 'linear-gradient(90deg, transparent 0%, rgba(245,158,11,0.12) 40%, rgba(245,158,11,0.22) 50%, rgba(245,158,11,0.12) 60%, transparent 100%)',
+                                        animation: 'sbc-scan-sweep 2s ease-in-out infinite',
+                                    }}
+                                />
+                                {/* Center pill */}
+                                <div className="relative z-10 flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/[0.08]" style={{ background: 'rgba(15,16,20,0.75)', backdropFilter: 'blur(8px)' }}>
+                                    <div className="flex items-end gap-[3px]" style={{ height: 14 }}>
+                                        {[0, 1, 2].map(i => (
+                                            <div key={i} className="w-[3px] rounded-full" style={{ height: 14, background: '#f59e0b', animation: 'sbc-dot-bounce 1.1s ease-in-out infinite', animationDelay: `${i * 0.15}s` }} />
+                                        ))}
+                                    </div>
+                                    <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: '#9ca3af' }}>Analyzing audio</span>
+                                </div>
                             </div>
                         )}
                     </div>
