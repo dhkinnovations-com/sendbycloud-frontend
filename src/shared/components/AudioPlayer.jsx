@@ -509,15 +509,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const playedX = progressPct * totalW;
         const loadX = (downloadProgress / 100) * totalW;
 
-        const volScale = muted ? 0.05 : Math.max(0.05, vol);
-
         const activePeaks = (peaks && peaks.length === NUM_PEAKS) ? peaks : fallbackPeaks;
         const n = activePeaks.length;
 
         let pathActual = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
-            const hh = Math.max(2, (activePeaks[i] / 100) * (mid * 0.95) * volScale);
+            const hh = Math.max(2, (activePeaks[i] / 100) * (mid * 0.95));
             pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
