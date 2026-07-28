@@ -511,11 +511,12 @@ const AudioPlayer = ({ src, title, size, file }) => {
 
         const activePeaks = (peaks && peaks.length === NUM_PEAKS) ? peaks : fallbackPeaks;
         const n = activePeaks.length;
+        const maxPeak = Math.max(...activePeaks) || 1;
 
         let pathActual = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
-            const hh = Math.max(2, (activePeaks[i] / 100) * (mid * 0.95));
+            const hh = Math.max(2, (activePeaks[i] / maxPeak) * (mid * 0.65));
             pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
