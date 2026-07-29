@@ -1563,13 +1563,6 @@ export const PreviewModal = ({
                                 <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                     {activePdfData ? (
                                         <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />
-                                    ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
-                                        <iframe
-                                            key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
-                                            src={`https://docs.google.com/viewer?url=${encodeURIComponent(activeDocData || activeExcelData || activeMdData || activePptData)}&embedded=true`}
-                                            title="Document Preview"
-                                            className="w-full h-full border-none bg-white"
-                                        />
                                     ) : activePptData ? (
                                         isPublicUrl(activePptData) ? (
                                             <iframe
