@@ -26,7 +26,8 @@ import AudioPlayer from './AudioPlayer';
 import {
     MarkdownViewer,
     ExcelViewer,
-    DocxViewer
+    DocxViewer,
+    PdfViewer
 } from './DocumentViewers';
 import {
     BASE_URL,
@@ -1561,15 +1562,7 @@ export const PreviewModal = ({
                             >
                                 <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                     {activePdfData ? (
-                                        <div className="relative w-full h-full overflow-hidden">
-                                            <iframe
-                                                key={isDocumentFullscreen ? 'fullscreen' : 'normal'}
-                                                src={`${activePdfData}${isDocumentFullscreen ? '#pagemode=thumbs&view=FitH' : '#toolbar=0&view=FitH'}`}
-                                                title="Document Preview"
-                                                className="absolute inset-0 border-none bg-[#14161c]"
-                                                style={{ width: 'calc(100% + 20px)', height: '100%', colorScheme: 'dark' }}
-                                            />
-                                        </div>
+                                        <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />
                                     ) : (isDocumentFullscreen && (activeDocData || activeExcelData || activeMdData || activePptData) && isPublicUrl(activeDocData || activeExcelData || activeMdData || activePptData)) ? (
                                         <iframe
                                             key={isDocumentFullscreen ? 'fullscreen' : 'normal'}

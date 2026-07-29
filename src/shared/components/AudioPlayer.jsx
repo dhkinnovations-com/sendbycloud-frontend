@@ -219,8 +219,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const isFlat = (arr) => {
             if (!arr || arr.length < 10) return true;
             const min = Math.min(...arr);
-            // Only reject if 95%+ of values are at/near the minimum
-            // (80% was too strict — real audio with quiet sections was being rejected)
             const closeToMinCount = arr.filter(v => v <= min + 1).length;
             const percentMin = closeToMinCount / arr.length;
             return percentMin > 0.95;
@@ -244,7 +242,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
             }
         }
 
-        // isDecoding is managed by the decode() async function below
         setIsLoadingMemory(true);
         setDownloadProgress(0);
         hasAutoPlayed10PercentRef.current = false;
@@ -252,7 +249,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const controller = new AbortController();
 
         if (!hasPeaks) {
-            const MAX_DECODE_BYTES = 20 * 1024 * 1024; // 20 MB
+            const MAX_DECODE_BYTES = 20 * 1024 * 1024; 
             const fileSizeBytes = file?.size || size || 0;
 
             if (fileSizeBytes > MAX_DECODE_BYTES) {
@@ -387,7 +384,6 @@ const AudioPlayer = ({ src, title, size, file }) => {
         }
     }, [autoplay]);
 
-    // Extra sync on audio source change or when the ref is attached
     useEffect(() => {
         if (audioRef.current) {
             audioRef.current.volume = isMuted ? 0 : volume;
@@ -610,7 +606,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
             <div className="pt-4"></div>
 
             {showTechInfo && (
-                <div className="grid grid-cols-3 xl:grid-cols-6 border-t border-b border-white/[0.07] bg-white/[0.015] landscape:hidden xl:landscape:grid">
+                <div className="grid grid-cols-3 xl:grid-cols-6 border-b border-white/[0.07] bg-white/[0.015] landscape:hidden xl:landscape:grid">
                     {[
                         { label: 'SAMPLE RATE', val: metadata.sampleRate },
                         { label: 'BIT DEPTH', val: metadata.bitDepth },
