@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, {
+    useState,
+    useEffect,
+    useRef,
+    useCallback,
+    useMemo
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
     motion,
@@ -248,7 +254,6 @@ export const PreviewModal = ({
     const [isCompactUi, setIsCompactUi] = useState(false);
     const [isLandscape, setIsLandscape] = useState(false);
 
-    // Create a stable DOM node for media to prevent unmounting across layout changes
     const [mediaContainer] = useState(() => {
         if (typeof document !== 'undefined') {
             const div = document.createElement('div');

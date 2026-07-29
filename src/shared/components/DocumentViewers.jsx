@@ -202,21 +202,32 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
                 return;
             }
             
+            const controller = new AbortController();
             try {
-                const response = await fetch(url, { method: 'HEAD' });
+                const response = await fetch(url, { 
+                    method: 'GET',
+                    signal: controller.signal
+                });
+                
                 if (isMounted) {
                     if (response.url && response.url !== url) {
+                        console.log("PDF Direct URL resolved:", response.url);
                         setPdfUrl(response.url);
                     } else {
                         setPdfUrl(url);
                     }
                 }
             } catch (err) {
-                console.warn("Failed to resolve direct PDF URL, falling back to stream URL:", err);
-                if (isMounted) {
-                    setPdfUrl(url);
+                if (err.name === 'AbortError') {
+                    // Abort is expected, do nothing
+                } else {
+                    console.warn("Failed to resolve direct PDF URL, falling back to stream URL:", err);
+                    if (isMounted) {
+                        setPdfUrl(url);
+                    }
                 }
             } finally {
+                controller.abort();
                 if (isMounted) {
                     setLoading(false);
                 }
