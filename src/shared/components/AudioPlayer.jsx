@@ -158,6 +158,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
     });
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isMobileLandscape, setIsMobileLandscape] = useState(false);
+    const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -167,6 +168,16 @@ const AudioPlayer = ({ src, title, size, file }) => {
         query.addEventListener('change', update);
         return () => query.removeEventListener('change', update);
     }, []);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const query = window.matchMedia('(max-width: 640px)');
+        const update = () => setIsMobile(query.matches);
+        update();
+        query.addEventListener('change', update);
+        return () => query.removeEventListener('change', update);
+    }, []);
+
 
     const settingsRef = useRef(null);
     const volumeRef = useRef(null);
@@ -603,7 +614,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 onProgress={handleProgress}
             />
 
-            <div className="pt-4"></div>
+            <div className={`${isMobile ? 'pt-2' : 'pt-4'}`}></div>
 
             {showTechInfo && (
                 <div className="grid grid-cols-3 xl:grid-cols-6 border-b border-white/[0.07] bg-white/[0.015] landscape:hidden xl:landscape:grid">
@@ -617,24 +628,24 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     ].map((item, idx) => (
                         <div
                             key={idx}
-                            className={`flex flex-col p-3 sm:p-4 text-left border-white/[0.07]
+                            className={`flex flex-col p-2 sm:p-4 text-center sm:text-left border-white/[0.07]
                                 border-b xl:border-b-0
                                 ${idx % 3 !== 2 ? 'border-r' : 'border-r-0'}
                                 xl:border-r xl:last:border-r-0
                             `}
                         >
-                            <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-widest text-zinc-500">{item.label}</span>
-                            <span className="text-[12px] sm:text-[14px] font-bold text-white mt-1 whitespace-nowrap">{item.val}</span>
+                            <span className="text-[7.5px] sm:text-[9px] font-black uppercase tracking-wider sm:tracking-widest text-zinc-500">{item.label}</span>
+                            <span className="text-[11px] sm:text-[14px] font-bold text-white mt-0.5 sm:mt-1 whitespace-nowrap">{item.val}</span>
                         </div>
                     ))}
                 </div>
             )}
 
-            <div className={`mx-4 sm:mx-5 relative rounded-xl overflow-hidden ${isMobileLandscape ? 'mt-1.5' : 'mt-3 mb-0'}`} style={{ background: '#0f1014' }}>
+            <div className={`mx-4 sm:mx-5 relative rounded-xl overflow-hidden ${isMobile ? 'mt-2 mb-0' : isMobileLandscape ? 'mt-1.5' : 'mt-3 mb-0'}`} style={{ background: '#0f1014' }}>
                 {visualMode === 'single' ? (
                     /* Single waveform */
-                    <div className="relative w-full" style={{ height: isMobileLandscape ? '64px' : '140px' }}>
-                        {renderWave(waveformPeaks, fallbackPeaks, isMobileLandscape ? 64 : 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                    <div className="relative w-full" style={{ height: isMobile ? '80px' : isMobileLandscape ? '64px' : '140px' }}>
+                        {renderWave(waveformPeaks, fallbackPeaks, isMobile ? 80 : isMobileLandscape ? 64 : 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         {isDecoding && (
                             <div className="absolute inset-0 z-20 overflow-hidden rounded-xl flex items-center justify-center" style={{ background: '#0f1014' }}>
                                 {/* Skeleton bars */}
@@ -680,13 +691,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 ) : (
                     /* L / R dual waveform */
                     <div className="flex flex-col relative">
-                        <div className="relative" style={{ height: isMobileLandscape ? '36px' : '72px' }}>
+                        <div className="relative" style={{ height: isMobile ? '40px' : isMobileLandscape ? '36px' : '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">L</span>
-                            {renderWave(waveformPeaks, fallbackPeaks, isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                            {renderWave(waveformPeaks, fallbackPeaks, isMobile ? 40 : isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
-                        <div className="relative border-t border-white/[0.05]" style={{ height: isMobileLandscape ? '36px' : '72px' }}>
+                        <div className="relative border-t border-white/[0.05]" style={{ height: isMobile ? '40px' : isMobileLandscape ? '36px' : '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
-                            {renderWave(waveformPeaksR, fallbackPeaksR, isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                            {renderWave(waveformPeaksR, fallbackPeaksR, isMobile ? 40 : isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
                         {isDecoding && (
                             <div className="absolute inset-0 z-20 overflow-hidden rounded-xl flex items-center justify-center" style={{ background: '#0f1014' }}>
@@ -738,7 +749,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 <span className="text-[11px] sm:text-[12px] font-semibold text-zinc-400 tabular-nums">{fmtRemaining(duration, currentTime)}</span>
             </div>
 
-            <div className={`flex items-center justify-center gap-8 sm:gap-10 ${isMobileLandscape ? 'py-1.5' : 'py-4'}`}>
+            <div className={`flex items-center justify-center gap-8 sm:gap-10 ${isMobile ? 'py-2' : isMobileLandscape ? 'py-1.5' : 'py-4'}`}>
                 <button
                     id="audio-skip-back"
                     onClick={() => handleSkip(-15)}
@@ -774,7 +785,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 </button>
             </div>
 
-            <div className={`flex items-center justify-between px-4 sm:px-5 relative ${isMobileLandscape ? 'pb-2 pt-0.5' : 'pb-4 pt-1'}`}>
+            <div className={`flex items-center justify-between px-4 sm:px-5 relative ${isMobile ? 'pb-2 pt-0.5' : isMobileLandscape ? 'pb-2 pt-0.5' : 'pb-4 pt-1'}`}>
                 {/* Left: Settings + Volume */}
                 <div className="flex items-center gap-3">
                     {/* Settings button */}

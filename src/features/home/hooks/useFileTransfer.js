@@ -604,7 +604,8 @@ export const useFileTransfer = ({
 
             // ─── STANDARD MULTIPART UPLOAD FLOW ───
             const txId = generateShortId();
-            await measureUploadSpeed();
+            // Removed blocking speed test to make upload start instantly
+            // await measureUploadSpeed();
 
             if (isUploadCancelled()) {
                 await serverAbortInFlightSessions();

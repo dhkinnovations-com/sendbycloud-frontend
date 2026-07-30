@@ -1,5 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
-import { motion, useAnimationFrame, useSpring, useTransform, useMotionValue } from 'framer-motion';
+import { useState, useEffect } from 'react';
+import {
+    motion,
+    useAnimationFrame,
+    useSpring,
+    useTransform,
+    useMotionValue
+} from 'framer-motion';
 import { X } from 'lucide-react';
 
 const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel, label }) => {
@@ -32,7 +38,6 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     const mbps = uploadSpeed ? (uploadSpeed * 8) / 1000000 : 0;
     const rotationDuration = Math.max(0.4, Math.min(6, 10 / Math.max(mbps, 0.5)));
 
-    // Animated values for smooth incrementing (soft spring for steady visual progress)
     const animatedProgress = useSpring(uploadProgress || 0, { stiffness: 30, damping: 20, mass: 1 });
     const animatedBytes = useSpring(uploadedBytes || 0, { stiffness: 30, damping: 20, mass: 1 });
 
@@ -51,18 +56,16 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
     const strokeDasharray = useTransform(animatedBytes, (v) => {
         if (!totalBytes) return `0 ${circumference}`;
         const prog = Math.min(100, Math.max(0, (v / totalBytes) * 100));
-        // Minimum segment length of 2% so it's visible when starting
-        const minLength = 0.02; 
+        const minLength = 0.02;
         const length = circumference * Math.max(minLength, prog / 100);
         return `${length} ${circumference}`;
     });
 
     const isSlow = uploadProgress > 0 && uploadProgress < 100 && uploadSpeed > 0 && uploadSpeed < 375000;
+    const isCompleted = uploadProgress >= 100 || (totalBytes > 0 && uploadedBytes >= totalBytes);
 
     useAnimationFrame((time, delta) => {
-        // Calculate degrees per ms. 360 degrees in rotationDuration seconds.
         const degreesPerMs = 360 / (rotationDuration * 1000);
-        // Add rotation, wrap around 360
         rotation.set((rotation.get() + degreesPerMs * delta) % 360);
     });
 
@@ -75,9 +78,10 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
         >
             {/* Circular Progress Section */}
             <div className="relative w-44 h-44 flex items-center justify-center mb-8 shrink-0">
-                {/* Subtle Inner Glow */}
+                
+                {/* Subtle Inner Glow */}  
                 <div className={`absolute inset-4 rounded-full blur-xl transition-colors ${isSlow ? 'bg-red-500/20' : 'bg-[#2e3d8e]/10'}`} />
-
+                
                 {/* SVG Ring */}
                 <svg className="w-full h-full" viewBox="0 0 200 200">
                     <circle
@@ -108,23 +112,33 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                 </svg>
 
                 <div className="absolute flex flex-col items-center">
-                    <motion.span className={`text-[44px] font-black tracking-tight leading-none transition-colors ${isSlow ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
-                        {progressText}
-                    </motion.span>
+                    {isCompleted ? (
+                        <motion.span
+                            initial={{ scale: 0.8, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            className="text-[20px] font-bold tracking-tight leading-none text-[#2e3d8e] dark:text-blue-400 animate-pulse uppercase"
+                        >
+                            Saving...
+                        </motion.span>
+                    ) : (
+                        <motion.span className={`text-[44px] font-black tracking-tight leading-none transition-colors ${isSlow ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
+                            {progressText}
+                        </motion.span>
+                    )}
                 </div>
             </div>
 
             {/* Text Content */}
             <div className="flex flex-col items-center justify-center space-y-1.5 mb-8 w-full">
                 <h2 className={`text-xl font-bold tracking-tight transition-colors ${isSlow ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
-                    {isSlow ? 'Your speed is slow' : (label || 'Transferring files')}
+                    {isCompleted ? 'Finalizing your transfer...' : (isSlow ? 'Your speed is slow' : (label || 'Transferring files'))}
                 </h2>
                 <div className="flex items-center gap-2 text-[14px] font-medium text-gray-500 dark:text-zinc-400">
                     <motion.span>{bytesText}</motion.span>
                     <span className="w-1 h-1 rounded-full bg-gray-300 dark:bg-zinc-600"></span>
                     <span>{formatSpeed(uploadSpeed)}</span>
                 </div>
-                {remainingTime && (
+                {remainingTime && !isCompleted && (
                     <p className="text-[13px] font-bold text-[#2e3d8e] dark:text-blue-400 mt-1">
                         {remainingTime}
                     </p>
@@ -133,7 +147,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
 
             {/* Footer & Actions */}
             <div className="mt-auto flex flex-col items-center gap-4">
-                {onCancel && (
+                {onCancel && !isCompleted && (
                     <button
                         type="button"
                         disabled={isCancelling}
@@ -152,6 +166,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
                     </button>
                 )}
+
 
                 <p className="text-[13px] text-gray-400 dark:text-zinc-500 font-medium tracking-tight">
                     Please keep this window open
