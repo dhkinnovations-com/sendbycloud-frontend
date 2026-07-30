@@ -107,8 +107,8 @@ export const useFileTransfer = ({
     const isMobile =
         typeof window !== 'undefined' ? window.innerWidth < 640 : false;
 
-    const chunkSizeRef = useRef(isMobile ? 5 * 1024 * 1024 : 20 * 1024 * 1024);
-    const concurrencyLimitRef = useRef(isMobile ? 2 : 6);
+    const chunkSizeRef = useRef(isMobile ? 5 * 1024 * 1024 : 10 * 1024 * 1024);
+    const concurrencyLimitRef = useRef(isMobile ? 2 : 4);
 
     const [chunkSize, setChunkSize] = useState(chunkSizeRef.current);
     const [concurrencyLimit, setConcurrencyLimit] = useState(concurrencyLimitRef.current);
@@ -120,14 +120,20 @@ export const useFileTransfer = ({
         speedTestDoneRef.current = true;
 
         try {
-            const testSize = 4 * 1024 * 1024;
-            const testData = crypto.getRandomValues(new Uint8Array(testSize));
+            const testSize = 1 * 1024 * 1024;
+            const testData = new Uint8Array(testSize);
             const startTime = performance.now();
 
-            await speedTest({
+            const testPromise = speedTest({
                 body: testData.buffer,
                 headers: { 'Content-Type': 'application/octet-stream' }
             }).unwrap();
+
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Speed test timeout')), 1500)
+            );
+
+            await Promise.race([testPromise, timeoutPromise]);
 
             const duration = (performance.now() - startTime) / 1000;
             const speedBps = testSize / duration;
@@ -159,7 +165,8 @@ export const useFileTransfer = ({
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
         } catch {
-            speedTestDoneRef.current = false;
+            // Keep true to skip future speed tests if the server endpoint is broken/unresponsive
+            speedTestDoneRef.current = true;
         }
     };
 
@@ -604,8 +611,7 @@ export const useFileTransfer = ({
 
             // ─── STANDARD MULTIPART UPLOAD FLOW ───
             const txId = generateShortId();
-            // Removed blocking speed test to make upload start instantly
-            // await measureUploadSpeed();
+            await measureUploadSpeed();
 
             if (isUploadCancelled()) {
                 await serverAbortInFlightSessions();
