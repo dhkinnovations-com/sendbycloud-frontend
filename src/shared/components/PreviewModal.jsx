@@ -1631,6 +1631,7 @@ export const PreviewModal = ({
                                     style={isCompactUi ? { height: `calc(100vw / ${videoAspect})`, maxHeight: '100%' } : { height: '100%' }}
                                 >
                                     <VideoPlayer
+                                        key={activeVideoData.url}
                                         src={activeVideoData.url}
                                         title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
                                         resolution={activeVideoData.resolution}
