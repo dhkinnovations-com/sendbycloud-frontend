@@ -34,7 +34,8 @@ import {
     MarkdownViewer,
     ExcelViewer,
     DocxViewer,
-    PdfViewer
+    PdfViewer,
+    SecurePdfViewer
 } from './DocumentViewers';
 import {
     BASE_URL,
@@ -678,7 +679,9 @@ export const PreviewModal = ({
 
             <AnimatePresence>
                 {isOpen && (
-                    <div className={`fixed inset-0 z-[100] flex items-center justify-center p-0 ${!isCompactUi ? 'bg-black/60 dark:bg-black/90 backdrop-blur-md' : ''}`}>
+                    <div 
+                        className={`fixed inset-0 z-[100] flex items-center justify-center p-0 ${!isCompactUi ? 'bg-black/60 dark:bg-black/90 backdrop-blur-md' : ''}`}
+                    >
                         {/* Backdrop for mobile */}
                         {isCompactUi && (
                             <motion.div
@@ -699,7 +702,10 @@ export const PreviewModal = ({
                             transition={{ type: 'spring', damping: 28, stiffness: 380 }}
                             className="relative z-10 flex items-center justify-center w-full h-full pointer-events-none"
                         >
-                            <div className={`pointer-events-auto flex items-center justify-center ${isCompactUi ? 'w-full h-full' : ''}`}>
+                            <div 
+                                className={`pointer-events-auto flex items-center justify-center ${isCompactUi ? 'w-full h-full' : ''}`}
+                                onContextMenu={(e) => { if (isDownloadAble) e.preventDefault(); }}
+                            >
                                 {!isCompactUi ? (
                                     <div className="flex flex-col w-[70vw] h-[80vh] rounded-[22px] bg-[#26272d] border border-[#30313a] shadow-[0_50px_100px_-40px_rgba(0,0,0,.85)] overflow-hidden">
 
@@ -1543,13 +1549,16 @@ export const PreviewModal = ({
                         >
                             {activeImageData ? (
                                 <div
-                                    className="w-full h-full relative flex items-center justify-center overflow-hidden group rounded-xl"
+                                    className="w-full h-full relative flex items-center justify-center overflow-hidden group rounded-xl cursor-pointer"
+                                    onClick={handleDocumentFullscreen}
+                                    onContextMenu={(e) => { if (isDownloadAble) e.preventDefault(); }}
                                 >
                                     <img
                                         src={activeImageData}
                                         alt="Preview"
-                                        className="max-w-full max-h-full w-auto object-contain"
-                                        onClick={handleDocumentFullscreen}
+                                        className="max-w-full max-h-full w-auto object-contain select-none"
+                                        style={isDownloadAble ? { pointerEvents: 'none' } : { pointerEvents: 'auto' }}
+                                        onDragStart={(e) => { if (isDownloadAble) e.preventDefault(); }}
                                     />
                                     <button
                                         type="button"
@@ -1573,7 +1582,11 @@ export const PreviewModal = ({
                                 >
                                     <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                         {activePdfData ? (
-                                            <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />
+                                            isDownloadAble ? (
+                                                <SecurePdfViewer url={activePdfData} />
+                                            ) : (
+                                                <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />
+                                            )
                                         ) : activePptData ? (
                                             isPublicUrl(activePptData) ? (
                                                 <iframe
@@ -1632,7 +1645,7 @@ export const PreviewModal = ({
                                     />
                                 </div>
                             ) : activeVideoData ? (
-                                (!activeFile?.hlsReady && (!activeFile?.qualities?.some(q => q.label === 'HLS_Master')) && activeFile?.transcodeProgress !== 100) ? (
+                                (!activeFile?.hlsReady && (!activeFile?.qualities?.some(q => q.label === 'HLS_Master')) && activeFile?.transcodeProgress !== 100 && isDownloadAble) ? (
                                     <div className="w-full h-full flex flex-col items-center justify-center bg-[#1c1d21] text-white space-y-4">
                                         <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
                                         <h3 className="text-lg font-bold">Your video is processing</h3>

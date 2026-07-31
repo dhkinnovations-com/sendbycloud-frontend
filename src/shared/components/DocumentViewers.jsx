@@ -2,6 +2,7 @@ import { useState, useEffect, memo, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import mammoth from 'mammoth';
 import { Loader2 } from 'lucide-react';
+export { SecurePdfViewer } from './SecurePdfViewer';
 
 const ExcelRow = memo(({ row, rowIndex }) => {
     return (
