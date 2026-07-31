@@ -286,7 +286,7 @@ export const useFileTransfer = ({
         });
     };
 
-    const processFile = async (file, onProgressDelta, prefetched = null) => {
+    const processFile = async (file, onProgressDelta, prefetched = null, txId = null) => {
         if (isUploadCancelled()) {
             throw new Error('UPLOAD_CANCELLED');
         }
@@ -343,9 +343,18 @@ export const useFileTransfer = ({
             }
         })();
 
-        const { uploadId, key } = prefetched
-            ? prefetched
-            : await initiateMultipart({ fileName: file.webkitRelativePath || file.name, fileType: file.type }).unwrap();
+        let uploadId, key;
+        if (prefetched) {
+            uploadId = prefetched.uploadId;
+            key = prefetched.key;
+        } else {
+            const res = await initiateMultipart({ fileName: file.webkitRelativePath || file.name, fileType: file.type, transferId: txId }).unwrap();
+            uploadId = res.uploadId;
+            key = res.key;
+            if (activeMultipartSessionsRef.current) {
+                activeMultipartSessionsRef.current.push({ uploadId, key, done: false });
+            }
+        }
 
         if (isUploadCancelled()) {
             throw new Error('UPLOAD_CANCELLED');
@@ -621,17 +630,8 @@ export const useFileTransfer = ({
             let completedFiles = [];
 
             if (localFiles.length > 0) {
-                const multipartResults = await Promise.all(
-                    localFiles.map((file) =>
-                        initiateMultipart({ fileName: file.name, fileType: file.type, transferId: txId }).unwrap()
-                    )
-                );
-
-                activeMultipartSessionsRef.current = multipartResults.map((r) => ({
-                    uploadId: r.uploadId,
-                    key: r.key,
-                    done: false
-                }));
+                // Initialize the sessions array for tracking active uploads
+                activeMultipartSessionsRef.current = [];
 
                 if (isUploadCancelled()) {
                     await serverAbortInFlightSessions();
@@ -689,7 +689,9 @@ export const useFileTransfer = ({
                 completedFiles = await runLimitedParallel(
                     localFiles,
                     fileConcurrency,
-                    (file, index) => processFile(file, throttleProgressUpdate, multipartResults[index])
+                    async (file, index) => {
+                        return processFile(file, throttleProgressUpdate, null, txId);
+                    }
                 );
             }
 

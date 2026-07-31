@@ -25,7 +25,8 @@ import {
     Folder,
     Maximize2,
     Minimize2,
-    HardDrive
+    HardDrive,
+    Loader2
 } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
@@ -39,7 +40,6 @@ import {
     BASE_URL,
     home_url
 } from '../../app/constant';
-
 
 const isGoogleDriveLink = (file) => {
     if (!file) return false;
@@ -226,8 +226,6 @@ const VideoThumbnail = ({ src, alt, onCapture }) => {
         </>
     );
 };
-
-
 
 export const PreviewModal = ({
     isOpen,
@@ -705,7 +703,15 @@ export const PreviewModal = ({
                                 {!isCompactUi ? (
                                     <div className="flex flex-col w-[70vw] h-[80vh] rounded-[22px] bg-[#26272d] border border-[#30313a] shadow-[0_50px_100px_-40px_rgba(0,0,0,.85)] overflow-hidden">
 
-                                        <div className="flex items-center justify-between py-[14px] px-[20px] bg-[#26272d] border-b border-[#232329] shrink-0">
+                                        <div className="flex items-center justify-between py-[14px] px-[20px] bg-[#26272d] border-b border-[#232329] shrink-0 relative">
+                                            {(!activeFile?.hlsReady && (!activeFile?.qualities?.some(q => q.label === 'HLS_Master')) && activeFile?.transcodeProgress !== 100 && activeFile?.transcodeProgress > 0) && (
+                                                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-full shadow-inner">
+                                                    <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin" />
+                                                    <span className="text-blue-400 font-bold text-[12px] tracking-wide uppercase">
+                                                        Processing: {activeFile.transcodeProgress}%
+                                                    </span>
+                                                </div>
+                                            )}
                                             <div className="flex items-center gap-[12px]">
                                                 <button onClick={handleClose} className="w-[36px] h-[36px] rounded-full bg-[#0d0d0f] flex items-center justify-center text-white hover:bg-black transition-colors shrink-0">
                                                     <ChevronLeft className="w-5 h-5" />
@@ -1618,6 +1624,7 @@ export const PreviewModal = ({
                             ) : activeAudioData ? (
                                 <div className="w-full flex items-center justify-center">
                                     <AudioPlayer
+                                        key={`audio-${activeFileIndex}-${activeAudioData}`}
                                         src={activeAudioData}
                                         title={getBaseName(activeFile?.name || activeFile?.fileName)}
                                         size={activeFile?.size}
@@ -1625,30 +1632,45 @@ export const PreviewModal = ({
                                     />
                                 </div>
                             ) : activeVideoData ? (
-                                <div className="w-full h-full flex items-center justify-center min-h-0 bg-[#1c1d21]">
-                                    <div
-                                        className="relative w-full overflow-hidden bg-transparent"
-                                        style={isCompactUi ? { height: `calc(100vw / ${videoAspect})`, maxHeight: '100%' } : { height: '100%' }}
-                                    >
-                                        <VideoPlayer
-                                            key={activeVideoData.url}
-                                            src={activeVideoData.url}
-                                            title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
-                                            resolution={activeVideoData.resolution}
-                                            qualities={activeVideoData.qualities}
-                                            poster={activeVideoData.poster}
-                                            fileSize={activeFile?.size}
-                                            autoFullscreenOnRotate={displayFiles.length === 1}
-                                            fullBleed={isCompactUi && isLandscape}
-                                            onClose={isCompactUi ? handleClose : undefined}
-                                            onVideoReady={(width, height) => {
-                                                if (width > 0 && height > 0) {
-                                                    setVideoAspect(width / height);
-                                                }
-                                            }}
-                                        />
+                                (!activeFile?.hlsReady && (!activeFile?.qualities?.some(q => q.label === 'HLS_Master')) && activeFile?.transcodeProgress !== 100) ? (
+                                    <div className="w-full h-full flex flex-col items-center justify-center bg-[#1c1d21] text-white space-y-4">
+                                        <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
+                                        <h3 className="text-lg font-bold">Your video is processing</h3>
+                                        <p className="text-sm text-gray-400 text-center max-w-sm">
+                                            Transcoding is underway. The file remains available for download throughout the process.
+                                        </p>
+                                        {(activeFile?.transcodeProgress > 0) && (
+                                            <div className="text-blue-400 font-bold text-xl mt-2">
+                                                {activeFile.transcodeProgress}%
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
+                                ) : (
+                                    <div className="w-full h-full flex items-center justify-center min-h-0 bg-[#1c1d21]">
+                                        <div
+                                            className="relative w-full overflow-hidden bg-transparent"
+                                            style={isCompactUi ? { height: `calc(100vw / ${videoAspect})`, maxHeight: '100%' } : { height: '100%' }}
+                                        >
+                                            <VideoPlayer
+                                                key={`video-${activeFileIndex}-${activeVideoData.url}`}
+                                                src={activeVideoData.url}
+                                                title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
+                                                resolution={activeVideoData.resolution}
+                                                qualities={activeVideoData.qualities}
+                                                poster={activeVideoData.poster}
+                                                fileSize={activeFile?.size}
+                                                autoFullscreenOnRotate={displayFiles.length === 1}
+                                                fullBleed={isCompactUi && isLandscape}
+                                                onClose={isCompactUi ? handleClose : undefined}
+                                                onVideoReady={(width, height) => {
+                                                    if (width > 0 && height > 0) {
+                                                        setVideoAspect(width / height);
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                )
                             ) : (
                                 <div className="flex flex-col items-center justify-center">
                                     <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-[24px] flex items-center justify-center mb-6 shadow-xl border ${status === 'destroyed' ? 'bg-red-500/10 border-red-500/20' : 'bg-[#1a1c23] sm:bg-[#323642] border-white/5'}`}>
