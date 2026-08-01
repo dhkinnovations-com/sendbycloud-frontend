@@ -1258,7 +1258,48 @@ export const PreviewModal = ({
                                                             <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
                                                         </button>
                                                         <h3 className="text-[11.5px] font-[800] text-[#3B82F6] tracking-[2px] uppercase">Preview Transfer</h3>
-                                                        <div className="w-[36px] shrink-0" />
+                                                        {transferId && !isDownloadAble && status !== 'destroyed' ? (
+                                                            <button
+                                                                title="Download this file"
+                                                                onClick={() => {
+                                                                    const targetToDownload = activeFile || (displayFiles?.length === 1 ? displayFiles[0] : null);
+                                                                    if (onDownload) {
+                                                                        handleDownloadClick(targetToDownload?.key || targetToDownload?.objectKey);
+                                                                    } else {
+                                                                        setIsPreparing(true);
+                                                                        import('../services/downloadToDisk').then(({ downloadToDisk }) => {
+                                                                            const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                            const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
+                                                                            const queryParams = new URLSearchParams();
+                                                                            if (password) queryParams.append('password', password);
+                                                                            if (fileKey) queryParams.append('key', fileKey);
+                                                                            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+                                                                            fetch(`${BASE_URL}/api/download/download/${transferId}${queryString}`)
+                                                                                .then(res => res.json())
+                                                                                .then(data => {
+                                                                                    if (data.status) {
+                                                                                        const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
+                                                                                        const targetUrl = targetFile?.url || (displayFiles?.length === 1 && displayFiles[0]?.url ? displayFiles[0].url : null);
+                                                                                        if (targetUrl) {
+                                                                                            const fullFileName = targetFile?.fileName || fileName;
+                                                                                            const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
+                                                                                            downloadToDisk({ url: targetUrl, fileName: baseName });
+                                                                                        }
+                                                                                    }
+                                                                                })
+                                                                                .catch(err => console.error("Native download failed:", err))
+                                                                                .finally(() => setIsPreparing(false));
+                                                                        });
+                                                                    }
+                                                                }}
+                                                                disabled={isPreparing}
+                                                                className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[#141414] hover:bg-black text-white active:scale-95 transition-transform"
+                                                            >
+                                                                {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : <Download className="w-[17px] h-[17px]" />}
+                                                            </button>
+                                                        ) : (
+                                                            <div className="w-[36px] shrink-0" />
+                                                        )}
                                                     </div>
                                                     <div className="flex flex-col items-center justify-center text-center w-full px-2">
                                                         <div className="text-[18px] font-[700] text-white flex justify-center w-full leading-[1.3] tracking-tight text-center">

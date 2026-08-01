@@ -253,14 +253,30 @@ const Home = ({ isNavOpen }) => {
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
+    const [isPollingTransfer, setIsPollingTransfer] = useState(false);
     const {
         data: transferData,
         isLoading: isFetchingTransfer,
         error: transferError
     } = useGetTransferQuery(
         transferQueryArg,
-        { skip: !transferId || isDownloadingRef.current }
+        { 
+            skip: !transferId || isDownloadingRef.current,
+            pollingInterval: isPollingTransfer ? 3000 : 0
+        }
     );
+
+    useEffect(() => {
+        if (transferData) {
+            const files = transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || []);
+            const hasActiveTranscodes = files.some(f => 
+                !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100 && f.transcodeProgress !== undefined
+            );
+            setIsPollingTransfer(hasActiveTranscodes);
+        } else {
+            setIsPollingTransfer(false);
+        }
+    }, [transferData]);
     // (Moved to below whoamiData initialization to avoid ReferenceError)
 
     const buildZipDownloadUrl = useCallback((shortId, zipPassword = '') => {
