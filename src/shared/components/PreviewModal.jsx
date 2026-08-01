@@ -433,6 +433,20 @@ export const PreviewModal = ({
         };
     }, [isOpen, displayFiles, onClose, activeFileIndex, isDocumentFullscreen]);
 
+    // Pause any playing media when the modal closes
+    useEffect(() => {
+        if (!isOpen) {
+            const videos = document.querySelectorAll('video');
+            const audios = document.querySelectorAll('audio');
+            videos.forEach(v => {
+                if (!v.paused) v.pause();
+            });
+            audios.forEach(a => {
+                if (!a.paused) a.pause();
+            });
+        }
+    }, [isOpen]);
+
     // Calculate total size
     const totalCalculatedSize = displayFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
     const finalSize = totalSizeOverride || totalCalculatedSize;
