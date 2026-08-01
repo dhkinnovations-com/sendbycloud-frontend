@@ -196,6 +196,13 @@ const authApi = baseApi.injectEndpoints({
                 method: "GET",
             }),
         }),
+        getGoogleDriveFiles: builder.query({
+            query: () => ({
+                url: `${auth_url.replace('/user', '')}/auth/google/files`,
+                method: "GET",
+            }),
+            providesTags: ["User"],
+        }),
         disconnectGoogleDrive: builder.mutation({
             query: () => ({
                 url: `${auth_url.replace('/user', '')}/auth/google/disconnect`,
@@ -232,6 +239,7 @@ export const {
     useUpdateUserInfoMutation,
     useWhoamiQuery,
     useGetGoogleDriveStatusQuery,
+    useGetGoogleDriveFilesQuery,
     useLazyGetGoogleDriveUrlQuery,
     useDisconnectGoogleDriveMutation,
 } = authApi;
