@@ -28,7 +28,7 @@ const LinkCopiedModal = ({ isOpen, onClose, link }) => {
                         exit={{ opacity: 0, scale: 0.9, y: 10 }}
                         className="relative bg-white dark:bg-zinc-900 rounded-[32px] shadow-2xl shadow-blue-500/10 border border-gray-100 dark:border-zinc-800 p-8 w-full max-w-sm overflow-hidden"
                     >
-                        {/* Decorative background element */}
+                      
                         <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-[#2e3d8e]/5 dark:bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
                         
                         <div className="flex flex-col items-center text-center gap-6 relative z-10">
