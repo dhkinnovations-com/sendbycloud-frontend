@@ -1621,7 +1621,7 @@ export const PreviewModal = ({
                                             e.stopPropagation();
                                             handleDocumentFullscreen();
                                         }}
-                                        className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-xl bg-black/60 hover:bg-black/80 text-white/70 hover:text-white transition-all active:scale-90 border border-white/10 shadow-lg opacity-0 group-hover:opacity-100 backdrop-blur-sm z-50"
+                                        className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-xl bg-black/60 hover:bg-black/80 text-white/70 hover:text-white transition-all active:scale-90 border border-white/10 shadow-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 backdrop-blur-sm z-50"
                                         title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
                                     >
                                         {isDocumentFullscreen ? (
