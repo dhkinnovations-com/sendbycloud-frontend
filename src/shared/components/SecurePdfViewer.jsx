@@ -174,7 +174,7 @@ export const SecurePdfViewer = ({ url }) => {
 
                 <div className="flex items-center gap-2">
                     <button 
-                        onClick={handleFitToWidth} 
+                        onClick={() => handleFitToWidth()} 
                         className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors mr-2"
                         title="Fit to Width"
                     >
