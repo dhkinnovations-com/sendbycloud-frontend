@@ -82,22 +82,24 @@ export const SecurePdfViewer = ({ url }) => {
     }, []);
 
     useEffect(() => {
-        const updateWidth = () => {
-            if (containerRef.current) {
-                const width = containerRef.current.clientWidth;
-                if (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-                    setPageWidth(width - 32);
-                } else {
-                    setPageWidth(null);
+        const container = containerRef.current;
+        if (!container) return;
+
+        const observer = new ResizeObserver((entries) => {
+            for (let entry of entries) {
+                if (entry.target === container) {
+                    const width = entry.contentRect.width;
+                    if (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+                        setPageWidth(width > 32 ? width - 32 : width);
+                    } else {
+                        setPageWidth(null);
+                    }
                 }
             }
-        };
-        
-        // Initial width set
-        updateWidth();
-        
-        window.addEventListener('resize', updateWidth);
-        return () => window.removeEventListener('resize', updateWidth);
+        });
+
+        observer.observe(container);
+        return () => observer.disconnect();
     }, []);
 
     // Same URL resolution logic as regular PdfViewer for stream URLs
