@@ -17,8 +17,8 @@ export const SecurePdfViewer = ({ url }) => {
     const [pdfUrl, setPdfUrl] = useState(url);
     const [pageWidth, setPageWidth] = useState(null);
     const containerRef = useRef(null);
+    const innerContainerRef = useRef(null);
 
-    const [pinchScale, setPinchScale] = useState(1.0);
     const latestPinchScale = useRef(1.0);
     const initialDistance = useRef(null);
 
@@ -41,8 +41,12 @@ export const SecurePdfViewer = ({ url }) => {
                 const touch2 = e.touches[1];
                 const currentDist = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
                 const delta = currentDist / initialDistance.current;
-                setPinchScale(delta);
                 latestPinchScale.current = delta;
+                
+                if (innerContainerRef.current) {
+                    innerContainerRef.current.style.transform = `scale(${delta})`;
+                    innerContainerRef.current.style.transition = 'none';
+                }
             }
         };
 
@@ -53,7 +57,12 @@ export const SecurePdfViewer = ({ url }) => {
                     newScale = Math.round(newScale * 20) / 20;
                     return Math.max(0.1, Math.min(newScale, 3.0));
                 });
-                setPinchScale(1.0);
+                
+                if (innerContainerRef.current) {
+                    innerContainerRef.current.style.transform = `scale(1)`;
+                    innerContainerRef.current.style.transition = 'transform 0.2s ease-out';
+                }
+                
                 latestPinchScale.current = 1.0;
                 initialDistance.current = null;
             }
@@ -191,10 +200,10 @@ export const SecurePdfViewer = ({ url }) => {
                 className="flex-1 w-full overflow-auto flex flex-col items-center pt-8 pb-8 select-none touch-pan-x touch-pan-y" 
             >
                 <div 
+                    ref={innerContainerRef}
                     style={{ 
-                        transform: `scale(${pinchScale})`, 
                         transformOrigin: 'center top', 
-                        transition: pinchScale === 1.0 ? 'transform 0.2s ease-out' : 'none' 
+                        transition: 'transform 0.2s ease-out'
                     }}
                     className="w-full flex flex-col items-center gap-8"
                 >

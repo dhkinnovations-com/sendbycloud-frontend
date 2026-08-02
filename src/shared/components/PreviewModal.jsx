@@ -307,7 +307,7 @@ export const PreviewModal = ({
     }, []);
 
     const handleDocumentFullscreen = () => {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (!isDocumentFullscreen) {
             const container = documentContainerRef.current;
             if (container) {
                 if (container.requestFullscreen) {
@@ -318,10 +318,12 @@ export const PreviewModal = ({
             }
             setIsDocumentFullscreen(true);
         } else {
-            if (document.exitFullscreen) {
-                document.exitFullscreen().catch(() => {});
-            } else if (document.webkitExitFullscreen) {
-                document.webkitExitFullscreen();
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                }
             }
             setIsDocumentFullscreen(false);
         }
@@ -1613,6 +1615,9 @@ export const PreviewModal = ({
                                     className="w-full h-full relative flex items-center justify-center overflow-hidden group rounded-xl cursor-pointer"
                                     onClick={handleDocumentFullscreen}
                                     onContextMenu={(e) => { if (isDownloadAble) e.preventDefault(); }}
+                                    onTouchStart={onTouchStart}
+                                    onTouchMove={onTouchMove}
+                                    onTouchEnd={onTouchEnd}
                                 >
                                     <img
                                         src={activeImageData}
