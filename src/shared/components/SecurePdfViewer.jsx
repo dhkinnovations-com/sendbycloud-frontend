@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
-import { Loader2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
 import 'react-pdf/dist/esm/Page/TextLayer.css';
 
@@ -15,7 +15,7 @@ export const SecurePdfViewer = ({ url }) => {
     const [scale, setScale] = useState(1.0);
     const [loading, setLoading] = useState(true);
     const [pdfUrl, setPdfUrl] = useState(url);
-    const [pageWidth, setPageWidth] = useState(null);
+    const [nativePageWidth, setNativePageWidth] = useState(null);
     const containerRef = useRef(null);
     const innerContainerRef = useRef(null);
 
@@ -81,26 +81,7 @@ export const SecurePdfViewer = ({ url }) => {
         };
     }, []);
 
-    useEffect(() => {
-        const container = containerRef.current;
-        if (!container) return;
-
-        const observer = new ResizeObserver((entries) => {
-            for (let entry of entries) {
-                if (entry.target === container) {
-                    const width = entry.contentRect.width;
-                    if (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-                        setPageWidth(width > 32 ? width - 32 : width);
-                    } else {
-                        setPageWidth(null);
-                    }
-                }
-            }
-        });
-
-        observer.observe(container);
-        return () => observer.disconnect();
-    }, []);
+    // Remove ResizeObserver since we now use true scale
 
     // Same URL resolution logic as regular PdfViewer for stream URLs
     useEffect(() => {
@@ -150,6 +131,24 @@ export const SecurePdfViewer = ({ url }) => {
 
     const handleZoomIn = () => setScale(prev => Math.min(prev + 0.1, 3.0));
     const handleZoomOut = () => setScale(prev => Math.max(prev - 0.1, 0.1));
+    const handleFitToWidth = (overrideNativeWidth = nativePageWidth) => {
+        if (overrideNativeWidth && containerRef.current) {
+            const containerWidth = containerRef.current.clientWidth;
+            const targetWidth = containerWidth > 32 ? containerWidth - 32 : containerWidth;
+            const newScale = targetWidth / overrideNativeWidth;
+            // Round down to avoid overflow, minimum 0.1
+            setScale(Math.max(0.1, Math.min(3.0, newScale)));
+        } else {
+            setScale(1.0);
+        }
+    };
+
+    const onPageLoadSuccess = (page) => {
+        if (page.pageNumber === 1 && !nativePageWidth) {
+            setNativePageWidth(page.originalWidth);
+            handleFitToWidth(page.originalWidth);
+        }
+    };
 
     if (loading) {
         return (
@@ -174,6 +173,13 @@ export const SecurePdfViewer = ({ url }) => {
                 </div>
 
                 <div className="flex items-center gap-2">
+                    <button 
+                        onClick={handleFitToWidth} 
+                        className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors mr-2"
+                        title="Fit to Width"
+                    >
+                        <Maximize className="w-5 h-5" />
+                    </button>
                     <button 
                         onClick={handleZoomOut} 
                         disabled={scale <= 0.1}
@@ -229,7 +235,7 @@ export const SecurePdfViewer = ({ url }) => {
                             key={`page_${index + 1}`}
                             pageNumber={index + 1} 
                             scale={scale} 
-                            width={pageWidth}
+                            onLoadSuccess={index === 0 ? onPageLoadSuccess : undefined}
                             renderTextLayer={false}
                             renderAnnotationLayer={false}
                             className="shadow-2xl select-none pointer-events-none mb-4 bg-white"
