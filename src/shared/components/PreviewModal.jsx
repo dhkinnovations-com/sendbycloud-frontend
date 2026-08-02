@@ -1643,7 +1643,7 @@ export const PreviewModal = ({
                                 >
                                     <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                         {activePdfData ? (
-                                            isDownloadAble ? (
+                                            (isDownloadAble || (typeof window !== 'undefined' && window.innerWidth < 768)) ? (
                                                 <SecurePdfViewer url={activePdfData} />
                                             ) : (
                                                 <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />

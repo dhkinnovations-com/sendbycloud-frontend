@@ -18,6 +18,60 @@ export const SecurePdfViewer = ({ url }) => {
     const [pageWidth, setPageWidth] = useState(null);
     const containerRef = useRef(null);
 
+    const [pinchScale, setPinchScale] = useState(1.0);
+    const latestPinchScale = useRef(1.0);
+    const initialDistance = useRef(null);
+
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+
+        const handleTouchStart = (e) => {
+            if (e.touches.length === 2) {
+                const touch1 = e.touches[0];
+                const touch2 = e.touches[1];
+                initialDistance.current = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+            }
+        };
+
+        const handleTouchMove = (e) => {
+            if (e.touches.length === 2 && initialDistance.current !== null) {
+                if (e.cancelable) e.preventDefault();
+                const touch1 = e.touches[0];
+                const touch2 = e.touches[1];
+                const currentDist = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+                const delta = currentDist / initialDistance.current;
+                setPinchScale(delta);
+                latestPinchScale.current = delta;
+            }
+        };
+
+        const handleTouchEnd = (e) => {
+            if (e.touches.length < 2 && initialDistance.current !== null) {
+                setScale(prev => {
+                    let newScale = prev * latestPinchScale.current;
+                    newScale = Math.round(newScale * 20) / 20;
+                    return Math.max(0.1, Math.min(newScale, 3.0));
+                });
+                setPinchScale(1.0);
+                latestPinchScale.current = 1.0;
+                initialDistance.current = null;
+            }
+        };
+
+        container.addEventListener('touchstart', handleTouchStart, { passive: false });
+        container.addEventListener('touchmove', handleTouchMove, { passive: false });
+        container.addEventListener('touchend', handleTouchEnd, { passive: false });
+        container.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+
+        return () => {
+            container.removeEventListener('touchstart', handleTouchStart);
+            container.removeEventListener('touchmove', handleTouchMove);
+            container.removeEventListener('touchend', handleTouchEnd);
+            container.removeEventListener('touchcancel', handleTouchEnd);
+        };
+    }, []);
+
     useEffect(() => {
         const updateWidth = () => {
             if (containerRef.current) {
@@ -134,9 +188,17 @@ export const SecurePdfViewer = ({ url }) => {
             {/* PDF Viewer Area */}
             <div 
                 ref={containerRef} 
-                className="flex-1 w-full overflow-auto flex flex-col items-center pt-8 pb-8 select-none gap-8" 
+                className="flex-1 w-full overflow-auto flex flex-col items-center pt-8 pb-8 select-none touch-pan-x touch-pan-y" 
             >
-                <Document
+                <div 
+                    style={{ 
+                        transform: `scale(${pinchScale})`, 
+                        transformOrigin: 'center top', 
+                        transition: pinchScale === 1.0 ? 'transform 0.2s ease-out' : 'none' 
+                    }}
+                    className="w-full flex flex-col items-center gap-8"
+                >
+                    <Document
                     file={pdfUrl}
                     onLoadSuccess={onDocumentLoadSuccess}
                     loading={
@@ -162,7 +224,8 @@ export const SecurePdfViewer = ({ url }) => {
                             className="shadow-2xl select-none pointer-events-none mb-4 bg-white"
                         />
                     ))}
-                </Document>
+                    </Document>
+                </div>
             </div>
         </div>
     );
