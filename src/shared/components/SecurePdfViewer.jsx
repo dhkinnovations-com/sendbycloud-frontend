@@ -12,7 +12,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 export const SecurePdfViewer = ({ url }) => {
     const [numPages, setNumPages] = useState(null);
-    const [scale, setScale] = useState(window.innerWidth < 768 ? 0.1 : 1.0);
+    const [scale, setScale] = useState(1.0);
     const [loading, setLoading] = useState(true);
     const [pdfUrl, setPdfUrl] = useState(url);
     const [pageWidth, setPageWidth] = useState(null);
@@ -85,7 +85,7 @@ export const SecurePdfViewer = ({ url }) => {
         const updateWidth = () => {
             if (containerRef.current) {
                 const width = containerRef.current.clientWidth;
-                if (window.innerWidth < 768) {
+                if (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
                     setPageWidth(width - 32);
                 } else {
                     setPageWidth(null);
