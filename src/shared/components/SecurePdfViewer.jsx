@@ -12,7 +12,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 export const SecurePdfViewer = ({ url }) => {
     const [numPages, setNumPages] = useState(null);
-    const [scale, setScale] = useState(1.0);
+    const [scale, setScale] = useState(window.innerWidth < 768 ? 0.1 : 1.0);
     const [loading, setLoading] = useState(true);
     const [pdfUrl, setPdfUrl] = useState(url);
     const [pageWidth, setPageWidth] = useState(null);
@@ -83,8 +83,8 @@ export const SecurePdfViewer = ({ url }) => {
         setNumPages(numPages);
     };
 
-    const handleZoomIn = () => setScale(prev => Math.min(prev + 0.25, 3.0));
-    const handleZoomOut = () => setScale(prev => Math.max(prev - 0.25, 0.5));
+    const handleZoomIn = () => setScale(prev => Math.min(prev + 0.1, 3.0));
+    const handleZoomOut = () => setScale(prev => Math.max(prev - 0.1, 0.1));
 
     if (loading) {
         return (
@@ -111,7 +111,7 @@ export const SecurePdfViewer = ({ url }) => {
                 <div className="flex items-center gap-2">
                     <button 
                         onClick={handleZoomOut} 
-                        disabled={scale <= 0.5}
+                        disabled={scale <= 0.1}
                         className="p-1.5 rounded-lg text-white hover:bg-white/10 disabled:opacity-30 transition-colors"
                         title="Zoom Out"
                     >

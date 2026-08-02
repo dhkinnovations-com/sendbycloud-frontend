@@ -311,17 +311,19 @@ export const PreviewModal = ({
             const container = documentContainerRef.current;
             if (container) {
                 if (container.requestFullscreen) {
-                    container.requestFullscreen();
+                    container.requestFullscreen().catch(() => {});
                 } else if (container.webkitRequestFullscreen) {
                     container.webkitRequestFullscreen();
                 }
             }
+            setIsDocumentFullscreen(true);
         } else {
             if (document.exitFullscreen) {
-                document.exitFullscreen();
+                document.exitFullscreen().catch(() => {});
             } else if (document.webkitExitFullscreen) {
                 document.webkitExitFullscreen();
             }
+            setIsDocumentFullscreen(false);
         }
     };
 
@@ -1262,68 +1264,70 @@ export const PreviewModal = ({
                                         ) : (
                                             <>
                                                 {/* Mobile Header */}
-                                                <div className={`${!isCompactUi ? 'flex sm:hidden' : 'flex'} shrink-0 flex-col px-4 pt-5 pb-2 z-20 bg-transparent gap-4`}>
-                                                    <div className="flex items-center justify-between w-full">
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleClose}
-                                                            className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[#141414] hover:bg-black text-white active:scale-95 transition-transform"
-                                                        >
-                                                            <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
-                                                        </button>
-                                                        <h3 className="text-[11.5px] font-[800] text-[#3B82F6] tracking-[2px] uppercase">Preview Transfer</h3>
-                                                        {transferId && !isDownloadAble && status !== 'destroyed' ? (
+                                                {(!isCompactUi || !isDocumentFullscreen) && (
+                                                    <div className={`${!isCompactUi ? 'flex sm:hidden' : 'flex'} shrink-0 flex-col px-4 pt-5 pb-2 z-20 bg-transparent gap-4`}>
+                                                        <div className="flex items-center justify-between w-full">
                                                             <button
-                                                                title="Download this file"
-                                                                onClick={() => {
-                                                                    const targetToDownload = activeFile || (displayFiles?.length === 1 ? displayFiles[0] : null);
-                                                                    if (onDownload) {
-                                                                        handleDownloadClick(targetToDownload?.key || targetToDownload?.objectKey);
-                                                                    } else {
-                                                                        setIsPreparing(true);
-                                                                        import('../services/downloadToDisk').then(({ downloadToDisk }) => {
-                                                                            const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
-                                                                            const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                            const queryParams = new URLSearchParams();
-                                                                            if (password) queryParams.append('password', password);
-                                                                            if (fileKey) queryParams.append('key', fileKey);
-                                                                            const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                            fetch(`${BASE_URL}/api/download/download/${transferId}${queryString}`)
-                                                                                .then(res => res.json())
-                                                                                .then(data => {
-                                                                                    if (data.status) {
-                                                                                        const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                        const targetUrl = targetFile?.url || (displayFiles?.length === 1 && displayFiles[0]?.url ? displayFiles[0].url : null);
-                                                                                        if (targetUrl) {
-                                                                                            const fullFileName = targetFile?.fileName || fileName;
-                                                                                            const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
-                                                                                            downloadToDisk({ url: targetUrl, fileName: baseName });
-                                                                                        }
-                                                                                    }
-                                                                                })
-                                                                                .catch(err => console.error("Native download failed:", err))
-                                                                                .finally(() => setIsPreparing(false));
-                                                                        });
-                                                                    }
-                                                                }}
-                                                                disabled={isPreparing}
+                                                                type="button"
+                                                                onClick={handleClose}
                                                                 className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[#141414] hover:bg-black text-white active:scale-95 transition-transform"
                                                             >
-                                                                {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : <Download className="w-[17px] h-[17px]" />}
+                                                                <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
                                                             </button>
-                                                        ) : (
-                                                            <div className="w-[36px] shrink-0" />
-                                                        )}
-                                                    </div>
-                                                    <div className="flex flex-col items-center justify-center text-center w-full px-2">
-                                                        <div className="text-[18px] font-[700] text-white flex justify-center w-full leading-[1.3] tracking-tight text-center">
-                                                            <span className="line-clamp-2 break-all">{getBaseName(activeFile?.name || activeFile?.fileName)}</span>
+                                                            <h3 className="text-[11.5px] font-[800] text-[#3B82F6] tracking-[2px] uppercase">Preview Transfer</h3>
+                                                            {transferId && !isDownloadAble && status !== 'destroyed' ? (
+                                                                <button
+                                                                    title="Download this file"
+                                                                    onClick={() => {
+                                                                        const targetToDownload = activeFile || (displayFiles?.length === 1 ? displayFiles[0] : null);
+                                                                        if (onDownload) {
+                                                                            handleDownloadClick(targetToDownload?.key || targetToDownload?.objectKey);
+                                                                        } else {
+                                                                            setIsPreparing(true);
+                                                                            import('../services/downloadToDisk').then(({ downloadToDisk }) => {
+                                                                                const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                                const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
+                                                                                const queryParams = new URLSearchParams();
+                                                                                if (password) queryParams.append('password', password);
+                                                                                if (fileKey) queryParams.append('key', fileKey);
+                                                                                const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+                                                                                fetch(`${BASE_URL}/api/download/download/${transferId}${queryString}`)
+                                                                                    .then(res => res.json())
+                                                                                    .then(data => {
+                                                                                        if (data.status) {
+                                                                                            const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
+                                                                                            const targetUrl = targetFile?.url || (displayFiles?.length === 1 && displayFiles[0]?.url ? displayFiles[0].url : null);
+                                                                                            if (targetUrl) {
+                                                                                                const fullFileName = targetFile?.fileName || fileName;
+                                                                                                const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
+                                                                                                downloadToDisk({ url: targetUrl, fileName: baseName });
+                                                                                            }
+                                                                                        }
+                                                                                    })
+                                                                                    .catch(err => console.error("Native download failed:", err))
+                                                                                    .finally(() => setIsPreparing(false));
+                                                                            });
+                                                                        }
+                                                                    }}
+                                                                    disabled={isPreparing}
+                                                                    className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[#141414] hover:bg-black text-white active:scale-95 transition-transform"
+                                                                >
+                                                                    {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : <Download className="w-[17px] h-[17px]" />}
+                                                                </button>
+                                                            ) : (
+                                                                <div className="w-[36px] shrink-0" />
+                                                            )}
                                                         </div>
-                                                        <p className="text-[14px] text-[#8a8a8e] mt-[6px] font-[500]">
-                                                            {formatBytes(activeFile?.size)} • {activeFileIndex + 1} of {displayFiles.length} files
-                                                        </p>
+                                                        <div className="flex flex-col items-center justify-center text-center w-full px-2">
+                                                            <div className="text-[18px] font-[700] text-white flex justify-center w-full leading-[1.3] tracking-tight text-center">
+                                                                <span className="line-clamp-2 break-all">{getBaseName(activeFile?.name || activeFile?.fileName)}</span>
+                                                            </div>
+                                                            <p className="text-[14px] text-[#8a8a8e] mt-[6px] font-[500]">
+                                                                {formatBytes(activeFile?.size)} • {activeFileIndex + 1} of {displayFiles.length} files
+                                                            </p>
+                                                        </div>
                                                     </div>
-                                                </div>
+                                                )}
 
                                                 {/* Body Container */}
                                                 <div
@@ -1368,7 +1372,7 @@ export const PreviewModal = ({
                                                     )}
 
                                                     {/* Main Content */}
-                                                    <div className={`flex-1 min-h-0 bg-transparent relative flex flex-col items-center justify-center p-2 ${!isCompactUi ? 'sm:bg-[#2a2c33] sm:rounded-2xl sm:overflow-hidden sm:flex-row sm:justify-center sm:p-0 sm:border sm:border-white/5 sm:shadow-inner' : ''}`}>
+                                                    <div className={`flex-1 min-h-0 bg-transparent relative flex flex-col items-center justify-center ${(isCompactUi && isDocumentFullscreen) ? 'p-0' : 'p-2'} ${!isCompactUi ? 'sm:bg-[#2a2c33] sm:rounded-2xl sm:overflow-hidden sm:flex-row sm:justify-center sm:p-0 sm:border sm:border-white/5 sm:shadow-inner' : ''}`}>
 
 
                                                         {/* Navigation Arrows (Desktop Only) */}
@@ -1390,7 +1394,7 @@ export const PreviewModal = ({
                                                                 animate={{ opacity: 1, scale: 1 }}
                                                                 exit={{ opacity: 0, scale: 1.02 }}
                                                                 transition={{ duration: 0.2 }}
-                                                                className={`w-full h-full min-h-0 flex flex-col p-4 shrink-0 ${!isCompactUi ? 'sm:p-6 sm:px-8' : 'items-center justify-center'}`}
+                                                                className={`w-full h-full min-h-0 flex flex-col ${(isCompactUi && isDocumentFullscreen) ? 'p-0' : 'p-4'} shrink-0 ${!isCompactUi ? 'sm:p-6 sm:px-8' : 'items-center justify-center'}`}
                                                             >
                                                                 {/* Desktop Header */}
                                                                 {!isCompactUi && (
@@ -1426,7 +1430,7 @@ export const PreviewModal = ({
                                                     </div>
 
                                                     {/* Mobile Horizontal File List */}
-                                                    {displayFiles.length > 1 && (
+                                                    {(!isCompactUi || !isDocumentFullscreen) && displayFiles.length > 1 && (
                                                         <div className="sm:hidden shrink-0 bg-transparent pb-3 pt-2 w-full">
                                                             <div className="flex justify-center gap-1.5 mb-3">
                                                                 {displayFiles.map((_, idx) => (
@@ -1503,7 +1507,8 @@ export const PreviewModal = ({
                                                 </div>
 
                                                 {/* Footer */}
-                                                <div className="shrink-0 sm:border-t border-white/5 bg-[#101217] sm:bg-[#212329] px-4 pt-3 pb-10 sm:py-3 sm:pb-3 flex items-center justify-between z-20">
+                                                {(!isCompactUi || !isDocumentFullscreen) && (
+                                                    <div className="shrink-0 sm:border-t border-white/5 bg-[#101217] sm:bg-[#212329] px-4 pt-3 pb-10 sm:py-3 sm:pb-3 flex items-center justify-between z-20">
                                                     <div className="flex items-center gap-1.5 text-zinc-400">
                                                         <Cloud className="w-4 h-4 hidden sm:block opacity-70" />
                                                         <svg className="w-4 h-4 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></svg>
@@ -1581,6 +1586,7 @@ export const PreviewModal = ({
                                                         )}
                                                     </div>
                                                 </div>
+                                                )}
                                             </>
                                         )}
 
