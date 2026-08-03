@@ -1649,7 +1649,11 @@ export const PreviewModal = ({
                                     <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                         {activePdfData ? (
                                             (isDownloadAble || (typeof window !== 'undefined' && (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)))) ? (
-                                                <SecurePdfViewer url={activePdfData} />
+                                                <SecurePdfViewer 
+                                                    url={activePdfData} 
+                                                    isFullscreen={isDocumentFullscreen}
+                                                    onFullscreen={handleDocumentFullscreen}
+                                                />
                                             ) : (
                                                 <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />
                                             )
@@ -1677,28 +1681,22 @@ export const PreviewModal = ({
                                             <MarkdownViewer url={activeMdData} />
                                         )}
                                     </div>
-                                    <div className="h-12 w-full bg-[#1c1e24] border-t border-white/5 flex items-center justify-between px-4 shrink-0">
-                                        <div className="flex items-center min-w-0 pr-4">
-                                            <FilePath
-                                                path={activeFile?.name || activeFile?.fileName}
-                                                isFolder={activeFile?._isFolder}
-                                                isDrive={isDriveTransfer || isGoogleDriveLink(activeFile)}
-                                                className="flex items-center gap-1.5 truncate text-[12px] sm:text-[13px] text-zinc-400 font-semibold"
-                                            />
+                                    {!(activePdfData && (isDownloadAble || (typeof window !== 'undefined' && (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))))) && (
+                                        <div className="h-12 w-full bg-[#1c1e24] border-t border-white/5 flex items-center justify-end px-4 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={handleDocumentFullscreen}
+                                                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-white transition-all active:scale-90 border border-white/5 shadow-md cursor-pointer"
+                                                title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                            >
+                                                {isDocumentFullscreen ? (
+                                                    <Minimize2 className="h-4 w-4" />
+                                                ) : (
+                                                    <Maximize2 className="h-4 w-4" />
+                                                )}
+                                            </button>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={handleDocumentFullscreen}
-                                            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 hover:bg-white/10 text-white transition-all active:scale-90 border border-white/5 shadow-md cursor-pointer"
-                                            title={isDocumentFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-                                        >
-                                            {isDocumentFullscreen ? (
-                                                <Minimize2 className="h-4 w-4" />
-                                            ) : (
-                                                <Maximize2 className="h-4 w-4" />
-                                            )}
-                                        </button>
-                                    </div>
+                                    )}
                                 </div>
                             ) : activeAudioData ? (
                                 <div className="w-full flex items-center justify-center">

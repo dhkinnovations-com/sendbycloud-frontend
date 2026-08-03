@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
-import { Loader2, ZoomIn, ZoomOut, Maximize } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2 } from 'lucide-react';
 import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
 import 'react-pdf/dist/esm/Page/TextLayer.css';
 
@@ -10,7 +10,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-export const SecurePdfViewer = ({ url }) => {
+export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
     const [numPages, setNumPages] = useState(null);
     const [scale, setScale] = useState(1.0);
     const [loading, setLoading] = useState(true);
@@ -57,12 +57,10 @@ export const SecurePdfViewer = ({ url }) => {
                     newScale = Math.round(newScale * 20) / 20;
                     return Math.max(0.1, Math.min(newScale, 3.0));
                 });
-                
                 if (innerContainerRef.current) {
                     innerContainerRef.current.style.transform = `scale(1)`;
-                    innerContainerRef.current.style.transition = 'transform 0.2s ease-out';
-                }
-                
+                    innerContainerRef.current.style.transition = 'none';
+                } 
                 latestPinchScale.current = 1.0;
                 initialDistance.current = null;
             }
@@ -136,7 +134,7 @@ export const SecurePdfViewer = ({ url }) => {
             const containerWidth = containerRef.current.clientWidth;
             const targetWidth = containerWidth > 32 ? containerWidth - 32 : containerWidth;
             const newScale = targetWidth / overrideNativeWidth;
-            // Round down to avoid overflow, minimum 0.1
+                // Round down to avoid overflow, minimum 0.1
             setScale(Math.max(0.1, Math.min(3.0, newScale)));
         } else {
             setScale(1.0);
@@ -161,51 +159,13 @@ export const SecurePdfViewer = ({ url }) => {
     return (
         <div 
             className="relative w-full h-full flex flex-col items-center bg-[#2b2d31] overflow-hidden"
-            // Prevent context menu to disable "Save Image As"
+
             onContextMenu={(e) => e.preventDefault()}
         >
-            {/* Custom Toolbar */}
-            <div className="w-full flex items-center justify-between p-3 bg-[#1e1f22] border-b border-white/5 z-10 shrink-0">
-                <div className="flex items-center gap-4">
-                    <span className="text-white text-sm font-medium">
-                        {numPages ? `${numPages} Pages` : '--'}
-                    </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <button 
-                        onClick={() => handleFitToWidth()} 
-                        className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors mr-2"
-                        title="Fit to Width"
-                    >
-                        <Maximize className="w-5 h-5" />
-                    </button>
-                    <button 
-                        onClick={handleZoomOut} 
-                        disabled={scale <= 0.1}
-                        className="p-1.5 rounded-lg text-white hover:bg-white/10 disabled:opacity-30 transition-colors"
-                        title="Zoom Out"
-                    >
-                        <ZoomOut className="w-5 h-5" />
-                    </button>
-                    <span className="text-white text-xs font-mono w-12 text-center">
-                        {Math.round(scale * 100)}%
-                    </span>
-                    <button 
-                        onClick={handleZoomIn} 
-                        disabled={scale >= 3.0}
-                        className="p-1.5 rounded-lg text-white hover:bg-white/10 disabled:opacity-30 transition-colors"
-                        title="Zoom In"
-                    >
-                        <ZoomIn className="w-5 h-5" />
-                    </button>
-                </div>
-            </div>
-
             {/* PDF Viewer Area */}
             <div 
                 ref={containerRef} 
-                className="flex-1 w-full overflow-auto flex flex-col items-center pt-8 pb-8 select-none touch-pan-x touch-pan-y" 
+                className="flex-1 w-full overflow-auto flex flex-col items-center select-none touch-pan-x touch-pan-y" 
             >
                 <div 
                     ref={innerContainerRef}
@@ -242,6 +202,53 @@ export const SecurePdfViewer = ({ url }) => {
                         />
                     ))}
                     </Document>
+                </div>
+            </div>
+
+            {/* Custom Toolbar */}
+            <div className="w-full flex items-center justify-between p-3 bg-[#1e1f22] border-t border-white/5 z-10 shrink-0">
+                <div className="flex items-center gap-4">
+                    <span className="text-white text-sm font-medium">
+                        {numPages ? `${numPages} Pages` : '--'}
+                    </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <button 
+                        onClick={() => handleFitToWidth()} 
+                        className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors mr-2"
+                        title="Fit to Width"
+                    >
+                        <Maximize className="w-5 h-5" />
+                    </button>
+                    <button 
+                        onClick={handleZoomOut} 
+                        disabled={scale <= 0.1}
+                        className="p-1.5 rounded-lg text-white hover:bg-white/10 disabled:opacity-30 transition-colors"
+                        title="Zoom Out"
+                    >
+                        <ZoomOut className="w-5 h-5" />
+                    </button>
+                    <span className="text-white text-xs font-mono w-12 text-center">
+                        {Math.round(scale * 100)}%
+                    </span>
+                    <button 
+                        onClick={handleZoomIn} 
+                        disabled={scale >= 3.0}
+                        className="p-1.5 rounded-lg text-white hover:bg-white/10 disabled:opacity-30 transition-colors"
+                        title="Zoom In"
+                    >
+                        <ZoomIn className="w-5 h-5" />
+                    </button>
+                    {onFullscreen && (
+                        <button
+                            onClick={onFullscreen}
+                            className="p-1.5 rounded-lg text-white hover:bg-white/10 transition-colors ml-2"
+                            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                        >
+                            {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

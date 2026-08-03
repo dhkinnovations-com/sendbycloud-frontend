@@ -165,7 +165,6 @@ export const useFileTransfer = ({
             setChunkSize(nextChunkSize);
             setConcurrencyLimit(nextLimit);
         } catch {
-            // Keep true to skip future speed tests if the server endpoint is broken/unresponsive
             speedTestDoneRef.current = true;
         }
     };
@@ -202,8 +201,6 @@ export const useFileTransfer = ({
 
             xhr.upload.addEventListener('progress', (event) => {
                 if (isUploadCancelled() || !event.lengthComputable) return;
-
-                // Safari sometimes reports event.loaded > chunk.size (e.g., due to headers/SSL overhead)
                 let currentLoaded = event.loaded;
                 if (currentLoaded > chunk.size) {
                     currentLoaded = chunk.size;
@@ -275,9 +272,7 @@ export const useFileTransfer = ({
                 handleFailure('Network error (onerror)');
             };
 
-            xhr.open('PUT', partUrl);
-            // Convert Blob to ArrayBuffer to prevent browser from automatically 
-            // attaching a Content-Type header which breaks the AWS Signature validation
+            xhr.open('PUT', partUrl)
             chunk.arrayBuffer().then(buffer => {
                 xhr.send(buffer);
             }).catch(err => {
