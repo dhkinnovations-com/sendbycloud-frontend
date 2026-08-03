@@ -590,14 +590,14 @@ export const useFileTransfer = ({
                 }
             }
 
-            if (remoteFiles.length === 1 && localFiles.length === 0) {
+            if (remoteFiles.length > 0 && localFiles.length === 0) {
                 // ─── CLOUD IMPORT FLOW ───
                 // NOTE: setIsUploading(true) was already called above — the circular
                 // progress card is already visible before we even hit the API.
 
-                const urlString = remoteFiles[0].url;
+                const urlStrings = remoteFiles.map(f => f.url);
                 const { jobId } = await importFromLink({
-                    sourceUrl: urlString,
+                    sourceUrls: urlStrings,
                     senderEmail,
                     recevierEmails: recipients,
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,

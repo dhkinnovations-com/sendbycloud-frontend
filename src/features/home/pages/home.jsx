@@ -938,6 +938,7 @@ const Home = ({ isNavOpen }) => {
                                                     folderInputRef={folderInputRef}
                                                     onPreview={() => setIsPreviewOpen(true)}
                                                     transferType={transferType}
+                                                    setTransferType={setTransferType}
                                                     addMenuOpen={addMenuOpen}
                                                     setAddMenuOpen={setAddMenuOpen}
                                                     addMenuRef={addMenuRef}

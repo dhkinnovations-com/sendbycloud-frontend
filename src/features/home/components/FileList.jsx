@@ -11,6 +11,7 @@ const FileList = ({
     folderInputRef,
     onPreview,
     transferType,
+    setTransferType,
     addMenuOpen,
     setAddMenuOpen,
     addMenuRef,
@@ -98,7 +99,14 @@ const FileList = ({
                             <motion.button
                                 whileHover={{ scale: 1.06 }}
                                 whileTap={{ scale: 0.94 }}
-                                onClick={() => setAddMenuOpen(prev => !prev)}
+                                onClick={() => {
+                                    const hasDriveFiles = uploadedFiles.some(f => f.isRemote && f.url && f.url.includes('drive.google.com'));
+                                    if (hasDriveFiles && setTransferType) {
+                                        setTransferType('gdrive-browser');
+                                    } else {
+                                        setAddMenuOpen(prev => !prev);
+                                    }
+                                }}
                                 className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
                             >
                                 Add more

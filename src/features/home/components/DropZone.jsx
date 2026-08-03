@@ -267,11 +267,6 @@ const DropZone = ({
                                         </button>
                                     </div>
                                 </motion.div>
-                            ) : transferType === 'gdrive-browser' ? (
-                                <GoogleDriveBrowser 
-                                    onClose={() => setTransferType(previousTransferType)} 
-                                    onSelect={handleDriveFileSelect} 
-                                />
                             ) : transferType === 'gdrive-connect' ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
@@ -349,10 +344,13 @@ const DropZone = ({
                                                 setTransferType('gdrive-browser');
                                             }
                                         }}
-                                        className="mt-3 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-[11px] font-bold transition-colors"
+                                        className="mt-3 flex items-center justify-center p-2 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
                                     >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12.01 2.011a3.197 3.197 0 0 0-2.776 1.621l-7.464 12.92a3.226 3.226 0 0 0 0 3.222A3.205 3.205 0 0 0 4.546 21.4h14.908a3.19 3.19 0 0 0 2.766-1.603 3.22 3.22 0 0 0 .01-3.24L14.767 3.633a3.185 3.185 0 0 0-2.757-1.622zm0 1.942c.447 0 .88.232 1.107.632l7.464 12.924a1.272 1.272 0 0 1-.004 1.282 1.26 1.26 0 0 1-1.093.633H4.546a1.263 1.263 0 0 1-1.096-.63 1.275 1.275 0 0 1 0-1.274L10.914 4.585a1.264 1.264 0 0 1 1.096-.632zM8.705 9.13L5.474 14.77l5.228 8.784L13.93 17.91l-5.225-8.78z"/></svg>
-                                        Browse Google Drive
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 512 512">
+                                            <path fill="#34a853" d="M172.951 506.749L0 207.251l86.475-149.749l172.951 299.498z"/>
+                                            <path fill="#4285f4" d="M259.426 357h-172.95L0 207.251h345.903z"/>
+                                            <path fill="#fbbc05" d="M339.049 5.251H166.097L86.475 143.097l172.95 299.498l79.624-137.913l86.476-149.749z"/>
+                                        </svg>
                                     </button>
                                 </motion.div>
                             ) : (
@@ -453,6 +451,13 @@ const DropZone = ({
                     </motion.div>
                 )}
             </AnimatePresence>
+            
+            {transferType === 'gdrive-browser' && (
+                <GoogleDriveBrowser 
+                    onClose={() => setTransferType(previousTransferType)} 
+                    onSelect={handleDriveFileSelect} 
+                />
+            )}
         </>
     );
 };
