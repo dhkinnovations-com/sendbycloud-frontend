@@ -286,7 +286,11 @@ export const useFileTransfer = ({
             throw new Error('UPLOAD_CANCELLED');
         }
 
-        const activeChunkSize = chunkSizeRef.current;
+        let activeChunkSize = chunkSizeRef.current;
+        const requiredChunkSize = Math.ceil(file.size / 9500);
+        if (activeChunkSize < requiredChunkSize) {
+            activeChunkSize = requiredChunkSize;
+        }
 
         // Background audio peak extraction
         const audioPeaksPromise = (async () => {
