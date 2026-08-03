@@ -57,7 +57,7 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
     const loginTimestamp = authState?.loginTimestamp;
     const isAuthenticated = authState?.isAuthenticated;
 
-    // If the user isn't logged in, they are a guest. Don't force a redirect for guest 401s.
+
     if (!isAuthenticated) {
       return result;
     }
