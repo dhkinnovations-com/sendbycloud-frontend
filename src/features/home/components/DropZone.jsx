@@ -43,34 +43,40 @@ const DropZone = ({
     const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
     const [getGDriveUrl, { isLoading: isGDriveUrlLoading }] = useLazyGetGoogleDriveUrlQuery();
 
-    const handleDriveFileSelect = async (file) => {
-        let fileSize = file.size ? parseInt(file.size, 10) : 0;
-        const urlString = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
+    const handleDriveFileSelect = async (filesOrFile) => {
+        const files = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile];
+        const mockFiles = [];
+        
+        for (const file of files) {
+            let fileSize = file.size ? parseInt(file.size, 10) : 0;
+            const urlString = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
 
-        if (file.mimeType === 'application/vnd.google-apps.folder') {
-            try {
-                const { BASE_URL } = await import('../../../app/constant');
-                const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
-                const res = await fetch(url);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.status) {
-                        fileSize = data.totalBytes || 0;
+            if (file.mimeType === 'application/vnd.google-apps.folder') {
+                try {
+                    const { BASE_URL } = await import('../../../app/constant');
+                    const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
+                    const res = await fetch(url);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.status) {
+                            fileSize = data.totalBytes || 0;
+                        }
                     }
+                } catch (err) {
+                    console.error("Folder metadata fetch failed:", err);
                 }
-            } catch (err) {
-                console.error("Folder metadata fetch failed:", err);
             }
-        }
 
-        const mockFile = {
-            name: file.name,
-            size: fileSize,
-            type: file.mimeType || 'application/octet-stream',
-            isRemote: true,
-            url: urlString
-        };
-        handleFiles([mockFile]);
+            mockFiles.push({
+                name: file.name,
+                size: fileSize,
+                type: file.mimeType || 'application/octet-stream',
+                isRemote: true,
+                url: urlString
+            });
+        }
+        
+        handleFiles(mockFiles);
         setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
     };
 
@@ -308,7 +314,7 @@ const DropZone = ({
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 min-h-[145px] flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
                                     {/* Close Link View Icon */}
@@ -324,25 +330,6 @@ const DropZone = ({
                                     </div>
 
                                     <h3 className="text-[12px] font-bold text-gray-800 dark:text-gray-200 mb-2">Paste File Link</h3>
-                                    <div className="w-full flex gap-2">
-                                        <input
-                                            type="text"
-                                            placeholder="https://drive.google.com/..."
-                                            value={linkInput}
-                                            onChange={(e) => setLinkInput(e.target.value)}
-                                            onKeyDown={(e) => e.key === 'Enter' && !isSubmitting && handleLinkSubmit()}
-                                            disabled={isSubmitting}
-                                            className="flex-1 min-w-0 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl px-3  text-[12px] text-gray-800 dark:text-zinc-200 outline-none focus:border-blue-500 transition-colors disabled:opacity-50"
-                                        />
-                                        <button
-                                            onClick={handleLinkSubmit}
-                                            disabled={isSubmitting || !linkInput.trim()}
-                                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl flex-shrink-0 w-9 h-9 flex items-center justify-center transition-colors disabled:opacity-50"
-                                            title="Import"
-                                        >
-                                            {isSubmitting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-4 h-4" strokeWidth={2.5} />}
-                                        </button>
-                                    </div>
                                     {/* Email hint */}
                                     {/* {senderEmail ? (
                                         <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1 w-full truncate px-1">
