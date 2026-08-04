@@ -486,10 +486,17 @@ export const PreviewModal = ({
             return getStreamUrl(fileKey);
         }
 
-        return file.url ||
+        const finalUrl = file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
             ((transferId && fileKey) ? getStreamUrl(fileKey) : null);
+
+        // Prevent returning Google Drive HTML pages as image preview URLs
+        if (finalUrl && finalUrl.includes('drive.google.com/file/d/')) {
+            return null;
+        }
+
+        return finalUrl;
     };
 
     const activeFile = displayFiles[activeFileIndex] || null;
@@ -1352,8 +1359,9 @@ export const PreviewModal = ({
                                                                     const fileName = file.name || file.fileName;
                                                                     const extension = (fileName || '').split('.').pop().toUpperCase();
                                                                     const previewUrl = getPreviewUrl(file, true);
-                                                                    const fileIsImage = previewUrl && isImage(file);
-                                                                    const fileIsVideo = previewUrl && isVideo(file);
+                                                                    const isGoogleDriveViewLink = previewUrl && previewUrl.includes('drive.google.com/file/d/');
+                                                                    const fileIsImage = previewUrl && isImage(file) && !isGoogleDriveViewLink;
+                                                                    const fileIsVideo = previewUrl && isVideo(file) && !isGoogleDriveViewLink;
 
                                                                     return (
                                                                         <button
