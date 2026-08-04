@@ -29,7 +29,8 @@ import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useAllUploadsQuery,
-    useDeleteUploadMutation
+    useDeleteUploadMutation,
+    useSpecificUploadQuery
 } from '../api/myUploads';
 import {
     useUserStorageQuery,
@@ -67,6 +68,10 @@ const UploadsTab = () => {
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
     const [cancelImportJob] = useCancelImportJobMutation();
     const [cancelingJobIds, setCancelingJobIds] = useState(new Set());
+
+    const { data: specificUploadData } = useSpecificUploadQuery(selectedUpload?._id, {
+        skip: !selectedUpload || !isPreviewOpen,
+    });
 
     useEffect(() => {
         const hasActiveImports = uploadsData?.activeImports?.length > 0;
@@ -742,7 +747,7 @@ const UploadsTab = () => {
             <PreviewModal
                 isOpen={isPreviewOpen}
                 onClose={() => setIsPreviewOpen(false)}
-                files={selectedUpload?.files || []}
+                files={specificUploadData?.data?.files || selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
                 password={selectedUpload?.password}
                 isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
