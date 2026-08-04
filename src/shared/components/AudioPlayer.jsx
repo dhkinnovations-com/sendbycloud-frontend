@@ -178,6 +178,19 @@ const AudioPlayer = ({ src, title, size, file }) => {
         return () => query.removeEventListener('change', update);
     }, []);
 
+    useEffect(() => {
+        const audioEl = audioRef.current;
+        return () => {
+            if (audioEl) {
+                try {
+                    audioEl.pause();
+                    audioEl.removeAttribute('src');
+                    audioEl.load();
+                } catch (e) {}
+            }
+        };
+    }, []);
+
 
     const settingsRef = useRef(null);
     const volumeRef = useRef(null);

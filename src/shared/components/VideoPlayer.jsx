@@ -561,11 +561,29 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         }
     }, [volume, isMuted, playbackRate, activeVideoEl, getActiveVideo, src, activeSlot]);
 
-    useEffect(() => () => {
-        destroyHlsSlot(0); destroyHlsSlot(1);
-        if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
-        if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
-        if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
+    useEffect(() => {
+        const v0 = videoSlot0Ref.current;
+        const v1 = videoSlot1Ref.current;
+        return () => {
+            destroyHlsSlot(0); destroyHlsSlot(1);
+            if (v0) {
+                try {
+                    v0.pause();
+                    v0.removeAttribute('src');
+                    v0.load();
+                } catch (e) {}
+            }
+            if (v1) {
+                try {
+                    v1.pause();
+                    v1.removeAttribute('src');
+                    v1.load();
+                } catch (e) {}
+            }
+            if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+            if (loadingTimeoutRef.current) clearTimeout(loadingTimeoutRef.current);
+            if (bufferingTimeoutRef.current) clearTimeout(bufferingTimeoutRef.current);
+        };
     }, [destroyHlsSlot]);
 
     useEffect(() => {

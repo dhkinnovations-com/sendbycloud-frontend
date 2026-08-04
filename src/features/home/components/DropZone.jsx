@@ -55,7 +55,13 @@ const DropZone = ({
                 try {
                     const { BASE_URL } = await import('../../../app/constant');
                     const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
-                    const res = await fetch(url);
+                    const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+                    const headers = {};
+                    if (token) {
+                        let cleanToken = token.replace(/^["']|["']$/g, '');
+                        headers['Authorization'] = `Bearer ${cleanToken}`;
+                    }
+                    const res = await fetch(url, { headers });
                     if (res.ok) {
                         const data = await res.json();
                         if (data.status) {
@@ -143,7 +149,13 @@ const DropZone = ({
             } else {
                 try {
                     const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
-                    const res = await fetch(url);
+                    const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+                    const headers = {};
+                    if (token) {
+                        let cleanToken = token.replace(/^["']|["']$/g, '');
+                        headers['Authorization'] = `Bearer ${cleanToken}`;
+                    }
+                    const res = await fetch(url, { headers });
                     if (res.ok) {
                         const data = await res.json();
                         if (data.status) {

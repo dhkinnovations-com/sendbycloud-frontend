@@ -311,7 +311,7 @@ export const PreviewModal = ({
             const container = documentContainerRef.current;
             if (container) {
                 if (container.requestFullscreen) {
-                    container.requestFullscreen().catch(() => {});
+                    container.requestFullscreen().catch(() => { });
                 } else if (container.webkitRequestFullscreen) {
                     container.webkitRequestFullscreen();
                 }
@@ -320,7 +320,7 @@ export const PreviewModal = ({
         } else {
             if (document.fullscreenElement || document.webkitFullscreenElement) {
                 if (document.exitFullscreen) {
-                    document.exitFullscreen().catch(() => {});
+                    document.exitFullscreen().catch(() => { });
                 } else if (document.webkitExitFullscreen) {
                     document.webkitExitFullscreen();
                 }
@@ -697,7 +697,7 @@ export const PreviewModal = ({
 
             <AnimatePresence>
                 {isOpen && (
-                    <div 
+                    <div
                         className={`fixed inset-0 z-[100] flex items-center justify-center p-0 ${!isCompactUi ? 'bg-black/60 dark:bg-black/90 backdrop-blur-md' : ''}`}
                     >
                         {/* Backdrop for mobile */}
@@ -720,7 +720,7 @@ export const PreviewModal = ({
                             transition={{ type: 'spring', damping: 28, stiffness: 380 }}
                             className="relative z-10 flex items-center justify-center w-full h-full pointer-events-none"
                         >
-                            <div 
+                            <div
                                 className={`pointer-events-auto flex items-center justify-center ${isCompactUi ? 'w-full h-full' : ''}`}
                                 onContextMenu={(e) => { if (isDownloadAble) e.preventDefault(); }}
                             >
@@ -1511,83 +1511,83 @@ export const PreviewModal = ({
                                                 {/* Footer */}
                                                 {(!isCompactUi || !isDocumentFullscreen) && (
                                                     <div className="shrink-0 sm:border-t border-white/5 bg-[#101217] sm:bg-[#212329] px-4 pt-3 pb-10 sm:py-3 sm:pb-3 flex items-center justify-between z-20">
-                                                    <div className="flex items-center gap-1.5 text-zinc-400">
-                                                        <Cloud className="w-4 h-4 hidden sm:block opacity-70" />
-                                                        <svg className="w-4 h-4 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></svg>
-                                                        <span className="text-[12px] sm:text-[13px] font-semibold text-zinc-400 tracking-wide">
-                                                            Total: <span className="text-white">{formatBytes(finalSize)}</span>
-                                                        </span>
-                                                    </div>
+                                                        <div className="flex items-center gap-1.5 text-zinc-400">
+                                                            <Cloud className="w-4 h-4 hidden sm:block opacity-70" />
+                                                            <svg className="w-4 h-4 sm:hidden opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></svg>
+                                                            <span className="text-[12px] sm:text-[13px] font-semibold text-zinc-400 tracking-wide">
+                                                                Total: <span className="text-white">{formatBytes(finalSize)}</span>
+                                                            </span>
+                                                        </div>
 
-                                                    <div className="flex gap-3">
-                                                        {transferId && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={async () => {
-                                                                    if (onDownload) {
-                                                                        if (displayFiles.length > 1) {
-                                                                            handleDownloadClick(null);
+                                                        <div className="flex gap-3">
+                                                            {transferId && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={async () => {
+                                                                        if (onDownload) {
+                                                                            if (displayFiles.length > 1) {
+                                                                                handleDownloadClick(null);
+                                                                            } else {
+                                                                                handleDownloadClick(activeFile?.key);
+                                                                            }
                                                                         } else {
-                                                                            handleDownloadClick(activeFile?.key);
-                                                                        }
-                                                                    } else {
-                                                                        const targetToDownload = activeFile || displayFiles[0];
-                                                                        const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
-                                                                        const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
+                                                                            const targetToDownload = activeFile || displayFiles[0];
+                                                                            const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                            const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
 
-                                                                        setIsPreparing(true);
-                                                                        try {
-                                                                            const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                                            setIsPreparing(true);
+                                                                            try {
+                                                                                const { downloadToDisk } = await import('../services/downloadToDisk');
 
-                                                                            // Download single file
-                                                                            if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
-                                                                                if (hasFolder && fileKey) {
-                                                                                    // File lives inside a folder — preserve folder structure in ZIP
-                                                                                    const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
-                                                                                    await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
-                                                                                } else {
-                                                                                    // Plain file — direct signed URL
-                                                                                    const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
-                                                                                    const data = await response.json();
-                                                                                    if (data.status) {
-                                                                                        const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                        const targetUrl = targetFile?.url || targetToDownload?.url;
-                                                                                        if (targetUrl) {
-                                                                                            await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
+                                                                                // Download single file
+                                                                                if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
+                                                                                    if (hasFolder && fileKey) {
+                                                                                        // File lives inside a folder — preserve folder structure in ZIP
+                                                                                        const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
+                                                                                        await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
+                                                                                    } else {
+                                                                                        // Plain file — direct signed URL
+                                                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                        const data = await response.json();
+                                                                                        if (data.status) {
+                                                                                            const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
+                                                                                            const targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                            if (targetUrl) {
+                                                                                                await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
+                                                                                            }
                                                                                         }
                                                                                     }
                                                                                 }
-                                                                            }
-                                                                            // Download all (ZIP)
-                                                                            else {
+                                                                                // Download all (ZIP)
+                                                                                else {
 
-                                                                                const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                                                const data = await urlResponse.json();
-                                                                                if (data.status && data.files) {
-                                                                                    const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                                    downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`).catch(err => console.error("Zip download failed:", err));
+                                                                                    const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                                    const data = await urlResponse.json();
+                                                                                    if (data.status && data.files) {
+                                                                                        const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
+                                                                                        downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`).catch(err => console.error("Zip download failed:", err));
+                                                                                    }
                                                                                 }
+                                                                            } catch (err) {
+                                                                                console.error("Failed to download native file:", err);
+                                                                            } finally {
+                                                                                setIsPreparing(false);
                                                                             }
-                                                                        } catch (err) {
-                                                                            console.error("Failed to download native file:", err);
-                                                                        } finally {
-                                                                            setIsPreparing(false);
                                                                         }
-                                                                    }
-                                                                }}
-                                                                disabled={isPreparing || isDownloadAble}
-                                                                className="flex h-9 sm:h-9 items-center justify-center gap-1.5 shrink-0 rounded-lg sm:rounded-[10px] bg-[#4f6dff] hover:bg-[#435fdf] px-4 sm:px-5 text-[12px] sm:text-[13px] font-bold text-white shadow-lg shadow-[#4f6dff]/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                                                            >
-                                                                {isPreparing ? (
-                                                                    <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                                                ) : (
-                                                                    <DownloadCloud className="h-3.5 w-3.5" />
-                                                                )}
-                                                                {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
-                                                            </button>
-                                                        )}
+                                                                    }}
+                                                                    disabled={isPreparing || isDownloadAble}
+                                                                    className="flex h-9 sm:h-9 items-center justify-center gap-1.5 shrink-0 rounded-lg sm:rounded-[10px] bg-[#4f6dff] hover:bg-[#435fdf] px-4 sm:px-5 text-[12px] sm:text-[13px] font-bold text-white shadow-lg shadow-[#4f6dff]/20 transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                                                >
+                                                                    {isPreparing ? (
+                                                                        <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                                                    ) : (
+                                                                        <DownloadCloud className="h-3.5 w-3.5" />
+                                                                    )}
+                                                                    {isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                </div>
                                                 )}
                                             </>
                                         )}
@@ -1649,8 +1649,8 @@ export const PreviewModal = ({
                                     <div className="flex-1 w-full min-h-0 bg-[#14161c] relative flex flex-col items-center justify-center">
                                         {activePdfData ? (
                                             (isDownloadAble || (typeof window !== 'undefined' && (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)))) ? (
-                                                <SecurePdfViewer 
-                                                    url={activePdfData} 
+                                                <SecurePdfViewer
+                                                    url={activePdfData}
                                                     isFullscreen={isDocumentFullscreen}
                                                     onFullscreen={handleDocumentFullscreen}
                                                 />
