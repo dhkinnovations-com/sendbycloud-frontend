@@ -31,6 +31,7 @@ import {
 } from '../../auth/api/auth';
 import { useProfileImage } from '../../auth/hooks/useProfileImage';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import googleDrivePng from '../../../assets/google-drive.png';
 import Toast from '../../../shared/components/Toast';
 
 const pickProfileUrlFromUploadResponse = (res) => {
@@ -168,6 +169,10 @@ const SettingsTab = () => {
 
     // Google Drive Auth
     const { data: gDriveStatusData, refetch: refetchGDriveStatus } = useGetGoogleDriveStatusQuery();
+    
+    useEffect(() => {
+        refetchGDriveStatus();
+    }, [refetchGDriveStatus]);
     const [getGDriveUrl, { isLoading: isGDriveUrlLoading }] = useLazyGetGoogleDriveUrlQuery();
     const [disconnectGDrive, { isLoading: isDisconnectingGDrive }] = useDisconnectGoogleDriveMutation();
 
@@ -665,12 +670,8 @@ const SettingsTab = () => {
                         <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Connected Accounts</p>
                         <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-white/[.07] rounded-xl bg-slate-50 dark:bg-[#0C0E13]">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm">
-                                    <svg viewBox="0 0 48 48" className="w-6 h-6">
-                                        <path fill="#FFC107" d="M17 5.865l-7.369 12.763L23.99 33.15l7.359-12.748z" />
-                                        <path fill="#1976D2" d="M38.358 18.628H23.633L10.32 41.68h14.735z" />
-                                        <path fill="#4CAF50" d="M38.358 18.628L23.633 18.628 30.993 5.865 45.717 31.393z" />
-                                    </svg>
+                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                                    <img src={googleDrivePng} alt="Google Drive" className="w-6 h-6 object-contain" />
                                 </div>
                                 <div>
                                     <p className="text-[14px] font-bold text-slate-900 dark:text-white/90 flex items-center gap-2">
@@ -679,7 +680,11 @@ const SettingsTab = () => {
                                             <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Connected</span>
                                         )}
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">Bypass 30GB limits by connecting your own account</p>
+                                    {gDriveStatusData?.connected && gDriveStatusData?.email ? (
+                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">{gDriveStatusData.email}</p>
+                                    ) : (
+                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">Bypass 30GB limits by connecting your own account</p>
+                                    )}
                                 </div>
                             </div>
                             <div>

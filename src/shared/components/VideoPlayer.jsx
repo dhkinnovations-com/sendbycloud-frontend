@@ -428,6 +428,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const [currentSrc, setCurrentSrc] = useState(src);
     const [bufferedProgress, setBufferedProgress] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
+    const [retryCount, setRetryCount] = useState(0);
     const [error, setError] = useState(null);
     const [showControls, setShowControls] = useState(true);
     const [hlsLevels, setHlsLevels] = useState([]);
@@ -733,7 +734,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             };
             video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
         }
-    }, [src, xhrSetup, destroyHlsSlot]);
+    }, [src, xhrSetup, destroyHlsSlot, retryCount]);
 
     const beginBackgroundQualitySwitch = useCallback((qUrl, opts) => {
         const lockedLevel = typeof opts?.hlsLevel === 'number' ? opts.hlsLevel : null;
@@ -1273,7 +1274,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         <div className="flex flex-col items-center gap-4 max-w-sm">
                             <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center"><X className="w-6 h-6 text-red-500" /></div>
                             <div><h3 className="text-white font-bold">Playback Failed</h3><p className="text-zinc-400 text-sm mt-1">{error}</p></div>
-                            <button onClick={() => window.location.reload()} className="px-4 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors">Retry Player</button>
+                            <button onClick={() => setRetryCount(c => c + 1)} className="px-4 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors">Retry Player</button>
                         </div>
                     </div>
                 )}

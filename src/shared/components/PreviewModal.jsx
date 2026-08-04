@@ -137,96 +137,6 @@ const FileIcon = ({ name, className = '' }) => {
     return <LucideFile className={`w-6 h-6 sm:w-7 sm:h-7 text-gray-500 ${className}`} />;
 };
 
-const VideoThumbnail = ({ src, alt, onCapture }) => {
-    const videoRef = React.useRef(null);
-    const canvasRef = React.useRef(null);
-    const [thumbnail, setThumbnail] = React.useState(null);
-    const [failed, setFailed] = React.useState(false);
-
-    const onCaptureRef = React.useRef(onCapture);
-    React.useEffect(() => { onCaptureRef.current = onCapture; }, [onCapture]);
-
-    React.useEffect(() => {
-        if (thumbnail && onCaptureRef.current) onCaptureRef.current(thumbnail);
-    }, [thumbnail]);
-
-    React.useEffect(() => {
-        const video = videoRef.current;
-        const canvas = canvasRef.current;
-
-        if (!video || !canvas || !src) return;
-
-        const captureFrame = () => {
-            try {
-                const ctx = canvas.getContext('2d');
-                canvas.width = video.videoWidth || 320;
-                canvas.height = video.videoHeight || 180;
-                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                setThumbnail(canvas.toDataURL('image/jpeg', 0.8));
-            } catch (err) {
-                setFailed(true);
-            }
-        };
-
-        const handleLoadedData = () => {
-            try {
-                video.currentTime = 0.1;
-            } catch (err) {
-                captureFrame();
-            }
-        };
-
-        const handleSeeked = () => captureFrame();
-        const handleError = () => setFailed(true);
-
-        video.addEventListener('loadeddata', handleLoadedData);
-        video.addEventListener('seeked', handleSeeked);
-        video.addEventListener('error', handleError);
-
-        return () => {
-            video.removeEventListener('loadeddata', handleLoadedData);
-            video.removeEventListener('seeked', handleSeeked);
-            video.removeEventListener('error', handleError);
-        };
-    }, [src]);
-
-    if (thumbnail) {
-        return (
-            <img
-                src={thumbnail}
-                alt={alt}
-                className="w-full h-full object-cover"
-            />
-        );
-    }
-
-    if (failed) {
-        return (
-            <div className="w-full h-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                <Video className="w-6 h-6 text-purple-500" />
-            </div>
-        );
-    }
-
-    return (
-        <>
-            <video
-                ref={videoRef}
-                src={src}
-                muted
-                playsInline
-                preload="metadata"
-                className="w-full h-full object-cover"
-                style={{ display: 'none' }}
-                crossOrigin="anonymous"
-            />
-            <canvas ref={canvasRef} style={{ display: 'none' }} />
-            <div className="w-full h-full flex items-center justify-center bg-zinc-100 dark:bg-zinc-800">
-                <div className="w-5 h-5 border-2 border-zinc-300 border-t-zinc-500 rounded-full animate-spin" />
-            </div>
-        </>
-    );
-};
 
 export const PreviewModal = ({
     isOpen,
@@ -842,10 +752,6 @@ export const PreviewModal = ({
                                                                             <img src={previewUrl} className="absolute inset-0 w-full h-full object-cover" />
                                                                         ) : (fileIsVideo && thumbUrl) ? (
                                                                             <img src={thumbUrl} className="absolute inset-0 w-full h-full object-cover" />
-                                                                        ) : fileIsVideo ? (
-                                                                            <div className="absolute inset-0 w-full h-full pointer-events-none">
-                                                                                <VideoThumbnail src={previewUrl} alt={file.name || file.fileName} onCapture={(dataUrl) => recordPoster(file, dataUrl)} />
-                                                                            </div>
                                                                         ) : (
                                                                             <FileIcon type={file.type} name={file.name || file.fileName} className={`w-6 h-6 ${isActive ? 'text-white' : 'text-zinc-500'}`} />
                                                                         )}
@@ -1357,8 +1263,6 @@ export const PreviewModal = ({
                                                                     >
                                                                         {fileIsImage ? (
                                                                             <img src={previewUrl} className="w-full h-full object-cover" />
-                                                                        ) : fileIsVideo ? (
-                                                                            <VideoThumbnail src={previewUrl} className="w-full h-full object-cover" />
                                                                         ) : (
                                                                             <div className="w-full h-full bg-[#1c1d21] flex items-center justify-center text-[#4a4a55]">
                                                                                 <FileIcon name={fileName} className="w-6 h-6" />
@@ -1468,15 +1372,6 @@ export const PreviewModal = ({
                                                                             ) : (fileIsVideo && file.thumbnailUrl) ? (
                                                                                 <div className="absolute inset-0 w-full h-full">
                                                                                     <img src={file.thumbnailUrl} alt={fileName} className="h-full w-full object-cover opacity-80" loading="lazy" decoding="async" />
-                                                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                                                                                </div>
-                                                                            ) : fileIsVideo ? (
-                                                                                <div className="absolute inset-0 w-full h-full pointer-events-none">
-                                                                                    <VideoThumbnail
-                                                                                        src={previewUrl}
-                                                                                        alt={fileName}
-                                                                                        onCapture={(dataUrl) => recordPoster(file, dataUrl)}
-                                                                                    />
                                                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                                                                                 </div>
                                                                             ) : isGoogleDriveLink(file, isDriveTransfer) ? (

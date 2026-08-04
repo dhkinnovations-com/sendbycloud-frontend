@@ -10,6 +10,7 @@ import {
 } from '../api/homeApi';
 import { useLazyGetGoogleDriveUrlQuery } from '../../auth/api/auth';
 import GoogleDriveBrowser from './GoogleDriveBrowser';
+import googleDrivePng from '../../../assets/google-drive.png';
 
 const DropZone = ({
     transferType,
@@ -358,11 +359,7 @@ const DropZone = ({
                                         }}
                                         className="mt-3 flex items-center justify-center p-2 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
                                     >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 512 512">
-                                            <path fill="#34a853" d="M172.951 506.749L0 207.251l86.475-149.749l172.951 299.498z"/>
-                                            <path fill="#4285f4" d="M259.426 357h-172.95L0 207.251h345.903z"/>
-                                            <path fill="#fbbc05" d="M339.049 5.251H166.097L86.475 143.097l172.95 299.498l79.624-137.913l86.476-149.749z"/>
-                                        </svg>
+                                        <img src={googleDrivePng} alt="Google Drive" className="w-[26px] h-[26px] object-contain" />
                                     </button>
                                 </motion.div>
                             ) : (

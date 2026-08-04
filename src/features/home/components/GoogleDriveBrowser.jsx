@@ -8,6 +8,7 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
     const [history, setHistory] = useState([{ id: 'root', name: 'My Drive' }]);
     const [viewMode, setViewMode] = useState('grid');
     const [selectedFiles, setSelectedFiles] = useState([]);
+    const [isAdding, setIsAdding] = useState(false);
     
     const formatBytes = (bytes) => {
         if (!bytes) return '-';
@@ -29,9 +30,14 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
         });
     };
 
-    const handleAddSelected = () => {
+    const handleAddSelected = async () => {
         if (selectedFiles.length > 0) {
-            onSelect(selectedFiles);
+            setIsAdding(true);
+            try {
+                await onSelect(selectedFiles);
+            } finally {
+                setIsAdding(false);
+            }
         }
     };
 
@@ -213,10 +219,18 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
                             {selectedFiles.length} {selectedFiles.length === 1 ? 'file' : 'files'} selected
                         </span>
                         <button
+                            className={`px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-2 transition-colors ${selectedFiles.length > 0 && !isAdding ? 'bg-[#2A5BD7] hover:bg-blue-700 text-white shadow-sm' : 'bg-gray-200 dark:bg-zinc-800 text-gray-500 cursor-not-allowed'}`}
+                            disabled={selectedFiles.length === 0 || isAdding}
                             onClick={handleAddSelected}
-                            className="px-4 py-2 bg-[#2e3d8e] hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
                         >
-                            Add {selectedFiles.length > 1 ? 'Files' : 'File'}
+                            {isAdding ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    Adding...
+                                </>
+                            ) : (
+                                `Add ${selectedFiles.length > 1 ? 'Files' : 'File'}`
+                            )}
                         </button>
                     </div>
                 )}
