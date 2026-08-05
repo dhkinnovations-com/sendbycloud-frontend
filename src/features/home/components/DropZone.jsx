@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Plus, File, Folder, Video, Link, Loader2, X, Check } from 'lucide-react';
+import { Plus, File, Folder, Video, Link, Loader2, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import {
@@ -337,7 +337,7 @@ const DropZone = ({
                                         <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
 
-                                    <h3 className="text-[12px] font-bold text-gray-800 dark:text-gray-200 mb-2">Paste File Link</h3>
+                                    {/* <h3 className="text-[12px] font-bold text-gray-800 dark:text-gray-200 mb-2">Paste File Link</h3> */}
                                     {/* Email hint */}
                                     {/* {senderEmail ? (
                                         <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1 w-full truncate px-1">
@@ -357,9 +357,9 @@ const DropZone = ({
                                                 setTransferType('gdrive-browser');
                                             }
                                         }}
-                                        className="mt-3 flex items-center justify-center p-2 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+                                        className="flex items-center justify-center w-[72px] h-[72px] rounded-full bg-slate-200/60 dark:bg-[#2A3045] hover:bg-slate-300 dark:hover:bg-[#323954] transition-colors shadow-md"
                                     >
-                                        <img src={googleDrivePng} alt="Google Drive" className="w-[26px] h-[26px] object-contain" />
+                                        <img src={googleDrivePng} alt="Google Drive" className="w-[40px] h-[40px] object-contain" />
                                     </button>
                                 </motion.div>
                             ) : (
