@@ -670,8 +670,8 @@ const SettingsTab = () => {
                         <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Connected Accounts</p>
                         <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-white/[.07] rounded-xl bg-slate-50 dark:bg-[#0C0E13]">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
-                                    <img src={googleDrivePng} alt="Google Drive" className="w-6 h-6 object-contain" />
+                                <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                                    <img src={googleDrivePng} alt="Google Drive" className="w-8 h-8 object-contain" />
                                 </div>
                                 <div>
                                     <p className="text-[14px] font-bold text-slate-900 dark:text-white/90 flex items-center gap-2">

@@ -47,7 +47,7 @@ const DropZone = ({
     const handleDriveFileSelect = async (filesOrFile) => {
         const files = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile];
         const mockFiles = [];
-        
+
         for (const file of files) {
             let fileSize = file.size ? parseInt(file.size, 10) : 0;
             const urlString = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
@@ -82,7 +82,7 @@ const DropZone = ({
                 url: urlString
             });
         }
-        
+
         handleFiles(mockFiles);
         setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
     };
@@ -460,11 +460,11 @@ const DropZone = ({
                     </motion.div>
                 )}
             </AnimatePresence>
-            
+
             {transferType === 'gdrive-browser' && (
-                <GoogleDriveBrowser 
-                    onClose={() => setTransferType(previousTransferType)} 
-                    onSelect={handleDriveFileSelect} 
+                <GoogleDriveBrowser
+                    onClose={() => setTransferType(previousTransferType)}
+                    onSelect={handleDriveFileSelect}
                 />
             )}
         </>

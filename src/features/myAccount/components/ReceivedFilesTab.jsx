@@ -14,6 +14,8 @@ import {
     Check,
     Lock
 } from 'lucide-react';
+import { formatBytes } from '../../../shared/utils/formatBytes';
+import googleDrivePng from '../../../assets/google-drive.png';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
@@ -302,11 +304,7 @@ const ReceivedFilesTab = () => {
                                                 className="flex items-center gap-1 text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700"
                                                 title="Imported from Google Drive"
                                             >
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className="w-3.5 h-3.5">
-                                                    <path fill="#FFC107" d="M17 6l-6 10.5 15.5 26.5h12L23 16.5z" />
-                                                    <path fill="#1976D2" d="M38.5 43l-15.5-26.5-6 10.5L32.5 43z" />
-                                                    <path fill="#4CAF50" d="M17 6h24l-6 10.5H11z" />
-                                                </svg>
+                                                <img src={googleDrivePng} alt="Drive" className="w-3.5 h-3.5 object-contain" />
                                                 <span className="tracking-wider">Drive</span>
                                             </div>
                                         )}

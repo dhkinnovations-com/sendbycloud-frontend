@@ -273,7 +273,7 @@ export const PreviewModal = ({
                     return [...acc, { ...file, name: currentPath, fileName: currentPath, originalIndex: currentRootIndex, originalSubIndex: null }];
                 }
             }
-            const relPath = file.webkitRelativePath || (file.name && file.name.includes('/') ? file.name : '') || (file.fileName && file.fileName.includes('/') ? file.fileName : '');
+            const relPath = file.webkitRelativePath || file.pathOverride || (file.name && file.name.includes('/') ? file.name : '') || (file.fileName && file.fileName.includes('/') ? file.fileName : '');
             const fullPathName = relPath || (parentPath ? `${parentPath}/${file.name || file.fileName}` : (file.name || file.fileName));
             const currentSubIndex = rootIndex !== null ? idx : null;
             if (typeof globalThis.File !== 'undefined' && file instanceof globalThis.File) {
@@ -294,7 +294,7 @@ export const PreviewModal = ({
         }, []);
     }, []);
 
-    const displayFiles = flattenFiles(files || []);
+    const displayFiles = useMemo(() => flattenFiles(files || []), [files, flattenFiles]);
     const totalDisplayFiles = displayFiles.length;
 
     useEffect(() => {
@@ -374,13 +374,26 @@ export const PreviewModal = ({
             const actualFile = file.originalFile || file;
             if (typeof globalThis.File === 'undefined' || !(actualFile instanceof globalThis.File)) return;
 
-            const mimeType = (actualFile.type || '').toLowerCase();
+            let mimeType = (actualFile.type || '').toLowerCase();
             const extension = (actualFile.name || file.fileName || '').split('.').pop().toLowerCase();
+            
+            if (!mimeType) {
+                if (['jpg', 'jpeg'].includes(extension)) mimeType = 'image/jpeg';
+                else if (extension === 'png') mimeType = 'image/png';
+                else if (extension === 'gif') mimeType = 'image/gif';
+                else if (extension === 'webp') mimeType = 'image/webp';
+                else if (extension === 'svg') mimeType = 'image/svg+xml';
+                else if (extension === 'mp4') mimeType = 'video/mp4';
+                else if (['mov', 'quicktime'].includes(extension)) mimeType = 'video/quicktime';
+                else if (extension === 'webm') mimeType = 'video/webm';
+            }
+
             if (
                 !mimeType.startsWith('image/') &&
                 !['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'heic', 'heif', 'ico'].includes(extension) &&
                 !mimeType.startsWith('video/') &&
                 !mimeType.startsWith('audio/') &&
+                !['mp4', 'mov', 'webm', 'mp3', 'wav', 'ogg'].includes(extension) &&
                 mimeType !== 'application/pdf' &&
                 extension !== 'pdf' &&
                 !['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'opus'].includes(extension) &&
@@ -846,11 +859,11 @@ export const PreviewModal = ({
                                                                     if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
                                                                         if (hasFolder && fileKey) {
                                                                             // File lives inside a folder — preserve folder structure in ZIP
-                                                                            const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
+                                                                            const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
                                                                             await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                         } else {
                                                                             // Plain file — direct signed URL
-                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
                                                                             const data = await response.json();
                                                                             if (data.status) {
                                                                                 const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
@@ -971,7 +984,7 @@ export const PreviewModal = ({
                                                                             import('../services/downloadToDisk').then(({ downloadToDisk }) => {
                                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                                const response = fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`)
+                                                                                const response = fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`)
                                                                                     .then(res => res.json())
                                                                                     .then(data => {
                                                                                         if (data.status) {
@@ -1142,7 +1155,7 @@ export const PreviewModal = ({
                                                                                 const targetToDownload = activeFile || displayFiles[0];
                                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                                const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
                                                                                 const data = await response.json();
                                                                                 if (data.status) {
                                                                                     const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
@@ -1446,11 +1459,11 @@ export const PreviewModal = ({
                                                                                 if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
                                                                                     if (hasFolder && fileKey) {
                                                                                         // File lives inside a folder — preserve folder structure in ZIP
-                                                                                        const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
+                                                                                        const singleZipUrl = `${BASE_URL}/api/download/download-single-zip/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
                                                                                         await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                                     } else {
                                                                                         // Plain file — direct signed URL
-                                                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${encodeURIComponent(fileKey)}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
                                                                                         const data = await response.json();
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);

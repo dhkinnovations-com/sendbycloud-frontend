@@ -181,7 +181,7 @@ export const UploadProvider = ({ children }) => {
             }
             seenFiles.add(fileKey);
 
-            const relPath = file.webkitRelativePath || (file.name.includes('/') ? file.name : '');
+            const relPath = file.webkitRelativePath || file.pathOverride || (file.name && file.name.includes('/') ? file.name : '') || (file.fileName && file.fileName.includes('/') ? file.fileName : '');
             const parts = relPath.split('/');
 
             if (parts.length > 1) {

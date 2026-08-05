@@ -101,7 +101,7 @@ const VideoMidThumbnail = ({ src, alt }) => {
     }
 
     if (failed) {
-        return <Film className="w-6 h-6 text-[#2e3d8e] dark:text-blue-400" strokeWidth={2} />;
+        return <Video className="w-6 h-6 text-[#2e3d8e] dark:text-blue-400" strokeWidth={2} />;
     }
 
     return (
@@ -120,6 +120,22 @@ const VideoMidThumbnail = ({ src, alt }) => {
         </>
     );
 };
+
+const ThumbnailImage = ({ src, alt, fallback }) => {
+    const [failed, setFailed] = useState(false);
+
+    if (failed) return fallback;
+
+    return (
+        <img
+            src={src}
+            alt={alt}
+            className="w-full h-full object-cover"
+            onError={() => setFailed(true)}
+        />
+    );
+};
+
 
 
 const VideosTab = () => {
@@ -298,7 +314,11 @@ const VideosTab = () => {
                             {/* Thumbnail */}
                             <div className="w-14 h-9 rounded-lg overflow-hidden bg-gradient-to-br from-blue-50 dark:from-blue-900/20 to-[#2b3a8c]/10 dark:to-blue-800/10 flex items-center justify-center flex-shrink-0 border border-gray-100 dark:border-zinc-800">
                                 {video.thumbnail ? (
-                                    <img src={video.thumbnail} alt="" className="w-full h-full object-cover" />
+                                    <ThumbnailImage 
+                                        src={video.thumbnail} 
+                                        alt="" 
+                                        fallback={<VideoMidThumbnail src={video.originalSrc} alt={video.title} />} 
+                                    />
                                 ) : (
                                     <VideoMidThumbnail src={video.originalSrc} alt={video.title} />
                                 )}
