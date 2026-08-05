@@ -400,6 +400,13 @@ export const privacyData = [
     },
     {
         "id": "section-18",
+        "title": "GOOGLE WORKSPACE APIS",
+        "content": [
+            "The use of raw or derived user data received from Google Workspace APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Google Workspace user data is used only to provide user-requested functionality and is never used to develop, improve, or train generalized artificial intelligence or machine learning models."
+        ]
+    },
+    {
+        "id": "section-19",
         "title": "ACKNOWLEDGEMENT",
         "content": [
             "ACKNOWLEDGEMENT OF PRIVACY POLICY  BY USING THE SENDBYCLOUD PLATFORM, YOU CONFIRM THAT YOU HAVE READ AND UNDERSTOOD THIS PRIVACY POLICY. WHERE THE LAW REQUIRES YOUR CONSENT FOR A PARTICULAR PROCESSING ACTIVITY, THAT PROCESSING IS CARRIED OUT ONLY ON THE BASIS OF YOUR CONSENT. IF YOU DO NOT AGREE TO THIS POLICY, PLEASE DISCONTINUE USE OF THE PLATFORM AND CONTACT US TO REQUEST DELETION OF YOUR ACCOUNT AND DATA.",
