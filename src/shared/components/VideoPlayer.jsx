@@ -1297,7 +1297,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                             className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
                         >
                             <div
-                                className={`${isCompactUi ? 'h-[60px] w-[60px] bg-[#2A5BD7]' : 'h-[68px] w-[68px] bg-[#2A5BD7]'} rounded-full flex items-center justify-center pointer-events-auto cursor-pointer hover:scale-110 active:scale-95 transition-all shadow-lg`}
+                                className={`${isCompactUi ? 'h-[60px] w-[60px] bg-[#2A5BD7]' : 'h-[68px] w-[68px] bg-[#2A5BD7]'} rounded-full flex items-center justify-center pointer-events-auto cursor-pointer active:scale-95 transition-all shadow-lg`}
                                 onClick={togglePlay}
                             >
                                 {isEnding ? (
@@ -1397,7 +1397,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); togglePlay(e); }}
-                            className="mr-3 touch-manipulation hover:scale-110 active:scale-95 transition-transform"
+                            className="mr-3 touch-manipulation active:scale-95 transition-transform"
                             aria-label={isPlaying ? "Pause" : "Play"}
                         >
                             {isPlaying ? (
@@ -1505,7 +1505,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 ) : (
                     <div className="pointer-events-auto flex w-full items-center gap-4 bg-gradient-to-t from-black/90 to-transparent p-4 sm:p-6">
 
-                        <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1 text-white transition-transform hover:scale-110 active:scale-95">
+                        <button type="button" onClick={togglePlay} className="shrink-0 touch-manipulation p-1 text-white transition-transform active:scale-95">
                             {isPlaying ? <Pause className={`${controlIconClass} fill-current`} /> : <Play className={`${controlIconClass} fill-current`} />}
                         </button>
 
@@ -1584,7 +1584,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                             <button
                                 type="button"
                                 onClick={toggleFullscreen}
-                                className="touch-manipulation p-2 text-white transition-transform hover:scale-110"
+                                className="touch-manipulation p-2 text-white transition-transform"
                                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                             >
                                 {isFullscreen ? <Minimize className={controlIconClass} /> : <Maximize className={controlIconClass} />}

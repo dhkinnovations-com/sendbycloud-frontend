@@ -322,7 +322,7 @@ const DropZone = ({
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 min-h-[145px] flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                    className={`relative border-2 border-dashed rounded-[18px] px-4 sm:px-5 h-[132px] flex flex-col items-center justify-center text-center transition-colors overflow-hidden group
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
                                     {/* Close Link View Icon */}
@@ -357,9 +357,9 @@ const DropZone = ({
                                                 setTransferType('gdrive-browser');
                                             }
                                         }}
-                                        className="flex items-center justify-center w-[72px] h-[72px] rounded-full bg-slate-200/60 dark:bg-[#2A3045] hover:bg-slate-300 dark:hover:bg-[#323954] transition-colors shadow-md"
+                                        className="flex items-center justify-center w-[64px] h-[64px] rounded-full bg-transparent hover:bg-slate-200/50 dark:hover:bg-zinc-800 transition-colors"
                                     >
-                                        <img src={googleDrivePng} alt="Google Drive" className="w-[40px] h-[40px] object-contain" />
+                                        <img src={googleDrivePng} alt="Google Drive" className="w-[64px] h-[64px] object-contain" />
                                     </button>
                                 </motion.div>
                             ) : (
@@ -382,7 +382,7 @@ const DropZone = ({
 
                                     {/* Link Icon at Top Right */}
                                     <div
-                                        className="absolute top-3 right-3 w-[26px] h-[26px] rounded-full bg-[#18181b] hover:bg-black transition-colors z-20 flex items-center justify-center text-white shadow-md cursor-pointer"
+                                        className="absolute top-3 right-3 w-[26px] h-[26px] rounded-full bg-[#18181b] hover:bg-black dark:bg-white dark:hover:bg-gray-200 transition-colors z-20 flex items-center justify-center text-white dark:text-black shadow-md cursor-pointer"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             if (!isLoggedIn) {

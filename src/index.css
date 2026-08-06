@@ -132,14 +132,12 @@ body {
 }
 
 .is-scrolling ::-webkit-scrollbar-thumb,
-.is-scrolling-initial ::-webkit-scrollbar-thumb,
-*:hover::-webkit-scrollbar-thumb {
+.is-scrolling-initial ::-webkit-scrollbar-thumb {
   background-color: rgba(100, 100, 100, 0.3);
 }
 
 .dark .is-scrolling ::-webkit-scrollbar-thumb,
-.dark .is-scrolling-initial ::-webkit-scrollbar-thumb,
-.dark *:hover::-webkit-scrollbar-thumb {
+.dark .is-scrolling-initial ::-webkit-scrollbar-thumb {
   background-color: rgba(150, 150, 150, 0.2);
 }
 
@@ -150,14 +148,12 @@ body {
 }
 
 .is-scrolling *,
-.is-scrolling-initial *,
-*:hover {
+.is-scrolling-initial * {
   scrollbar-color: rgba(100, 100, 100, 0.3) transparent;
 }
 
 .dark .is-scrolling *,
-.dark .is-scrolling-initial *,
-.dark *:hover {
+.dark .is-scrolling-initial * {
   scrollbar-color: rgba(150, 150, 150, 0.2) transparent;
 }
 

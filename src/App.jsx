@@ -16,7 +16,6 @@ const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./features/auth/pages/ResetPassword'));
 const VerifyEmail = lazy(() => import('./features/auth/pages/VerifyEmail'));
-
 // Account Pages
 const Account = lazy(() => import('./features/myAccount/pages/account'));
 const UploadsTab = lazy(() => import('./features/myAccount/components/UploadsTab'));
@@ -29,7 +28,6 @@ const SettingsTab = lazy(() => import('./features/myAccount/components/SettingsT
 const EarningsTab = lazy(() => import('./features/myAccount/components/EarningsTab'));
 const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
 const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
-
 // Info Pages
 const Terms = lazy(() => import('./features/info/pages/Terms'));
 const Privacy = lazy(() => import('./features/info/pages/Privacy'));
@@ -50,8 +48,8 @@ const AppContent = () => {
     if (!loginTimestamp) return;
 
     const checkLogout = () => {
-      const ONE_HOUR = 60 * 60 * 1000; 
-      if (Date.now() - loginTimestamp > ONE_HOUR) {
+      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000; 
+      if (Date.now() - loginTimestamp > TWENTY_FOUR_HOURS) {
         dispatch(logOut());
         if (typeof window !== 'undefined') {
           window.localStorage.removeItem('persist:root');
