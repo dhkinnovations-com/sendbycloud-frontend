@@ -4,6 +4,7 @@ import { Eye, EyeOff, ArrowLeft, Shield } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
+import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
@@ -110,6 +111,7 @@ const Login = () => {
             if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
             const profileImage = resolveProfileImageUrl(userData, firebaseUser);
             if (profileImage) window.localStorage.setItem('profileImage', profileImage);
+            dispatch(baseApi.util.resetApiState());
             dispatch(setCredentials({
                 ...userData,
                 user: { ...(userData?.user || {}), profileImage: profileImage || userData?.user?.profileImage || '' },

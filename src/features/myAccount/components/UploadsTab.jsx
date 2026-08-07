@@ -39,7 +39,7 @@ import {
     useSettingsApiQuery
 } from '../../auth/api/auth';
 import { useCancelImportJobMutation } from '../../home/api/homeApi';
-import { home_url, BASE_URL } from '../../../app/constant';
+import { BASE_URL } from '../../../app/constant';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
 

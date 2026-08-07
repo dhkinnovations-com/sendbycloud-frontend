@@ -4,6 +4,7 @@ import { Eye, EyeOff, Shield, Mail } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
+import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
@@ -73,6 +74,7 @@ const Register = () => {
                     if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
                     if (profileImage)         window.localStorage.setItem('profileImage', profileImage);
                 } catch { /* ignore storage errors */ }
+                dispatch(baseApi.util.resetApiState());
                 dispatch(setCredentials({
                     ...userData,
                     user: { ...(userData?.user || {}), profileImage: profileImage || userData?.user?.profileImage || '' },
