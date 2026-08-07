@@ -521,12 +521,12 @@ const UploadsTab = () => {
                                                     <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
                                                     {copiedPasswordId === upload._id ? (
                                                         <>
-                                                            <span className="tracking-wider text-emerald-500">{upload.password}</span>
+                                                            <span className="tracking-wider text-emerald-500">********</span>
                                                             <Check className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 text-emerald-500" />
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <span className="tracking-wider">{upload.password}</span>
+                                                            <span className="tracking-wider">********</span>
                                                             <Copy className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 opacity-50" />
                                                         </>
                                                     )}
