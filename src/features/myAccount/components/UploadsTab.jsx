@@ -21,11 +21,13 @@ import {
     CloudUpload,
     X,
     Check,
-    AlertCircle
+    AlertCircle,
+    KeyRound
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
+import ChangeTransferPasswordModal from '../../../shared/components/ChangeTransferPasswordModal';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useAllUploadsQuery,
@@ -56,6 +58,8 @@ const UploadsTab = () => {
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
     const [copiedPasswordId, setCopiedPasswordId] = useState(null);
+    const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
+    const [selectedUploadForPassword, setSelectedUploadForPassword] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
@@ -521,7 +525,7 @@ const UploadsTab = () => {
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <span className="tracking-widest">••••••••</span>
+                                                            <span className="tracking-wider">{upload.password}</span>
                                                             <Copy className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 opacity-50" />
                                                         </>
                                                     )}
@@ -595,6 +599,19 @@ const UploadsTab = () => {
                                     >
                                         <Eye className="w-full h-full md:w-[16px] md:h-[16px]" />
                                     </button>
+
+                                    {upload.password && (
+                                        <button
+                                            onClick={() => {
+                                                setSelectedUploadForPassword(upload);
+                                                setIsChangePasswordModalOpen(true);
+                                            }}
+                                            className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-emerald-600 dark:text-zinc-500 dark:hover:text-emerald-400 md:hover:bg-emerald-50 md:dark:hover:bg-emerald-500/10 md:rounded-lg transition-colors"
+                                            title="Change Password"
+                                        >
+                                            <KeyRound className="w-full h-full md:w-[16px] md:h-[16px]" />
+                                        </button>
+                                    )}
 
                                     {(upload.price > 0 || upload.isLocked) && (
                                         <>
@@ -755,6 +772,15 @@ const UploadsTab = () => {
                 isOpen={isCopyModalOpen}
                 onClose={() => setIsCopyModalOpen(false)}
                 link={copiedLink}
+            />
+
+            <ChangeTransferPasswordModal
+                isOpen={isChangePasswordModalOpen}
+                onClose={() => {
+                    setIsChangePasswordModalOpen(false);
+                    setSelectedUploadForPassword(null);
+                }}
+                transferId={selectedUploadForPassword?.shortId}
             />
         </div>
     );

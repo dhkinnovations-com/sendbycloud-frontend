@@ -845,7 +845,6 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             } else {
                 inactiveEl.addEventListener('canplay', resolve, { once: true });
             }
-            // Safety: swap after 6s regardless so user isn't stuck forever
             setTimeout(() => { if (!resolved && qualityPreloadTokenRef.current === token) resolve(); }, 6000);
         };
 

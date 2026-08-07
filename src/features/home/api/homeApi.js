@@ -148,6 +148,14 @@ const homeApi = baseApi.injectEndpoints({
                 body: { password }
             }),
         }),
+        changeTransferPassword: builder.mutation({
+            query: ({ id, password }) => ({
+                url: `${home_url}/change-pass/${id}`,
+                method: "POST",
+                body: { password }
+            }),
+            invalidatesTags: ["Transfer", "Uploads"],
+        }),
         /**
          * POST /api/transfer/import-from-link
          * Enqueues a background Drive → R2 import job.
@@ -194,6 +202,7 @@ export const {
     useDownloadTransferMutation,
     useSpeedTestMutation,
     useVerifyPasswordMutation,
+    useChangeTransferPasswordMutation,
     useAbortMultipartMutation,
     useImportFromLinkMutation,
     useLazyGetImportJobStatusQuery,

@@ -333,14 +333,16 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const userBgs = useMemo(() => {
         if (transferBgObj) return [transferBgObj];
+        if (transferDetails !== undefined) return [];
         const d = userBgsData?.data || userBgsData;
         return Array.isArray(d) ? d : [];
-    }, [userBgsData, transferBgObj]);
+    }, [userBgsData, transferBgObj, transferDetails]);
 
     const globalBgs = useMemo(() => {
+        if (transferDetails !== undefined) return [];
         const d = globalBgsData?.data || globalBgsData;
         return Array.isArray(d) ? d : [];
-    }, [globalBgsData]);
+    }, [globalBgsData, transferDetails]);
 
     const { pool: playbackPool, userPool, globalPool, hasUserBgs } = useMemo(
         () => buildPlaybackPool(userBgs, globalBgs),
@@ -519,25 +521,21 @@ const BackgroundBlobs = ({ transferDetails }) => {
             }
         }
 
-        if (!displayBg?.url) {
-            syncTransferBackgroundForSend(null);
-            return;
-        }
-        syncTransferBackgroundForSend({
-            url: displayBg.url,
-            type: displayBg.type,
-            link: displayBg.link,
-            ctaLink: displayBg.ctaLink,
-        });
+        syncTransferBackgroundForSend(null);
     }, [displayBg, syncTransferBackgroundForSend, hasUserBgs, userBgForSend, hasTransferBg]);
 
     const triggerAdvance = useCallback((currentIdentity) => {
-        const pool = poolRef.current;
+        const globalPool = globalPoolRef.current;
+        const pool = globalPool?.length > 0 ? globalPool : poolRef.current;
+
         if (!pool?.length) return;
 
         if (pool.length <= 1) {
-            // Only one bg — just restart it
             setVideoCycle((c) => c + 1);
+            const nextId = resolveBackgroundIdentity(pool[0]);
+            if (nextId && nextId !== playbackIdentityRef.current) {
+                setPlaybackIdentity(nextId);
+            }
             return;
         }
 
