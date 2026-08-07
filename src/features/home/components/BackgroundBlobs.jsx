@@ -586,7 +586,6 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
         const slot = getSlotDurationSec(currentBg);
         
-        // If slot <= 0, we let the video play to its natural end instead of cutting off at 15s
         if (slot <= 0) {
             if (v.ended) {
                 isFrozenRef.current = true;
