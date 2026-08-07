@@ -45,7 +45,6 @@ const ForgotPassword = () => {
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
             {!isSubmitted ? (
                 <div>
-                    {/* Key Icon */}
                     <div style={{
                         width: 48,
                         height: 48,

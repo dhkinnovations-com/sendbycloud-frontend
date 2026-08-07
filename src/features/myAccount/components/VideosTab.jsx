@@ -188,9 +188,7 @@ const VideosTab = () => {
 
     const handleCopyLink = (shortId, message) => {
         if (!shortId || typeof window === 'undefined') return;
-        const link = message && message.trim() !== ""
-            ? `${BASE_URL}/api/transfer/share/${shortId}`
-            : `${window.location.origin}/${shortId}`;
+        const link = `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
                 setCopiedLinkId(shortId);
