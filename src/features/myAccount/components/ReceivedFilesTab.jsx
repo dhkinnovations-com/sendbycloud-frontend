@@ -21,6 +21,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
+import { BASE_URL } from '../../../app/constant';
 
 
 const ReceivedFilesTab = () => {
@@ -133,9 +134,11 @@ const ReceivedFilesTab = () => {
         });
     };
 
-    const handleCopyLink = (shortId) => {
+    const handleCopyLink = (shortId, message) => {
         if (!shortId) return;
-        const link = `${window.location.origin}/${shortId}`;
+        const link = message && message.trim() !== ""
+            ? `${BASE_URL}/api/transfer/share/${shortId}`
+            : `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
                 setCopiedLinkId(shortId);
@@ -377,7 +380,7 @@ const ReceivedFilesTab = () => {
                                     </button>
 
                                     <button
-                                        onClick={() => handleCopyLink(file.shortId)}
+                                        onClick={() => handleCopyLink(file.shortId, file.message)}
                                         className={copiedLinkId === file.shortId 
                                             ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
                                             : "w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"}

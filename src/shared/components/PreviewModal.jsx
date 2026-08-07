@@ -1576,7 +1576,7 @@ export const PreviewModal = ({
                                         ) : activePptData ? (
                                             isPublicUrl(activePptData) ? (
                                                 <iframe
-                                                    src={`https://docs.google.com/viewer?url=${encodeURIComponent(activePptData)}&embedded=true`}
+                                                    src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
                                                     title="PowerPoint Preview"
                                                     className="w-full h-full border-none bg-white"
                                                 />
@@ -1585,7 +1585,7 @@ export const PreviewModal = ({
                                                     <div className="text-4xl mb-4">📊</div>
                                                     <h3 className="text-[14px] font-bold mb-2">PowerPoint Preview</h3>
                                                     <p className="text-[11px] text-zinc-400 text-center max-w-[280px] mb-4">
-                                                        Local/offline previews for PowerPoint files are not supported in development. This preview will display normally in production.
+                                                        Local/offline previews for PowerPoint files are not supported before upload. Once uploaded, the preview will be available.
                                                     </p>
                                                 </div>
                                             )

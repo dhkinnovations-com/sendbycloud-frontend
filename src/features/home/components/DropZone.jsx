@@ -252,7 +252,7 @@ const DropZone = ({
                         transition={{ duration: 0.25 }}
                         className="overflow-visible relative mb-3"
                     >
-                        <div className="relative min-h-[160px] flex flex-col">
+                        <div className="relative min-h-[130px] flex flex-col">
                             {showLoginModal ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
@@ -284,7 +284,7 @@ const DropZone = ({
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className={`relative border-2 border-dashed rounded-[18px] py-5 px-4 sm:px-5 flex flex-1 flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                    className={`relative border-2 border-dashed rounded-[18px] py-3 px-4 sm:px-5 flex flex-1 flex-col items-center justify-center text-center transition-colors overflow-hidden group
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
                                     {/* Close View Icon */}
@@ -370,7 +370,7 @@ const DropZone = ({
                                         setPlusClicked(true);
                                         transferType === 'folders' ? folderInputRef.current?.click() : fileInputRef.current?.click();
                                     }}
-                                    className={`relative border-2 border-dashed rounded-[18px] py-5 flex flex-1 flex-col items-center justify-center text-center transition-colors cursor-pointer overflow-hidden group
+                                    className={`relative border-2 border-dashed rounded-[18px] py-3 flex flex-1 flex-col items-center justify-center text-center transition-colors cursor-pointer overflow-hidden group
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800 hover:border-blue-400 dark:hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-900/10`}
                                 >
                                     <motion.div

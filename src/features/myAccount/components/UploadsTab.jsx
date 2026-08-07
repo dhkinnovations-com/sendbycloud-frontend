@@ -39,6 +39,8 @@ import {
     useSettingsApiQuery
 } from '../../auth/api/auth';
 import { useCancelImportJobMutation } from '../../home/api/homeApi';
+import { home_url, BASE_URL } from '../../../app/constant';
+import DatePicker from 'react-datepicker';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
 
@@ -225,9 +227,11 @@ const UploadsTab = () => {
         }
     };
 
-    const handleCopyLink = (shortId) => {
+    const handleCopyLink = (shortId, message) => {
         if (!shortId) return;
-        const link = `${window.location.origin}/${shortId}`;
+        const link = message && message.trim() !== ""
+            ? `${BASE_URL}/api/transfer/share/${shortId}`
+            : `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
                 setCopiedLinkId(shortId);
@@ -634,7 +638,7 @@ const UploadsTab = () => {
                                     )}
 
                                     <button
-                                        onClick={() => handleCopyLink(upload.shortId)}
+                                        onClick={() => handleCopyLink(upload.shortId, upload.message)}
                                         className={copiedLinkId === upload.shortId 
                                             ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
                                             : "w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 md:hover:bg-cyan-50 md:dark:hover:bg-cyan-500/10 md:rounded-lg transition-colors"}
