@@ -15,6 +15,7 @@ import {
     AnimatePresence
 } from 'framer-motion';
 import { X, MessageSquare } from 'lucide-react';
+import streamSaver from 'streamsaver';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -472,6 +473,17 @@ const Home = ({ isNavOpen }) => {
         }
 
         let preOpenedWriter = null;
+        const zipUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
+        
+        // Synchronously open the StreamSaver writer to preserve User Gesture on Safari
+        if (!key && !zipUrl) {
+            try {
+                streamSaver.mitm = '/mitm.html';
+                preOpenedWriter = streamSaver.createWriteStream(`sendbycloud-${transferId}.zip`);
+            } catch (err) {
+                console.error("Failed to pre-open writer", err);
+            }
+        }
 
         isDownloadingRef.current = true;
         setIsPollingDownload(true);

@@ -26,8 +26,10 @@ import {
     Maximize2,
     Minimize2,
     HardDrive,
-    Loader2
+    Loader2,
+    CheckCircle2
 } from 'lucide-react';
+import streamSaver from 'streamsaver';
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
 import {
@@ -851,6 +853,17 @@ export const PreviewModal = ({
                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                 const hasFolder = fileName.includes('/');
+                                                                const isMultipleFiles = displayFiles.length > 1;
+
+                                                                if (isMultipleFiles || (displayFiles.length === 1 && targetToDownload?._isFolder)) {
+                                                                    // Only pre-open for client-side zipping
+                                                                    try {
+                                                                        streamSaver.mitm = '/mitm.html';
+                                                                        preOpenedWriter = streamSaver.createWriteStream(`sendbycloud-${transferId}.zip`);
+                                                                    } catch (err) {
+                                                                        console.error("Failed to pre-open writer", err);
+                                                                    }
+                                                                }
 
                                                                 setIsPreparing(true);
                                                                 try {
