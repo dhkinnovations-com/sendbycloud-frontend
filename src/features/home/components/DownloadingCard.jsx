@@ -7,8 +7,19 @@ const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, tot
         const seconds = Math.ceil(remainingBytes / downloadSpeed);
 
         if (seconds < 60) return `± ${seconds} Second(s) remaining`;
-        const minutes = Math.ceil(seconds / 60);
-        return `± ${minutes} Minute(s) remaining`;
+        
+        const totalMinutes = Math.floor(seconds / 60);
+        if (totalMinutes < 60) {
+            return `± ${totalMinutes} Minute(s) remaining`;
+        }
+        
+        const hours = Math.floor(totalMinutes / 60);
+        const remainingMinutes = totalMinutes % 60;
+        
+        if (remainingMinutes === 0) {
+            return `± ${hours} Hour(s) remaining`;
+        }
+        return `± ${hours} Hour(s) ${remainingMinutes} Minute(s) remaining`;
     };
 
     const formatSpeed = (bytesPerSecond) => {

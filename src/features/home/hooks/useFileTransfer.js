@@ -596,8 +596,14 @@ export const useFileTransfer = ({
                 // progress card is already visible before we even hit the API.
 
                 const urlStrings = remoteFiles.map(f => f.url);
+                const sourceFiles = remoteFiles.map(f => ({
+                    url: f.url,
+                    name: f.name,
+                    size: f.size
+                }));
                 const { jobId } = await importFromLink({
                     sourceUrls: urlStrings,
+                    sourceFiles: sourceFiles,
                     senderEmail,
                     recevierEmails: recipients,
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
@@ -743,6 +749,7 @@ export const useFileTransfer = ({
                     backgroundType: bgSnap.backgroundType || '',
                     backgroundLink: bgSnap.backgroundLink || '',
                     importedFrom,
+                    senderTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',

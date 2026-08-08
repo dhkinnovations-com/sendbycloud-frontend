@@ -258,7 +258,12 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
                 src={`${pdfUrl}${isDocumentFullscreen ? '#pagemode=thumbs&view=FitH' : '#toolbar=0&view=FitH'}`}
                 title="Document Preview"
                 className="absolute inset-0 border-none bg-[#14161c]"
-                style={{ width: 'calc(100% + 20px)', height: '100%', colorScheme: 'dark' }}
+                style={{ 
+                    width: isDocumentFullscreen ? 'calc(100% + 32px)' : 'calc(100% + 20px)', 
+                    marginLeft: isDocumentFullscreen ? '-16px' : '0px',
+                    height: '100%', 
+                    colorScheme: 'dark' 
+                }}
             />
         </div>
     );

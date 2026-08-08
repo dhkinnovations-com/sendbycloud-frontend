@@ -132,7 +132,7 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
     const handleFitToWidth = (overrideNativeWidth = nativePageWidth) => {
         if (overrideNativeWidth && containerRef.current) {
             const containerWidth = containerRef.current.clientWidth;
-            const targetWidth = containerWidth > 32 ? containerWidth - 32 : containerWidth;
+            const targetWidth = isFullscreen ? containerWidth : (containerWidth > 32 ? containerWidth - 32 : containerWidth);
             const newScale = targetWidth / overrideNativeWidth;
                 // Round down to avoid overflow, minimum 0.1
             setScale(Math.max(0.1, Math.min(3.0, newScale)));
@@ -140,6 +140,12 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
             setScale(1.0);
         }
     };
+
+    useEffect(() => {
+        if (nativePageWidth) {
+            handleFitToWidth();
+        }
+    }, [isFullscreen]);
 
     const onPageLoadSuccess = (page) => {
         if (page.pageNumber === 1 && !nativePageWidth) {
