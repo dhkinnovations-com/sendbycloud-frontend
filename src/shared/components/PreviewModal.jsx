@@ -848,22 +848,10 @@ export const PreviewModal = ({
                                                                     handleDownloadClick(activeFile?.key);
                                                                 }
                                                             } else {
-                                                                let preOpenedWriter = null;
                                                                 const targetToDownload = activeFile || displayFiles[0];
                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                 const hasFolder = fileName.includes('/');
-                                                                const isMultipleFiles = displayFiles.length > 1;
-
-                                                                if (isMultipleFiles || (displayFiles.length === 1 && targetToDownload?._isFolder)) {
-                                                                    // Only pre-open for client-side zipping
-                                                                    try {
-                                                                        streamSaver.mitm = '/mitm.html';
-                                                                        preOpenedWriter = streamSaver.createWriteStream(`sendbycloud-${transferId}.zip`);
-                                                                    } catch (err) {
-                                                                        console.error("Failed to pre-open writer", err);
-                                                                    }
-                                                                }
 
                                                                 setIsPreparing(true);
                                                                 try {
@@ -888,13 +876,10 @@ export const PreviewModal = ({
                                                                         }
                                                                     } else {
 
-                                                                        const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
-                                                                        const data = await urlResponse.json();
-                                                                        if (data.status && data.files) {
-                                                                            const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
-                                                                            setIsPreparing(false);
-                                                                            downloadZipClientSide(data.files, `sendbycloud-${transferId}.zip`).catch(err => console.error("Zip download failed:", err));
-                                                                        }
+                                                                        // Fallback: Use backend on-the-fly streaming zip
+                                                                        const zipStreamUrl = `${BASE_URL}/api/download/download-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`;
+                                                                        await downloadToDisk({ url: zipStreamUrl, fileName: `sendbycloud-${transferId}.zip` });
+                                                                        setIsPreparing(false);
                                                                     }
                                                                 } catch (err) {
                                                                     console.error("Failed to download native file:", err);

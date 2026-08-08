@@ -472,19 +472,6 @@ const Home = ({ isNavOpen }) => {
             }
         }
 
-        let preOpenedWriter = null;
-        const zipUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
-        
-        // Synchronously open the StreamSaver writer to preserve User Gesture on Safari
-        if (!key && !zipUrl) {
-            try {
-                streamSaver.mitm = '/mitm.html';
-                preOpenedWriter = streamSaver.createWriteStream(`sendbycloud-${transferId}.zip`);
-            } catch (err) {
-                console.error("Failed to pre-open writer", err);
-            }
-        }
-
         isDownloadingRef.current = true;
         setIsPollingDownload(true);
 
@@ -511,29 +498,26 @@ const Home = ({ isNavOpen }) => {
                         return true;
                     }
 
-                    // Fallback: Fetch direct R2 URLs and zip client-side
+                    // Fallback: Use backend on-the-fly streaming zip
                     try {
-                        const urlResponse = await getDownloadUrlsForZip({ id: transferId, password: verifiedPassword }).unwrap();
-                        if (urlResponse.status && urlResponse.files) {
-                            setZipProgress(100);
-                            if (!fromPreview) setIsDownloadStarted(true);
-                            setIsPollingDownload(false);
+                        const zipStreamUrl = buildZipDownloadUrl(transferId, verifiedPassword);
+                        setZipProgress(100);
+                        if (!fromPreview) setIsDownloadStarted(true);
+                        setIsPollingDownload(false);
 
-                            await startDownload({
-                                file: {
-                                    fileName: `sendbycloud-${transferId}.zip`,
-                                    key: 'zip',
-                                    clientZipFiles: urlResponse.files,
-                                    preOpenedWriter
-                                },
-                                transferId,
-                                downloadSessionId: `client-zip-${Date.now()}`,
-                                password: verifiedPassword
-                            });
-                            return true;
-                        }
+                        await startDownload({
+                            file: {
+                                fileName: `sendbycloud-${transferId}.zip`,
+                                key: 'zip',
+                                url: zipStreamUrl
+                            },
+                            transferId,
+                            downloadSessionId: `client-zip-${Date.now()}`,
+                            password: verifiedPassword
+                        });
+                        return true;
                     } catch (zipErr) {
-                        console.error("Failed to fetch zip urls:", zipErr);
+                        console.error("Failed to start fallback zip stream:", zipErr);
                     }
 
                     return false;
