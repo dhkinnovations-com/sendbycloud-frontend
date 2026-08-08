@@ -1574,7 +1574,7 @@ export const PreviewModal = ({
                                         ) : activePptData ? (
                                             isPublicUrl(activePptData) ? (
                                                 <iframe
-                                                    src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(activePptData)}`}
+                                                    src={`https://docs.google.com/gview?url=${encodeURIComponent(activePptData)}&embedded=true`}
                                                     title="PowerPoint Preview"
                                                     className="w-full h-full border-none bg-white"
                                                 />
