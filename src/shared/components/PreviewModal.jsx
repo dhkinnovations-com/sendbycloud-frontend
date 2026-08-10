@@ -424,9 +424,10 @@ export const PreviewModal = ({
 
     React.useEffect(() => {
         return () => {
+            // Only revoke on component unmount
             processedHeicUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
         };
-    }, [processedHeicUrls]);
+    }, []); // Empty dependency array so it only runs on unmount
 
     useEffect(() => {
         let isMounted = true;
@@ -556,6 +557,9 @@ export const PreviewModal = ({
                 return getStreamUrl(fileKey);
             }
             if (['heic', 'heif'].includes(ext)) {
+                if (file.thumbnailKey) {
+                    return getStreamImageUrl(file.thumbnailKey);
+                }
                 return null;
             }
             return getStreamImageUrl(fileKey);

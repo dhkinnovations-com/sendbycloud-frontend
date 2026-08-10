@@ -159,44 +159,55 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             </div>
 
             {/* Footer & Actions */}
-            <div className="mt-auto flex flex-col items-center gap-4">
-                {onCancel && !isCompleted && (
-                    <button
-                        type="button"
-                        disabled={isCancelling}
-                        onClick={() => {
-                            if (isCancelling) return;
-                            setShowConfirm(true);
-                        }}
-                        className="group flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-600 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400 transition-all disabled:opacity-50 active:scale-95"
-                        title="Cancel upload"
-                    >
-                        <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
-                    </button>
+            <div className="mt-auto flex flex-col items-center gap-4 w-full">
+                {showConfirm && !isCompleted ? (
+                    <div className="flex w-full gap-3 px-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowConfirm(false)}
+                            className="flex-1 py-2 border border-gray-300 dark:border-zinc-700 rounded-lg text-[#2e3d8e] dark:text-blue-400 font-semibold text-[14px] hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors"
+                        >
+                            No, continue
+                        </button>
+                        <button
+                            type="button"
+                            disabled={isCancelling}
+                            onClick={async () => {
+                                setIsCancelling(true);
+                                setShowConfirm(false);
+                                try {
+                                    await onCancel();
+                                } finally {
+                                    setIsCancelling(false);
+                                }
+                            }}
+                            className="flex-1 py-2 border border-red-500 rounded-lg text-red-500 font-semibold text-[14px] hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                        >
+                            Yes, cancel
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        {onCancel && !isCompleted && (
+                            <button
+                                type="button"
+                                disabled={isCancelling}
+                                onClick={() => {
+                                    if (isCancelling) return;
+                                    setShowConfirm(true);
+                                }}
+                                className="group flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-600 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400 transition-all disabled:opacity-50 active:scale-95"
+                                title="Cancel upload"
+                            >
+                                <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
+                            </button>
+                        )}
+
+                        <p className="text-[13px] text-gray-400 dark:text-zinc-500 font-medium tracking-tight">
+                            Please keep this window open
+                        </p>
+                    </>
                 )}
-
-                <ConfirmationModal 
-                    isOpen={showConfirm}
-                    onClose={() => setShowConfirm(false)}
-                    onConfirm={async () => {
-                        setIsCancelling(true);
-                        setShowConfirm(false);
-                        try {
-                            await onCancel();
-                        } finally {
-                            setIsCancelling(false);
-                        }
-                    }}
-                    title="Cancel transfer?"
-                    message="Are you sure you want to cancel? This action cannot be undone."
-                    confirmText="Yes"
-                    cancelText="No"
-                />
-
-
-                <p className="text-[13px] text-gray-400 dark:text-zinc-500 font-medium tracking-tight">
-                    Please keep this window open
-                </p>
             </div>
 
             <motion.div
