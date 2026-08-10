@@ -7,9 +7,11 @@ import {
     useMotionValue
 } from 'framer-motion';
 import { X } from 'lucide-react';
+import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 
 const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes, formatBytes, onCancel, label }) => {
     const [isCancelling, setIsCancelling] = useState(false);
+    const [showConfirm, setShowConfirm] = useState(false);
     const rotation = useMotionValue(0);
     const calculateRemainingTime = () => {
         if (uploadSpeed <= 0) return null;
@@ -162,14 +164,9 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                     <button
                         type="button"
                         disabled={isCancelling}
-                        onClick={async () => {
+                        onClick={() => {
                             if (isCancelling) return;
-                            setIsCancelling(true);
-                            try {
-                                await onCancel();
-                            } finally {
-                                setIsCancelling(false);
-                            }
+                            setShowConfirm(true);
                         }}
                         className="group flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-gray-600 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400 transition-all disabled:opacity-50 active:scale-95"
                         title="Cancel upload"
@@ -177,6 +174,24 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
                         <X className="w-5 h-5 transition-transform group-hover:rotate-90" />
                     </button>
                 )}
+
+                <ConfirmationModal 
+                    isOpen={showConfirm}
+                    onClose={() => setShowConfirm(false)}
+                    onConfirm={async () => {
+                        setIsCancelling(true);
+                        setShowConfirm(false);
+                        try {
+                            await onCancel();
+                        } finally {
+                            setIsCancelling(false);
+                        }
+                    }}
+                    title="Cancel transfer?"
+                    message="Are you sure you want to cancel? This action cannot be undone."
+                    confirmText="Yes"
+                    cancelText="No"
+                />
 
 
                 <p className="text-[13px] text-gray-400 dark:text-zinc-500 font-medium tracking-tight">

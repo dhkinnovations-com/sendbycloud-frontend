@@ -27,9 +27,7 @@ import {
     Minimize2,
     HardDrive,
     Loader2,
-    CheckCircle2
 } from 'lucide-react';
-import streamSaver from 'streamsaver';
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
 import {
@@ -367,8 +365,12 @@ export const PreviewModal = ({
     const totalCalculatedSize = displayFiles.reduce((acc, f) => acc + (Number(f.size) || 0), 0);
     const finalSize = totalSizeOverride || totalCalculatedSize;
 
-    const localPreviewUrls = useMemo(() => {
+    const [localPreviewUrls, setLocalPreviewUrls] = useState(() => new Map());
+
+    useEffect(() => {
+        let isMounted = true;
         const urls = new Map();
+        const promises = [];
 
         displayFiles.forEach((file) => {
             if (typeof window === 'undefined') return;
@@ -405,17 +407,88 @@ export const PreviewModal = ({
                 !['md', 'markdown', 'txt'].includes(extension)
             ) return;
 
-            urls.set(file, URL.createObjectURL(actualFile));
+            if (['heic', 'heif'].includes(extension)) {
+                promises.push(
+                    import('heic2any').then(({ default: heic2any }) => {
+                        return heic2any({ blob: actualFile, toType: 'image/jpeg', quality: 0.5 })
+                            .then((convertedBlob) => {
+                                const resultBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+                                urls.set(file, URL.createObjectURL(resultBlob));
+                            });
+                    }).catch(err => {
+                        console.error('HEIC conversion failed:', err);
+                        urls.set(file, URL.createObjectURL(actualFile));
+                    })
+                );
+            } else {
+                urls.set(file, URL.createObjectURL(actualFile));
+            }
         });
 
-        return urls;
+        if (promises.length > 0) {
+            setLocalPreviewUrls(new Map(urls));
+            Promise.all(promises).then(() => {
+                if (isMounted) setLocalPreviewUrls(new Map(urls));
+            });
+        } else {
+            setLocalPreviewUrls(urls);
+        }
+
+        return () => {
+            isMounted = false;
+            urls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
+        };
     }, [displayFiles]);
+
+    const [processedRemoteHeicUrls, setProcessedRemoteHeicUrls] = useState(() => new Map());
 
     React.useEffect(() => {
         return () => {
-            localPreviewUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
+            processedRemoteHeicUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
         };
-    }, [localPreviewUrls]);
+    }, [processedRemoteHeicUrls]);
+
+    useEffect(() => {
+        let isMounted = true;
+        const activeFile = displayFiles[activeFileIndex];
+        if (!activeFile) return;
+
+        const ext = (activeFile.name || activeFile.fileName || '').split('.').pop().toLowerCase();
+        if (!['heic', 'heif'].includes(ext)) return;
+        
+        // Ignore if it's local
+        if (activeFile.originalFile instanceof (typeof window !== 'undefined' ? globalThis.File : Function)) return;
+        
+        if (processedRemoteHeicUrls.has(activeFile)) return;
+
+        const fileKey = activeFile.key || activeFile.objectKey;
+        if (!fileKey || !transferId) return;
+
+        // Fetch original file via stream (not stream-image which breaks on backend for HEIC)
+        const downloadUrl = `${BASE_URL}${home_url}/stream/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`;
+
+        fetch(downloadUrl)
+            .then(res => res.blob())
+            .then(blob => {
+                if (!isMounted) return;
+                import('heic2any').then(({ default: heic2any }) => {
+                    return heic2any({ blob, toType: 'image/jpeg', quality: 0.5 });
+                }).then(convertedBlob => {
+                    if (!isMounted) return;
+                    const resultBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+                    const url = URL.createObjectURL(resultBlob);
+                    setProcessedRemoteHeicUrls(prev => {
+                        const next = new Map(prev);
+                        next.set(activeFile, url);
+                        return next;
+                    });
+                }).catch(console.error);
+            }).catch(console.error);
+
+        return () => {
+            isMounted = false;
+        };
+    }, [activeFileIndex, displayFiles, transferId, password, processedRemoteHeicUrls]);
 
     const handleClose = () => {
         onClose();
@@ -475,6 +548,10 @@ export const PreviewModal = ({
 
     const getPreviewUrl = (file, isThumbnail = false) => {
         if (!file || status === 'destroyed') return null;
+        
+        const remoteHeicUrl = processedRemoteHeicUrls.get(file);
+        if (remoteHeicUrl) return remoteHeicUrl;
+
         const width = isThumbnail ? 240 : 1200;
         const getStreamUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream/${transferId}?key=${key}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
         const getStreamImageUrl = (key) => transferId ? `${BASE_URL}${home_url}/stream-image/${transferId}?key=${key}&w=${width}${password ? `&password=${encodeURIComponent(password)}` : ''}` : null;
@@ -493,6 +570,9 @@ export const PreviewModal = ({
             const ext = (file.name || file.fileName || '').split('.').pop().toLowerCase();
             if (ext === 'ico') {
                 return getStreamUrl(fileKey);
+            }
+            if (['heic', 'heif'].includes(ext)) {
+                return null;
             }
             return getStreamImageUrl(fileKey);
         }
