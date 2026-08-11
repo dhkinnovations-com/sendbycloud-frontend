@@ -542,7 +542,19 @@ const SettingsTab = () => {
                                 <p className="text-[15px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(cappedStorageUsed)}</p>
                                 <p className="text-[10px] font-bold text-slate-400 dark:text-white/30 uppercase tracking-wide mt-0.5">Used</p>
                             </div>
-                            <div className="h-1.5 bg-slate-100 dark:bg-white/[.06] rounded-full overflow-hidden">
+                            
+                            <div className="flex gap-4">
+                                <div className="flex flex-col">
+                                    <p className="text-[11px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(settings.transferStorage || 0)}</p>
+                                    <p className="text-[8px] font-bold text-slate-400 dark:text-white/30 uppercase tracking-wide">Transfer Usage</p>
+                                </div>
+                                <div className="flex flex-col">
+                                    <p className="text-[11px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(settings.previewStorage || 0)}</p>
+                                    <p className="text-[8px] font-bold text-slate-400 dark:text-white/30 uppercase tracking-wide">Preview Storage</p>
+                                </div>
+                            </div>
+
+                            <div className="h-1.5 bg-slate-100 dark:bg-white/[.06] rounded-full overflow-hidden mt-1">
                                 <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }} />
                             </div>
                             <div>
