@@ -612,6 +612,7 @@ export const useFileTransfer = ({
                     message,
                     getShareableLink: selectedMethod === 'link',
                     importedFrom,
+                    isDownloadAble: isDownloadAble,
                 }).unwrap();
 
                 setIsUploading(false);

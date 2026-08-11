@@ -1,119 +1,52 @@
-<?xml version="1.0" encoding="UTF-8"?>
-		<!--	created with www.mysitemapgenerator.com	-->
-		<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url>
-	<loc>https://www.sendbycloud.com/</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/terms</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/about</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/contact</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/my-account</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/register</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/login</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/my-account/settings</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>0.8</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/verify-email</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/forgot-password</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/reset-password</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/uploads</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/received</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/videos</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/backgrounds</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/sub-users</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/password</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/notifications</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/settings</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/earnings</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/privacy</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/cookie-policy</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-<url>
-	<loc>https://www.sendbycloud.com/acceptable-use</loc>
-	<lastmod>2026-08-05T14:21:50+01:00</lastmod>
-	<priority>1.0</priority>
-</url>
-</urlset>
+<?xml version="1.0" encoding="utf-8" ?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:chart="urn:oasis:names:tc:opendocument:xmlns:chart:1.0" xmlns:dr3d="urn:oasis:names:tc:opendocument:xmlns:dr3d:1.0" xmlns:math="http://www.w3.org/1998/Math/MathML" xmlns:form="urn:oasis:names:tc:opendocument:xmlns:form:1.0" xmlns:script="urn:oasis:names:tc:opendocument:xmlns:script:1.0" xmlns:ooo="http://openoffice.org/2004/office" xmlns:ooow="http://openoffice.org/2004/writer" xmlns:oooc="http://openoffice.org/2004/calc" xmlns:dom="http://www.w3.org/2001/xml-events" xmlns:xforms="http://www.w3.org/2002/xforms" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" office:version="1.2">
+  <office:font-face-decls>
+    <style:font-face style:name="Courier New" style:font-family-generic="modern" style:font-pitch="fixed" svg:font-family="'Courier New'" />
+  </office:font-face-decls>
+  <office:automatic-styles>
+    <style:style style:name="fr2" style:family="graphic" style:parent-style-name="Formula"><style:graphic-properties style:vertical-pos="middle" style:vertical-rel="text" style:horizontal-pos="center" style:horizontal-rel="paragraph-content" style:wrap="none" /></style:style>
+    <style:style style:name="fr1" style:family="graphic" style:parent-style-name="Formula"><style:graphic-properties style:vertical-pos="middle" style:vertical-rel="text" /></style:style>
+  </office:automatic-styles>
+<office:body>
+<office:text>
+<text:p text:style-name="Text_20_body">&lt;?xml version=&quot;1.0&quot;
+encoding=&quot;UTF-8&quot;?&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;urlset</text:p>
+<text:p text:style-name="Text_20_body">xmlns=&quot;http://www.sitemaps.org/schemas/sitemap/0.9&quot;</text:p>
+<text:p text:style-name="Text_20_body">xmlns:xsi=&quot;http://www.w3.org/2001/XMLSchema-instance&quot;</text:p>
+<text:p text:style-name="Text_20_body">xsi:schemaLocation=&quot;http://www.sitemaps.org/schemas/sitemap/0.9</text:p>
+<text:p text:style-name="Text_20_body">http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd&quot;&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;loc&gt;https://www.sendbycloud.com/&lt;/loc&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;changefreq&gt;daily&lt;/changefreq&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;priority&gt;1.0&lt;/priority&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;loc&gt;https://www.sendbycloud.com/about&lt;/loc&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;changefreq&gt;monthly&lt;/changefreq&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;priority&gt;0.8&lt;/priority&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;loc&gt;https://www.sendbycloud.com/contact&lt;/loc&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;changefreq&gt;monthly&lt;/changefreq&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;priority&gt;0.8&lt;/priority&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;loc&gt;https://www.sendbycloud.com/terms&lt;/loc&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;changefreq&gt;yearly&lt;/changefreq&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;priority&gt;0.3&lt;/priority&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;loc&gt;https://www.sendbycloud.com/login&lt;/loc&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;changefreq&gt;monthly&lt;/changefreq&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;priority&gt;0.5&lt;/priority&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;loc&gt;https://www.sendbycloud.com/register&lt;/loc&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;changefreq&gt;monthly&lt;/changefreq&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;priority&gt;0.5&lt;/priority&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/url&gt;</text:p>
+<text:p text:style-name="Text_20_body">&lt;/urlset&gt;</text:p>
+</office:text>
+</office:body>
+</office:document-content>

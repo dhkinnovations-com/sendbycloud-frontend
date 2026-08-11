@@ -171,7 +171,7 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
             {/* PDF Viewer Area */}
             <div 
                 ref={containerRef} 
-                className="flex-1 w-full overflow-auto flex flex-col items-center select-none touch-pan-x touch-pan-y" 
+                className="flex-1 w-full overflow-auto select-none touch-pan-x touch-pan-y" 
             >
                 <div 
                     ref={innerContainerRef}
@@ -179,7 +179,7 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
                         transformOrigin: 'center top', 
                         transition: 'transform 0.2s ease-out'
                     }}
-                    className="w-full flex flex-col items-center gap-8"
+                    className="w-fit min-w-full flex flex-col items-center gap-8 mx-auto"
                 >
                     <Document
                     file={pdfUrl}

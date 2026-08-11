@@ -144,7 +144,11 @@ const BackgroundsTab = () => {
             return;
         }
 
-        if (file.type.startsWith('video/')) {
+        if (['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+            setOrignalSize(file.size);
+            setOrignalDuration(null);
+            setNewBgFile(file);
+        } else if (file.type === 'video/mp4') {
             setOrignalSize(file.size);
             const video = document.createElement('video');
             video.src = URL.createObjectURL(file);
@@ -156,10 +160,6 @@ const BackgroundsTab = () => {
                 URL.revokeObjectURL(video.src);
             };
             setVideoDuration(getSelectedDuration());
-            setNewBgFile(file);
-        } else if (file.type.startsWith('image/')) {
-            setOrignalSize(file.size);
-            setOrignalDuration(null);
             setNewBgFile(file);
         } else {
             setFileError('Invalid file type. Only JPG, PNG, and MP4 are supported.');
@@ -565,7 +565,7 @@ const BackgroundsTab = () => {
 
                                 <input
                                     type="file"
-                                    accept="image/*,video/*"
+                                    accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4"
                                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
                                     onChange={handleFileChange}
                                     title="Choose a media file"
