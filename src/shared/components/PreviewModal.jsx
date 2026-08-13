@@ -379,7 +379,7 @@ export const PreviewModal = ({
 
             let mimeType = (actualFile.type || '').toLowerCase();
             const extension = (actualFile.name || file.fileName || '').split('.').pop().toLowerCase();
-            
+
             if (!mimeType) {
                 if (['jpg', 'jpeg'].includes(extension)) mimeType = 'image/jpeg';
                 else if (extension === 'png') mimeType = 'image/png';
@@ -436,11 +436,11 @@ export const PreviewModal = ({
 
         const ext = (activeFile.name || activeFile.fileName || '').split('.').pop().toLowerCase();
         if (!['heic', 'heif'].includes(ext)) return;
-        
+
         if (processedHeicUrls.has(activeFile)) return;
 
         const isLocal = activeFile.originalFile instanceof (typeof window !== 'undefined' ? globalThis.File : Function);
-        
+
         const processBlob = (blob) => {
             if (!isMounted) return;
             import('heic2any').then(({ default: heic2any }) => {
@@ -533,7 +533,7 @@ export const PreviewModal = ({
 
     const getPreviewUrl = (file, isThumbnail = false) => {
         if (!file || status === 'destroyed') return null;
-        
+
         const heicUrl = processedHeicUrls.get(file);
         if (heicUrl) return heicUrl;
 

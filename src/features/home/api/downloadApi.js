@@ -5,7 +5,7 @@ const downloadApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         getDownloadDetails: builder.query({
             query: ({ id, password, key }) => ({
-                url: `${download_url}/download/${id}`,
+                url: `${download_url}/${id}`,
                 method: 'GET',
                 params: { password, key }
             }),
