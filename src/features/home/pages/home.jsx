@@ -54,6 +54,7 @@ import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import FeedbackModal from '../components/FeedbackModal';
 import GuestUpsellModal from '../components/GuestUpsellModal';
+import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
@@ -209,6 +210,7 @@ const Home = ({ isNavOpen }) => {
     const [hasAgreed, setHasAgreed] = useState(true);
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
+    const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
 
     // Import handlers for DropZone
     const handleImportStart = () => { };
@@ -420,6 +422,12 @@ const Home = ({ isNavOpen }) => {
     useEffect(() => {
         if (transferId && !isDownloadingRef.current) {
             getDownloadDetails({ id: transferId });
+            
+            // Show desktop promo after a short delay when landing on download page
+            const timer = setTimeout(() => {
+                setIsDesktopPromoOpen(true);
+            }, 3000);
+            return () => clearTimeout(timer);
         }
     }, [transferId]);
 
@@ -452,6 +460,33 @@ const Home = ({ isNavOpen }) => {
 
         if (isRestrictedToDownload) {
             showToast("Download is restricted for this video.");
+            return;
+        }
+
+        // Desktop App Auto-Download Interceptor (IDM Style)
+        let useDesktopApp = false;
+        try {
+            // Ping the Desktop App's local server (port 19999)
+            // AbortController is used to prevent hanging if the desktop app is not running
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 600);
+            
+            const res = await fetch('http://127.0.0.1:19999/status', {
+                method: 'GET',
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            
+            if (res.ok) {
+                const data = await res.json();
+                useDesktopApp = data.autoCatchEnabled;
+            }
+        } catch (err) {
+            // Desktop app is likely not running or auto-catch is off, proceed normally
+        }
+
+        if (useDesktopApp) {
+            window.location.href = `sbc://download?transferId=${transferId}`;
             return;
         }
 
@@ -1035,6 +1070,7 @@ const Home = ({ isNavOpen }) => {
                                 )}
                             </div>
                             <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
+                            <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
                         </motion.div>
                     </main>
 

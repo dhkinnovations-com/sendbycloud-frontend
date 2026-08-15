@@ -164,7 +164,7 @@ const DownloadCard = ({
                         else onDownload();
                     }}
                     disabled={isPreparing || isDownloadAble || isDestroyed}
-                    className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-full font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3"
+                    className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-[16px] font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3"
                 >
                     {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
                     {isDestroyed ? 'Destroyed' : isDownloadAble ? 'Restricted Content' : 'Download'}
