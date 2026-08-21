@@ -85,7 +85,7 @@ const DownloadCard = ({
                         <X className="w-[34px] h-[34px] text-[#EF4444] dark:text-red-400" strokeWidth={2.5} />
                     </div>
                     <div className="space-y-1 mt-2">
-                        <p className="text-[20px] font-bold text-[#EF4444] dark:text-red-400 tracking-[-0.02em] text-center m-0">Transfer Not Found</p>
+                        <p className="text-[20px] font-bold text-[#EF4444] dark:text-red-400 tracking-[-0.02em] text-center m-0">Transfer expired</p>
                         <p className="text-[12px] text-[#64748B] dark:text-zinc-400 text-center leading-[1.65] m-0 max-w-[220px] mx-auto">This transfer has expired, or the link is incorrect.</p>
                     </div>
                     <button 
