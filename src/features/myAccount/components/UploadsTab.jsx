@@ -257,7 +257,10 @@ const UploadsTab = () => {
     };
 
     const settings = globalSettings?.settings || {};
-    const storageUsed = Math.max(storageData?.storage || settings.storageUsed || 0, 0);
+    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined) 
+        ? (settings.transferStorage + settings.previewStorage) 
+        : Math.max(storageData?.storage || settings.storageUsed || 0, 0);
+    const storageUsed = calculatedStorage;
 
     const tier = settings.tier || 'free';
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
