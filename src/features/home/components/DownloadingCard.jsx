@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 
+//Downlaoding Card
 const DownloadingCard = ({ downloadProgress, downloadSpeed, downloadedBytes, totalBytes, formatBytes, fileName }) => {
     const calculateRemainingTime = () => {
         if (downloadSpeed <= 0) return null;
