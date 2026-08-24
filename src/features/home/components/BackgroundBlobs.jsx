@@ -339,10 +339,10 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [userBgsData, transferBgObj, transferDetails]);
 
     const globalBgs = useMemo(() => {
-        if (transferDetails !== undefined) return [];
+        if (transferDetails !== undefined && hasTransferBg) return [];
         const d = globalBgsData?.data || globalBgsData;
         return Array.isArray(d) ? d : [];
-    }, [globalBgsData, transferDetails]);
+    }, [globalBgsData, transferDetails, hasTransferBg]);
 
     const { pool: playbackPool, userPool, globalPool, hasUserBgs } = useMemo(
         () => buildPlaybackPool(userBgs, globalBgs),
