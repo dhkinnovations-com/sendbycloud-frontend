@@ -479,8 +479,11 @@ const UploadsTab = () => {
 
                                     <div className="flex flex-col flex-1 min-w-0">
                                         <div className="flex items-center gap-1.5 md:gap-2">
-                                            <h3 className="text-[14px] sm:text-[15px] font-bold md:font-black text-[#0F172A] dark:text-white truncate tracking-tight max-w-[150px] sm:max-w-[300px]">
-                                                {upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}
+                                            <h3 className="text-[14px] sm:text-[15px] font-bold md:font-black text-[#0F172A] dark:text-white truncate tracking-tight max-w-[150px] sm:max-w-[300px] flex items-center gap-1">
+                                                {upload.isDownloadAble && (
+                                                    <Lock className="w-[12px] h-[12px] md:w-[14px] md:h-[14px] text-orange-500 shrink-0" title="Download Restricted" />
+                                                )}
+                                                <span className="truncate">{upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}</span>
                                             </h3>
                                             {isTranscoding ? (
                                                 <div className="flex items-center gap-2">
