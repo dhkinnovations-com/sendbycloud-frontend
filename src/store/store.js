@@ -22,9 +22,7 @@ const isTokenExpired = (token) => {
 
 // Transform: when rehydrating, clear auth if token is expired
 const authExpireTransform = createTransform(
-  // inbound: called before saving to storage - pass through unchanged
   (inboundState) => inboundState,
-  // outbound: called when reading from storage - clear if expired
   (outboundState) => {
     if (isTokenExpired(outboundState?.token)) {
       console.log('[Auth] Persisted token is expired, clearing auth state.');
@@ -35,10 +33,17 @@ const authExpireTransform = createTransform(
   { whitelist: ['auth'] }
 );
 
-const rootReducer = combineReducers({
+const appReducer = combineReducers({
   [baseApi.reducerPath]: baseApi.reducer,
   auth: authReducer,
 });
+
+const rootReducer = (state, action) => {
+  if (action.type === 'auth/logOut') {
+    state = undefined;
+  }
+  return appReducer(state, action);
+};
 
 const persistConfig = {
   key: "root",

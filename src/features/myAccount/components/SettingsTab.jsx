@@ -1,16 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
-    User,
-    DownloadCloud,
     HardDrive,
     ShieldCheck,
-    Trash2,
-    Camera,
-    Zap,
-    Sun,
-    Moon,
-    Monitor,
-    Mail,
     Clock,
     PlayCircle,
     Layers,
@@ -525,8 +516,12 @@ const SettingsTab = () => {
                                 <Clock className="w-3.5 h-3.5 text-purple-500" />
                             </div>
                             <div>
-                                <p className="text-[14px] font-black text-slate-900 dark:text-white leading-tight">{transcodedMinutes}</p>
-                                <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Transcoded Minutes</p>
+                                <p className="text-[14px] font-black text-slate-900 dark:text-white leading-tight">
+                                    {transcodedMinutes >= 60
+                                        ? `${Math.floor(transcodedMinutes / 60)}h ${transcodedMinutes % 60 > 0 ? `${transcodedMinutes % 60}m` : ''}`.trim()
+                                        : `${transcodedMinutes || 0}m`}
+                                </p>
+                                <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Transcoded Time</p>
                             </div>
                         </div>
 
