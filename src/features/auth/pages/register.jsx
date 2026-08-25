@@ -246,7 +246,7 @@ const Register = () => {
                                     className="sbc-auth-input no-icon"
                                     type="email"
                                     value={email}
-                                    onChange={e => setEmail(e.target.value)}
+                                    onChange={e => setEmail(e.target.value.toLowerCase())}
                                     placeholder="john@co.com"
                                     required
                                 />

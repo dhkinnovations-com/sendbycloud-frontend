@@ -95,7 +95,7 @@ const EmailTransferForm = ({
                             type="text"
                             value={recipientInput}
                             onChange={(e) => {
-                                setRecipientInput(e.target.value);
+                                setRecipientInput(e.target.value.toLowerCase());
                                 if (recipientError) setRecipientError(false);
                             }}
                             onKeyDown={handleRecipientKeyDown}
@@ -146,7 +146,7 @@ const EmailTransferForm = ({
                             type="email"
                             value={senderEmail}
                             onChange={(e) => {
-                                setSenderEmail(e.target.value);
+                                setSenderEmail(e.target.value.toLowerCase());
                                 if (senderError) setSenderError(false);
                             }}
                             onBlur={() => {

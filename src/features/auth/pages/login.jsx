@@ -281,7 +281,7 @@ const Login = () => {
                             className="sbc-auth-input no-icon"
                             type="email"
                             value={email}
-                            onChange={e => setEmail(e.target.value)}
+                            onChange={e => setEmail(e.target.value.toLowerCase())}
                             placeholder="you@company.com"
                             required
                             style={{ marginBottom: 16 }}

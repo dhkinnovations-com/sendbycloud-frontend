@@ -257,7 +257,7 @@ const ReceivedFilesTab = () => {
                                 <div className="flex flex-col gap-1 flex-1 min-w-0">
                                     <div className="flex items-center gap-2">
                                         <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px]">
-                                            {file.message || file.shortId || 'Untitled'}
+                                            {file.shortId || file.message || 'Untitled'}
                                         </h3>
                                         {isTranscoding ? (
                                             <div className="flex items-center gap-2">
