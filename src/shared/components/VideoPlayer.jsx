@@ -389,8 +389,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
     const xhrSetup = useCallback((xhr, url) => {
         const isOwnBackend = typeof url === 'string' && url.includes('/api/transfer/stream/');
-        if (isOwnBackend && authTokenRef.current) {
-            xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
+        if (isOwnBackend) {
+            // Required: enables the browser to send AND receive cookies on cross-origin XHR.
+            // Without this, the secure session cookie set by the m3u8 response is silently
+            // ignored, and the backend cookie check for restricted segments would fail.
+            xhr.withCredentials = true;
+            if (authTokenRef.current) {
+                xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
+            }
         }
     }, []);
 
