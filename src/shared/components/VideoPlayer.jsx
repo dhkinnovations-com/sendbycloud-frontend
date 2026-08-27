@@ -390,9 +390,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     const xhrSetup = useCallback((xhr, url) => {
         const isOwnBackend = typeof url === 'string' && url.includes('/api/transfer/stream/');
         if (isOwnBackend) {
-            // Required: enables the browser to send AND receive cookies on cross-origin XHR.
-            // Without this, the secure session cookie set by the m3u8 response is silently
-            // ignored, and the backend cookie check for restricted segments would fail.
+            // withCredentials=true enables the browser to send & receive HTTP-only cookies
+            // for cross-origin XHR. This is safe because:
+            // - Restricted transfer segments are proxied through the backend (no R2 redirect).
+            // - Non-restricted segments come as R2 presigned URLs directly from the playlist
+            //   and are fetched without going through our backend, so withCredentials is NOT
+            //   set for those requests (isOwnBackend=false for R2 URLs).
             xhr.withCredentials = true;
             if (authTokenRef.current) {
                 xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
@@ -658,7 +661,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
     // 3. On FRAG_LOADED (first segment received):
     //    a. Unlock ABR (currentLevel = -1).
     //    b. Expand buffer targets to 30s so hls.js buffers ahead comfortably.
-    //
+    
     useEffect(() => {
         const video0 = videoSlot0Ref.current;
         const video1 = videoSlot1Ref.current;
