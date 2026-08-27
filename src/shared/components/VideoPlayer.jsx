@@ -397,6 +397,12 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             //   and are fetched without going through our backend, so withCredentials is NOT
             //   set for those requests (isOwnBackend=false for R2 URLs).
             xhr.withCredentials = true;
+            
+            // Custom header prevents generic browser extensions (like vidow.io) from 
+            // successfully fetching segments. Extensions typically sniff the M3U8 URL and
+            // blindly fetch segments without reproducing custom frontend headers.
+            xhr.setRequestHeader('X-Sbc-Stream-Auth', 'true');
+            
             if (authTokenRef.current) {
                 xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
             }
