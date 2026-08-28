@@ -29,6 +29,7 @@ import {
     HardDrive,
     Loader2,
 } from 'lucide-react';
+import { RestrictedDownload } from './icons/RestrictedDownload';
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
 import {
@@ -770,9 +771,9 @@ export const PreviewModal = ({
                                                         {activeVideoData?.resolution && <span>· {activeVideoData.resolution}</span>}
                                                     </div>
                                                 </div>
-                                                {transferId && !isDownloadAble && status !== 'destroyed' && (
+                                                {transferId && status !== 'destroyed' && (
                                                     <button
-                                                        title="Download this file"
+                                                        title={isDownloadAble ? "Restricted Content" : "Download this file"}
                                                         onClick={() => {
                                                             const targetToDownload = activeFile || (displayFiles?.length === 1 ? displayFiles[0] : null);
                                                             if (onDownload) {
@@ -811,10 +812,10 @@ export const PreviewModal = ({
                                                                 });
                                                             }
                                                         }}
-                                                        disabled={isPreparing}
-                                                        className="w-[36px] h-[36px] rounded-full bg-[#0d0d0f] hover:bg-black transition-colors flex items-center justify-center text-white"
+                                                        disabled={isPreparing || isDownloadAble}
+                                                        className={`w-[36px] h-[36px] rounded-full transition-colors flex items-center justify-center text-white ${isPreparing || isDownloadAble ? 'bg-[#0d0d0f]/50 cursor-not-allowed text-white/50' : 'bg-[#0d0d0f] hover:bg-black'}`}
                                                     >
-                                                        {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : <Download className="w-[17px] h-[17px]" />}
+                                                        {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : (isDownloadAble ? <RestrictedDownload className="w-[17px] h-[17px]" /> : <Download className="w-[17px] h-[17px]" />)}
                                                     </button>
                                                 )}
                                             </div>
@@ -1060,7 +1061,7 @@ export const PreviewModal = ({
                                                                     {formatBytes(activeFile?.size)}
                                                                 </span>
                                                             )}
-                                                            {transferId && !isDownloadAble && status !== 'destroyed' && (
+                                                            {transferId && status !== 'destroyed' && (
                                                                 <button
                                                                     type="button"
                                                                     onClick={(e) => {
@@ -1102,10 +1103,11 @@ export const PreviewModal = ({
                                                                             });
                                                                         }
                                                                     }}
-                                                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white active:scale-95 transition-all shadow-md"
-                                                                    title="Download"
+                                                                    disabled={isPreparing || isDownloadAble}
+                                                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all shadow-md ${isPreparing || isDownloadAble ? 'bg-[#3b82f6]/50 text-white/70 cursor-not-allowed' : 'bg-[#3b82f6] hover:bg-[#2563eb] text-white active:scale-95'}`}
+                                                                    title={isDownloadAble ? "Restricted Content" : "Download"}
                                                                 >
-                                                                    <Download className="h-[16px] w-[16px]" strokeWidth={2.5} />
+                                                                    {isDownloadAble ? <RestrictedDownload className="h-[16px] w-[16px]" /> : <Download className="h-[16px] w-[16px]" strokeWidth={2.5} />}
                                                                 </button>
                                                             )}
                                                         </div>
@@ -1322,7 +1324,7 @@ export const PreviewModal = ({
                                                                 <ChevronLeft className="h-5 w-5" strokeWidth={2.5} />
                                                             </button>
                                                             <h3 className="text-[11.5px] font-[800] text-[#3B82F6] tracking-[2px] uppercase">Preview Transfer</h3>
-                                                            {transferId && !isDownloadAble && status !== 'destroyed' ? (
+                                                            {transferId && status !== 'destroyed' ? (
                                                                 <button
                                                                     title="Download this file"
                                                                     onClick={() => {
@@ -1363,10 +1365,10 @@ export const PreviewModal = ({
                                                                             });
                                                                         }
                                                                     }}
-                                                                    disabled={isPreparing}
-                                                                    className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-[#141414] hover:bg-black text-white active:scale-95 transition-transform"
+                                                                    disabled={isPreparing || isDownloadAble}
+                                                                    className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full transition-transform ${isPreparing || isDownloadAble ? 'bg-[#141414]/50 cursor-not-allowed text-white/50' : 'bg-[#141414] hover:bg-black text-white active:scale-95'}`}
                                                                 >
-                                                                    {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : <Download className="w-[17px] h-[17px]" />}
+                                                                    {isPreparing ? <div className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : (isDownloadAble ? <RestrictedDownload className="w-[17px] h-[17px]" /> : <Download className="w-[17px] h-[17px]" />)}
                                                                 </button>
                                                             ) : (
                                                                 <div className="w-[36px] shrink-0" />
