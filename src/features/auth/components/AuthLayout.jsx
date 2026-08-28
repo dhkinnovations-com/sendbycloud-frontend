@@ -545,7 +545,6 @@ const FloatingCards = () => {
                 position: 'absolute',
                 bottom: `calc(100% + 10px)`,
                 left: '50%',
-                transform: `translateX(-50%) rotate(${-item.rot}deg)`,
                 width: 220,
                 background: 'var(--sbc-card-bg)',
                 border: '1px solid var(--sbc-card-border)',
