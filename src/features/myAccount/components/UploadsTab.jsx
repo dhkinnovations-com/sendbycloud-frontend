@@ -264,8 +264,8 @@ const UploadsTab = () => {
     };
 
     const settings = globalSettings?.settings || {};
-    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined) 
-        ? (settings.transferStorage + settings.previewStorage) 
+    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined)
+        ? (settings.transferStorage + settings.previewStorage)
         : Math.max(storageData?.storage || settings.storageUsed || 0, 0);
     const storageUsed = calculatedStorage;
 
@@ -450,12 +450,12 @@ const UploadsTab = () => {
                         return key && isVideoKey(key) && !key.includes('TRANSFER_ID');
                     }) || [];
 
-                    const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') && 
-                        upload.status !== 'destroyed' && 
-                        upload.status !== 'deleted' && 
+                    const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') &&
+                        upload.status !== 'destroyed' &&
+                        upload.status !== 'deleted' &&
                         upload.status !== 'expired' && (
-                        videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
-                    );
+                            videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
+                        );
 
                     const avgProgress = (() => {
                         if (videoFiles.length === 0) return 0;
@@ -574,7 +574,7 @@ const UploadsTab = () => {
                             )}
 
                             <div className="flex items-center justify-between md:justify-end gap-3 md:gap-4 w-full md:w-auto z-10 mt-[9px] md:mt-0 pt-[9px] md:pt-0 border-t border-[#F0F2F6] md:border-t-0 dark:border-zinc-800">
-                                
+
                                 <div className="flex items-center gap-[12px] md:gap-1.5 text-[11px] md:text-[12px] font-semibold md:font-medium text-[#64748B] md:text-gray-500 dark:text-zinc-400">
                                     <div className="flex items-center gap-[4px] md:gap-1.5" title="Downloads">
                                         <DownloadCloud className="w-[13px] h-[13px] md:w-3.5 md:h-3.5 text-[#2C50CC] md:text-current dark:text-blue-400" />
@@ -652,7 +652,7 @@ const UploadsTab = () => {
 
                                     <button
                                         onClick={() => handleCopyLink(upload.shortId, upload.message)}
-                                        className={copiedLinkId === upload.shortId 
+                                        className={copiedLinkId === upload.shortId
                                             ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
                                             : "w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 md:hover:bg-cyan-50 md:dark:hover:bg-cyan-500/10 md:rounded-lg transition-colors"}
                                         title={copiedLinkId === upload.shortId ? "Copied" : "Copy Link"}
@@ -793,7 +793,6 @@ const UploadsTab = () => {
                 files={specificUploadData?.data?.files || selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
                 password={selectedUpload?.password}
-                isDownloadAble={selectedUpload?.isDownloadAble || false}
                 isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
                 status={selectedUpload?.status}
             />
