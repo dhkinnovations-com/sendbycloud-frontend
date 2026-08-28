@@ -46,12 +46,10 @@ const BackgroundsTab = () => {
     const [uploadProgress, setUploadProgress] = useState(0);
     const [videoDuration, setVideoDuration] = useState(null);
     const [newBgDuration, setNewBgDuration] = useState('');
-    const [newBgCtaNewTab, setNewBgCtaNewTab] = useState(true);
     const [newBgLinkError, setNewBgLinkError] = useState('');
     const [previewUrl, setPreviewUrl] = useState(null);
     const [previewType, setPreviewType] = useState(null);
     const [defaultBgDuration, setDefaultBgDuration] = useState('30');
-    const [defaultDurationMessage, setDefaultDurationMessage] = useState('');
     const [editingDurationId, setEditingDurationId] = useState(null);
     const [durationDrafts, setDurationDrafts] = useState({});
     const [updatingBgId, setUpdatingBgId] = useState(null);
@@ -60,17 +58,18 @@ const BackgroundsTab = () => {
 
     const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
-    const { data: userDefaultDurationData, isLoading: isDefaultDurationLoading, refetch: refetchDefaultDuration } = useGetUserDefaultDurationQuery();
+    const { data: userDefaultDurationData } = useGetUserDefaultDurationQuery();
 
     const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
     const [deleteBg, { isLoading: isDeleting }] = useDeleteBgMutation();
     const [updateStatusBg] = useUpdateStatusBgMutation();
     const [updateBgDuration] = useUpdateBgDurationMutation();
+    // eslint-disable-next-line no-unused-vars
     const [resetToOriginalBg] = useResetToOriginalBgMutation();
     const [
-        updateUserDefaultDuration,
-        { isLoading: isUpdatingDefaultDuration }
+        // eslint-disable-next-line no-unused-vars
+        updateUserDefaultDuration
     ] = useUpdateUserDefaultDurationMutation();
 
     useEffect(() => {
@@ -253,7 +252,6 @@ const BackgroundsTab = () => {
             setNewBgLinkError('');
             setNewBgName('');
             setNewBgDuration('');
-            setNewBgCtaNewTab(true);
             setVideoDuration(null);
             setOrignalDuration(null);
             setOrignalSize(null);
@@ -349,65 +347,6 @@ const BackgroundsTab = () => {
             console.error('Failed to update background duration', error);
         } finally {
             setUpdatingBgId(null);
-        }
-    };
-
-    const handleReset = async (bg) => {
-        const bgId = bg._id || bg.id;
-        if (!bgId) return;
-
-        try {
-            setUpdatingBgId(bgId);
-            await resetToOriginalBg(bgId).unwrap();
-            setEditingDurationId(null);
-            setDurationDrafts((prev) => {
-                const next = { ...prev };
-                delete next[bgId];
-                return next;
-            });
-            refetch();
-        } catch (error) {
-            console.error('Failed to reset background', error);
-        } finally {
-            setUpdatingBgId(null);
-        }
-    };
-
-    const handleSaveDefaultDuration = async () => {
-        try {
-            setDefaultDurationMessage('');
-
-            let durationValue = Number(defaultBgDuration || 30);
-            if (!Number.isFinite(durationValue) || durationValue <= 0) {
-                setDefaultDurationMessage('Please enter a valid duration.');
-                return;
-            }
-            if (durationValue > 30) {
-                durationValue = 30; // Enforce max 30
-                setDefaultBgDuration('30');
-            }
-
-            const response = await updateUserDefaultDuration({
-                duration: durationValue,
-            }).unwrap();
-
-            const responseDuration = Number(
-                response?.duration ??
-                response?.defaultDuration ??
-                response?.data?.duration ??
-                response?.data?.defaultDuration ??
-                durationValue
-            );
-
-            if (Number.isFinite(responseDuration) && responseDuration > 0) {
-                setDefaultBgDuration(String(responseDuration));
-            }
-
-            setDefaultDurationMessage('Default duration saved.');
-            refetchDefaultDuration();
-        } catch (error) {
-            console.error('Failed to update default duration', error);
-            setDefaultDurationMessage(error?.data?.msg || error?.message || 'Failed to update default duration.');
         }
     };
 

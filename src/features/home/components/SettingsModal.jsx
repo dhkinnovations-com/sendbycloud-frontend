@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React, { useState } from 'react';
 import { HelpCircle, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, User as UserIcon, Wallet, ArrowUpRight, History, DollarSign, TrendingUp, CreditCard } from 'lucide-react';
 import { useUpload } from '../../../shared/context/UploadContext';

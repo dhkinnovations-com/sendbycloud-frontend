@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
     Bell, 
-    Clock, 
     CheckCircle2, 
     AlertTriangle,
     Download,
@@ -43,7 +43,7 @@ const NotificationItem = ({ title, description, icon: Icon, checked, onChange, d
     <div className="group relative flex items-center justify-between gap-4 p-5 rounded-2xl border border-gray-100 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:border-indigo-100 dark:hover:border-zinc-700 transition-all duration-300 shadow-sm hover:shadow-md">
         <div className="flex items-start gap-4">
             <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-zinc-800/50 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Icon className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />
+                {Icon && <Icon className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400" />}
             </div>
             <div className="flex-1 min-w-0">
                 <h4 className="text-[14px] font-bold text-gray-900 dark:text-zinc-100 leading-tight truncate">
@@ -90,6 +90,7 @@ const NotificationSettings = () => {
 
     useEffect(() => {
         if (prefData?.notifications) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setSettings(prefData.notifications);
         }
     }, [prefData]);

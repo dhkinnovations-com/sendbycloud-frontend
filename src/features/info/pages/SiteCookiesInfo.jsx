@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { ChevronRight, FileText } from 'lucide-react';
 import { cookieData } from './siteCookiesData';
 import Footer from '../../../shared/components/Footer';

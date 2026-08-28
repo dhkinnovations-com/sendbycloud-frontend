@@ -7,6 +7,7 @@ import {
     Layers,
     Archive
 } from 'lucide-react';
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useSelector,
@@ -103,6 +104,7 @@ const Field = ({ label, icon: Icon, type = 'text', placeholder, value, onChange,
     </div>
 );
 
+// eslint-disable-next-line no-unused-vars
 const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
     <motion.div
         whileHover={{ y: -2 }}
@@ -142,7 +144,7 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
 const SettingsTab = () => {
     const dispatch = useDispatch();
     const { theme, setTheme } = useTheme();
-    const { data: settingsData, isLoading: settingsLoading, refetch: refetchSettings } = useSettingsApiQuery(undefined, {
+    const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery(undefined, {
         pollingInterval: 2000,
         refetchOnFocus: true,
         refetchOnMountOrArgChange: true
@@ -155,7 +157,7 @@ const SettingsTab = () => {
     const { data: uploadChartData } = useUploadChartApiQuery();
     const { data: whoamiData, refetch: refetchWhoami } = useWhoamiQuery();
     const [updateUserInfo, { isLoading: isUpdatingInfo }] = useUpdateUserInfoMutation();
-    const { uploadProfileImage, isUploading: isImageUploading, error: imageError, setError: setImageError } = useProfileImage();
+    const { uploadProfileImage, isUploading: isImageUploading } = useProfileImage();
 
     const [toast, setToast] = useState(null);
     const showToast = (message, type = 'error') => {
@@ -212,8 +214,7 @@ const SettingsTab = () => {
         }
     };
 
-    const user = whoamiData?.user || {};
-    const [dontAskDownload, setDontAskDownload] = useState(() => localStorage.getItem('sbc_dont_ask_download') !== 'false');
+    const user = whoamiData?.user;
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -303,7 +304,6 @@ const SettingsTab = () => {
     const storageUsed = calculatedStorage;
     const totalTransfers = settings.totalTransfers || 0;
     const activeTransfers = settings.activeTransfers || 0;
-    const totalDestroyedTransfers = settings.totalDestroyedTransfers || 0;
     const totalVideos = settings.totalVideos || 0;
     const transcodedMinutes = settings.transcodedMinutes || 0;
     const transcodedQualities = settings.transcodedQualities || 0;
@@ -334,11 +334,7 @@ const SettingsTab = () => {
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
     const storageProgress = Math.min((cappedStorageUsed / Math.max(storageLimitBytes, 1)) * 100, 100);
 
-    const chartArray = uploadChartData?.uploadChart || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     const chartTrend = uploadChartData?.trend || '+0 this week';
-    const maxChartValue = Math.max(...chartArray, 1);
-
-
 
     const handleFileChange = async (e) => {
         const file = e.target.files?.[0];

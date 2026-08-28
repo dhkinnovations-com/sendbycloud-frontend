@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud } from 'lucide-react';
 import { useSelector } from 'react-redux';

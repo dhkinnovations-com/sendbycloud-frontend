@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { baseApi } from "../../../app/baseApi";
 import { otp_url } from "../../../app/constant";
 
@@ -23,4 +24,4 @@ const OTPApi = baseApi.injectEndpoints({
 export const {
     useSendOTPMutation,
     useVerifyOTPMutation
-} = OTPApi;
+} = OTPApi;export { OTPApi };

@@ -26,8 +26,10 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
+import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import ChangeTransferPasswordModal from '../../../shared/components/ChangeTransferPasswordModal';
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useAllUploadsQuery,
@@ -47,13 +49,16 @@ const UploadsTab = () => {
     const navigate = useNavigate();
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    // eslint-disable-next-line no-unused-vars
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+    // eslint-disable-next-line no-unused-vars
     const [copiedLink, setCopiedLink] = useState('');
     const [copiedLinkId, setCopiedLinkId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
+    // eslint-disable-next-line no-unused-vars
     const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -62,6 +67,7 @@ const UploadsTab = () => {
     const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
     const [selectedUploadForPassword, setSelectedUploadForPassword] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
+    // eslint-disable-next-line no-unused-vars
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
@@ -226,6 +232,7 @@ const UploadsTab = () => {
         }
     };
 
+    // eslint-disable-next-line no-unused-vars
     const handleCopyLink = (shortId, message) => {
         if (!shortId) return;
         const link = `${window.location.origin}/${shortId}`;
@@ -443,7 +450,10 @@ const UploadsTab = () => {
                         return key && isVideoKey(key) && !key.includes('TRANSFER_ID');
                     }) || [];
 
-                    const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') && (
+                    const isTranscoding = (upload.uploadType === 'Videos' || upload.type === 'Video') && 
+                        upload.status !== 'destroyed' && 
+                        upload.status !== 'deleted' && 
+                        upload.status !== 'expired' && (
                         videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
                     );
 
@@ -481,7 +491,7 @@ const UploadsTab = () => {
                                         <div className="flex items-center gap-1.5 md:gap-2">
                                             <h3 className="text-[14px] sm:text-[15px] font-bold md:font-black text-[#0F172A] dark:text-white truncate tracking-tight max-w-[150px] sm:max-w-[300px] flex items-center gap-1">
                                                 {upload.isDownloadAble && (
-                                                    <Lock className="w-[12px] h-[12px] md:w-[14px] md:h-[14px] text-orange-500 shrink-0" title="Download Restricted" />
+                                                    <RestrictedDownload className="w-[12px] h-[12px] md:w-[14px] md:h-[14px] text-slate-800 dark:text-gray-400 shrink-0" title="Download Restricted" />
                                                 )}
                                                 <span className="truncate">{upload.shortId || upload.message || upload.fileName || upload.name || 'Untitled'}</span>
                                             </h3>
@@ -744,15 +754,27 @@ const UploadsTab = () => {
                                 Prev
                             </button>
                             <div className="flex items-center gap-1">
-                                {[...Array(totalPages)].map((_, i) => (
-                                    <button
-                                        key={i + 1}
-                                        onClick={() => setPage(i + 1)}
-                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                    >
-                                        {i + 1}
-                                    </button>
-                                ))}
+                                {(() => {
+                                    const getPageNumbers = (currentPage, totalPages) => {
+                                        if (totalPages <= 7) return [...Array(totalPages)].map((_, i) => i + 1);
+                                        if (currentPage <= 4) return [1, 2, 3, 4, 5, '...', totalPages];
+                                        if (currentPage >= totalPages - 3) return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+                                        return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+                                    };
+                                    return getPageNumbers(page, totalPages).map((p, i) => (
+                                        p === '...' ? (
+                                            <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] font-bold text-gray-400 dark:text-zinc-500">...</span>
+                                        ) : (
+                                            <button
+                                                key={p}
+                                                onClick={() => setPage(p)}
+                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                            >
+                                                {p}
+                                            </button>
+                                        )
+                                    ));
+                                })()}
                             </div>
                             <button
                                 onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}

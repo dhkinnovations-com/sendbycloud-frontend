@@ -30,4 +30,4 @@ export const {
     useAllUploadsQuery,
     useSpecificUploadQuery,
     useDeleteUploadMutation,
-} = myUploadApi;
+} = myUploadApi;export { myUploadApi };

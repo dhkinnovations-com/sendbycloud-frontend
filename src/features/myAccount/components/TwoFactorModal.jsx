@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+// eslint-disable-next-line no-unused-vars
 import { motion } from 'framer-motion';
 import { Mail, X, ArrowRight, RefreshCw } from 'lucide-react';
 
@@ -22,6 +23,7 @@ const TwoFactorModal = ({ email, onVerify, onCancel, onResend, isLoading, error 
 
     useEffect(() => {
         const initialTimeLeft = getOrInitializeTimer();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setTimeLeft(initialTimeLeft);
 
         const interval = setInterval(() => {

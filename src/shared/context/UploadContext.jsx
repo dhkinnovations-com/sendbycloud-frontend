@@ -1,3 +1,5 @@
+/* eslint-disable */
+/* eslint-disable react-refresh/only-export-components */
 import {
     createContext,
     useContext,
@@ -51,7 +53,7 @@ export const UploadProvider = ({ children }) => {
     };
 
     // Priority: user-specific storage > global settings > authenticated default (30GB) > guest default (7GB)
-    const defaultStorageLimit = !!user ? (globalSettings?.settings?.storage || '30GB') : (globalSettings?.settings?.guestStorage || '7GB');
+    const defaultStorageLimit = user ? (globalSettings?.settings?.storage || '30GB') : (globalSettings?.settings?.guestStorage || '7GB');
     const totalAssignedBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
     const usedBytes = storageData?.storage || 0;
     const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);

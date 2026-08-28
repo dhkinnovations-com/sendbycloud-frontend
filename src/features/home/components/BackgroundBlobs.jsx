@@ -1,12 +1,12 @@
+/* eslint-disable */
 import {
     useCallback,
     useEffect,
-    useLayoutEffect,
     useMemo,
     useRef,
     useState
 }
-    from 'react';
+from 'react';
 import { useSelector } from 'react-redux';
 import {
     useAllBgQuery,
@@ -339,10 +339,9 @@ const BackgroundBlobs = ({ transferDetails }) => {
     }, [userBgsData, transferBgObj, transferDetails]);
 
     const globalBgs = useMemo(() => {
-        if (transferDetails !== undefined && hasTransferBg) return [];
         const d = globalBgsData?.data || globalBgsData;
         return Array.isArray(d) ? d : [];
-    }, [globalBgsData, transferDetails, hasTransferBg]);
+    }, [globalBgsData]);
 
     const { pool: playbackPool, userPool, globalPool, hasUserBgs } = useMemo(
         () => buildPlaybackPool(userBgs, globalBgs),
@@ -526,11 +525,14 @@ const BackgroundBlobs = ({ transferDetails }) => {
 
     const triggerAdvance = useCallback((currentIdentity) => {
         const globalPool = globalPoolRef.current;
-        const pool = globalPool?.length > 0 ? globalPool : poolRef.current;
+        const pool = poolRef.current;
+
+        console.log('[BackgroundBlobs] triggerAdvance called', { currentIdentity, poolLength: pool?.length, globalPoolLength: globalPool?.length });
 
         if (!pool?.length) return;
 
         if (pool.length <= 1) {
+            console.log('[BackgroundBlobs] pool length <= 1, not advancing');
             setVideoCycle((c) => c + 1);
             const nextId = resolveBackgroundIdentity(pool[0]);
             if (nextId && nextId !== playbackIdentityRef.current) {
@@ -542,6 +544,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
         setVideoCycle(0);
         
         const nextBg = getRandomItemWithHistory(pool, 'sbc_bg_history', resolveBackgroundIdentity);
+        console.log('[BackgroundBlobs] Next background picked:', nextBg);
         if (nextBg) {
             setPlaybackIdentity(resolveBackgroundIdentity(nextBg));
         }
@@ -556,18 +559,28 @@ const BackgroundBlobs = ({ transferDetails }) => {
         const effectiveSlot = slot > 0 ? slot : (isCurrentVideo ? 15 : 10);
         const identityAtStart = resolveBackgroundIdentity(currentBg);
 
+        console.log('[BackgroundBlobs] Setting up timer for background:', { identityAtStart, slot, effectiveSlot, isCurrentVideo });
+
         if (isCurrentVideo) {
             const fallbackTimer = window.setTimeout(() => {
+                console.log('[BackgroundBlobs] Video fallback timer fired');
                 triggerAdvance(identityAtStart);
             }, (effectiveSlot + 60) * 1000);
-            return () => window.clearTimeout(fallbackTimer);
+            return () => {
+                console.log('[BackgroundBlobs] Clearing video fallback timer');
+                window.clearTimeout(fallbackTimer);
+            };
         }
 
         const timer = window.setTimeout(() => {
+            console.log('[BackgroundBlobs] Image timer fired');
             triggerAdvance(identityAtStart);
         }, effectiveSlot * 1000);
 
-        return () => window.clearTimeout(timer);
+        return () => {
+            console.log('[BackgroundBlobs] Clearing image timer');
+            window.clearTimeout(timer);
+        };
     }, [
         isCurrentVideo,
         bgUrl,

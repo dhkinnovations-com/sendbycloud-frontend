@@ -244,3 +244,5 @@ export const {
     useLazyGetGoogleDriveUrlQuery,
     useDisconnectGoogleDriveMutation,
 } = authApi;
+
+export { authApi };

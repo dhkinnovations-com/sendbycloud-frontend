@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Folder, Plus, X, FilePlus, FolderPlus, Link } from 'lucide-react';

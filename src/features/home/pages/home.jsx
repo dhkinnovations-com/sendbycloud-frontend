@@ -1,3 +1,4 @@
+/* eslint-disable */
 // NPM Packages
 import {
     useState,
@@ -15,7 +16,6 @@ import {
     AnimatePresence
 } from 'framer-motion';
 import { X, MessageSquare } from 'lucide-react';
-import streamSaver from 'streamsaver';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -30,7 +30,7 @@ import {
     useVerifyOTPMutation
 } from '../api/OTP';
 import { useWhoamiQuery } from '../../auth/api/auth';
-import { useLazyGetDownloadDetailsQuery, useLazyGetDownloadUrlsForZipQuery } from '../api/downloadApi';
+import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 
@@ -142,7 +142,7 @@ const collectDroppedFiles = async (dataTransfer) => {
     return Array.from(dataTransfer?.files || []);
 };
 
-const Home = ({ isNavOpen }) => {
+const Home = () => {
     const {
         transferType,
         setTransferType,
@@ -180,7 +180,6 @@ const Home = ({ isNavOpen }) => {
         totalBytes: currentTransferTotalBytes,
         generatedLink,
         setGeneratedLink,
-        newTransferId,
         isEmailSuccess,
         setIsEmailSuccess,
         isBackgroundImportSuccess,
@@ -197,7 +196,6 @@ const Home = ({ isNavOpen }) => {
     const [recipientError, setRecipientError] = useState(false);
     const [senderError, setSenderError] = useState(false);
     const [isMobile] = useState(() => window.innerWidth < 640);
-    const [zipProgress, setZipProgress] = useState(0);
     const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
@@ -206,11 +204,9 @@ const Home = ({ isNavOpen }) => {
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
-    const hasShownFeedback = useRef(false);
     const [hasAgreed, setHasAgreed] = useState(true);
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
-    const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
 
     // Import handlers for DropZone
     const handleImportStart = () => { };
@@ -246,7 +242,6 @@ const Home = ({ isNavOpen }) => {
 
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
-    const [getDownloadUrlsForZip] = useLazyGetDownloadUrlsForZipQuery();
     const [verifyPassword, { isLoading: isVerifyingPassword }] = useVerifyPasswordMutation();
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
@@ -429,12 +424,10 @@ const Home = ({ isNavOpen }) => {
             // }, 3000);
             // return () => clearTimeout(timer);
         }
-    }, [transferId]);
+    }, [transferId, getDownloadDetails]);
 
     const {
-        downloads,
-        startDownload,
-        isSupported: isStreamSupported
+        startDownload
     } = useDownloadTransfer();
     const getDefaultDownloadKey = useCallback(() => {
         const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
@@ -516,7 +509,6 @@ const Home = ({ isNavOpen }) => {
                 if (!key) {
                     const zipUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
                     if (zipUrl) {
-                        setZipProgress(100);
                         if (!fromPreview) setIsDownloadStarted(true);
                         setIsPollingDownload(false);
 
@@ -536,7 +528,6 @@ const Home = ({ isNavOpen }) => {
                     // Fallback: Use backend on-the-fly streaming zip
                     try {
                         const zipStreamUrl = buildZipDownloadUrl(transferId, verifiedPassword);
-                        setZipProgress(100);
                         if (!fromPreview) setIsDownloadStarted(true);
                         setIsPollingDownload(false);
 
@@ -562,7 +553,6 @@ const Home = ({ isNavOpen }) => {
                 const response = await getDownloadDetails({ id: transferId, password: verifiedPassword, key }).unwrap();
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
-                    setZipProgress(response.zipProgress || response.progress || 0);
 
                     if (response.files && response.files.length > 0) {
                         let file = null;

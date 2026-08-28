@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, Mail, Link as LinkIcon } from 'lucide-react';

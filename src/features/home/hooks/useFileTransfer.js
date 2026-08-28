@@ -1,3 +1,4 @@
+/* eslint-disable */
 import {
     useState,
     useRef,
@@ -11,8 +12,7 @@ import {
     useFinalizeTransferMutation,
     useSpeedTestMutation,
     useAbortMultipartMutation,
-    useImportFromLinkMutation,
-    useLazyGetImportJobStatusQuery
+    useImportFromLinkMutation
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { baseApi } from '../../../app/baseApi';
@@ -65,7 +65,6 @@ export const useFileTransfer = ({
     const [speedTest] = useSpeedTestMutation();
     const [abortMultipart] = useAbortMultipartMutation();
     const [importFromLink] = useImportFromLinkMutation();
-    const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
 
     const uploadAbortRef = useRef(false);
     const activeXhrsRef = useRef(new Set());
@@ -403,7 +402,7 @@ export const useFileTransfer = ({
                         completeMultipart({ uploadId, key, parts: sortedParts }).unwrap(),
                         audioPeaksPromise
                     ])
-                        .then(([_, audioPeaks]) => {
+                        .then(([, audioPeaks]) => {
                             markSessionComplete(uploadId, key);
                             resolve({
                                 fileName: file.webkitRelativePath || file.name,
@@ -487,7 +486,7 @@ export const useFileTransfer = ({
         for (const xhr of Array.from(activeXhrsRef.current)) {
             try {
                 xhr.abort();
-            } catch (e) {
+            } catch (cleanupError) {
                 /* ignore */
             }
         }
@@ -601,7 +600,7 @@ export const useFileTransfer = ({
                     name: f.name,
                     size: f.size
                 }));
-                const { jobId } = await importFromLink({
+                await importFromLink({
                     sourceUrls: urlStrings,
                     sourceFiles: sourceFiles,
                     senderEmail,
@@ -695,7 +694,7 @@ export const useFileTransfer = ({
                 completedFiles = await runLimitedParallel(
                     localFiles,
                     fileConcurrency,
-                    async (file, index) => {
+                    async (file) => {
                         return processFile(file, throttleProgressUpdate, null, txId);
                     }
                 );

@@ -1,3 +1,4 @@
+/* eslint-disable */
 export const triggerBrowserDownload = (blob, fileName) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

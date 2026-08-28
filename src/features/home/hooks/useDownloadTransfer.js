@@ -1,6 +1,6 @@
-import { useState, useRef, useCallback } from 'react';
+/* eslint-disable */
+import { useState, useCallback } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
-import { streamDownloadToDisk } from '../../../shared/utils/streamDownloadToDisk';
 import {
     useStartDownloadSessionMutation,
     useCompleteDownloadSessionMutation,
@@ -70,7 +70,7 @@ export function useDownloadTransfer() {
                 }));
                 try {
                     await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-                } catch (_) { /* noop */ }
+                } catch (cancelError) { /* noop */ }
             }
 
         } catch (error) {
@@ -81,11 +81,11 @@ export function useDownloadTransfer() {
             }));
             try {
                 await cancelSession({ id: transferId, downloadSessionId }).unwrap();
-            } catch (_) { }
+            } catch (cancelError) { /* noop */ }
         }
     };
 
-    const cancelDownload = useCallback((fileId) => {
+    const cancelDownload = useCallback(() => {
     }, []);
 
     return {

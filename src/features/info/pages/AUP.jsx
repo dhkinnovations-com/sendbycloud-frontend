@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { aupData } from './aupData';
 import Footer from '../../../shared/components/Footer';

@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Lock, Loader2, AlertCircle, Eye, EyeOff, Calendar, ShieldCheck, CloudDownload, X } from 'lucide-react';

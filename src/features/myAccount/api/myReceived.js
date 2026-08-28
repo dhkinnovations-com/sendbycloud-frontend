@@ -30,4 +30,4 @@ export const {
     useAllReceivedQuery,
     useSpecificReceivedQuery,
     useDeleteReceivedMutation
-} = myReceivedApi;
+} = myReceivedApi;export { myReceivedApi };

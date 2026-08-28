@@ -14,9 +14,14 @@ import {
     Check,
     Lock
 } from 'lucide-react';
+import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
+ 
+// eslint-disable-next-line no-unused-vars
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
 import PreviewModal from '../../../shared/components/PreviewModal';
+ 
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 import { useSelector } from 'react-redux';
@@ -29,6 +34,7 @@ const ReceivedFilesTab = () => {
     const currentUserEmail = currentUser?.email || '';
     const [selectedFile, setSelectedFile] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+    // eslint-disable-next-line no-unused-vars
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [pollingInterval, setPollingInterval] = useState(5000);
@@ -52,6 +58,7 @@ const ReceivedFilesTab = () => {
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
 
+    // eslint-disable-next-line no-unused-vars
     const { data: receivedData, isLoading, isError } = useAllReceivedQuery(
         { search: appliedSearch, page, limit },
         { pollingInterval }
@@ -66,13 +73,16 @@ const ReceivedFilesTab = () => {
                 !transfer.files || transfer.files.length === 0 || transfer.files.some(f => !f.qualities?.some(q => q.label === 'HLS_Master'))
             )
         );
+         
         setPollingInterval(hasTranscoding ? 5000 : 0);
     }, [receivedData]);
 
     useEffect(() => {
         if (!selectedFile || !receivedData?.data) return;
         const updated = receivedData.data.find(f => (f._id || f.id) === (selectedFile._id || selectedFile.id));
+         
         if (updated) setSelectedFile(updated);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [receivedData]);
 
     // Debounce search
@@ -147,6 +157,7 @@ const ReceivedFilesTab = () => {
             .catch(err => console.error('Failed to copy:', err));
     };
 
+    // eslint-disable-next-line no-unused-vars
     const [seenIds, setSeenIds] = useState(() => {
         const saved = localStorage.getItem('seen_received_file_ids');
         return saved ? JSON.parse(saved) : [];
@@ -169,6 +180,7 @@ const ReceivedFilesTab = () => {
         return true;
     };
 
+    // eslint-disable-next-line no-unused-vars
     const formatDate = (date) => {
         if (!date) return 'Unknown date';
         return new Date(date).toLocaleString('en-US', {
@@ -229,7 +241,10 @@ const ReceivedFilesTab = () => {
                         return key && isVideoKey(key) && !key.includes('TRANSFER_ID');
                     }) || [];
 
-                    const isTranscoding = (file.type === 'Video' || file.uploadType === 'Videos') && (
+                    const isTranscoding = (file.type === 'Video' || file.uploadType === 'Videos') && 
+                        file.status !== 'destroyed' && 
+                        file.status !== 'deleted' && 
+                        file.status !== 'expired' && (
                         videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
                     );
 
@@ -258,7 +273,7 @@ const ReceivedFilesTab = () => {
                                     <div className="flex items-center gap-2">
                                         <h3 className="text-[14px] sm:text-[15px] font-black text-gray-900 dark:text-white truncate tracking-tight max-w-[200px] sm:max-w-[300px] flex items-center gap-1">
                                             {file.isDownloadAble && (
-                                                <Lock className="w-[12px] h-[12px] md:w-[14px] md:h-[14px] text-orange-500 shrink-0" title="Download Restricted" />
+                                                <RestrictedDownload className="w-[12px] h-[12px] md:w-[14px] md:h-[14px] text-slate-800 dark:text-gray-400 shrink-0" title="Download Restricted" />
                                             )}
                                             <span className="truncate">{file.shortId || file.message || 'Untitled'}</span>
                                         </h3>
@@ -482,13 +497,27 @@ const ReceivedFilesTab = () => {
                                 className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === 1 ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
                             >Prev</button>
                             <div className="flex items-center gap-1">
-                                {[...Array(totalPages)].map((_, i) => (
-                                    <button
-                                        key={i + 1}
-                                        onClick={() => setPage(i + 1)}
-                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                    >{i + 1}</button>
-                                ))}
+                                {(() => {
+                                    const getPageNumbers = (currentPage, totalPages) => {
+                                        if (totalPages <= 7) return [...Array(totalPages)].map((_, i) => i + 1);
+                                        if (currentPage <= 4) return [1, 2, 3, 4, 5, '...', totalPages];
+                                        if (currentPage >= totalPages - 3) return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+                                        return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+                                    };
+                                    return getPageNumbers(page, totalPages).map((p, i) => (
+                                        p === '...' ? (
+                                            <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] font-bold text-gray-400 dark:text-zinc-500">...</span>
+                                        ) : (
+                                            <button
+                                                key={p}
+                                                onClick={() => setPage(p)}
+                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                            >
+                                                {p}
+                                            </button>
+                                        )
+                                    ));
+                                })()}
                             </div>
                             <button
                                 onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}

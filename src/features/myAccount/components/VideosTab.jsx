@@ -16,6 +16,7 @@ import {
     AlertCircle,
     Check
 } from 'lucide-react';
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useAllVideosQuery,
@@ -49,6 +50,7 @@ const VideoMidThumbnail = ({ src, alt }) => {
     useEffect(() => {
         if (!src) return;
         if (isHlsSource(src)) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             setFailed(true);
             return;
         }
@@ -140,6 +142,7 @@ const ThumbnailImage = ({ src, alt, fallback }) => {
 
 const VideosTab = () => {
     const [selectedVideoIndex, setSelectedVideoIndex] = useState(null);
+    // eslint-disable-next-line no-unused-vars
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [copiedLinkId, setCopiedLinkId] = useState(null);
@@ -161,6 +164,7 @@ const VideosTab = () => {
         const hasTranscoding = (videosData?.data || []).some(
             v => !v.files || v.files.length === 0 || v.files.some(f => !f.hlsReady)
         );
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsPolling(hasTranscoding);
     }, [videosData?.data]);
 
@@ -186,6 +190,7 @@ const VideosTab = () => {
         setIsDeleteModalOpen(true);
     };
 
+    // eslint-disable-next-line no-unused-vars
     const handleCopyLink = (shortId, message) => {
         if (!shortId || typeof window === 'undefined') return;
         const link = `${window.location.origin}/${shortId}`;
@@ -239,7 +244,7 @@ const VideosTab = () => {
             const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || file?.key;
             const sourceUrl = file?.streamUrl || buildStreamUrl(shortId, activeKey);
-            const isTranscoding = !file?.hlsReady;
+            const isTranscoding = !file?.hlsReady && v.status !== 'destroyed' && v.status !== 'deleted' && v.status !== 'expired';
             const avgProgress = file?.transcodeProgress || 0;
             return {
                 ...v,
@@ -525,15 +530,27 @@ const VideosTab = () => {
                                 Prev
                             </button>
                             <div className="flex items-center gap-1">
-                                {[...Array(totalPages)].map((_, i) => (
-                                    <button
-                                        key={i + 1}
-                                        onClick={() => setPage(i + 1)}
-                                        className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === i + 1 ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
-                                    >
-                                        {i + 1}
-                                    </button>
-                                ))}
+                                {(() => {
+                                    const getPageNumbers = (currentPage, totalPages) => {
+                                        if (totalPages <= 7) return [...Array(totalPages)].map((_, i) => i + 1);
+                                        if (currentPage <= 4) return [1, 2, 3, 4, 5, '...', totalPages];
+                                        if (currentPage >= totalPages - 3) return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+                                        return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+                                    };
+                                    return getPageNumbers(page, totalPages).map((p, i) => (
+                                        p === '...' ? (
+                                            <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] font-bold text-gray-400 dark:text-zinc-500">...</span>
+                                        ) : (
+                                            <button
+                                                key={p}
+                                                onClick={() => setPage(p)}
+                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                            >
+                                                {p}
+                                            </button>
+                                        )
+                                    ));
+                                })()}
                             </div>
                             <button
                                 onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}

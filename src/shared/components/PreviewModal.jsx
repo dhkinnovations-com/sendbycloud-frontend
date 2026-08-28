@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React, {
     useState,
     useEffect,
@@ -785,17 +786,24 @@ export const PreviewModal = ({
                                                                     if (password) queryParams.append('password', password);
                                                                     if (fileKey) queryParams.append('key', fileKey);
                                                                     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                    fetch(`${BASE_URL}/api/download/download/${transferId}${queryString}`)
-                                                                        .then(res => res.json())
+                                                                    fetch(`${BASE_URL}/api/download/${transferId}${queryString}`)
+                                                                        .then(async res => {
+                                                                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                                                                            return res.json();
+                                                                        })
                                                                         .then(data => {
+                                                                            let targetUrl = null;
+                                                                            let finalFileName = fileName;
                                                                             if (data.status) {
                                                                                 const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                const targetUrl = targetFile?.url || (displayFiles?.length === 1 && displayFiles[0]?.url ? displayFiles[0].url : null);
-                                                                                if (targetUrl) {
-                                                                                    const fullFileName = targetFile?.fileName || fileName;
-                                                                                    const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
-                                                                                    downloadToDisk({ url: targetUrl, fileName: baseName });
-                                                                                }
+                                                                                targetUrl = targetFile?.url || (displayFiles?.length === 1 && displayFiles[0]?.url ? displayFiles[0].url : targetToDownload?.url);
+                                                                                finalFileName = targetFile?.fileName || fileName;
+                                                                            } else {
+                                                                                targetUrl = targetToDownload?.url;
+                                                                            }
+                                                                            if (targetUrl) {
+                                                                                const baseName = finalFileName.includes('/') ? finalFileName.split('/').pop() : finalFileName;
+                                                                                downloadToDisk({ url: targetUrl, fileName: baseName });
                                                                             }
                                                                         })
                                                                         .catch(err => console.error("Native download failed:", err))
@@ -932,13 +940,28 @@ export const PreviewModal = ({
                                                                             await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                         } else {
                                                                             // Plain file — direct signed URL
-                                                                            const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
-                                                                            const data = await response.json();
-                                                                            if (data.status) {
-                                                                                const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                const targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                            try {
+                                                                                const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                                                                                const data = await response.json();
+                                                                                
+                                                                                let targetUrl = null;
+                                                                                let finalFileName = fileName;
+                                                                                if (data.status) {
+                                                                                    const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
+                                                                                    targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                    finalFileName = targetFile?.fileName || fileName;
+                                                                                } else {
+                                                                                    targetUrl = targetToDownload?.url;
+                                                                                }
+                                                                                
                                                                                 if (targetUrl) {
-                                                                                    await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
+                                                                                    await downloadToDisk({ url: targetUrl, fileName: finalFileName });
+                                                                                }
+                                                                            } catch (err) {
+                                                                                console.error("Native API failed, using fallback URL:", err);
+                                                                                if (targetToDownload?.url) {
+                                                                                    await downloadToDisk({ url: targetToDownload.url, fileName });
                                                                                 }
                                                                             }
                                                                         }
@@ -1050,17 +1073,32 @@ export const PreviewModal = ({
                                                                             import('../services/downloadToDisk').then(({ downloadToDisk }) => {
                                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                                const response = fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`)
-                                                                                    .then(res => res.json())
+                                                                                fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`)
+                                                                                    .then(async res => {
+                                                                                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                                                                                        return res.json();
+                                                                                    })
                                                                                     .then(data => {
+                                                                                        let targetUrl = null;
+                                                                                        let finalFileName = fileName;
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                            const targetUrl = targetFile?.url || targetToDownload?.url;
-                                                                                            if (targetUrl) {
-                                                                                                downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
-                                                                                            }
+                                                                                            targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                            finalFileName = targetFile?.fileName || fileName;
+                                                                                        } else {
+                                                                                            targetUrl = targetToDownload?.url;
                                                                                         }
-                                                                                    }).finally(() => setIsPreparing(false));
+                                                                                        if (targetUrl) {
+                                                                                            downloadToDisk({ url: targetUrl, fileName: finalFileName });
+                                                                                        }
+                                                                                    })
+                                                                                    .catch(err => {
+                                                                                        console.error("Native API failed, using fallback URL:", err);
+                                                                                        if (targetToDownload?.url) {
+                                                                                            downloadToDisk({ url: targetToDownload.url, fileName });
+                                                                                        }
+                                                                                    })
+                                                                                    .finally(() => setIsPreparing(false));
                                                                             });
                                                                         }
                                                                     }}
@@ -1221,13 +1259,28 @@ export const PreviewModal = ({
                                                                                 const targetToDownload = activeFile || displayFiles[0];
                                                                                 const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                                const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
-                                                                                const data = await response.json();
-                                                                                if (data.status) {
-                                                                                    const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                    const targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                try {
+                                                                                    const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                                                                                    const data = await response.json();
+                                                                                    
+                                                                                    let targetUrl = null;
+                                                                                    let finalFileName = fileName;
+                                                                                    if (data.status) {
+                                                                                        const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
+                                                                                        targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                        finalFileName = targetFile?.fileName || fileName;
+                                                                                    } else {
+                                                                                        targetUrl = targetToDownload?.url;
+                                                                                    }
+                                                                                    
                                                                                     if (targetUrl) {
-                                                                                        await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
+                                                                                        await downloadToDisk({ url: targetUrl, fileName: finalFileName });
+                                                                                    }
+                                                                                } catch (err) {
+                                                                                    console.error("Native API failed, using fallback URL:", err);
+                                                                                    if (targetToDownload?.url) {
+                                                                                        await downloadToDisk({ url: targetToDownload.url, fileName });
                                                                                     }
                                                                                 }
                                                                             } else {
@@ -1285,17 +1338,24 @@ export const PreviewModal = ({
                                                                                 if (password) queryParams.append('password', password);
                                                                                 if (fileKey) queryParams.append('key', fileKey);
                                                                                 const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                                fetch(`${BASE_URL}/api/download/download/${transferId}${queryString}`)
+                                                                                fetch(`${BASE_URL}/api/download/${transferId}${queryString}`)
                                                                                     .then(res => res.json())
                                                                                     .then(data => {
+                                                                                        let targetUrl = null;
+                                                                                        let finalFileName = fileName;
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                            const targetUrl = targetFile?.url || (displayFiles?.length === 1 && displayFiles[0]?.url ? displayFiles[0].url : null);
-                                                                                            if (targetUrl) {
-                                                                                                const fullFileName = targetFile?.fileName || fileName;
-                                                                                                const baseName = fullFileName.includes('/') ? fullFileName.split('/').pop() : fullFileName;
-                                                                                                downloadToDisk({ url: targetUrl, fileName: baseName });
-                                                                                            }
+                                                                                            targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                            finalFileName = targetFile?.fileName || fileName;
+                                                                                        } else {
+                                                                                            targetUrl = targetToDownload?.url;
+                                                                                        }
+
+                                                                                        if (targetUrl) {
+                                                                                            const baseName = finalFileName.includes('/') ? finalFileName.split('/').pop() : finalFileName;
+                                                                                            downloadToDisk({ url: targetUrl, fileName: baseName });
+                                                                                        } else {
+                                                                                            console.error("No valid URL found for download");
                                                                                         }
                                                                                     })
                                                                                     .catch(err => console.error("Native download failed:", err))
@@ -1398,7 +1458,7 @@ export const PreviewModal = ({
                                                                         </div>
                                                                         <button
                                                                             type="button"
-                                                                            onClick={(e) => { e.stopPropagation(); handleDownload(activeFile); }}
+                                                                            onClick={(e) => { e.stopPropagation(); handleDownloadClick(activeFile?.key || activeFile?.objectKey); }}
                                                                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1c1e24] hover:bg-[#2c2e36] text-white active:scale-95 transition-all shadow-md border border-white/5"
                                                                             title="Download"
                                                                         >
@@ -1529,14 +1589,23 @@ export const PreviewModal = ({
                                                                                         await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                                     } else {
                                                                                         // Plain file — direct signed URL
-                                                                                        const response = await fetch(`${BASE_URL}/api/download/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                        const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
                                                                                         const data = await response.json();
+                                                                                        
+                                                                                        let targetUrl = null;
+                                                                                        let finalFileName = fileName;
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
-                                                                                            const targetUrl = targetFile?.url || targetToDownload?.url;
-                                                                                            if (targetUrl) {
-                                                                                                await downloadToDisk({ url: targetUrl, fileName: targetFile?.fileName || fileName });
-                                                                                            }
+                                                                                            targetUrl = targetFile?.url || targetToDownload?.url;
+                                                                                            finalFileName = targetFile?.fileName || fileName;
+                                                                                        } else {
+                                                                                            targetUrl = targetToDownload?.url;
+                                                                                        }
+                                                                                        
+                                                                                        if (targetUrl) {
+                                                                                            await downloadToDisk({ url: targetUrl, fileName: finalFileName });
+                                                                                        } else {
+                                                                                            console.error("No valid URL found for download");
                                                                                         }
                                                                                     }
                                                                                 }

@@ -1,6 +1,81 @@
 import React, { useState } from 'react';
+ 
+// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wallet, ArrowUpRight, TrendingUp, History, DollarSign, CreditCard, ShieldCheck, ArrowRight, X, Building2, Banknote, Globe, Check, Calendar, ChevronDown, Filter, ShoppingBag, Clock, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, TrendingUp, DollarSign, CreditCard, ShieldCheck, ArrowRight, X, Building2, Globe, Check, Calendar, ChevronDown, Filter } from 'lucide-react';
+
+const payoutOptions = [
+    { id: 'bank', name: 'Bank Transfer', desc: 'Direct to your bank account', icon: Building2 },
+    { id: 'paypal', name: 'PayPal', desc: 'Instant transfer to PayPal', icon: Globe },
+    { id: 'stripe', name: 'Stripe', desc: 'Direct deposit via Stripe', icon: CreditCard }
+];
+
+// Custom SVG Area Chart Component
+const EarningsChart = ({ earningsData, chartView }) => {
+    const points = earningsData.chartData[chartView];
+    const max = Math.max(...points);
+    const height = 160;
+    const width = 500;
+    const padding = 20;
+
+    const getX = (i) => (i * (width - (padding * 2))) / (points.length - 1) + padding;
+    const getY = (val) => height - (val / max * (height - (padding * 2))) - padding;
+
+    const pathData = points.reduce((acc, point, i) =>
+        acc + (i === 0 ? `M ${getX(i)} ${getY(point)}` : ` L ${getX(i)} ${getY(point)}`), '');
+
+    const areaData = pathData + ` L ${getX(points.length - 1)} ${height} L ${getX(0)} ${height} Z`;
+
+    return (
+        <div className="relative w-full h-[200px] mt-6">
+            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
+                <defs>
+                    <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.3" />
+                        <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
+                    </linearGradient>
+                </defs>
+                <motion.path
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{ duration: 1.5, ease: "easeInOut" }}
+                    d={pathData}
+                    fill="none"
+                    stroke="#4f46e5"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                />
+                <motion.path
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 1, delay: 0.5 }}
+                    d={areaData}
+                    fill="url(#chartGradient)"
+                />
+                {points.map((p, i) => (
+                    <motion.circle
+                        key={i}
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ delay: 1 + (i * 0.1) }}
+                        cx={getX(i)}
+                        cy={getY(p)}
+                        r="4"
+                        fill="white"
+                        stroke="#4f46e5"
+                        strokeWidth="2"
+                        className="cursor-pointer hover:r-6 transition-all"
+                    />
+                ))}
+            </svg>
+            {/* Y-Axis Labels */}
+            <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-[10px] font-bold text-gray-400 dark:text-zinc-500 py-4">
+                <span>${max}</span>
+                <span>$0</span>
+            </div>
+        </div>
+    );
+};
 
 const EarningsTab = () => {
     const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
@@ -33,72 +108,7 @@ const EarningsTab = () => {
         ]
     };
 
-    // Custom SVG Area Chart Component
-    const EarningsChart = () => {
-        const points = earningsData.chartData[chartView];
-        const max = Math.max(...points);
-        const height = 160;
-        const width = 500;
-        const padding = 20;
-
-        const getX = (i) => (i * (width - (padding * 2))) / (points.length - 1) + padding;
-        const getY = (val) => height - (val / max * (height - (padding * 2))) - padding;
-
-        const pathData = points.reduce((acc, point, i) => 
-            acc + (i === 0 ? `M ${getX(i)} ${getY(point)}` : ` L ${getX(i)} ${getY(point)}`), '');
-
-        const areaData = pathData + ` L ${getX(points.length - 1)} ${height} L ${getX(0)} ${height} Z`;
-
-        return (
-            <div className="relative w-full h-[200px] mt-6">
-                <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
-                    <defs>
-                        <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.3" />
-                            <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
-                        </linearGradient>
-                    </defs>
-                    <motion.path
-                        initial={{ pathLength: 0, opacity: 0 }}
-                        animate={{ pathLength: 1, opacity: 1 }}
-                        transition={{ duration: 1.5, ease: "easeInOut" }}
-                        d={pathData}
-                        fill="none"
-                        stroke="#4f46e5"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                    />
-                    <motion.path
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 1, delay: 0.5 }}
-                        d={areaData}
-                        fill="url(#chartGradient)"
-                    />
-                    {points.map((p, i) => (
-                        <motion.circle
-                            key={i}
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            transition={{ delay: 1 + (i * 0.1) }}
-                            cx={getX(i)}
-                            cy={getY(p)}
-                            r="4"
-                            fill="white"
-                            stroke="#4f46e5"
-                            strokeWidth="2"
-                            className="cursor-pointer hover:r-6 transition-all"
-                        />
-                    ))}
-                </svg>
-                {/* Y-Axis Labels */}
-                <div className="absolute left-0 top-0 h-full flex flex-col justify-between text-[10px] font-bold text-gray-400 dark:text-zinc-500 py-4">
-                    <span>${max}</span>
-                    <span>$0</span>
-                </div>
-            </div>
-        );
-    };
+    // Chart moved outside
 
     return (
         <motion.div
@@ -208,7 +218,7 @@ const EarningsTab = () => {
                                         </div>
                                     </div>
                                 </div>
-                                <EarningsChart />
+                                <EarningsChart earningsData={earningsData} chartView={chartView} />
                             </div>
                         </div>
 

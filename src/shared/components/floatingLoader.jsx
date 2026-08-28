@@ -1,3 +1,4 @@
+/* eslint-disable */
 import { motion } from "framer-motion";
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';

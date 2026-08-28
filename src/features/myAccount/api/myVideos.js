@@ -30,4 +30,4 @@ export const {
     useAllVideosQuery,
     useSpecificVideoQuery,
     useDeleteVideoMutation,
-} = myVideosApi;
+} = myVideosApi;export { myVideosApi };
