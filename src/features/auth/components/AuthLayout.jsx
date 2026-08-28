@@ -558,7 +558,7 @@ const FloatingCards = () => {
                 transition: 'opacity .18s ease, transform .18s ease',
                 zIndex: 40,
               }}>
-                {/* Type badge + filename */}
+         
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
                   <span style={{
                     padding: '2px 6px',
