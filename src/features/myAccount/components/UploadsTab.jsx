@@ -793,6 +793,7 @@ const UploadsTab = () => {
                 files={specificUploadData?.data?.files || selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
                 password={selectedUpload?.password}
+                isDownloadAble={selectedUpload?.isDownloadAble || false}
                 isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
                 status={selectedUpload?.status}
             />
