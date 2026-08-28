@@ -539,7 +539,6 @@ const FloatingCards = () => {
           >
             {card.element}
 
-            {/* ── Hover tooltip ── */}
             {tip && (
               <div style={{
                 position: 'absolute',
