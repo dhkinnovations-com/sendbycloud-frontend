@@ -42,6 +42,8 @@ import {
     BASE_URL,
     home_url
 } from '../../app/constant';
+import { useSelector } from 'react-redux';
+import { selectCurrentToken } from '../../store/authSlice';
 
 const isGoogleDriveLink = (file) => {
     if (!file) return false;
@@ -55,6 +57,17 @@ const isGoogleDriveLink = (file) => {
         urlStr.includes('docs.google.com') ||
         sourceType === 'gdrive'
     );
+};
+
+const pickSingleItemDownloadKey = (file) => {
+    if (!file) return null;
+    if (Array.isArray(file.qualities) && file.qualities.length > 0) {
+        const original =
+            file.qualities.find(q => q?.isOriginal) ||
+            file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
+        if (original?.key) return original.key;
+    }
+    return file.key || file.objectKey || null;
 };
 
 const getBaseName = (path) => {
@@ -163,6 +176,8 @@ export const PreviewModal = ({
 
     const [isCompactUi, setIsCompactUi] = useState(false);
     const [isLandscape, setIsLandscape] = useState(false);
+    const reduxToken = useSelector(selectCurrentToken);
+    const authToken = reduxToken || (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
 
     const [mediaContainer] = useState(() => {
         if (typeof document !== 'undefined') {
@@ -776,17 +791,17 @@ export const PreviewModal = ({
                                                         onClick={() => {
                                                             const targetToDownload = activeFile || (displayFiles?.length === 1 ? displayFiles[0] : null);
                                                             if (onDownload) {
-                                                                handleDownloadClick(targetToDownload?.key || targetToDownload?.objectKey);
+                                                                handleDownloadClick(pickSingleItemDownloadKey(targetToDownload));
                                                             } else {
                                                                 setIsPreparing(true);
                                                                 import('../services/downloadToDisk').then(({ downloadToDisk }) => {
-                                                                    const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                    const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                     const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                     const queryParams = new URLSearchParams();
                                                                     if (password) queryParams.append('password', password);
                                                                     if (fileKey) queryParams.append('key', fileKey);
                                                                     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                    fetch(`${BASE_URL}/api/download/${transferId}${queryString}`)
+                                                                    fetch(`${BASE_URL}/api/download/${transferId}${queryString}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {})
                                                                         .then(async res => {
                                                                             if (!res.ok) throw new Error(`HTTP ${res.status}`);
                                                                             return res.json();
@@ -925,7 +940,7 @@ export const PreviewModal = ({
                                                                 }
                                                             } else {
                                                                 const targetToDownload = activeFile || displayFiles[0];
-                                                                const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                 const hasFolder = fileName.includes('/');
 
@@ -941,7 +956,7 @@ export const PreviewModal = ({
                                                                         } else {
                                                                             // Plain file — direct signed URL
                                                                             try {
-                                                                                const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
                                                                                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                                                                                 const data = await response.json();
 
@@ -1067,13 +1082,13 @@ export const PreviewModal = ({
                                                                         e.stopPropagation();
                                                                         const targetToDownload = activeFile || displayFiles[0];
                                                                         if (onDownload) {
-                                                                            handleDownloadClick(targetToDownload?.key || targetToDownload?.objectKey);
+                                                                            handleDownloadClick(pickSingleItemDownloadKey(targetToDownload));
                                                                         } else {
                                                                             setIsPreparing(true);
                                                                             import('../services/downloadToDisk').then(({ downloadToDisk }) => {
-                                                                                const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                                const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
-                                                                                fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`)
+                                                                                fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {})
                                                                                     .then(async res => {
                                                                                         if (!res.ok) throw new Error(`HTTP ${res.status}`);
                                                                                         return res.json();
@@ -1248,7 +1263,7 @@ export const PreviewModal = ({
                                                                         }
                                                                     } else {
                                                                         const targetToDownload = activeFile || displayFiles[0];
-                                                                        const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                        const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                         const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
 
                                                                         setIsPreparing(true);
@@ -1257,10 +1272,10 @@ export const PreviewModal = ({
 
                                                                             if (displayFiles.length === 1 && !(activeFile || displayFiles[0])?._isFolder) {
                                                                                 const targetToDownload = activeFile || displayFiles[0];
-                                                                                const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                                const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                                 try {
-                                                                                    const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                    const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
                                                                                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                                                                                     const data = await response.json();
 
@@ -1284,7 +1299,7 @@ export const PreviewModal = ({
                                                                                     }
                                                                                 }
                                                                             } else {
-                                                                                const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                                const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
                                                                                 const data = await urlResponse.json();
                                                                                 if (data.status && data.files) {
                                                                                     const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
@@ -1328,17 +1343,17 @@ export const PreviewModal = ({
                                                                     onClick={() => {
                                                                         const targetToDownload = activeFile || (displayFiles?.length === 1 ? displayFiles[0] : null);
                                                                         if (onDownload) {
-                                                                            handleDownloadClick(targetToDownload?.key || targetToDownload?.objectKey);
+                                                                            handleDownloadClick(pickSingleItemDownloadKey(targetToDownload));
                                                                         } else {
                                                                             setIsPreparing(true);
                                                                             import('../services/downloadToDisk').then(({ downloadToDisk }) => {
-                                                                                const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                                const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                                 const queryParams = new URLSearchParams();
                                                                                 if (password) queryParams.append('password', password);
                                                                                 if (fileKey) queryParams.append('key', fileKey);
                                                                                 const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                                fetch(`${BASE_URL}/api/download/${transferId}${queryString}`)
+                                                                                fetch(`${BASE_URL}/api/download/${transferId}${queryString}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {})
                                                                                     .then(res => res.json())
                                                                                     .then(data => {
                                                                                         let targetUrl = null;
@@ -1574,7 +1589,7 @@ export const PreviewModal = ({
                                                                             }
                                                                         } else {
                                                                             const targetToDownload = activeFile || displayFiles[0];
-                                                                            const fileKey = targetToDownload?.key || targetToDownload?.objectKey;
+                                                                            const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                             const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
 
                                                                             setIsPreparing(true);
@@ -1589,7 +1604,7 @@ export const PreviewModal = ({
                                                                                         await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                                     } else {
                                                                                         // Plain file — direct signed URL
-                                                                                        const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`);
+                                                                                        const response = await fetch(`${BASE_URL}/api/download/${transferId}?key=${fileKey}${password ? `&password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
                                                                                         const data = await response.json();
 
                                                                                         let targetUrl = null;
@@ -1612,7 +1627,7 @@ export const PreviewModal = ({
                                                                                 // Download all (ZIP)
                                                                                 else {
 
-                                                                                    const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`);
+                                                                                    const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
                                                                                     const data = await urlResponse.json();
                                                                                     if (data.status && data.files) {
                                                                                         const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
