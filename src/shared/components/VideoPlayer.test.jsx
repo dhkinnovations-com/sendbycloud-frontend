@@ -5,7 +5,6 @@ import VideoPlayer from './VideoPlayer';
 
 describe('VideoPlayer Component', () => {
   beforeAll(() => {
-    // Mock HTMLMediaElement properties for JSDOM
     Object.defineProperty(window.HTMLMediaElement.prototype, 'play', {
       configurable: true,
       value: vi.fn(),
