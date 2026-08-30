@@ -144,11 +144,9 @@ const ReceivedFilesTab = () => {
         });
     };
 
-    const handleCopyLink = (shortId, message) => {
+    const handleCopyLink = (shortId) => {
         if (!shortId) return;
-        const link = message && message.trim() !== ""
-            ? `${BASE_URL}/api/transfer/share/${shortId}`
-            : `${window.location.origin}/${shortId}`;
+        const link = `${window.location.origin}/${shortId}`;
         navigator.clipboard.writeText(link)
             .then(() => {
                 setCopiedLinkId(shortId);
