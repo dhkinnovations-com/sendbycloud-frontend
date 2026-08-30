@@ -1,4 +1,4 @@
-// export const BASE_URL = "http://localhost:3000";
+export const BASE_URL = import.meta.env?.VITE_BASE_URL || "https://transfer.sendbycloud.com";
 export const BASE_URL_PRO = "https://transfer.sendbycloud.com";
 
 export const auth_url = "/api/user";
