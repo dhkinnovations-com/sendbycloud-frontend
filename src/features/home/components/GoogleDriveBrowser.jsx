@@ -55,6 +55,7 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
                 const pickerBuilder = new window.google.picker.PickerBuilder()
                     .addView(view)
                     .setOAuthToken(token)
+                    .enableFeature(window.google.picker.Feature.MULTISELECT_ENABLED)
                     .setCallback(pickerCallback);
 
                 if (GOOGLE_API_KEY) {
