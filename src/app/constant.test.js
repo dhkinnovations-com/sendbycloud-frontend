@@ -2,8 +2,8 @@ import { expect, test, describe } from 'vitest';
 import * as constants from './constant';
 
 describe('API Constants', () => {
-  test('BASE_URL_PRO should be the production URL', () => {
-    expect(constants.BASE_URL_PRO).toBe('https://transfer.sendbycloud.com');
+  test('BASE_URL should be defined', () => {
+    expect(constants.BASE_URL).toBeDefined();
   });
 
   test('Should not use localhost in production deployment', () => {

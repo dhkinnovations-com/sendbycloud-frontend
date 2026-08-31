@@ -319,7 +319,7 @@ const DropZone = ({
                                         )}
                                     </button>
                                 </motion.div>
-                            ) : transferType === 'link' ? (
+                            ) : (transferType === 'link' || transferType === 'gdrive-browser') ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
@@ -338,27 +338,18 @@ const DropZone = ({
                                         <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
 
-                                    {/* <h3 className="text-[12px] font-bold text-gray-800 dark:text-gray-200 mb-2">Paste File Link</h3> */}
-                                    {/* Email hint */}
-                                    {/* {senderEmail ? (
-                                        <p className="text-[10px] text-gray-400 dark:text-zinc-500 mt-1 w-full truncate px-1">
-                                            Confirmation to <span className="font-semibold text-gray-500 dark:text-zinc-400">{senderEmail}</span>
-                                        </p>
-                                    ) : (
-                                        <p className="text-[10px] text-amber-500 dark:text-amber-400 mt-1 font-medium w-full truncate px-1">
-                                            ⚠ Enter your email in the form below first
-                                        </p>
-                                    )} */}
                                     <button
                                         onClick={(e) => {
                                             e.preventDefault();
+                                            if (transferType === 'gdrive-browser') return;
                                             if (!googleDriveConnected) {
                                                 setTransferType('gdrive-connect');
                                             } else {
                                                 setTransferType('gdrive-browser');
                                             }
                                         }}
-                                        className="flex items-center justify-center w-[64px] h-[64px] rounded-full bg-transparent hover:bg-slate-200/50 dark:hover:bg-zinc-800 transition-colors"
+                                        disabled={transferType === 'gdrive-browser'}
+                                        className={`flex items-center justify-center w-[64px] h-[64px] rounded-full bg-transparent hover:bg-slate-200/50 dark:hover:bg-zinc-800 transition-colors ${transferType === 'gdrive-browser' ? 'animate-pulse opacity-60 scale-105' : ''}`}
                                     >
                                         <img src={googleDrivePng} alt="Google Drive" className="w-[64px] h-[64px] object-contain" />
                                     </button>

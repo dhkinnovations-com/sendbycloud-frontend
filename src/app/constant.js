@@ -1,5 +1,4 @@
-export const BASE_URL = import.meta.env?.VITE_BASE_URL || "https://transfer.sendbycloud.com";
-export const BASE_URL_PRO = "https://transfer.sendbycloud.com";
+export const BASE_URL = "https://transfer.sendbycloud.com";
 
 export const auth_url = "/api/user";
 export const home_url = "/api/transfer";
@@ -11,3 +10,5 @@ export const bg_url = "/api/background";
 export const otp_url = "/api/otp";
 export const report_url = "/api/report";
 export const contact_url = "/api/contact";
+export const GOOGLE_API_KEY = "AIzaSyCG3gSEL-_cQJfaFIoZlWGJ-yDDOEKSgmY";
+export const GOOGLE_APP_ID = "21964688456-u9brp6uf9dg2apofpc783hrabmu4ipa0.apps.googleusercontent.com";
