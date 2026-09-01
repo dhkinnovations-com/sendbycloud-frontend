@@ -39,6 +39,7 @@ const DropZone = ({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [previousTransferType, setPreviousTransferType] = useState('files');
     const [showLoginModal, setShowLoginModal] = useState(false);
+    const [isFetchingDriveMetadata, setIsFetchingDriveMetadata] = useState(false);
     const navigate = useNavigate();
 
     const [importFromLink] = useImportFromLinkMutation();
@@ -46,46 +47,58 @@ const DropZone = ({
     const [getGDriveUrl, { isLoading: isGDriveUrlLoading }] = useLazyGetGoogleDriveUrlQuery();
 
     const handleDriveFileSelect = async (filesOrFile) => {
-        const files = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile];
-        const mockFiles = [];
+        setIsFetchingDriveMetadata(true);
+        try {
+            const files = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile];
+            const mockFiles = [];
 
-        for (const file of files) {
-            let fileSize = file.size ? parseInt(file.size, 10) : 0;
-            const urlString = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
+            for (const file of files) {
+                let fileSize = file.size ? parseInt(file.size, 10) : 0;
+                const urlString = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
 
-            if (file.mimeType === 'application/vnd.google-apps.folder') {
-                try {
-                    const { BASE_URL } = await import('../../../app/constant');
-                    const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
-                    const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
-                    const headers = {};
-                    if (token) {
-                        let cleanToken = token.replace(/^["']|["']$/g, '');
-                        headers['Authorization'] = `Bearer ${cleanToken}`;
-                    }
-                    const res = await fetch(url, { headers });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.status) {
-                            fileSize = data.totalBytes || 0;
+                console.log('Selected Drive Item:', file);
+
+                if (file.mimeType === 'application/vnd.google-apps.folder') {
+                    try {
+                        const { BASE_URL } = await import('../../../app/constant');
+                        const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
+                        console.log('Fetching folder metadata from:', url);
+                        const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+                        const headers = {};
+                        if (token) {
+                            let cleanToken = token.replace(/^["']|["']$/g, '');
+                            headers['Authorization'] = `Bearer ${cleanToken}`;
                         }
+                        const res = await fetch(url, { headers });
+                        console.log('Folder metadata response status:', res.status);
+                        if (res.ok) {
+                            const data = await res.json();
+                            console.log('Folder metadata data:', data);
+                            if (data.status) {
+                                fileSize = data.totalBytes || 0;
+                            }
+                        } else {
+                            console.error('Folder metadata fetch failed with status:', res.status);
+                        }
+                    } catch (err) {
+                        console.error("Folder metadata fetch failed:", err);
                     }
-                } catch (err) {
-                    console.error("Folder metadata fetch failed:", err);
                 }
+
+                mockFiles.push({
+                    name: file.name,
+                    size: fileSize,
+                    type: file.mimeType || 'application/octet-stream',
+                    isRemote: true,
+                    url: urlString
+                });
             }
 
-            mockFiles.push({
-                name: file.name,
-                size: fileSize,
-                type: file.mimeType || 'application/octet-stream',
-                isRemote: true,
-                url: urlString
-            });
+            handleFiles(mockFiles);
+            setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
+        } finally {
+            setIsFetchingDriveMetadata(false);
         }
-
-        handleFiles(mockFiles);
-        setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
     };
 
     const handleConnectGDrive = async () => {
@@ -254,7 +267,20 @@ const DropZone = ({
                         className="overflow-visible relative mb-3"
                     >
                         <div className="relative min-h-[130px] flex flex-col">
-                            {showLoginModal ? (
+                            {isFetchingDriveMetadata ? (
+                                <motion.div
+                                    initial={{ opacity: 0, scale: 0.95 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    className={`relative border-2 border-dashed rounded-[18px] pt-5 pb-6 px-4 sm:px-5 flex flex-1 flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                        border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
+                                >
+                                    <div className="mb-3 flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 mx-auto text-blue-600 dark:text-blue-400">
+                                        <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2.5} />
+                                    </div>
+                                    <h3 className="text-[13px] font-bold text-gray-900 dark:text-white mb-1">Calculating Folder Size...</h3>
+                                    <p className="text-[10px] text-gray-500 dark:text-zinc-400">Please wait while we fetch metadata from Google Drive.</p>
+                                </motion.div>
+                            ) : showLoginModal ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
