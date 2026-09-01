@@ -61,7 +61,7 @@ const DropZone = ({
                 if (file.mimeType === 'application/vnd.google-apps.folder') {
                     try {
                         const { BASE_URL } = await import('../../../app/constant');
-                        const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
+                        const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}&t=${Date.now()}`;
                         console.log('Fetching folder metadata from:', url);
                         const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
                         const headers = {};
@@ -163,7 +163,7 @@ const DropZone = ({
                 }
             } else {
                 try {
-                    const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}`;
+                    const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}&t=${Date.now()}`;
                     const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
                     const headers = {};
                     if (token) {

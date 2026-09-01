@@ -52,7 +52,7 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
                 // View 1: My Drive (Only files owned by the user)
                 const myDriveView = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS);
                 myDriveView.setIncludeFolders(true);
-                myDriveView.setSelectFolderEnabled(true);
+                myDriveView.setSelectFolderEnabled(false);
                 myDriveView.setOwnedByMe(true);
                 
                 // View 2: Shared with me (Files NOT owned by the user)
