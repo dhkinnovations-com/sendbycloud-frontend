@@ -745,7 +745,9 @@ const SettingsTab = () => {
                                         )}
                                     </p>
                                     {gDriveStatusData?.connected && gDriveStatusData?.email ? (
-                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">{gDriveStatusData.email}</p>
+                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">
+                                            {gDriveStatusData.email} {gDriveStatusData.displayName ? `(Connected to: ${gDriveStatusData.displayName})` : (user?.username ? `(Connected to: ${user.username})` : (user?.name ? `(Connected to: ${user.name})` : ''))}
+                                        </p>
                                     ) : (
                                         <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">Bypass 30GB limits by connecting your own account</p>
                                     )}
