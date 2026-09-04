@@ -7,7 +7,6 @@ import {
     Layers,
     Archive
 } from 'lucide-react';
-// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useSelector,
@@ -182,11 +181,11 @@ const SettingsTab = () => {
         if (gdriveConnected === 'true') {
             showToast('Google Drive connected successfully!', 'success');
             // Remove params from URL without refreshing
-            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?tab=settings";
+            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
             window.history.pushState({path:newUrl},'',newUrl);
         } else if (gdriveError) {
             showToast(`Failed to connect Google Drive: ${gdriveError}`, 'error');
-            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?tab=settings";
+            const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
             window.history.pushState({path:newUrl},'',newUrl);
         }
     }, []);
