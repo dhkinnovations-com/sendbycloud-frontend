@@ -101,16 +101,9 @@ const DropZone = ({
         }
     };
 
-    const handleConnectGDrive = async () => {
-        try {
-            const res = await getGDriveUrl().unwrap();
-            if (res.url) {
-                window.location.href = res.url;
-            }
-        } catch (err) {
-            console.error('Failed to initiate Google Drive connection:', err);
-            alert(err?.data?.msg || 'Failed to initiate Google Drive connection');
-        }
+    const handleConnectGDrive = () => {
+        setTransferType(previousTransferType);
+        navigate('/my-account?tab=settings');
     };
 
     const handleLinkSubmit = async () => {

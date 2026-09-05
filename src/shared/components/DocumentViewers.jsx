@@ -211,7 +211,12 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
                 });
                 
                 if (isMounted) {
-                    if (response.url && response.url !== url) {
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+                        const objectUrl = URL.createObjectURL(pdfBlob);
+                        setPdfUrl(objectUrl);
+                    } else if (response.url && response.url !== url) {
                         console.log("PDF Direct URL resolved:", response.url);
                         setPdfUrl(response.url);
                     } else {

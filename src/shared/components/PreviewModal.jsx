@@ -405,6 +405,7 @@ export const PreviewModal = ({
                 else if (extension === 'mp4') mimeType = 'video/mp4';
                 else if (['mov', 'quicktime'].includes(extension)) mimeType = 'video/quicktime';
                 else if (extension === 'webm') mimeType = 'video/webm';
+                else if (extension === 'pdf') mimeType = 'application/pdf';
             }
 
             if (
@@ -425,7 +426,13 @@ export const PreviewModal = ({
             // We no longer batch convert local HEIC files here to prevent CPU freezing.
             // They will be converted on-demand in the active file effect.
             if (!['heic', 'heif'].includes(extension)) {
-                syncUrls.set(file, URL.createObjectURL(actualFile));
+                let blobObj = actualFile;
+                // If actualFile has no type or wrong type, wrap it in a new Blob to force the correct mimeType.
+                // This prevents browsers from downloading the blob URL instead of previewing it in the iframe.
+                if (mimeType && actualFile.type !== mimeType) {
+                    blobObj = new Blob([actualFile], { type: mimeType });
+                }
+                syncUrls.set(file, URL.createObjectURL(blobObj));
             }
         });
 

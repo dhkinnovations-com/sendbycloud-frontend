@@ -40,6 +40,19 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
                     throw new Error('No access token returned from server');
                 }
 
+                // Validate token before opening Picker to prevent the "Sign in" iframe
+                try {
+                    const tokenCheck = await fetch(`https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=${token}`);
+                    if (!tokenCheck.ok) {
+                        alert("Your Google Drive session has expired. You will be redirected to Settings to reconnect.");
+                        window.location.href = '/my-account?tab=settings';
+                        onClose();
+                        return;
+                    }
+                } catch (e) {
+                    console.error("Token validation failed", e);
+                }
+
                 createPicker();
             } catch (err) {
                 console.error(err);
@@ -63,9 +76,9 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
                     .enableFeature(window.google.picker.Feature.MULTISELECT_ENABLED)
                     .setCallback(pickerCallback);
 
-                if (GOOGLE_API_KEY) {
-                    pickerBuilder.setDeveloperKey(GOOGLE_API_KEY);
-                }
+                // if (GOOGLE_API_KEY) {
+                //     pickerBuilder.setDeveloperKey(GOOGLE_API_KEY);
+                // }
                 
                 if (GOOGLE_APP_ID) {
                     pickerBuilder.setAppId(GOOGLE_APP_ID);
