@@ -115,37 +115,34 @@ const DownloadCard = ({
                 <X className="w-5 h-5" />
             </button>
 
-            <div className="flex flex-col items-center justify-center pt-8 pb-5 px-5">
-                <div className="w-[68px] h-[68px] bg-[#edf3fc] dark:bg-blue-500/10 rounded-full flex items-center justify-center mb-4">
-                    <div className="w-8 h-8 rounded-full border-[2.5px] border-[#294ee6] dark:border-blue-400 flex items-center justify-center">
-                        <ArrowDown className="w-4 h-4 text-[#294ee6] dark:text-blue-400 stroke-[3]" />
-                    </div>
+            <div className="flex flex-col items-center justify-center pt-10 pb-5 px-5">
+                <div className="w-[88px] h-[88px] bg-[#f8fafc] dark:bg-[#131927] rounded-full flex items-center justify-center mb-6">
+                    <svg className="w-[44px] h-[44px] text-[#38bdf8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m0 0l-4-4m4 4l4-4" />
+                    </svg>
                 </div>
                 
-                <div className="space-y-1.5">
-                    <h2 className="text-[20px] font-bold text-gray-900 dark:text-white tracking-tight">
+                <div className="space-y-3">
+                    <h2 className="text-[24px] font-bold text-gray-900 dark:text-white tracking-tight">
                         Ready to Download
                     </h2>
-                    <p className="text-[13px] text-[#9ca3af] dark:text-zinc-500 font-medium">
-                        Expires in {expireIn}
+                    <p className="text-[15px] text-[#6b7280] dark:text-[#9ca3af] font-medium leading-[1.4] w-full max-w-[240px] mx-auto">
+                        Your file is ready. Download now<br />before it expires.
                     </p>
                 </div>
             </div>
 
-            {/* Horizontal Divider */}
-            <div className="w-full h-px bg-[#f1f4f9] dark:bg-zinc-800 mb-5"></div>
-
-            <div className="flex flex-col flex-1 px-5">
-                <div className="w-full flex items-center bg-white dark:bg-zinc-800 rounded-[16px] border border-[#f1f4f9] dark:border-zinc-700/50 p-3.5 mb-3">
-                    <div className="flex flex-col text-left flex-1 border-r border-[#f1f4f9] dark:border-zinc-700/50 pr-4 pl-2">
-                        <span className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Items</span>
-                        <span className="text-[14px] font-bold text-gray-900 dark:text-white">
+            <div className="flex flex-col flex-1 px-5 mt-4">
+                <div className="w-full flex items-center bg-white dark:bg-[#18181b] rounded-[16px] border border-[#f1f4f9] dark:border-white/5 p-3.5 mb-4">
+                    <div className="flex flex-col text-left flex-1 border-r border-[#f1f4f9] dark:border-white/5 pr-4 pl-2 items-center justify-center">
+                        <span className="text-[11px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Items</span>
+                        <span className="text-[15px] font-bold text-gray-900 dark:text-white">
                             {finalFiles.length} {finalFiles.length === 1 ? 'file' : 'files'}
                         </span>
                     </div>
-                    <div className="flex flex-col text-left flex-1 pl-5">
-                        <span className="text-[10px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Size</span>
-                        <span className="text-[14px] font-bold text-gray-900 dark:text-white">
+                    <div className="flex flex-col text-left flex-1 pl-5 items-center justify-center">
+                        <span className="text-[11px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Size</span>
+                        <span className="text-[15px] font-bold text-gray-900 dark:text-white">
                             {formatBytes(totalSize)}
                         </span>
                     </div>
@@ -165,16 +162,16 @@ const DownloadCard = ({
                         else onDownload();
                     }}
                     disabled={isPreparing || isDownloadAble || isDestroyed}
-                    className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-[16px] font-bold text-[15px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3"
+                    className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-[16px] font-bold text-[16px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3 shadow-md"
                 >
-                    {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+                    {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                     {isDestroyed ? 'Destroyed' : isDownloadAble ? 'Restricted Content' : 'Download'}
                 </button>
 
                 <div className="w-full flex items-center gap-3">
                     <button
                         onClick={() => setIsReportModalOpen(true)}
-                        className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-700 rounded-[14px] text-gray-500 hover:text-gray-700 transition-colors border border-[#e5e7eb] dark:border-zinc-700/50 shrink-0"
+                        className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[14px] text-gray-500 hover:text-gray-700 transition-colors border border-[#e5e7eb] dark:border-white/5 shrink-0"
                         title="Report transfer"
                     >
                         <Flag className="w-[18px] h-[18px]" strokeWidth={2} />
@@ -182,9 +179,9 @@ const DownloadCard = ({
 
                     <button
                         onClick={onPreview}
-                        className="flex-1 h-[54px] bg-white dark:bg-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-700 text-[#374151] dark:text-zinc-200 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-zinc-700/50"
+                        className="flex-1 h-[54px] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 text-[#374151] dark:text-zinc-200 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-white/5"
                     >
-                        <Eye className="w-5 h-5 text-gray-500" />
+                        <Eye className="w-5 h-5 text-gray-400" />
                         Preview
                     </button>
                 </div>

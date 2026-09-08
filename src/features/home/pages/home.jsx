@@ -54,7 +54,7 @@ import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import FeedbackModal from '../components/FeedbackModal';
 import GuestUpsellModal from '../components/GuestUpsellModal';
-// import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
+import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
@@ -207,6 +207,7 @@ const Home = () => {
     const [hasAgreed, setHasAgreed] = useState(true);
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
+    const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
 
     // Import handlers for DropZone
     const handleImportStart = () => { };
@@ -419,10 +420,10 @@ const Home = () => {
             getDownloadDetails({ id: transferId });
             
             // Show desktop promo after a short delay when landing on download page
-            // const timer = setTimeout(() => {
-            //     setIsDesktopPromoOpen(true);
-            // }, 3000);
-            // return () => clearTimeout(timer);
+            const timer = setTimeout(() => {
+                setIsDesktopPromoOpen(true);
+            }, 3000);
+            return () => clearTimeout(timer);
         }
     }, [transferId, getDownloadDetails]);
 
@@ -1055,6 +1056,7 @@ const Home = () => {
                                 )}
                             </div>
                             <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
+                            <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
                             {/* <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} /> */}
                         </motion.div>
                     </main>

@@ -36,6 +36,7 @@ const About = lazy(() => import('./features/info/pages/About'));
 const Contact = lazy(() => import('./features/info/pages/Contact'));
 const CookiePolicy = lazy(() => import('./features/info/pages/SiteCookiesInfo'));
 const AUP = lazy(() => import('./features/info/pages/AUP'));
+const Downloads = lazy(() => import('./features/info/pages/Downloads'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 const AppContent = () => {
@@ -49,7 +50,7 @@ const AppContent = () => {
     if (!loginTimestamp) return;
 
     const checkLogout = () => {
-      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000; 
+      const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
       if (Date.now() - loginTimestamp > TWENTY_FOUR_HOURS) {
         dispatch(logOut());
         if (typeof window !== 'undefined') {
@@ -63,7 +64,7 @@ const AppContent = () => {
     };
 
     checkLogout();
-    const interval = setInterval(checkLogout, 60000); 
+    const interval = setInterval(checkLogout, 60000);
     return () => clearInterval(interval);
   }, [loginTimestamp, dispatch]);
 
@@ -92,7 +93,7 @@ const AppContent = () => {
     };
   }, []);
 
-  
+
   const FallbackLoader = (
     <div className="w-full h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
       <FloatingLoader type="logo" />
@@ -111,8 +112,8 @@ const AppContent = () => {
           <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
           <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
           <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
-          <Route 
-            path="/my-account" 
+          <Route
+            path="/my-account"
             element={
               <ProtectedRoute>
                 <Account />
@@ -137,6 +138,7 @@ const AppContent = () => {
           <Route path="/contact" element={<Contact />} />
           <Route path="/cookie-policy" element={<CookiePolicy />} />
           <Route path="/acceptable-use" element={<AUP />} />
+          <Route path="/downloads" element={<Downloads />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
