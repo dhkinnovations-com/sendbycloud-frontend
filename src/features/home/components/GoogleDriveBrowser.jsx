@@ -45,7 +45,7 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
                     const tokenCheck = await fetch(`https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=${token}`);
                     if (!tokenCheck.ok) {
                         alert("Your Google Drive session has expired. You will be redirected to Settings to reconnect.");
-                        window.location.href = '/my-account?tab=settings';
+                        window.location.href = '/my-account/settings';
                         onClose();
                         return;
                     }

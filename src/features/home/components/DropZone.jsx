@@ -103,7 +103,7 @@ const DropZone = ({
 
     const handleConnectGDrive = () => {
         setTransferType(previousTransferType);
-        navigate('/my-account?tab=settings');
+        navigate('/my-account/settings#gdrive');
     };
 
     const handleLinkSubmit = async () => {

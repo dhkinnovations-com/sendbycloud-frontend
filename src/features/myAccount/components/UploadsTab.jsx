@@ -745,15 +745,15 @@ const UploadsTab = () => {
                     </div>
 
                     {totalPages > 1 && (
-                        <div className="flex items-center gap-2 bg-white dark:bg-zinc-900 p-1 rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800">
+                        <div className="flex items-center gap-1 sm:gap-2 bg-white dark:bg-zinc-900 p-1 rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800 max-w-full overflow-x-auto no-scrollbar">
                             <button
                                 onClick={() => setPage(prev => Math.max(prev - 1, 1))}
                                 disabled={page === 1}
-                                className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === 1 ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
+                                className={`shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 text-[12px] sm:text-[13px] font-semibold rounded-xl transition-all ${page === 1 ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
                             >
                                 Prev
                             </button>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 shrink-0">
                                 {(() => {
                                     const getPageNumbers = (currentPage, totalPages) => {
                                         if (totalPages <= 7) return [...Array(totalPages)].map((_, i) => i + 1);
@@ -763,12 +763,12 @@ const UploadsTab = () => {
                                     };
                                     return getPageNumbers(page, totalPages).map((p, i) => (
                                         p === '...' ? (
-                                            <span key={`dots-${i}`} className="w-9 h-9 flex items-center justify-center text-[13px] font-bold text-gray-400 dark:text-zinc-500">...</span>
+                                            <span key={`dots-${i}`} className="shrink-0 w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center text-[12px] sm:text-[13px] font-bold text-gray-400 dark:text-zinc-500">...</span>
                                         ) : (
                                             <button
                                                 key={p}
                                                 onClick={() => setPage(p)}
-                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                                className={`shrink-0 w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center text-[12px] sm:text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
                                             >
                                                 {p}
                                             </button>
@@ -779,7 +779,7 @@ const UploadsTab = () => {
                             <button
                                 onClick={() => setPage(prev => Math.min(prev + 1, totalPages))}
                                 disabled={page === totalPages}
-                                className={`px-4 py-2 text-[13px] font-semibold rounded-xl transition-all ${page === totalPages ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
+                                className={`shrink-0 px-3 sm:px-4 py-1.5 sm:py-2 text-[12px] sm:text-[13px] font-semibold rounded-xl transition-all ${page === totalPages ? 'text-gray-300 dark:text-zinc-700 cursor-not-allowed' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 active:scale-95'}`}
                             >
                                 Next
                             </button>

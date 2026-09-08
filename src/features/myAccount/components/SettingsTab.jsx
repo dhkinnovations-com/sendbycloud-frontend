@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
     HardDrive,
     ShieldCheck,
@@ -142,6 +143,7 @@ const StatCard = ({ icon: Icon, label, value, sub, color, progress }) => (
 
 const SettingsTab = () => {
     const dispatch = useDispatch();
+    const location = useLocation();
     const { theme, setTheme } = useTheme();
     const { data: settingsData, isLoading: settingsLoading } = useSettingsApiQuery(undefined, {
         pollingInterval: 2000,
@@ -189,6 +191,17 @@ const SettingsTab = () => {
             window.history.pushState({path:newUrl},'',newUrl);
         }
     }, []);
+
+    useEffect(() => {
+        if (location.hash === '#gdrive') {
+            const el = document.getElementById('gdrive-section');
+            if (el) {
+                setTimeout(() => {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            }
+        }
+    }, [location.hash]);
 
     const handleConnectGoogleDrive = async () => {
         try {
@@ -385,7 +398,7 @@ const SettingsTab = () => {
         <div className="w-full flex flex-col gap-10 font-sans text-slate-900 dark:text-white pb-10">
 
             {/* PROFILE BAR */}
-            <div className="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-white/[.06]">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-0 pb-6 border-b border-slate-200 dark:border-white/[.06]">
                 <div className="flex items-center gap-4">
                     <div className="relative group shrink-0">
                         <label className="cursor-pointer block relative">
@@ -409,15 +422,15 @@ const SettingsTab = () => {
                             )}
                         </label>
                     </div>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight">{displayName}</p>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight tracking-tight break-all sm:break-normal">{displayName}</p>
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#22C55E]/10 text-[#16A34A] dark:text-[#22C55E] capitalize border border-[#22C55E]/20">{tier}</span>
                         </div>
-                        <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium">{displayEmail}</p>
+                        <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium break-all sm:break-normal">{displayEmail}</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-6 text-right">
+                <div className="flex items-center gap-6 text-left sm:text-right mt-2 sm:mt-0 ml-[80px] sm:ml-0">
                     <div>
                         <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
                             {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -729,30 +742,30 @@ const SettingsTab = () => {
 
 
 
-                    <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-4" id="gdrive-section">
                         <p className="text-xs font-bold tracking-widest uppercase text-slate-400 dark:text-white/30 flex items-center gap-3 after:content-[''] after:flex-1 after:h-[1px] after:bg-slate-100 dark:after:bg-white/5">Connected Accounts</p>
-                        <div className="flex items-center justify-between p-4 border border-slate-200 dark:border-white/[.07] rounded-xl bg-slate-50 dark:bg-[#0C0E13]">
-                            <div className="flex items-center gap-3">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border border-slate-200 dark:border-white/[.07] rounded-xl bg-slate-50 dark:bg-[#0C0E13] gap-4 sm:gap-0">
+                            <div className="flex items-start sm:items-center gap-3 min-w-0 w-full sm:w-auto">
                                 <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
                                     <img src={googleDrivePng} alt="Google Drive" className="w-8 h-8 object-contain" />
                                 </div>
-                                <div>
-                                    <p className="text-[14px] font-bold text-slate-900 dark:text-white/90 flex items-center gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-[14px] font-bold text-slate-900 dark:text-white/90 flex items-center flex-wrap gap-2">
                                         Google Drive
                                         {gDriveStatusData?.connected && (
                                             <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">Connected</span>
                                         )}
                                     </p>
                                     {gDriveStatusData?.connected && gDriveStatusData?.email ? (
-                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">
-                                            {gDriveStatusData.email} {gDriveStatusData.displayName ? `(Connected to: ${gDriveStatusData.displayName})` : (user?.username ? `(Connected to: ${user.username})` : (user?.name ? `(Connected to: ${user.name})` : ''))}
+                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium break-words">
+                                            {gDriveStatusData.email} <span className="hidden sm:inline">{gDriveStatusData.displayName ? `(Connected to: ${gDriveStatusData.displayName})` : (user?.username ? `(Connected to: ${user.username})` : (user?.name ? `(Connected to: ${user.name})` : ''))}</span>
                                         </p>
                                     ) : (
-                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium">Bypass 30GB limits by connecting your own account</p>
+                                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-medium break-words">Bypass 30GB limits by connecting your own account</p>
                                     )}
                                 </div>
                             </div>
-                            <div>
+                            <div className="shrink-0 w-full sm:w-auto flex justify-end">
                                 {gDriveStatusData?.connected ? (
                                     <button 
                                         disabled={isDisconnectingGDrive}

@@ -676,14 +676,9 @@ const Home = () => {
     useEffect(() => {
         const originalStyle = window.getComputedStyle(document.body).overflow;
         document.body.style.overflow = 'hidden';
-        document.body.style.position = 'fixed';
-        document.body.style.width = '100%';
-        document.body.style.height = '100%';
+        
         return () => {
             document.body.style.overflow = originalStyle;
-            document.body.style.position = '';
-            document.body.style.width = '';
-            document.body.style.height = '';
         };
     }, []);
 
@@ -757,7 +752,7 @@ const Home = () => {
             {(transferId && transferId.length !== 8) || transferError?.status === 404 ? (
                 <NotFound />
             ) : (
-                <div className="fixed inset-0 w-screen h-[100svh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
+                <div className="fixed inset-0 w-screen h-[100dvh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
 
                     <BackgroundBlobs transferDetails={transferData?.transferDetails} />
 

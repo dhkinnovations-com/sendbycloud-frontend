@@ -1,6 +1,6 @@
 /* eslint-disable */
-import React, { useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
     CloudUpload,
@@ -28,7 +28,15 @@ const navItems = [
 
 const Account = () => {
     const location = useLocation();
+    const navigate = useNavigate();
     const [hoveredIdx, setHoveredIdx] = useState(null);
+
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('gdrive_connected') === 'true') {
+            navigate('/');
+        }
+    }, [navigate]);
 
     const activeIdx = navItems.findIndex(
         (t, i) => location.pathname === t.path || (location.pathname === "/my-account" && i === 0)
