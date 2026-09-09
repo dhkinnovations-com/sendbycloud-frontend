@@ -424,6 +424,8 @@ const Home = () => {
                 setIsDesktopPromoOpen(true);
             }, 3000);
             return () => clearTimeout(timer);
+        } else if (!transferId) {
+            setIsDesktopPromoOpen(false);
         }
     }, [transferId, getDownloadDetails]);
 

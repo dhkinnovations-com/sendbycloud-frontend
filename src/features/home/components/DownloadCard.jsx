@@ -106,15 +106,15 @@ const DownloadCard = ({
     const singleItemKey = isSingleItem ? pickSingleItemDownloadKey(finalFiles[0]) : null;
 
     return (
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, ease: "easeOut" }}
             className="flex flex-col h-full bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm pb-6 border-transparent dark:border-white/5"
         >
-            
-            <button 
-                onClick={() => navigate('/')} 
+
+            <button
+                onClick={() => navigate('/')}
                 className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
             >
                 <X className="w-5 h-5" />
@@ -126,7 +126,7 @@ const DownloadCard = ({
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m0 0l-4-4m4 4l4-4" />
                     </svg>
                 </div>
-                
+
                 <div className="space-y-2">
                     <h2 className="text-[22px] font-bold text-gray-900 dark:text-white tracking-tight">
                         Ready to Download
@@ -154,8 +154,8 @@ const DownloadCard = ({
                 </div>
 
                 {transferData?.transferDetails.message && (
-                    <div className="w-full mb-4 rounded-[12px] border border-[#f1f4f9] dark:border-white/5 bg-[#fcfdfe] dark:bg-zinc-800/50 px-4 py-3.5 text-left">
-                        <span className="text-[13px] text-[#6b7280] dark:text-zinc-400 line-clamp-4 break-words block">
+                    <div className="w-full mb-3 rounded-[12px] border border-[#f1f4f9] dark:border-white/5 bg-[#fcfdfe] dark:bg-zinc-800/50 px-3.5 py-2 text-left max-h-[52px] overflow-y-auto custom-scrollbar">
+                        <span className="text-[12px] text-[#6b7280] dark:text-zinc-400 break-all block whitespace-pre-wrap leading-[1.4]">
                             {transferData?.transferDetails.message}
                         </span>
                     </div>

@@ -111,12 +111,12 @@ const Downloads = () => {
                 {activeOS === 'macOS' && (
                   <>
                     <div className="flex flex-col sm:flex-row gap-4 mb-10">
-                      <button className="flex-1 bg-white hover:bg-gray-100 text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all">
+                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="flex-1 bg-white hover:bg-gray-100 text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
                         Download for Apple Silicon
-                      </button>
-                      <button className="flex-1 bg-[#18181b] hover:bg-[#27272a] border border-[#2a2a2d] text-white px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all">
+                      </a>
+                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="flex-1 bg-[#18181b] hover:bg-[#27272a] border border-[#2a2a2d] text-white px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
                         Download for Intel
-                      </button>
+                      </a>
                     </div>
                     <div>
                       <h4 className="text-[11px] font-bold text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
