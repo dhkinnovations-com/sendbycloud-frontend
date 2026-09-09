@@ -74,7 +74,7 @@ const DownloadCard = ({
     if (isDestroyed) {
         return (
             <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 items-center justify-center font-['Inter',sans-serif] px-6 py-10">
-                <button 
+                <button
                     onClick={() => navigate('/')}
                     className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
                     aria-label="Close"
@@ -89,7 +89,7 @@ const DownloadCard = ({
                         <p className="text-[20px] font-bold text-[#EF4444] dark:text-red-400 tracking-[-0.02em] text-center m-0">Transfer expired</p>
                         <p className="text-[12px] text-[#64748B] dark:text-zinc-400 text-center leading-[1.65] m-0 max-w-[220px] mx-auto">This transfer has expired, or the link is incorrect.</p>
                     </div>
-                    <button 
+                    <button
                         onClick={() => navigate('/')}
                         className="w-full h-[42px] mt-4 bg-[#F8FAFC] dark:bg-zinc-800 hover:bg-[#F1F5F9] dark:hover:bg-zinc-700 text-[#0F172A] dark:text-white border-[1.5px] border-[#E2E8F0] dark:border-zinc-700 rounded-full text-[13px] font-bold cursor-pointer flex items-center justify-center gap-[7px] transition-colors"
                     >
@@ -106,7 +106,12 @@ const DownloadCard = ({
     const singleItemKey = isSingleItem ? pickSingleItemDownloadKey(finalFiles[0]) : null;
 
     return (
-        <div className="flex flex-col h-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm pb-6">
+        <motion.div 
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+            className="flex flex-col h-full bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm pb-6 border-transparent dark:border-white/5"
+        >
             
             <button 
                 onClick={() => navigate('/')} 
@@ -115,25 +120,25 @@ const DownloadCard = ({
                 <X className="w-5 h-5" />
             </button>
 
-            <div className="flex flex-col items-center justify-center pt-10 pb-5 px-5">
-                <div className="w-[88px] h-[88px] bg-[#f8fafc] dark:bg-[#131927] rounded-full flex items-center justify-center mb-6">
-                    <svg className="w-[44px] h-[44px] text-[#38bdf8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <div className="flex flex-col items-center justify-center pt-8 pb-3 px-6">
+                <div className="w-[72px] h-[72px] bg-[#f8fafc] dark:bg-[#131927] rounded-full flex items-center justify-center mb-5">
+                    <svg className="w-[36px] h-[36px] text-[#38bdf8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m0 0l-4-4m4 4l4-4" />
                     </svg>
                 </div>
                 
-                <div className="space-y-3">
-                    <h2 className="text-[24px] font-bold text-gray-900 dark:text-white tracking-tight">
+                <div className="space-y-2">
+                    <h2 className="text-[22px] font-bold text-gray-900 dark:text-white tracking-tight">
                         Ready to Download
                     </h2>
-                    <p className="text-[15px] text-[#6b7280] dark:text-[#9ca3af] font-medium leading-[1.4] w-full max-w-[240px] mx-auto">
+                    <p className="text-[14.5px] text-[#6b7280] dark:text-[#9ca3af] font-medium leading-[1.4] w-full max-w-[220px] mx-auto">
                         Your file is ready. Download now<br />before it expires.
                     </p>
                 </div>
             </div>
 
-            <div className="flex flex-col flex-1 px-5 mt-4">
-                <div className="w-full flex items-center bg-white dark:bg-[#18181b] rounded-[16px] border border-[#f1f4f9] dark:border-white/5 p-3.5 mb-4">
+            <div className="flex flex-col flex-1 px-5 mt-3">
+                <div className="w-full flex items-center bg-white dark:bg-[#18181b] rounded-[16px] border border-[#f1f4f9] dark:border-white/5 p-3.5 mb-4 shadow-sm">
                     <div className="flex flex-col text-left flex-1 border-r border-[#f1f4f9] dark:border-white/5 pr-4 pl-2 items-center justify-center">
                         <span className="text-[11px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Items</span>
                         <span className="text-[15px] font-bold text-gray-900 dark:text-white">
@@ -149,7 +154,7 @@ const DownloadCard = ({
                 </div>
 
                 {transferData?.transferDetails.message && (
-                    <div className="w-full mb-4 rounded-[12px] border border-[#f1f4f9] dark:border-zinc-700/50 bg-[#fcfdfe] dark:bg-zinc-800/50 px-4 py-3.5 text-left">
+                    <div className="w-full mb-4 rounded-[12px] border border-[#f1f4f9] dark:border-white/5 bg-[#fcfdfe] dark:bg-zinc-800/50 px-4 py-3.5 text-left">
                         <span className="text-[13px] text-[#6b7280] dark:text-zinc-400 line-clamp-4 break-words block">
                             {transferData?.transferDetails.message}
                         </span>
@@ -171,7 +176,7 @@ const DownloadCard = ({
                 <div className="w-full flex items-center gap-3">
                     <button
                         onClick={() => setIsReportModalOpen(true)}
-                        className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[14px] text-gray-500 hover:text-gray-700 transition-colors border border-[#e5e7eb] dark:border-white/5 shrink-0"
+                        className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[14px] text-gray-500 hover:text-gray-700 transition-colors border border-[#e5e7eb] dark:border-white/5 shrink-0 shadow-sm"
                         title="Report transfer"
                     >
                         <Flag className="w-[18px] h-[18px]" strokeWidth={2} />
@@ -179,7 +184,7 @@ const DownloadCard = ({
 
                     <button
                         onClick={onPreview}
-                        className="flex-1 h-[54px] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 text-[#374151] dark:text-zinc-200 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-white/5"
+                        className="flex-1 h-[54px] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 text-[#374151] dark:text-zinc-200 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-white/5 shadow-sm"
                     >
                         <Eye className="w-5 h-5 text-gray-400" />
                         Preview
@@ -192,7 +197,7 @@ const DownloadCard = ({
                 onClose={() => setIsReportModalOpen(false)}
                 transferId={transferId}
             />
-        </div>
+        </motion.div>
     );
 };
 

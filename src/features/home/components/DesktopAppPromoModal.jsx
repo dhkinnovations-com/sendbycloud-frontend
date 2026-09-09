@@ -27,11 +27,11 @@ const DesktopAppPromoModal = ({ isOpen, onClose }) => {
             {isOpen && (
                 <>
                     <motion.div
-                        initial={isMobile ? { y: '100%' } : { x: '100%', y: '-50%' }}
-                        animate={isMobile ? { y: 0 } : { x: 0, y: '-50%' }}
-                        exit={isMobile ? { y: '100%' } : { x: '100%', y: '-50%' }}
-                        transition={{ type: 'tween', ease: 'easeInOut', duration: 0.4 }}
-                        className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-1/2 left-0 right-0 sm:right-[-340px] sm:left-auto w-full sm:w-[320px] z-[60] sm:z-10 pointer-events-auto"
+                        initial={isMobile ? { y: '100%' } : { x: -40, opacity: 0, y: '-50%' }}
+                        animate={isMobile ? { y: 0 } : { x: 0, opacity: 1, y: '-50%' }}
+                        exit={isMobile ? { y: '100%' } : { x: -40, opacity: 0, y: '-50%' }}
+                        transition={{ type: 'tween', ease: 'easeOut', duration: 0.5 }}
+                        className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-1/2 left-0 right-0 sm:right-[-330px] sm:left-auto w-full sm:w-[310px] z-[60] sm:z-10 pointer-events-auto"
                     >
                         <div className="bg-white dark:bg-[#15171e] rounded-t-[24px] rounded-b-none sm:rounded-[28px] p-[32px] shadow-[0_24px_64px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55),0_8px_24px_rgba(0,0,0,0.35)] w-full border border-black/5 dark:border-white/5 relative flex flex-col items-center text-center">
                             <button

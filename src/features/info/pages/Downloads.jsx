@@ -61,12 +61,12 @@ const Downloads = () => {
               <span className="text-[12px] font-semibold tracking-widest uppercase text-slate-600 dark:text-slate-300">SendByCloud Desktop 2.0</span>
             </motion.div>
 
-            <motion.h1 variants={fadeUp} className="text-[clamp(48px,8vw,100px)] font-extrabold tracking-tighter leading-[1.05] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-900 dark:from-white dark:via-slate-200 dark:to-slate-500 mb-6 max-w-[900px]">
+            <motion.h1 variants={fadeUp} className="text-[32px] md:text-[44px] lg:text-[52px] font-extrabold tracking-tight leading-[1.15] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-900 dark:from-white dark:via-slate-200 dark:to-slate-500 mb-5 max-w-[800px] mx-auto">
               Pro-level transfers.<br />
               <span className="italic font-medium text-[#2e3d8e] dark:text-[#6b85f8]">Native performance.</span>
             </motion.h1>
 
-            <motion.p variants={fadeUp} className="text-[17px] md:text-[21px] text-slate-600 dark:text-slate-400 max-w-[640px] mx-auto leading-[1.6] mb-16">
+            <motion.p variants={fadeUp} className="text-[16px] md:text-[18px] text-slate-600 dark:text-slate-400 max-w-[600px] mx-auto leading-[1.5] mb-12">
               Bypass the browser. Our dedicated desktop app gives you uninterrupted background uploads, native OS notifications, and zero speed limits.
             </motion.p>
 
@@ -144,53 +144,7 @@ const Downloads = () => {
           </motion.div>
         </section>
 
-        {/* BENTO GRID FEATURES */}
-        <section className="py-16 px-5 max-w-[1200px] mx-auto w-full">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[280px]">
-
-            <motion.div variants={fadeUp} className="md:col-span-2 relative overflow-hidden rounded-[32px] bg-white/60 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 p-10 flex flex-col justify-between group">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-orange-400/10 dark:bg-orange-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 group-hover:bg-orange-400/20 transition-colors duration-700"></div>
-              <div className="relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 flex items-center justify-center mb-6">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z" /><polyline points="13 2 13 9 20 9" /></svg>
-                </div>
-                <h3 className="text-[26px] font-bold text-slate-900 dark:text-white mb-3">Uninterrupted Uploads</h3>
-                <p className="text-[16px] text-slate-600 dark:text-slate-400 max-w-[400px]">Send terabytes of files without keeping a browser tab open. It works silently in the background.</p>
-              </div>
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="relative overflow-hidden rounded-[32px] bg-white/60 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 p-10 flex flex-col justify-between group">
-              <div className="absolute bottom-0 right-0 w-48 h-48 bg-blue-400/10 dark:bg-blue-500/10 rounded-full blur-3xl translate-y-1/4 translate-x-1/4 group-hover:bg-blue-400/20 transition-colors duration-700"></div>
-              <div className="relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-[#2e3d8e] dark:text-blue-400 flex items-center justify-center mb-6">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-                </div>
-                <h3 className="text-[22px] font-bold text-slate-900 dark:text-white mb-3">Drag & Drop</h3>
-                <p className="text-[15px] text-slate-600 dark:text-slate-400">Instantly share directly from your OS file explorer.</p>
-              </div>
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="relative overflow-hidden rounded-[32px] bg-[#2e3d8e] dark:bg-[#1a2352] border border-[#3b4c9e] dark:border-blue-900/50 p-10 flex flex-col justify-between group md:col-span-3 lg:col-span-1">
-              <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.1),transparent_50%)]"></div>
-              <div className="relative z-10">
-                <div className="w-12 h-12 rounded-xl bg-white/10 text-white flex items-center justify-center mb-6">
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 01-3.46 0" /></svg>
-                </div>
-                <h3 className="text-[22px] font-bold text-white mb-3">Native Alerts</h3>
-                <p className="text-[15px] text-blue-100">Get OS-level push notifications the second someone downloads your files.</p>
-              </div>
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="md:col-span-2 relative overflow-hidden rounded-[32px] bg-white/60 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 p-10 flex flex-col justify-center items-center text-center group">
-              <h3 className="text-[24px] font-bold text-slate-900 dark:text-white mb-4">Ready for a smoother workflow?</h3>
-              <p className="text-slate-600 dark:text-slate-400 mb-8 max-w-[400px]">Sign up for a free SendByCloud account to unlock all desktop features.</p>
-              <button className="px-8 py-3.5 bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-900 text-[15px] font-semibold rounded-xl transition-transform hover:scale-105 active:scale-95 shadow-xl">
-                Create Free Account
-              </button>
-            </motion.div>
-
-          </motion.div>
-        </section>
+    
 
       </main>
 

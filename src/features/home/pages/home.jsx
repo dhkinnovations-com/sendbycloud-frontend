@@ -92,7 +92,7 @@ const traverseDroppedEntry = async (entry, parentPath = '', shouldMarkRelativePa
         return new Promise((resolve, reject) => {
             entry.file((file) => {
                 const relativePath = shouldMarkRelativePath ? `${parentPath}${file.name}` : file.name;
-                
+
                 if (shouldMarkRelativePath) {
                     try {
                         Object.defineProperty(file, 'webkitRelativePath', {
@@ -255,7 +255,7 @@ const Home = () => {
         error: transferError
     } = useGetTransferQuery(
         transferQueryArg,
-        { 
+        {
             skip: !transferId || isDownloadingRef.current,
             pollingInterval: isPollingTransfer ? 3000 : 0
         }
@@ -264,7 +264,7 @@ const Home = () => {
     useEffect(() => {
         if (transferData) {
             const files = transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || []);
-            const hasActiveTranscodes = files.some(f => 
+            const hasActiveTranscodes = files.some(f =>
                 !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100 && f.transcodeProgress !== undefined
             );
             setIsPollingTransfer(hasActiveTranscodes);
@@ -418,7 +418,7 @@ const Home = () => {
     useEffect(() => {
         if (transferId && !isDownloadingRef.current) {
             getDownloadDetails({ id: transferId });
-            
+
             // Show desktop promo after a short delay when landing on download page
             const timer = setTimeout(() => {
                 setIsDesktopPromoOpen(true);
@@ -464,13 +464,13 @@ const Home = () => {
             // AbortController is used to prevent hanging if the desktop app is not running
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 600);
-            
+
             const res = await fetch('http://127.0.0.1:19999/status', {
                 method: 'GET',
                 signal: controller.signal
             });
             clearTimeout(timeoutId);
-            
+
             if (res.ok) {
                 const data = await res.json();
                 useDesktopApp = data.autoCatchEnabled;
@@ -677,7 +677,7 @@ const Home = () => {
     useEffect(() => {
         const originalStyle = window.getComputedStyle(document.body).overflow;
         document.body.style.overflow = 'hidden';
-        
+
         return () => {
             document.body.style.overflow = originalStyle;
         };
@@ -775,7 +775,7 @@ const Home = () => {
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.4, ease: "easeOut" }}
-                            className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[300px] sm:max-w-[310px]'}`}
+                            className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
                             <div className={`w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'}`}>
                                 <input
