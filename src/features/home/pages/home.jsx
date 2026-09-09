@@ -1058,8 +1058,9 @@ const Home = () => {
                                 )}
                             </div>
                             <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
-                            <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
-                            {/* <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} /> */}
+                            {transferId && (
+                                <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
+                            )}
                         </motion.div>
                     </main>
 

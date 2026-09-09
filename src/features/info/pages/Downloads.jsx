@@ -104,23 +104,20 @@ const Downloads = () => {
                 className="w-full text-left"
               >
                 <div className="flex items-center gap-4 mb-8">
-                  <h2 className="text-[32px] font-bold text-white tracking-tight">SendByCloud 2.0</h2>
-                  <span className="px-3 py-1.5 bg-[#1a2b4c] text-[#5e81f4] text-[13px] font-bold rounded-lg tracking-wide">v2.12.2</span>
+                  <h2 className="text-[32px] font-bold text-slate-900 dark:text-white tracking-tight">SendByCloud 2.0</h2>
+                  <span className="px-3 py-1.5 bg-blue-100 text-blue-700 dark:bg-[#1a2b4c] dark:text-[#5e81f4] text-[13px] font-bold rounded-lg tracking-wide">v2.12.2</span>
                 </div>
 
                 {activeOS === 'macOS' && (
                   <>
                     <div className="flex flex-col sm:flex-row gap-4 mb-10">
-                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="flex-1 bg-white hover:bg-gray-100 text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
-                        Download for Apple Silicon
-                      </a>
-                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="flex-1 bg-[#18181b] hover:bg-[#27272a] border border-[#2a2a2d] text-white px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
-                        Download for Intel
+                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="flex-1 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm dark:border-none dark:shadow-none dark:bg-white dark:hover:bg-gray-100 dark:text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
+                        Download for macOS (Universal)
                       </a>
                     </div>
                     <div>
-                      <h4 className="text-[11px] font-bold text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
-                      <p className="text-[15px] text-[#a1a1aa]">macOS 12 (Monterey) or later (Apple Silicon or Intel)</p>
+                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
+                      <p className="text-[15px] text-slate-600 dark:text-[#a1a1aa]">macOS 12 (Monterey) or later (Apple Silicon or Intel)</p>
                     </div>
                   </>
                 )}
@@ -128,13 +125,13 @@ const Downloads = () => {
                 {activeOS === 'Windows' && (
                   <>
                     <div className="flex flex-col sm:flex-row gap-4 mb-10">
-                      <button className="flex-1 bg-white hover:bg-gray-100 text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all">
+                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud%20Setup%201.3.3.exe" className="flex-1 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm dark:border-none dark:shadow-none dark:bg-white dark:hover:bg-gray-100 dark:text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
                         Download for Windows (64-bit)
-                      </button>
+                      </a>
                     </div>
                     <div>
-                      <h4 className="text-[11px] font-bold text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
-                      <p className="text-[15px] text-[#a1a1aa]">Windows 10 or later (64-bit)</p>
+                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
+                      <p className="text-[15px] text-slate-600 dark:text-[#a1a1aa]">Windows 10 or later (64-bit)</p>
                     </div>
                   </>
                 )}
