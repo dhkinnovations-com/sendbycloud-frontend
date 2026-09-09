@@ -27,13 +27,13 @@ const DesktopAppPromoModal = ({ isOpen, onClose }) => {
             {isOpen && (
                 <>
                     <motion.div
-                        initial={isMobile ? { y: '100%' } : { x: -40, opacity: 0, y: '-50%' }}
+                        initial={isMobile ? { y: '100%' } : { x: '-100%', opacity: 0, y: '-50%' }}
                         animate={isMobile ? { y: 0 } : { x: 0, opacity: 1, y: '-50%' }}
-                        exit={isMobile ? { y: '100%' } : { x: -40, opacity: 0, y: '-50%' }}
-                        transition={{ type: 'tween', ease: 'easeOut', duration: 0.5 }}
-                        className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-1/2 left-0 right-0 sm:right-[-330px] sm:left-auto w-full sm:w-[310px] z-[60] sm:z-10 pointer-events-auto"
+                        exit={isMobile ? { y: '100%' } : { x: '-100%', opacity: 0, y: '-50%' }}
+                        transition={{ type: 'tween', ease: 'easeOut', duration: 0.4 }}
+                        className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-1/2 left-0 right-0 sm:left-full sm:right-auto w-full sm:w-[310px] z-[60] sm:z-[-1] pointer-events-auto"
                     >
-                        <div className="bg-white dark:bg-[#15171e] rounded-t-[24px] rounded-b-none sm:rounded-[28px] p-[32px] shadow-[0_24px_64px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55),0_8px_24px_rgba(0,0,0,0.35)] w-full border border-black/5 dark:border-white/5 relative flex flex-col items-center text-center">
+                        <div className="bg-white dark:bg-[#15171e] rounded-t-[24px] rounded-b-none sm:rounded-r-[28px] sm:rounded-l-none p-[32px] shadow-[0_24px_64px_rgba(0,0,0,0.15)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.55),0_8px_24px_rgba(0,0,0,0.35)] w-full border border-black/5 sm:border-l-0 dark:border-white/5 relative flex flex-col items-center text-center">
                             <button
                                 onClick={onClose}
                                 className="absolute top-[16px] right-[16px] w-[32px] h-[32px] rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-white/50 dark:hover:text-white transition-colors"
