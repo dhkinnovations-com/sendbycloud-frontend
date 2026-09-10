@@ -56,18 +56,15 @@ const Downloads = () => {
         <section className="pt-20 md:pt-32 pb-16 px-5 max-w-[1200px] mx-auto w-full text-center">
           <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="flex flex-col items-center">
 
-            <motion.div variants={fadeUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/50 dark:bg-white/5 border border-slate-200 dark:border-white/10 backdrop-blur-md mb-8 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-              <span className="text-[12px] font-semibold tracking-widest uppercase text-slate-600 dark:text-slate-300">SendByCloud Desktop 2.0</span>
-            </motion.div>
+
 
             <motion.h1 variants={fadeUp} className="text-[32px] md:text-[44px] lg:text-[52px] font-extrabold tracking-tight leading-[1.15] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-700 to-slate-900 dark:from-white dark:via-slate-200 dark:to-slate-500 mb-5 max-w-[800px] mx-auto">
-              Pro-level transfers.<br />
-              <span className="italic font-medium text-[#2e3d8e] dark:text-[#6b85f8]">Native performance.</span>
+              A better way to<br />
+              <span className="text-[#3b72f0] dark:text-[#6b85f8]">transfer large files.</span>
             </motion.h1>
 
             <motion.p variants={fadeUp} className="text-[16px] md:text-[18px] text-slate-600 dark:text-slate-400 max-w-[600px] mx-auto leading-[1.5] mb-12">
-              Bypass the browser. Our dedicated desktop app gives you uninterrupted background uploads, native OS notifications, and zero speed limits.
+              Use the SendByCloud desktop app for smoother uploads, background transfers, and desktop notifications.
             </motion.p>
 
             {/* OS TABS & DOWNLOAD OPTIONS */}
@@ -101,35 +98,42 @@ const Downloads = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4 }}
-                className="w-full text-left"
+                className="w-full flex flex-col items-center text-center"
               >
-                <div className="flex items-center gap-4 mb-8">
+                <div className="flex justify-center items-center gap-4 mb-8">
                   <h2 className="text-[32px] font-bold text-slate-900 dark:text-white tracking-tight">SendByCloud 2.0</h2>
                   <span className="px-3 py-1.5 bg-blue-100 text-blue-700 dark:bg-[#1a2b4c] dark:text-[#5e81f4] text-[13px] font-bold rounded-lg tracking-wide">v2.12.2</span>
                 </div>
 
                 {activeOS === 'macOS' && (
                   <>
-                    <div className="flex flex-col sm:flex-row gap-4 mb-10">
-                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="flex-1 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm dark:border-none dark:shadow-none dark:bg-white dark:hover:bg-gray-100 dark:text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
-                        Download for macOS (Universal)
+                    <div className="w-full max-w-[420px] flex flex-col mb-10">
+                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud-1.3.3.dmg" className="w-full bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm dark:border-none dark:shadow-none dark:bg-white dark:hover:bg-gray-100 dark:text-black px-6 py-4 rounded-2xl text-[16px] font-bold transition-all flex items-center justify-center gap-3">
+                        <svg className="w-5 h-5 fill-current" viewBox="0 0 384 512">
+                          <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
+                        </svg>
+                        Download for Mac
                       </a>
                     </div>
-                    <div>
-                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
-                      <p className="text-[15px] text-slate-600 dark:text-[#a1a1aa]">macOS 12 (Monterey) or later (Apple Silicon or Intel)</p>
+                    <div className="flex flex-col items-center gap-1">
+                      <h4 className="text-[11px] font-bold text-slate-500 dark:text-white mb-1 uppercase tracking-widest">Minimum Requirements</h4>
+                      <p className="text-[15px] text-slate-600 dark:text-[#a1a1aa]">macOS 12 Monterey or later</p>
+                      <p className="text-[15px] text-slate-600 dark:text-[#a1a1aa]">Compatible with Apple Silicon and Intel Macs</p>
                     </div>
                   </>
                 )}
 
                 {activeOS === 'Windows' && (
                   <>
-                    <div className="flex flex-col sm:flex-row gap-4 mb-10">
-                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud%20Setup%201.3.3.exe" className="flex-1 bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm dark:border-none dark:shadow-none dark:bg-white dark:hover:bg-gray-100 dark:text-black px-6 py-4 rounded-[16px] text-[16px] font-bold transition-all text-center">
-                        Download for Windows (64-bit)
+                    <div className="w-full max-w-[420px] flex flex-col mb-10">
+                      <a href="https://cdn.sendbycloud.com/Desktop-App/SendByCloud%20Setup%201.3.3.exe" className="w-full bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 shadow-sm dark:border-none dark:shadow-none dark:bg-white dark:hover:bg-gray-100 dark:text-black px-6 py-4 rounded-2xl text-[16px] font-bold transition-all flex items-center justify-center gap-3">
+                        <svg className="w-5 h-5 fill-current" viewBox="0 0 448 512">
+                          <path d="M0 93.7l183.6-25.3v177.4H0V93.7zm0 324.6l183.6 25.3V268.4H0v149.9zm203.8 28L448 480V268.4H203.8v177.9zm0-380.6v180.1H448V32L203.8 65.7z"/>
+                        </svg>
+                        Download for Windows
                       </a>
                     </div>
-                    <div>
+                    <div className="flex flex-col items-center">
                       <h4 className="text-[11px] font-bold text-slate-500 dark:text-white mb-2 uppercase tracking-widest">Minimum Requirements</h4>
                       <p className="text-[15px] text-slate-600 dark:text-[#a1a1aa]">Windows 10 or later (64-bit)</p>
                     </div>

@@ -79,7 +79,7 @@ const AUP = () => {
         if (isBullet) {
             const cleanedText = paragraph.replace(/^[•\t\s]+/, '');
             return (
-                <div className="relative pl-6 text-[15px] text-slate-650 dark:text-[#8b92b3] leading-relaxed mb-2.5">
+                <div className="relative pl-6 text-[14px] text-slate-650 dark:text-[#8b92b3] leading-relaxed mb-2.5">
                     <span className="absolute left-1 top-[0.65em] w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-[#4f6ef7]" />
                     <span>{renderFormattedText(cleanedText)}</span>
                 </div>
@@ -90,7 +90,7 @@ const AUP = () => {
         const isSubheading = /^\d+\.\d+/.test(paragraph);
         if (isSubheading) {
             return (
-                <h3 className="text-[15px] font-bold text-slate-900 dark:text-white mt-8 mb-3 tracking-tight">
+                <h3 className="text-[14px] font-bold text-slate-900 dark:text-white mt-8 mb-3 tracking-tight">
                     {renderFormattedText(paragraph)}
                 </h3>
             );
@@ -111,7 +111,7 @@ const AUP = () => {
                 if (isWarning) {
                     return (
                         <div className="bg-orange-500/[0.04] dark:bg-[#ff6b2b]/[0.04] border border-orange-500/10 dark:border-[#ff6b2b]/15 border-l-[3px] border-l-[#ff6b2b] rounded-xl p-[1.1rem] pl-[1.35rem] pr-[1.35rem] my-6">
-                            <p className="text-[13.5px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
+                            <p className="text-[13px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
                                 <strong className="text-slate-900 dark:text-white font-semibold mr-1.5">{title}</strong>
                                 {renderFormattedText(body)}
                             </p>
@@ -120,7 +120,7 @@ const AUP = () => {
                 } else {
                     return (
                         <div className="bg-[#2e3d8e]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-[1.1rem] pl-[1.35rem] pr-[1.35rem] my-6">
-                            <p className="text-[14px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
+                            <p className="text-[13px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
                                 <strong className="text-slate-900 dark:text-white font-semibold mr-1.5">{title}</strong>
                                 {renderFormattedText(body)}
                             </p>
@@ -132,7 +132,7 @@ const AUP = () => {
 
         // Default paragraph
         return (
-            <p className="text-[15px] text-slate-650 dark:text-[#8b92b3] leading-[1.85] mb-4">
+            <p className="text-[14px] text-slate-650 dark:text-[#8b92b3] leading-[1.85] mb-4">
                 {renderFormattedText(paragraph)}
             </p>
         );
@@ -254,15 +254,15 @@ const AUP = () => {
                         initial="hidden" animate="visible" variants={containerVariants}
                         className="max-w-[1000px] mx-auto text-center"
                     >
-                        <motion.span variants={itemVariants} className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-6">
+                        <motion.span variants={itemVariants} className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-6">
                             Acceptable Use Policy
                         </motion.span>
 
-                        <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,84px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
+                        <motion.h1 variants={itemVariants} className="text-[clamp(32px,5vw,64px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
                             Acceptable Use Policy &<br /><em className="italic text-[#2e3d8e] font-semibold pr-2">Free Tier Fair Use Policy.</em>
                         </motion.h1>
 
-                        <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
+                        <motion.p variants={itemVariants} className="text-[14px] md:text-base text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
                             Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16th June 2026</strong>
                         </motion.p>
                     </motion.div>
@@ -301,10 +301,10 @@ const AUP = () => {
                                         <div>
                                             {/* Section Header */}
                                             <div className="mb-6">
-                                                <span className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-2">
+                                                <span className="block text-[11px] font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-2">
                                                     Section {section.id && section.id.includes('section-') ? section.id.replace('section-', '').padStart(2, '0') : ''}
                                                 </span>
-                                                <h2 className="text-[clamp(20px,3vw,28px)] font-bold tracking-tight leading-[1.2] text-slate-900 dark:text-white">
+                                                <h2 className="text-[clamp(18px,2.5vw,24px)] font-bold tracking-tight leading-[1.2] text-slate-900 dark:text-white">
                                                     {section.title}
                                                 </h2>
                                             </div>
