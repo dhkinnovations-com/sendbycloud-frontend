@@ -6,7 +6,7 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 // Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyATyxR9FJ5pBgL3cikH0-0rnO2AcfBnbkY",
-  authDomain: "sendbycloud-1e09e.firebaseapp.com",
+  authDomain: "auth.sendbycloud.com",
   projectId: "sendbycloud-1e09e",
   storageBucket: "sendbycloud-1e09e.firebasestorage.app",
   messagingSenderId: "151084098924",
