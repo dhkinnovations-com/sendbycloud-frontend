@@ -419,9 +419,11 @@ const Home = () => {
         if (transferId && !isDownloadingRef.current) {
             getDownloadDetails({ id: transferId });
 
-            // Show desktop promo after a short delay when landing on download page
+            // Show desktop promo after a short delay when landing on download page (desktop only)
             const timer = setTimeout(() => {
-                setIsDesktopPromoOpen(true);
+                if (window.innerWidth >= 768) {
+                    setIsDesktopPromoOpen(true);
+                }
             }, 3000);
             return () => clearTimeout(timer);
         } else if (!transferId) {
