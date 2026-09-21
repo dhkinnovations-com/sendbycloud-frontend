@@ -763,7 +763,10 @@ const Home = () => {
                     <BackgroundBlobs transferDetails={transferData?.transferDetails} />
                     <Helmet>
                         <title>SendByCloud - Secure File Transfer</title>
-                        <meta name="description" content="Securely send large files up to 20GB for free with SendByCloud." />
+                        <meta name="description" content="Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links." />
+                        <meta property="og:title" content="SendByCloud - Secure File Transfer" />
+                        <meta property="og:description" content="Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links." />
+                        <meta property="og:url" content="https://www.sendbycloud.com/" />
                         <link rel="canonical" href="https://www.sendbycloud.com/" />
                         <meta name="robots" content={transferId ? "noindex, nofollow" : "index, follow"} />
                         <script type="application/ld+json">
@@ -775,7 +778,7 @@ const Home = () => {
                                         "@id": "https://www.sendbycloud.com/#website",
                                         "url": "https://www.sendbycloud.com/",
                                         "name": "SendByCloud",
-                                        "description": "Securely send large files up to 20GB for free with SendByCloud."
+                                        "description": "Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links."
                                     },
                                     {
                                         "@type": "Organization",
