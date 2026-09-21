@@ -13,7 +13,8 @@ const routes = [
   '/terms',
   '/privacy',
   '/cookie-policy',
-  '/acceptable-use'
+  '/acceptable-use',
+  '/404'
 ];
 
 const distDir = path.resolve(__dirname, 'dist');
@@ -55,7 +56,14 @@ async function prerender() {
     const html = await page.content();
     
     // Determine file path
-    const routePath = route === '/' ? '/index.html' : `${route}/index.html`;
+    let routePath;
+    if (route === '/') {
+      routePath = '/index.html';
+    } else if (route === '/404') {
+      routePath = '/404.html';
+    } else {
+      routePath = `${route}/index.html`;
+    }
     const filePath = path.join(distDir, routePath);
     const dirPath = path.dirname(filePath);
     

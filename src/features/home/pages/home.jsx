@@ -766,6 +766,27 @@ const Home = () => {
                         <meta name="description" content="Securely send large files up to 20GB for free with SendByCloud." />
                         <link rel="canonical" href="https://www.sendbycloud.com/" />
                         <meta name="robots" content={transferId ? "noindex, nofollow" : "index, follow"} />
+                        <script type="application/ld+json">
+                            {JSON.stringify({
+                                "@context": "https://schema.org",
+                                "@graph": [
+                                    {
+                                        "@type": "WebSite",
+                                        "@id": "https://www.sendbycloud.com/#website",
+                                        "url": "https://www.sendbycloud.com/",
+                                        "name": "SendByCloud",
+                                        "description": "Securely send large files up to 20GB for free with SendByCloud."
+                                    },
+                                    {
+                                        "@type": "Organization",
+                                        "@id": "https://www.sendbycloud.com/#organization",
+                                        "name": "SendByCloud",
+                                        "url": "https://www.sendbycloud.com/",
+                                        "logo": "https://www.sendbycloud.com/logo.png"
+                                    }
+                                ]
+                            })}
+                        </script>
                     </Helmet>
 
                     {isDragOverlayVisible && (
