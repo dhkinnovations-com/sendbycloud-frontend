@@ -4,9 +4,14 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { AlertTriangle, Home } from 'lucide-react';
 
+import { Helmet } from 'react-helmet-async';
+
 const NotFound = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white flex flex-col justify-between font-sans transition-colors duration-300">
+      <Helmet>
+        <meta name="robots" content="noindex" />
+      </Helmet>
       <div className="flex-1 flex items-center justify-center pt-24 pb-12 px-6">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}

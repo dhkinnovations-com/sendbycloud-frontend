@@ -1,6 +1,7 @@
 /* eslint-disable */
 import React, { useState, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import {
     CloudUpload,
@@ -44,6 +45,9 @@ const Account = () => {
 
     return (
         <div className="min-h-screen w-full font-sans overflow-hidden bg-slate-50 dark:bg-zinc-950 transition-colors duration-300">
+            <Helmet>
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
 
             <div className="absolute inset-0 opacity-[0.4] dark:opacity-[0.15] pointer-events-none mix-blend-overlay"
                 style={{ backgroundImage: 'radial-gradient(circle at 50% -20%, #e0e7ff 0%, transparent 60%)' }} />

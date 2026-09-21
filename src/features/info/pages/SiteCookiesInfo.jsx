@@ -1,4 +1,5 @@
 import React from 'react';
+import { Helmet } from 'react-helmet-async';
 import { ChevronRight, FileText } from 'lucide-react';
 import { cookieData } from './siteCookiesData';
 import Footer from '../../../shared/components/Footer';
@@ -100,6 +101,12 @@ const CookiePolicy = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] relative overflow-hidden font-sans transition-colors duration-300">
+      <Helmet>
+        <title>Cookie Policy | SendByCloud</title>
+        <meta name="description" content="SendByCloud Cookie Policy." />
+        <link rel="canonical" href="https://www.sendbycloud.com/cookie-policy" />
+        <meta name="robots" content="noindex, follow" />
+      </Helmet>
             {/* Ambient Background Lights - using radial-gradient instead of blur() for Safari perf */}
             <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{ background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)' }} />
             <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{ background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)' }} />

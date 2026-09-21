@@ -10,6 +10,7 @@ import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { useRegisterMutation, useSignInWithGoogleMutation, useCheckUserMutation } from '../api/auth';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
+import { Helmet } from 'react-helmet-async';
 
 
 const Register = () => {
@@ -146,6 +147,9 @@ const Register = () => {
     // ── Render ─────────────────────────────────────────────────────────────
     return (
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
+            <Helmet>
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
 
             {isRegistrationSuccessful ? (
                 /* ── Success state ── */

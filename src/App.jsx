@@ -1,5 +1,6 @@
 /* eslint-disable */
 import React, { useEffect, Suspense, lazy } from 'react';
+import { HelmetProvider } from 'react-helmet-async';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { UploadProvider } from './shared/context/UploadContext';
@@ -100,8 +101,15 @@ const AppContent = () => {
     </div>
   );
 
+  const isDevSubdomain = typeof window !== 'undefined' && ['test.', 'prarthna.', 'nuts.', 'backend.'].some(sub => window.location.hostname.includes(sub));
+
   return (
     <div className="w-full min-h-screen relative font-sans transition-colors duration-300 dark:bg-zinc-950 bg-white">
+      {isDevSubdomain && (
+        <Helmet>
+          <meta name="robots" content="noindex, nofollow" />
+        </Helmet>
+      )}
       <Navbar onMenuToggle={setIsNavOpen} />
       <Suspense fallback={FallbackLoader}>
         <Routes>
@@ -150,11 +158,13 @@ const AppContent = () => {
 
 function App() {
   return (
-    <ThemeProvider>
-      <UploadProvider>
-        <AppContent />
-      </UploadProvider>
-    </ThemeProvider>
+    <HelmetProvider>
+      <ThemeProvider>
+        <UploadProvider>
+          <AppContent />
+        </UploadProvider>
+      </ThemeProvider>
+    </HelmetProvider>
   );
 }
 

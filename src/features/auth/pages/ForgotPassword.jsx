@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Key, ArrowLeft, Shield, Mail } from 'lucide-react';
 import { useGetForgotPassLinkMutation } from '../api/auth';
 import AuthLayout from '../components/AuthLayout';
+import { Helmet } from 'react-helmet-async';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 
 const ForgotPassword = () => {
@@ -43,6 +44,9 @@ const ForgotPassword = () => {
 
     return (
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
+            <Helmet>
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
             {!isSubmitted ? (
                 <div>
                     <div style={{

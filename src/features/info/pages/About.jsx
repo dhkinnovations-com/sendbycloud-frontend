@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Footer from '../../../shared/components/Footer';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 
 const About = () => {
   useEffect(() => {
@@ -27,6 +28,12 @@ const About = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+      <Helmet>
+        <title>About Us | SendByCloud</title>
+        <meta name="description" content="SendByCloud is a cloud delivery platform built for creators, freelancers, agencies, and teams." />
+        <link rel="canonical" href="https://www.sendbycloud.com/about" />
+        <meta name="robots" content="index, follow" />
+      </Helmet>
 
       {/* Background ambient glow for dark mode, subtle for light mode */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useSearchParams } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import Footer from '../../../shared/components/Footer';
@@ -43,6 +44,12 @@ const Downloads = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0a0a0e] text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-hidden pt-24">
+      <Helmet>
+        <title>Downloads | SendByCloud</title>
+        <meta name="description" content="Download SendByCloud desktop apps." />
+        <link rel="canonical" href="https://www.sendbycloud.com/downloads" />
+        <meta name="robots" content="noindex, follow" />
+      </Helmet>
 
       {/* Premium Animated Background */}
       <div className="fixed inset-0 pointer-events-none z-0 flex items-center justify-center overflow-hidden">

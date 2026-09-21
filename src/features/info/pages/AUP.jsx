@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { aupData } from './aupData';
@@ -243,6 +244,12 @@ const AUP = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+      <Helmet>
+        <title>Acceptable Use Policy | SendByCloud</title>
+        <meta name="description" content="SendByCloud Acceptable Use Policy." />
+        <link rel="canonical" href="https://www.sendbycloud.com/acceptable-use" />
+        <meta name="robots" content="index, follow" />
+      </Helmet>
 
             {/* Background ambient glow matching About.jsx */}
             <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />

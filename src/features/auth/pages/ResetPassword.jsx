@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, Shield, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { useResetPasswordMutation } from '../api/auth';
 import AuthLayout from '../components/AuthLayout';
+import { Helmet } from 'react-helmet-async';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 
 const ResetPassword = () => {
@@ -54,6 +55,9 @@ const ResetPassword = () => {
 
     return (
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
+            <Helmet>
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
             {!isSuccess ? (
                 /* ── Reset password form ── */
                 <div>

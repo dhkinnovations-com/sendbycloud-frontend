@@ -58,6 +58,7 @@ import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
+import { Helmet } from 'react-helmet-async';
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -760,6 +761,12 @@ const Home = () => {
                 <div className="fixed inset-0 w-screen h-[100dvh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
 
                     <BackgroundBlobs transferDetails={transferData?.transferDetails} />
+                    <Helmet>
+                        <title>SendByCloud - Secure File Transfer</title>
+                        <meta name="description" content="Securely send large files up to 20GB for free with SendByCloud." />
+                        <link rel="canonical" href="https://www.sendbycloud.com/" />
+                        <meta name="robots" content={transferId ? "noindex, nofollow" : "index, follow"} />
+                    </Helmet>
 
                     {isDragOverlayVisible && (
                         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 backdrop-blur-md pointer-events-none">

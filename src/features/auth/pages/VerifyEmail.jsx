@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useVerifyEmailMutation } from '../api/auth';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../../store/authSlice';
+import { Helmet } from 'react-helmet-async';
 
 const VerifyEmail = () => {
     const [searchParams] = useSearchParams();
@@ -52,6 +53,9 @@ const VerifyEmail = () => {
 
     return (
         <div className="min-h-screen w-full flex flex-col md:flex-row font-sans bg-white dark:bg-zinc-950 transition-colors duration-300">
+            <Helmet>
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
 
             {/* Left Side: Content */}
             <div className="w-full md:w-[45%] lg:w-[40%] flex flex-col justify-center px-6 py-12 md:px-12 lg:px-20 bg-[#f8faff] dark:bg-zinc-950 relative overflow-hidden pt-24 md:pt-32">

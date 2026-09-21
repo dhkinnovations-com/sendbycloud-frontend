@@ -11,6 +11,7 @@ import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { useLoginMutation, useSignInWithGoogleMutation, useVerify2faLoginMutation } from '../api/auth';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
+import { Helmet } from 'react-helmet-async';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -248,6 +249,9 @@ const Login = () => {
     // ── Render ─────────────────────────────────────────────────────────────
     return (
         <AuthLayout navLink="/register" navLinkLabel="Sign up">
+            <Helmet>
+                <meta name="robots" content="noindex, follow" />
+            </Helmet>
 
             {!isTwoFactorRequired ? (
                 /* ── Standard login form ── */
