@@ -1,6 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { ChevronRight, FileText } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { cookieData } from './siteCookiesData';
 import Footer from '../../../shared/components/Footer';
 

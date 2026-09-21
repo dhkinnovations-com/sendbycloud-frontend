@@ -782,7 +782,7 @@ const Home = () => {
                                         "@id": "https://www.sendbycloud.com/#organization",
                                         "name": "SendByCloud",
                                         "url": "https://www.sendbycloud.com/",
-                                        "logo": "https://www.sendbycloud.com/logo.png"
+                                        "logo": "https://www.sendbycloud.com/sbc-logo-dark1.svg"
                                     }
                                 ]
                             })}
@@ -848,9 +848,7 @@ const Home = () => {
 
                                 <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
-                                {!hasAgreed ? (
-                                    <TermsCard onAgree={handleAgreeTerms} />
-                                ) : generatedLink ? (
+                                {generatedLink ? (
                                     <SuccessCard
                                         shareLink={generatedLink}
                                         isDownloadAble={isDownloadAble}
@@ -942,7 +940,7 @@ const Home = () => {
                                     />
                                 ) : (
                                     <div className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-3 py-2.5">
-
+                                        <h1 className="sr-only">Send Large Files Securely with SendByCloud</h1>
                                         <TransferHeader
                                             transferType={transferType}
                                             hasFiles={hasFiles}
@@ -1084,6 +1082,12 @@ const Home = () => {
                                                 />
                                             </>
                                         )}
+                                    </div>
+                                )}
+
+                                {!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading && (
+                                    <div className="absolute inset-0 z-50 bg-white/95 dark:bg-[#12141a]/95 backdrop-blur-md rounded-[inherit] flex flex-col overflow-hidden">
+                                        <TermsCard onAgree={handleAgreeTerms} />
                                     </div>
                                 )}
                             </div>
