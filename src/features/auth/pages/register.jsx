@@ -148,6 +148,8 @@ const Register = () => {
     return (
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
             <Helmet>
+                <title>Sign Up - SendByCloud</title>
+                <link rel="canonical" href="https://www.sendbycloud.com/register" />
                 <meta name="robots" content="noindex, follow" />
             </Helmet>
 

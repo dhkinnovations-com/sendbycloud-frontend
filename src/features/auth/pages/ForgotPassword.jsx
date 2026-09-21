@@ -45,6 +45,8 @@ const ForgotPassword = () => {
     return (
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
             <Helmet>
+                <title>Forgot Password - SendByCloud</title>
+                <link rel="canonical" href="https://www.sendbycloud.com/forgot-password" />
                 <meta name="robots" content="noindex, follow" />
             </Helmet>
             {!isSubmitted ? (

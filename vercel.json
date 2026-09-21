@@ -1,5 +1,12 @@
 {
   "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/contact", "destination": "/index.html" },
+    { "source": "/terms", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/index.html" },
+    { "source": "/cookie-policy", "destination": "/index.html" },
+    { "source": "/acceptable-use", "destination": "/index.html" },
     { "source": "/my-account(.*)", "destination": "/index.html" },
     { "source": "/transfer(.*)", "destination": "/index.html" },
     { "source": "/login", "destination": "/index.html" },
@@ -7,6 +14,7 @@
     { "source": "/forgot-password", "destination": "/index.html" },
     { "source": "/reset-password", "destination": "/index.html" },
     { "source": "/verify-email", "destination": "/index.html" },
+    { "source": "/downloads", "destination": "/index.html" },
     { "source": "/[a-zA-Z0-9]{8}", "destination": "/index.html" }
   ]
 }
