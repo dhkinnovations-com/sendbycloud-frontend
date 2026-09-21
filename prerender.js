@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import puppeteer from 'puppeteer';
+import puppeteer from 'puppeteer-core';
+import chromium from '@sparticuz/chromium';
 import express from 'express';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -35,11 +36,11 @@ async function prerender() {
     console.log(`Server running on http://localhost:${port} for prerendering`);
   });
 
-  const userDataDir = path.join(__dirname, '.puppeteer-cache-' + Date.now());
   const browser = await puppeteer.launch({ 
-    headless: 'new',
-    userDataDir: userDataDir,
-    args: ['--no-sandbox', '--disable-setuid-sandbox']
+    args: chromium.args,
+    defaultViewport: chromium.defaultViewport,
+    executablePath: await chromium.executablePath(),
+    headless: chromium.headless,
   });
   const page = await browser.newPage();
 
@@ -79,11 +80,6 @@ async function prerender() {
 
   await browser.close();
   server.close();
-  try {
-    fs.rmSync(userDataDir, { recursive: true, force: true });
-  } catch (e) {
-    console.error('Failed to remove temp dir', e);
-  }
   console.log('Prerendering completed.');
 }
 
