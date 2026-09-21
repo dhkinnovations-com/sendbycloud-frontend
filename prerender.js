@@ -186,25 +186,25 @@ async function prerender() {
     console.log(`Processing route: ${route}`);
     
     // Create base head block
-    let headInject = \`
-    <title>\${meta.title}</title>
-    <link rel="canonical" href="\${meta.canonical}" />
-    \${meta.noindex ? '<meta name="robots" content="noindex, follow" />' : '<meta name="robots" content="index, follow" />'}\`;
+    let headInject = `
+    <title>${meta.title}</title>
+    <link rel="canonical" href="${meta.canonical}" />
+    ${meta.noindex ? '<meta name="robots" content="noindex, follow" />' : '<meta name="robots" content="index, follow" />'}`;
 
     // Add description and social tags if they exist (auth routes might not have them)
     if (meta.description) {
-      headInject += \`
-    <meta name="description" content="\${meta.description}" />
-    <meta property="og:title" content="\${meta.title}" />
-    <meta property="og:description" content="\${meta.description}" />
-    <meta property="og:url" content="\${meta.canonical}" />
-    <meta name="twitter:title" content="\${meta.title}" />
-    <meta name="twitter:description" content="\${meta.description}" />\`;
+      headInject += `
+    <meta name="description" content="${meta.description}" />
+    <meta property="og:title" content="${meta.title}" />
+    <meta property="og:description" content="${meta.description}" />
+    <meta property="og:url" content="${meta.canonical}" />
+    <meta name="twitter:title" content="${meta.title}" />
+    <meta name="twitter:description" content="${meta.description}" />`;
     }
 
     // Add structured data for homepage only
     if (meta.isHome) {
-      headInject += \`
+      headInject += `
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -214,7 +214,7 @@ async function prerender() {
               "@id": "https://www.sendbycloud.com/#website",
               "url": "https://www.sendbycloud.com/",
               "name": "SendByCloud",
-              "description": "\${meta.description}"
+              "description": "${meta.description}"
           },
           {
               "@type": "Organization",
@@ -225,7 +225,7 @@ async function prerender() {
           }
       ]
     }
-    </script>\`;
+    </script>`;
     }
 
     // Replace the default title with our comprehensive head injection
@@ -234,7 +234,7 @@ async function prerender() {
     // Strip out default generic tags from index.html if we are injecting auth routes 
     // to ensure NO homepage metadata remains. The regex removes the hardcoded tags in index.html
     if (meta.isAuth) {
-      html = html.replace(/<meta name="description" content="[^"]*"\\s*\\/?>/g, '');
+      html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/g, '');
       html = html.replace(/<meta property="og:(title|description|url|image)[^>]*>/gi, '');
       html = html.replace(/<meta name="twitter:(title|description|image)[^>]*>/gi, '');
     }
@@ -242,11 +242,11 @@ async function prerender() {
     // Inject genuine semantic visible HTML content into <div id="root">
     html = html.replace(
       '<div id="root"></div>',
-      \`<div id="root">\${meta.html}</div>\`
+      `<div id="root">${meta.html}</div>`
     );
 
     // Determine output path
-    let routePath = route === '/' ? '/index.html' : \`\${route}/index.html\`;
+    let routePath = route === '/' ? '/index.html' : `${route}/index.html`;
     const filePath = path.join(distDir, routePath);
     const dirPath = path.dirname(filePath);
     
@@ -257,7 +257,7 @@ async function prerender() {
     
     // Write the injected HTML
     fs.writeFileSync(filePath, html);
-    console.log(\`Saved \${filePath}\`);
+    console.log(`Saved ${filePath}`);
   }
 
   console.log('Static SEO injection completed successfully.');
