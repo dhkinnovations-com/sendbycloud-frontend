@@ -36,11 +36,22 @@ async function prerender() {
     console.log(`Server running on http://localhost:${port} for prerendering`);
   });
 
+  const isLocal = process.platform === 'darwin' || process.platform === 'win32';
+  
+  let executablePath;
+  if (isLocal) {
+    executablePath = process.platform === 'darwin' 
+      ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+      : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  } else {
+    executablePath = await chromium.executablePath();
+  }
+
   const browser = await puppeteer.launch({ 
-    args: chromium.args,
+    args: isLocal ? ['--no-sandbox'] : chromium.args,
     defaultViewport: chromium.defaultViewport,
-    executablePath: await chromium.executablePath(),
-    headless: chromium.headless,
+    executablePath,
+    headless: isLocal ? 'new' : chromium.headless,
   });
   const page = await browser.newPage();
 
