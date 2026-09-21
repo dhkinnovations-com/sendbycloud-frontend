@@ -55,6 +55,14 @@ const routes = {
     h1: 'Acceptable Use Policy',
     content: 'Guidelines and acceptable use policies for the SendByCloud platform.',
     canonical: 'https://www.sendbycloud.com/acceptable-use'
+  },
+  '/cookie-policy': {
+    title: 'Cookie Policy | SendByCloud',
+    description: 'SendByCloud Cookie Policy.',
+    h1: 'Cookie Policy',
+    content: 'Information about how SendByCloud uses cookies.',
+    canonical: 'https://www.sendbycloud.com/cookie-policy',
+    noindex: true
   }
 };
 
@@ -72,7 +80,10 @@ async function prerender() {
     <meta property="og:title" content="${meta.title}" />
     <meta property="og:description" content="${meta.description}" />
     <meta property="og:url" content="${meta.canonical}" />
-    <link rel="canonical" href="${meta.canonical}" />`
+    <meta name="twitter:title" content="${meta.title}" />
+    <meta name="twitter:description" content="${meta.description}" />
+    <link rel="canonical" href="${meta.canonical}" />
+    ${meta.noindex ? '<meta name="robots" content="noindex, follow" />' : ''}`
     );
     
     // For homepage, we also inject the structured data
