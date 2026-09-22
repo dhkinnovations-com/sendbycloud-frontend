@@ -6,6 +6,6 @@
     { "source": "/reset-password", "destination": "/index.html" },
     { "source": "/verify-email", "destination": "/index.html" },
     { "source": "/downloads", "destination": "/index.html" },
-    { "source": "/(?<id>[a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9])", "destination": "/index.html" }
+    { "source": "/([a-zA-Z0-9]{8})", "destination": "/index.html" }
   ]
 }
