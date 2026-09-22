@@ -1,7 +1,7 @@
 /* eslint-disable */
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { Plus, File, Folder, Video, Link, Loader2, X } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { formatBytes } from '../../../shared/utils/formatBytes';

@@ -47,6 +47,21 @@ const routes = {
       </main>
     `
   },
+  '/send-large-files': {
+    title: 'Send Large Files Free | Transfer Up to 30GB | SendByCloud',
+    description: 'Send large files up to 30GB for free with SendByCloud. Securely share big files, videos, and folders that are too large for email attachments.',
+    canonical: 'https://www.sendbycloud.com/send-large-files',
+    html: `
+      <main class="min-h-screen pt-32 px-6 text-center max-w-4xl mx-auto">
+        <h1 class="text-5xl font-bold mb-8">Send Large Files Securely.</h1>
+        <p class="text-lg text-gray-600 mb-8 leading-relaxed">Send and share large files securely with SendByCloud. Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB. Fast, professional, and built for your biggest projects.</p>
+        <div class="flex gap-4 justify-center">
+          <a href="/" class="bg-[#2e3d8e] text-white px-8 py-4 rounded-xl font-semibold">Send Large Files</a>
+          <a href="/register" class="border border-slate-300 text-slate-700 px-8 py-4 rounded-xl font-semibold">Create a Free Account</a>
+        </div>
+      </main>
+    `
+  },
   '/contact': {
     title: 'Contact Us | SendByCloud',
     description: 'Get in touch with the SendByCloud team.',

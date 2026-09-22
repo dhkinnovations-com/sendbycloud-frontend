@@ -1,0 +1,283 @@
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
+import { ChevronDown, UploadCloud, Link as LinkIcon, Send, CheckCircle } from 'lucide-react';
+import Footer from '../../../shared/components/Footer';
+
+const FAQItem = ({ question, answer }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className="border-b border-slate-200 dark:border-white/10">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
+        aria-expanded={isOpen}
+      >
+        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
+        <ChevronDown
+          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="overflow-hidden"
+          >
+            <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
+              {answer}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const SendLargeFiles = () => {
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+      <Helmet>
+        <title>Send Large Files Free | Transfer Up to 30GB | SendByCloud</title>
+        <meta name="description" content="Send large files up to 30GB for free with SendByCloud. Securely share big files, videos, and folders that are too large for email attachments." />
+        <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
+        <meta name="robots" content="index, follow" />
+      </Helmet>
+
+      {/* Ambient Glow */}
+      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
+
+      <main className="relative z-10">
+        {/* 1. Hero Section */}
+        <section className="pt-24 pb-20 md:pt-32 md:pb-28 px-5">
+          <motion.div initial="hidden" animate="visible" variants={containerVariants} className="max-w-[1000px] mx-auto text-center">
+            <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,72px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
+              Send Large Files <em className="italic text-[#2e3d8e] font-semibold pr-2">Securely.</em>
+            </motion.h1>
+            <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
+              Send and share large files securely with SendByCloud. Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB. Fast, professional, and built for your biggest projects.
+            </motion.p>
+            <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+                <span className="relative z-10 flex items-center gap-2">Send Large Files</span>
+              </Link>
+            </motion.div>
+          </motion.div>
+        </section>
+
+        {/* 2. Problem/Benefit Section */}
+        <section className="py-20 md:py-28 px-5 bg-white dark:bg-zinc-900/50">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto text-center">
+            <motion.div variants={itemVariants} className="mb-12">
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1] mb-4">
+                Files too large for email?
+              </h2>
+              <p className="text-[17px] text-slate-600 dark:text-[#8b92b3] max-w-[700px] mx-auto">
+                Email attachments are usually limited to 25MB. When your video, presentation, or folder exceeds that limit, SendByCloud delivers it securely and professionally. Move beyond bounce-backs and file size errors.
+              </p>
+            </motion.div>
+          </motion.div>
+        </section>
+
+        {/* 3. Four-step “How it works” section */}
+        <section className="py-20 md:py-28 px-5">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
+            <motion.div variants={itemVariants} className="text-center mb-16">
+              <span className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-4">How It Works</span>
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Four simple steps to <em className="italic text-[#2e3d8e] font-semibold pr-1">send big files.</em></h2>
+            </motion.div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+              {[
+                { icon: <UploadCloud />, title: "1. Upload", desc: "Select your large files or folders." },
+                { icon: <LinkIcon />, title: "2. Choose Method", desc: "Enter an email or generate a sharing link." },
+                { icon: <Send />, title: "3. Transfer", desc: "Click Transfer to securely upload your files." },
+                { icon: <CheckCircle />, title: "4. Deliver", desc: "Your recipient gets a professional download page." }
+              ].map((step, idx) => (
+                <motion.div key={idx} variants={itemVariants} className="bg-white dark:bg-zinc-900 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
+                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                    {step.icon}
+                  </div>
+                  <h3 className="text-xl font-bold mb-2">{step.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-[#8b92b3]">{step.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+            
+            <motion.div variants={itemVariants} className="mt-12 text-center">
+              <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+                Upload and Share Your Files
+              </Link>
+            </motion.div>
+          </motion.div>
+        </section>
+
+        {/* 4. Feature/control cards */}
+        <section className="py-20 md:py-28 px-5 bg-white dark:bg-zinc-900/50">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
+            <motion.div variants={itemVariants} className="text-center mb-16">
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Powerful features for <em className="italic text-[#2e3d8e] font-semibold pr-1">large transfers.</em></h2>
+            </motion.div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[
+                { title: "Up to 30GB per file", desc: "Send massive individual files without splitting them up." },
+                { title: "10GB multi-file transfers", desc: "Send entire project directories in one go." },
+                { title: "Review before sending", desc: "Check every filename, size, and total count before the upload starts." },
+                { title: "Password protection", desc: "Keep your sensitive deliveries secure with custom passwords." },
+                { title: "Custom expiry", desc: "Set links to expire when you want them to." },
+                { title: "Disable downloads", desc: "Share supported files for online preview only." }
+              ].map((feature, idx) => (
+                <motion.div key={idx} variants={itemVariants} className="p-6 border border-slate-200 dark:border-white/10 rounded-2xl">
+                  <h3 className="text-lg font-bold mb-2">{feature.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-[#8b92b3]">{feature.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </section>
+
+        {/* 5. Professional use-cases & 6. Large-video delivery & 7. Recipient-experience */}
+        <section className="py-20 md:py-28 px-5">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
+              <motion.div variants={itemVariants}>
+                <h3 className="text-3xl font-bold mb-4">Built for Professional Deliveries</h3>
+                <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-6">
+                  Whether you're delivering final client assets, sending RAW photography, or sharing high-resolution design files, SendByCloud ensures your work arrives safely and looks great doing it. 
+                </p>
+                <Link to="/register" className="text-[#2e3d8e] dark:text-blue-400 font-semibold hover:underline">
+                  Create a Free Account
+                </Link>
+              </motion.div>
+              <motion.div variants={itemVariants} className="bg-slate-200 dark:bg-white/5 rounded-2xl h-[300px] flex items-center justify-center">
+                <span className="text-slate-400 dark:text-slate-600">Professional Use Cases</span>
+              </motion.div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
+              <motion.div variants={itemVariants} className="order-2 md:order-1 bg-slate-200 dark:bg-white/5 rounded-2xl h-[300px] flex items-center justify-center">
+                <span className="text-slate-400 dark:text-slate-600">Video Delivery</span>
+              </motion.div>
+              <motion.div variants={itemVariants} className="order-1 md:order-2">
+                <h3 className="text-3xl font-bold mb-4">Large Video Delivery</h3>
+                <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
+                  Video files are notoriously large. SendByCloud handles massive video files with ease. Supported video formats can even be previewed directly in the browser by your recipient, saving them from downloading huge files just to review them.
+                </p>
+              </motion.div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+              <motion.div variants={itemVariants}>
+                <h3 className="text-3xl font-bold mb-4">A Better Recipient Experience</h3>
+                <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
+                  Your clients don't need an account to download the files you send. They get a clean, ad-free download page that focuses entirely on your work. It's fast, professional, and frictionless.
+                </p>
+              </motion.div>
+              <motion.div variants={itemVariants} className="bg-slate-200 dark:bg-white/5 rounded-2xl h-[300px] flex items-center justify-center">
+                <span className="text-slate-400 dark:text-slate-600">Recipient Experience</span>
+              </motion.div>
+            </div>
+          </motion.div>
+        </section>
+
+        {/* 9. FAQ accordion */}
+        <section className="py-20 md:py-28 px-5 bg-slate-100/50 dark:bg-zinc-900/30">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
+            <motion.div variants={itemVariants} className="text-center mb-16">
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Frequently asked questions</h2>
+            </motion.div>
+            
+            <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
+              <FAQItem 
+                question="How can I send a file that is too large for email?" 
+                answer="Upload the file to SendByCloud, create a sharing link and send that link to your recipient. This avoids trying to attach the large file directly to an email."
+              />
+              <FAQItem 
+                question="What size files can I send with SendByCloud?" 
+                answer="Guest use is currently available up to 7GB on a temporary basis. Registered free accounts currently receive 30GB of storage during the beta or introductory period. SendByCloud supports a single file up to 30GB and multiple-file transfers up to 10GB, subject to the applicable account limits."
+              />
+              <FAQItem 
+                question="Can I preview my files before sharing them?" 
+                answer="Yes. Senders can preview supported content after upload and check the delivery before sharing the link. Recipients can also preview supported files before downloading."
+              />
+              <FAQItem 
+                question="Can I send large video files?" 
+                answer="Yes. You can upload and share large video files through a transfer link. Supported videos can also be processed for online preview."
+              />
+              <FAQItem 
+                question="Can I protect a large-file transfer with a password?" 
+                answer="Yes. Password protection can be added to a transfer so recipients must enter the correct password before accessing the shared files."
+              />
+              <FAQItem 
+                question="Can a file-sharing link expire automatically?" 
+                answer="Yes. You can apply an expiry to a transfer so the link remains active only for the selected period."
+              />
+              <FAQItem 
+                question="Can I allow only one download?" 
+                answer="Yes. The one-time download option can make the transfer unavailable after the permitted download has been used."
+              />
+              <FAQItem 
+                question="Can I prevent recipients from downloading a shared file?" 
+                answer="Yes. For supported preview formats, you can disable the download option and share the file for online preview. This removes the normal download button, although it cannot prevent screen capture or every possible method of copying content."
+              />
+              <FAQItem 
+                question="Does the recipient need a SendByCloud account?" 
+                answer="Recipients can access a shared transfer link without creating an account, subject to any password or access controls applied by the sender."
+              />
+              <FAQItem 
+                question="Can I see whether a transfer was accessed?" 
+                answer="Registered users can use transfer analytics to review activity associated with their shared deliveries."
+              />
+            </motion.div>
+          </motion.div>
+        </section>
+
+        {/* 8. Final CTA section */}
+        <section className="py-24 md:py-32 px-5 text-center">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
+            <motion.h2 variants={itemVariants} className="text-[clamp(32px,5vw,48px)] font-bold tracking-tight leading-[1.05] mb-6">
+              Start sending large files
+            </motion.h2>
+            <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
+              Move beyond email attachment limits and deliver your files through a secure, professional sharing link. Guest users can send files without registration, with temporary guest use currently available up to 7GB. Registered free users currently receive 30GB of storage during the beta or introductory period.
+            </motion.p>
+            <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+                <span className="relative z-10">Send Your Files</span>
+              </Link>
+              <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-blue-600 dark:hover:border-[#4f6ef7] text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
+                Create a Free Account
+              </Link>
+            </motion.div>
+          </motion.div>
+        </section>
+      </main>
+
+      {/* 10. Existing website footer */}
+      <Footer />
+    </div>
+  );
+};
+
+export default SendLargeFiles;

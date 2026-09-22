@@ -9,7 +9,8 @@ const pages = [
   { file: 'SiteCookiesInfo.jsx', path: '/cookie-policy', title: 'Cookie Policy | SendByCloud', desc: 'SendByCloud Cookie Policy.' },
   { file: 'Downloads.jsx', path: '/downloads', title: 'Downloads | SendByCloud', desc: 'Download SendByCloud desktop apps.' },
   { file: 'AUP.jsx', path: '/acceptable-use', title: 'Acceptable Use Policy | SendByCloud', desc: 'SendByCloud Acceptable Use Policy.' },
-  { file: 'Privacy.jsx', path: '/privacy', title: 'Privacy Policy | SendByCloud', desc: 'SendByCloud Privacy Policy.' }
+  { file: 'Privacy.jsx', path: '/privacy', title: 'Privacy Policy | SendByCloud', desc: 'SendByCloud Privacy Policy.' },
+  { file: 'SendLargeFiles.jsx', path: '/send-large-files', title: 'Send Large Files Free | Transfer Up to 30GB | SendByCloud', desc: 'Send large files up to 30GB for free with SendByCloud. Securely share big files, videos, and folders that are too large for email attachments.' }
 ];
 
 pages.forEach(page => {

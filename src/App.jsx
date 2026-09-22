@@ -38,6 +38,7 @@ const Contact = lazy(() => import('./features/info/pages/Contact'));
 const CookiePolicy = lazy(() => import('./features/info/pages/SiteCookiesInfo'));
 const AUP = lazy(() => import('./features/info/pages/AUP'));
 const Downloads = lazy(() => import('./features/info/pages/Downloads'));
+const SendLargeFiles = lazy(() => import('./features/info/pages/SendLargeFiles'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 const AppContent = () => {
@@ -147,6 +148,7 @@ const AppContent = () => {
           <Route path="/cookie-policy" element={<CookiePolicy />} />
           <Route path="/acceptable-use" element={<AUP />} />
           <Route path="/downloads" element={<Downloads />} />
+          <Route path="/send-large-files" element={<SendLargeFiles />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
