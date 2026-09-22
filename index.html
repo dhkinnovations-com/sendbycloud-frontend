@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="en" style="background:#f0f4f9;">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/fevicon-white.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f0f4f9" />
     <title>SendByCloud</title>
     <meta name="google-site-verification" content="LNbYd9roJZdLDdO5IQpJh3SnVrJeD2Xk1-VmxczgfzU" />
     <meta property="og:image" itemprop="image" content="https://www.sendbycloud.com/og-image.png" />
@@ -15,11 +14,36 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.png" />
 
-  
+    <!-- No-flash theme script: runs synchronously before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('theme');
+          var isDark =
+            saved === 'dark' ||
+            ((!saved || saved === 'system') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+          var html = document.documentElement;
+          if (isDark) {
+            html.classList.add('dark');
+            html.style.background = '#09090b';
+            document.addEventListener('DOMContentLoaded', function () {
+              document.body.style.background = '#09090b';
+              document.body.style.backgroundImage = 'none';
+            });
+          } else {
+            html.classList.add('light');
+            html.style.background = '#f0f4f9';
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <link rel="apple-touch-icon" href="/fevicon-white.png" />
     <script async defer src="https://apis.google.com/js/api.js"></script>
   </head>
-  <body style="margin:0;background:#f0f4f9;background-image:linear-gradient(135deg,#f0f4f9 0%,#d6e4f9 100%);min-height:100vh;">
+  <body style="margin:0;min-height:100vh;">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
