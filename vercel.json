@@ -1,11 +1,6 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/my-account(.*)", "destination": "/index.html" },
-    { "source": "/transfer(.*)", "destination": "/index.html" },
-    { "source": "/reset-password", "destination": "/index.html" },
-    { "source": "/verify-email", "destination": "/index.html" },
-    { "source": "/downloads", "destination": "/index.html" },
-    { "source": "/([a-zA-Z0-9]{8})", "destination": "/index.html" }
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
