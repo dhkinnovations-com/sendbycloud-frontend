@@ -175,6 +175,20 @@ const routes = {
           <a href="/login" class="text-blue-600 hover:underline block mt-4">Back to Sign In</a>
         </div>
       </main>
+  },
+  '/404': {
+    title: 'Page Not Found - SendByCloud',
+    description: '',
+    canonical: 'https://www.sendbycloud.com/404',
+    noindex: true,
+    isAuth: true,
+    html: `
+      <main class="min-h-screen flex items-center justify-center">
+        <div class="text-center">
+          <h1 class="text-3xl font-bold mb-4">404 - Page Not Found</h1>
+          <a href="/" class="text-blue-600 hover:underline block mt-4">Return Home</a>
+        </div>
+      </main>
     `
   }
 };
@@ -246,7 +260,11 @@ async function prerender() {
     );
 
     // Determine output path
-    let routePath = route === '/' ? '/index.html' : `${route}/index.html`;
+    let routePath;
+    if (route === '/') routePath = '/index.html';
+    else if (route === '/404') routePath = '/404.html';
+    else routePath = `${route}/index.html`;
+    
     const filePath = path.join(distDir, routePath);
     const dirPath = path.dirname(filePath);
     
