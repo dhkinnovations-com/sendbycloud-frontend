@@ -175,6 +175,7 @@ const routes = {
           <a href="/login" class="text-blue-600 hover:underline block mt-4">Back to Sign In</a>
         </div>
       </main>
+    `
   },
   '/404': {
     title: 'Page Not Found - SendByCloud',
