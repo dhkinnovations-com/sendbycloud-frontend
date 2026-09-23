@@ -59,10 +59,12 @@ const SendLargeFiles = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
       <Helmet>
-        <title>Send Large Files Free | Transfer Up to 30GB | SendByCloud</title>
-        <meta name="description" content="Send large files up to 30GB for free with SendByCloud. Securely share big files, videos, and folders that are too large for email attachments." />
+        <title>Send Large Files Online Securely | SendByCloud</title>
+        <meta name="description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
         <meta property="og:title" content="Send Large Files Online Securely | SendByCloud" />
         <meta property="og:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
+        <meta name="twitter:title" content="Send Large Files Online Securely | SendByCloud" />
+        <meta name="twitter:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
         <meta name="robots" content="index, follow" />
       </Helmet>
@@ -75,7 +77,7 @@ const SendLargeFiles = () => {
         <section className="pt-24 pb-20 md:pt-32 md:pb-28 px-5">
           <motion.div initial="hidden" animate="visible" variants={containerVariants} className="max-w-[1000px] mx-auto text-center">
             <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,72px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
-              Send Large Files <em className="italic text-[#2e3d8e] font-semibold pr-2">Securely.</em>
+              Send Large Files Online <em className="italic text-[#2e3d8e] font-semibold pr-2">with Confidence</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
               Send and share large files securely with SendByCloud. Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB. Fast, professional, and built for your biggest projects.
@@ -146,7 +148,7 @@ const SendLargeFiles = () => {
               {[
                 { title: "Up to 30GB per file", desc: "Send massive individual files without splitting them up." },
                 { title: "10GB multi-file transfers", desc: "Send entire project directories in one go." },
-                { title: "Preview before sharing", desc: "Check every filename, size, and total count before the upload starts." },
+                { title: "Preview before sharing", desc: "Preview supported files after upload and confirm the delivery before sharing the link." },
                 { title: "Password protection", desc: "Keep your sensitive deliveries secure with custom passwords." },
                 { title: "Custom expiry", desc: "Set links to expire when you want them to." },
                 { title: "Disable downloads", desc: "Share supported files for online preview only." }
