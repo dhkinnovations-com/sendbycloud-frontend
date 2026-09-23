@@ -11,8 +11,8 @@ import Footer from '../../../shared/components/Footer';
 // Use placeholders/existing assets as assumed
 import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
 import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgFileLight from '../../../assets/send-large-files-file-preview.webp';
-import imgFileDark from '../../../assets/send-large-files-file-preview-dark.webp';
+import imgFileLight from '../../../assets/send-large-files-video-preview.webp';
+import imgFileDark from '../../../assets/send-large-files-video-preview-dark.webp';
 import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
 import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
 

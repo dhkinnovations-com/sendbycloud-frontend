@@ -12,79 +12,84 @@ const Footer = () => {
 
     return (
         <footer className="w-full mt-8 md:mt-12 pb-8 px-4 md:px-12 lg:px-20 mx-auto relative text-left">
-            <div className="flex flex-col md:flex-row max-w-[1200px] mx-auto w-full bg-white dark:bg-[#0f111a] border border-slate-200 dark:border-[#1e2136] rounded-[32px] p-8 md:p-12 lg:p-16 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none">
-                
-                {/* Brand Section - Left Half */}
-                <div className="w-full md:w-1/2 flex flex-col md:pr-16">
-                    <div className="flex items-center gap-2 mb-3">
-                        <Link to="/" className="flex shrink-0 hover:scale-[1.02] active:scale-95 transition-transform">
-                            <img src={logoLightMode} alt="SendByCloud" className="h-[48px] w-auto object-contain dark:hidden" />
-                            <img src={logoDarkMode} alt="SendByCloud" className="h-[48px] w-auto object-contain hidden dark:block" />
-                        </Link>
+            <div className="flex flex-col max-w-[1200px] mx-auto w-full bg-white dark:bg-[#0f111a] border border-slate-200 dark:border-[#1e2136] rounded-[32px] p-8 md:p-12 lg:p-16 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none">
+
+                {/* Top Section */}
+                <div className="flex flex-col md:flex-row w-full mb-8 lg:mb-12">
+
+                    {/* Brand Section - Left */}
+                    <div className="w-full md:w-1/3 flex flex-col md:pr-12 mb-10 md:mb-0">
+                        <div className="flex items-center gap-2 mb-3">
+                            <Link to="/" className="flex shrink-0 hover:scale-[1.02] active:scale-95 transition-transform">
+                                <img src={logoLightMode} alt="SendByCloud" className="h-[48px] w-auto object-contain dark:hidden" />
+                                <img src={logoDarkMode} alt="SendByCloud" className="h-[48px] w-auto object-contain hidden dark:block" />
+                            </Link>
+                        </div>
+                        <p className="text-slate-500 dark:text-gray-400 text-[14px] font-medium leading-relaxed max-w-[260px]">
+                            A clean cloud delivery platform for sending large files, previewing work, and managing access with confidence.
+                        </p>
                     </div>
-                    <p className="text-slate-500 dark:text-gray-400 text-[14px] font-medium leading-relaxed max-w-[320px]">
-                        A clean cloud delivery platform for sending large files, previewing work, and managing access with confidence.
+
+                    {/* Links Section - Right */}
+                    <div className="w-full md:w-2/3 flex flex-wrap sm:flex-nowrap justify-start sm:justify-end gap-10 sm:gap-8 lg:gap-12">
+                        {/* Product */}
+                        <div className="flex flex-col gap-3 min-w-[140px]">
+                            <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
+                            <ul className="flex flex-col gap-2">
+                                <li><Link to="/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</Link></li>
+                                <li><Link to="/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</Link></li>
+                                <li><Link to="/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</Link></li>
+                                <li><Link to="/audio-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Audio File Sharing</Link></li>
+                                <li><Link to="/downloads" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Downloads</Link></li>
+                            </ul>
+                        </div>
+
+                        {/* Solutions */}
+                        <div className="flex flex-col gap-3 min-w-[110px]">
+                            <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Solutions</h4>
+                            <ul className="flex flex-col gap-2">
+                                <li><Link to="/file-sharing-for-video-editors" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video Editors</Link></li>
+                                <li><Link to="/file-sharing-for-photographers" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Photographers</Link></li>
+                                <li><Link to="/file-sharing-for-agencies" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Agencies</Link></li>
+                            </ul>
+                        </div>
+
+                        {/* Company */}
+                        <div className="flex flex-col gap-3 min-w-[100px]">
+                            <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Company</h4>
+                            <ul className="flex flex-col gap-2">
+                                <li><Link to="/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</Link></li>
+                                <li><Link to="/contact" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Contact Us</Link></li>
+                                <li>
+                                    <button
+                                        onClick={() => setIsFeedbackModalOpen(true)}
+                                        className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors text-left"
+                                    >
+                                        Feedback
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        {/* Legal */}
+                        <div className="flex flex-col gap-3 min-w-[130px]">
+                            <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
+                            <ul className="flex flex-col gap-2">
+                                <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</Link></li>
+                                <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
+                                <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Acceptable Use Policy</Link></li>
+                                <li><Link to="/cookie-policy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Cookie Policy</Link></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Bottom Bar - Inside container */}
+                <div className="w-full pt-8 border-t border-slate-200 dark:border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <p className="text-slate-400 dark:text-gray-500 text-[13px] font-medium">
+                        © 2026 SendByCloud. All rights reserved.
                     </p>
                 </div>
-
-                {/* Links Section - Right Half */}
-                <div className="w-full md:w-1/2 flex flex-wrap sm:flex-nowrap justify-start sm:justify-end gap-10 sm:gap-8 lg:gap-12 mt-12 md:mt-0">
-                    {/* Product */}
-                    <div className="flex flex-col gap-3 min-w-[120px]">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
-                        <ul className="flex flex-col gap-2">
-                            <li><Link to="/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</Link></li>
-                            <li><Link to="/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</Link></li>
-                            <li><Link to="/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</Link></li>
-                            <li><Link to="/downloads" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Downloads</Link></li>
-                        </ul>
-                    </div>
-
-                    {/* Solutions */}
-                    <div className="flex flex-col gap-3 min-w-[100px]">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Solutions</h4>
-                        <ul className="flex flex-col gap-2">
-                            <li><Link to="/file-sharing-for-video-editors" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video Editors</Link></li>
-                            <li><Link to="/file-sharing-for-photographers" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Photographers</Link></li>
-                            <li><Link to="/file-sharing-for-agencies" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Agencies</Link></li>
-                        </ul>
-                    </div>
-
-                    {/* Company */}
-                    <div className="flex flex-col gap-3 min-w-[90px]">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Company</h4>
-                        <ul className="flex flex-col gap-2">
-                            <li><Link to="/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</Link></li>
-                            <li><Link to="/contact" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Contact Us</Link></li>
-                            <li>
-                                <button 
-                                    onClick={() => setIsFeedbackModalOpen(true)}
-                                    className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors text-left"
-                                >
-                                    Feedback
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-
-                    {/* Legal */}
-                    <div className="flex flex-col gap-3 min-w-[120px]">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
-                        <ul className="flex flex-col gap-2">
-                            <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</Link></li>
-                            <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
-                            <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Acceptable Use Policy</Link></li>
-                            <li><Link to="/cookie-policy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Cookie Policy</Link></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
-            {/* Bottom Bar */}
-            <div className="max-w-[1100px] mx-auto w-full mt-6 flex flex-col md:flex-row items-center justify-between gap-4 px-4">
-                <p className="text-slate-400 dark:text-gray-500 text-[12px] font-medium">
-                    © 2026 SendByCloud. All rights reserved.
-                </p>
             </div>
 
             {/* Chatbot-style Feedback Widget (Only visible when opened from footer) */}
