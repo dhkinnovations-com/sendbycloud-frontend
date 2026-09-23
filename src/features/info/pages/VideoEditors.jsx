@@ -11,6 +11,8 @@ import Footer from '../../../shared/components/Footer';
 // Use placeholders/existing assets as assumed
 import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
 import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
+import imgSeoLight from '../../../assets/seo/file-sharing-video-editors-light.webp';
+import imgSeoDark from '../../../assets/seo/file-sharing-video-editors-dark.webp';
 import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
 import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
 import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
@@ -174,6 +176,10 @@ const VideoEditors = () => {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Multiple-file delivery</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Access controls</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Recipient activity</span>
+            </motion.div>
+            <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
+              <img src={imgSeoLight} alt="SendByCloud File Sharing for Video Editors interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
+              <img src={imgSeoDark} alt="SendByCloud File Sharing for Video Editors interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
             </motion.div>
           </motion.div>
         </section>

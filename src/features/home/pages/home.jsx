@@ -1,5 +1,3 @@
-/* eslint-disable */
-// NPM Packages
 import {
     useState,
     useRef,

@@ -11,8 +11,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
+import imgProfLight from '../../../assets/seo/secure-file-sharing-light.webp';
+import imgProfDark from '../../../assets/seo/secure-file-sharing-dark.webp';
 import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
 import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
 import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
@@ -218,8 +218,8 @@ const SecureFileSharing = () => {
 
             {/* Visual A Placeholder */}
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgProfLight} alt="SendByCloud secure file-sharing controls for password, expiry and one-time download" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgProfDark} alt="SendByCloud secure file-sharing controls for password, expiry and one-time download" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <img src={imgProfLight} alt="SendByCloud Secure File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
+              <img src={imgProfDark} alt="SendByCloud Secure File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
             </motion.div>
           </motion.div>
         </section>
