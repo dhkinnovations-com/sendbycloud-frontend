@@ -5,6 +5,7 @@ import {
 import { BASE_URL } from "./constant";
 import { logOut, setToken } from "../store/authSlice";
 
+//
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
   credentials: "include",
