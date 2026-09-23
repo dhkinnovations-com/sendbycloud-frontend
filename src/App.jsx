@@ -44,6 +44,7 @@ const SendLargeVideoFiles = lazy(() => import('./features/info/pages/SendLargeVi
 const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileSharing'));
 const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
 const Photographers = lazy(() => import('./features/info/pages/Photographers'));
+const Agencies = lazy(() => import('./features/info/pages/Agencies'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 const AppContent = () => {
@@ -159,6 +160,7 @@ const AppContent = () => {
           <Route path="/audio-file-sharing" element={<AudioFileSharing />} />
           <Route path="/file-sharing-for-video-editors" element={<VideoEditors />} />
           <Route path="/file-sharing-for-photographers" element={<Photographers />} />
+          <Route path="/file-sharing-for-agencies" element={<Agencies />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -126,6 +126,12 @@ const routes = {
     description: 'Deliver high-resolution photos and project files through clean share links with image preview, access controls and delivery tracking.',
     canonical: 'https://www.sendbycloud.com/file-sharing-for-photographers',
     html: ''
+  },
+  '/file-sharing-for-agencies': {
+    title: 'File Sharing for Agencies | SendByCloud',
+    description: 'Deliver files and assets to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity.',
+    canonical: 'https://www.sendbycloud.com/file-sharing-for-agencies',
+    html: ''
   }
 };
 
