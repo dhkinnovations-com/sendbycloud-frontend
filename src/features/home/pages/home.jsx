@@ -1101,27 +1101,7 @@ const Home = () => {
                         </motion.div>
                     </main>
 
-                    {/* SEO Links */}
-                    <div className="fixed bottom-4 left-4 z-[100] flex flex-col gap-1">
-                        <a href="/send-large-files" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                            Send Large Files
-                        </a>
-                        <a href="/secure-file-sharing" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                            Secure File Sharing
-                        </a>
-                        <a href="/send-large-video-files" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                            Send Large Video Files
-                        </a>
-                        <a href="/audio-file-sharing" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                            Audio File Sharing
-                        </a>
-                        <a href="/file-sharing-for-video-editors" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                            File Sharing for Video Editors
-                        </a>
-                        <a href="/file-sharing-for-photographers" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
-                            File Sharing for Photographers
-                        </a>
-                    </div>
+
 
                     {/* Chatbot-style Feedback Widget */}
                     {!isPreviewOpen && (
