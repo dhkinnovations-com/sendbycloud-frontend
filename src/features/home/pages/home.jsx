@@ -1101,6 +1101,13 @@ const Home = () => {
                         </motion.div>
                     </main>
 
+                    {/* SEO Links */}
+                    <div className="fixed bottom-4 left-4 z-[100]">
+                        <a href="/send-large-files" className="text-xs text-slate-400/50 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+                            Send Large Files
+                        </a>
+                    </div>
+
                     {/* Chatbot-style Feedback Widget */}
                     {!isPreviewOpen && (
                         <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">

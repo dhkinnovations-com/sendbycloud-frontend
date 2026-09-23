@@ -4,6 +4,12 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { ChevronDown, UploadCloud, Link as LinkIcon, Send, CheckCircle } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
+import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
+import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
+import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
+import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
+import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
+import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -21,21 +27,16 @@ const FAQItem = ({ question, answer }) => {
           }`}
         />
       </button>
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-              {answer}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div
+        initial={false}
+        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+        transition={{ duration: 0.3 }}
+        className="overflow-hidden"
+      >
+        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
+          {answer}
+        </div>
+      </motion.div>
     </div>
   );
 };
@@ -60,6 +61,8 @@ const SendLargeFiles = () => {
       <Helmet>
         <title>Send Large Files Free | Transfer Up to 30GB | SendByCloud</title>
         <meta name="description" content="Send large files up to 30GB for free with SendByCloud. Securely share big files, videos, and folders that are too large for email attachments." />
+        <meta property="og:title" content="Send Large Files Online Securely | SendByCloud" />
+        <meta property="og:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
         <meta name="robots" content="index, follow" />
       </Helmet>
@@ -143,7 +146,7 @@ const SendLargeFiles = () => {
               {[
                 { title: "Up to 30GB per file", desc: "Send massive individual files without splitting them up." },
                 { title: "10GB multi-file transfers", desc: "Send entire project directories in one go." },
-                { title: "Review before sending", desc: "Check every filename, size, and total count before the upload starts." },
+                { title: "Preview before sharing", desc: "Check every filename, size, and total count before the upload starts." },
                 { title: "Password protection", desc: "Keep your sensitive deliveries secure with custom passwords." },
                 { title: "Custom expiry", desc: "Set links to expire when you want them to." },
                 { title: "Disable downloads", desc: "Share supported files for online preview only." }
@@ -170,14 +173,16 @@ const SendLargeFiles = () => {
                   Create a Free Account
                 </Link>
               </motion.div>
-              <motion.div variants={itemVariants} className="bg-slate-200 dark:bg-white/5 rounded-2xl h-[300px] flex items-center justify-center">
-                <span className="text-slate-400 dark:text-slate-600">Professional Use Cases</span>
+              <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
+                <img src={imgProfLight} alt="Secure delivery of large creative project files through SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
+                <img src={imgProfDark} alt="Secure delivery of large creative project files through SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
               </motion.div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
-              <motion.div variants={itemVariants} className="order-2 md:order-1 bg-slate-200 dark:bg-white/5 rounded-2xl h-[300px] flex items-center justify-center">
-                <span className="text-slate-400 dark:text-slate-600">Video Delivery</span>
+              <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
+                <img src={imgVideoLight} alt="Large video file delivered securely for online preview" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
+                <img src={imgVideoDark} alt="Large video file delivered securely for online preview" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h3 className="text-3xl font-bold mb-4">Large Video Delivery</h3>
@@ -194,8 +199,9 @@ const SendLargeFiles = () => {
                   Your clients don't need an account to download the files you send. They get a clean, ad-free download page that focuses entirely on your work. It's fast, professional, and frictionless.
                 </p>
               </motion.div>
-              <motion.div variants={itemVariants} className="bg-slate-200 dark:bg-white/5 rounded-2xl h-[300px] flex items-center justify-center">
-                <span className="text-slate-400 dark:text-slate-600">Recipient Experience</span>
+              <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
+                <img src={imgRecipLight} alt="Secure recipient page with file previews and download controls" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
+                <img src={imgRecipDark} alt="Secure recipient page with file previews and download controls" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
               </motion.div>
             </div>
           </motion.div>
