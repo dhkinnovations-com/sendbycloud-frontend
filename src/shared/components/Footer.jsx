@@ -28,31 +28,34 @@ const Footer = () => {
                 </div>
 
                 {/* Links Section - Right Half */}
-                <div className="w-full md:w-1/2 flex flex-col sm:flex-row justify-end gap-10 sm:gap-12 lg:gap-20 mt-12 md:mt-0">
+                <div className="w-full md:w-1/2 flex flex-wrap sm:flex-nowrap justify-start sm:justify-end gap-10 sm:gap-8 lg:gap-12 mt-12 md:mt-0">
                     {/* Product */}
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 min-w-[120px]">
                         <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
                         <ul className="flex flex-col gap-2">
                             <li><Link to="/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</Link></li>
-                            <li><Link to="/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</Link></li>
+                            <li><Link to="/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</Link></li>
+                            <li><Link to="/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</Link></li>
                             <li><Link to="/downloads" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Downloads</Link></li>
                         </ul>
                     </div>
 
-                    {/* Legal */}
-                    <div className="flex flex-col gap-3">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
+                    {/* Solutions */}
+                    <div className="flex flex-col gap-3 min-w-[100px]">
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Solutions</h4>
                         <ul className="flex flex-col gap-2">
-                            <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</Link></li>
-                            <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
-                            <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors leading-snug inline-block">Acceptable Use &<br/>Fair Use Policy</Link></li>
+                            <li><Link to="/file-sharing-for-video-editors" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video Editors</Link></li>
+                            <li><Link to="/file-sharing-for-photographers" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Photographers</Link></li>
+                            <li><Link to="/file-sharing-for-agencies" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Agencies</Link></li>
                         </ul>
                     </div>
 
-                    {/* Support */}
-                    <div className="flex flex-col gap-3">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Support</h4>
+                    {/* Company */}
+                    <div className="flex flex-col gap-3 min-w-[90px]">
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Company</h4>
                         <ul className="flex flex-col gap-2">
+                            <li><Link to="/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</Link></li>
+                            <li><Link to="/contact" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Contact Us</Link></li>
                             <li>
                                 <button 
                                     onClick={() => setIsFeedbackModalOpen(true)}
@@ -61,14 +64,17 @@ const Footer = () => {
                                     Feedback
                                 </button>
                             </li>
-                            <li>
-                                <Link 
-                                    to="/contact"
-                                    className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors text-left"
-                                >
-                                    Contact Us
-                                </Link>
-                            </li>
+                        </ul>
+                    </div>
+
+                    {/* Legal */}
+                    <div className="flex flex-col gap-3 min-w-[120px]">
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
+                        <ul className="flex flex-col gap-2">
+                            <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</Link></li>
+                            <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
+                            <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Acceptable Use Policy</Link></li>
+                            <li><Link to="/cookie-policy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Cookie Policy</Link></li>
                         </ul>
                     </div>
                 </div>
