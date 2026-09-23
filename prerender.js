@@ -189,14 +189,7 @@ const routes = {
     canonical: 'https://www.sendbycloud.com/404',
     noindex: true,
     isAuth: true,
-    html: `
-      <main class="min-h-screen flex items-center justify-center">
-        <div class="text-center">
-          <h1 class="text-3xl font-bold mb-4">404 - Page Not Found</h1>
-          <a href="/" class="text-blue-600 hover:underline block mt-4">Return Home</a>
-        </div>
-      </main>
-    `
+    html: ``
   }
 };
 
