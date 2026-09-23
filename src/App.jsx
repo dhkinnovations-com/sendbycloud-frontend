@@ -39,6 +39,11 @@ const CookiePolicy = lazy(() => import('./features/info/pages/SiteCookiesInfo'))
 const AUP = lazy(() => import('./features/info/pages/AUP'));
 const Downloads = lazy(() => import('./features/info/pages/Downloads'));
 const SendLargeFiles = lazy(() => import('./features/info/pages/SendLargeFiles'));
+const SecureFileSharing = lazy(() => import('./features/info/pages/SecureFileSharing'));
+const SendLargeVideoFiles = lazy(() => import('./features/info/pages/SendLargeVideoFiles'));
+const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileSharing'));
+const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
+const Photographers = lazy(() => import('./features/info/pages/Photographers'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 const AppContent = () => {
@@ -149,6 +154,11 @@ const AppContent = () => {
           <Route path="/acceptable-use" element={<AUP />} />
           <Route path="/downloads" element={<Downloads />} />
           <Route path="/send-large-files" element={<SendLargeFiles />} />
+          <Route path="/secure-file-sharing" element={<SecureFileSharing />} />
+          <Route path="/send-large-video-files" element={<SendLargeVideoFiles />} />
+          <Route path="/audio-file-sharing" element={<AudioFileSharing />} />
+          <Route path="/file-sharing-for-video-editors" element={<VideoEditors />} />
+          <Route path="/file-sharing-for-photographers" element={<Photographers />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

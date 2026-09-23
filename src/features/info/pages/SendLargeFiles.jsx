@@ -159,6 +159,10 @@ const SendLargeFiles = () => {
                 </motion.div>
               ))}
             </div>
+            
+            <motion.p variants={itemVariants} className="text-center text-sm text-slate-500 dark:text-[#8b92b3] mt-10">
+              Learn more about our <Link to="/secure-file-sharing" onClick={() => { window.plausible && window.plausible('large_files_internal_link'); }} className="text-[#2e3d8e] dark:text-blue-400 hover:underline">secure file-sharing controls</Link> for your deliveries.
+            </motion.p>
           </motion.div>
         </section>
 
@@ -279,6 +283,22 @@ const SendLargeFiles = () => {
               </Link>
             </motion.div>
           </motion.div>
+        </section>
+        {/* SEO Internal Links */}
+        <section className="py-10 px-5 text-center bg-white dark:bg-zinc-950">
+          <div className="max-w-[800px] mx-auto">
+            <div className="flex flex-wrap justify-center gap-4 text-sm text-slate-500 dark:text-[#8b92b3]">
+              <Link to="/secure-file-sharing" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">Secure File Sharing</Link>
+              <span>|</span>
+              <Link to="/send-large-video-files" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">Send Large Video Files</Link>
+              <span>|</span>
+              <Link to="/audio-file-sharing" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">Audio File Sharing</Link>
+              <span>|</span>
+              <Link to="/file-sharing-for-video-editors" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">File Sharing for Video Editors</Link>
+              <span>|</span>
+              <Link to="/file-sharing-for-photographers" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">File Sharing for Photographers</Link>
+            </div>
+          </div>
         </section>
       </main>
 

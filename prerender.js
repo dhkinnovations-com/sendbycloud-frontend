@@ -183,6 +183,45 @@ const routes = {
       </main>
     `
   },
+  '/secure-file-sharing': {
+    title: 'Secure File Sharing with Access Controls | SendByCloud',
+    description: 'Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud.',
+    canonical: 'https://www.sendbycloud.com/secure-file-sharing',
+    html: `
+      <main class="min-h-screen pt-32 px-6">
+        <h1 class="text-4xl font-bold">Control Who Can Access Your Shared Files — and for How Long</h1>
+        <p>Share important files through a professional delivery link with password protection, expiry settings, one-time download controls and visible delivery activity.</p>
+        <h2>Share Important Files with More Control</h2>
+        <p>A shareable link is convenient, but important deliveries often need more than convenience. SendByCloud gives you practical controls over access duration, download availability and delivery activity, so you can choose settings that fit each transfer.</p>
+        <h2>Choose the Right Controls for Every Delivery</h2>
+        <h2>How Secure File Sharing Works</h2>
+        <h2>Let Recipients Preview Before Downloading</h2>
+        <h2>Know What Happens After You Share</h2>
+        <h2>Built for Files That Need Thoughtful Delivery</h2>
+        <h2>Simple Practices for Safer File Sharing</h2>
+        <h2>Secure File Sharing FAQs</h2>
+        <div>
+          <h3>What is secure file sharing?</h3>
+          <p>Secure file sharing uses appropriate access and availability controls when files are delivered online. With SendByCloud, available controls include password protection, link expiry, one-time download and automatic removal options.</p>
+          <h3>Can I password-protect a SendByCloud delivery?</h3>
+          <p>Yes. Selected delivery links can be protected with a password. For better handling, share the password separately from the delivery link.</p>
+          <h3>Can a shared link expire?</h3>
+          <p>Yes. SendByCloud supports link expiry according to the applicable plan and transfer rules, so the delivery does not need to remain active indefinitely.</p>
+          <h3>What is a one-time download?</h3>
+          <p>A one-time download limits the delivery to one successful download. After the permitted download event is completed, the link should no longer provide another download under that setting.</p>
+          <h3>Can SendByCloud remove a file after download?</h3>
+          <p>When automatic removal after download is enabled, the hosted file can be removed from SendByCloud after the permitted download is completed. This does not delete a copy already saved on the recipient's device.</p>
+          <h3>Can recipients preview files before downloading?</h3>
+          <p>Recipients can preview supported PDFs, images, videos, audio and compatible documents through the delivery page where browser preview is available.</p>
+          <h3>Can I see whether a file was viewed or downloaded?</h3>
+          <p>SendByCloud provides delivery-level activity for genuine recipient views and downloads, together with relevant transfer and expiry status.</p>
+          <h3>Does SendByCloud completely prevent recipients from saving or copying a file?</h3>
+          <p>Access controls can limit how a hosted delivery is opened or downloaded, but a recipient who legitimately receives a file may retain the downloaded copy. Choose the appropriate password, expiry and download settings for each delivery.</p>
+        </div>
+        <h2>Send Important Files with the Controls You Need</h2>
+      </main>
+    `
+  },
   '/404': {
     title: 'Page Not Found - SendByCloud',
     description: '',
@@ -190,6 +229,119 @@ const routes = {
     noindex: true,
     isAuth: true,
     html: ``
+  },
+  '/send-large-video-files': {
+    title: 'Send Large Video Files Online | SendByCloud',
+    description: 'Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity.',
+    canonical: 'https://www.sendbycloud.com/send-large-video-files',
+    html: `
+      <main class="min-h-screen pt-32 px-6">
+        <h1 class="text-4xl font-bold">Send Large Video Files with Preview-Ready Delivery</h1>
+        <p>Upload and deliver large video files through a clean share link. Let recipients watch supported videos in the browser before downloading and keep delivery activity visible.</p>
+        <h2>Deliver Large Videos Without a Complicated Handoff</h2>
+        <p>Video projects quickly become too large for email attachments and messaging apps. SendByCloud gives you one professional delivery link for the video and related project files, with preview, access controls and recipient activity in the same workflow.</p>
+        <h2>Preview Supported Video in the Browser</h2>
+        <p>Supported uploaded videos are processed for browser playback through HLS streaming. Once preview processing is ready, recipients can watch from the delivery page before choosing whether to download the original available file.</p>
+        <h2>Send the Video and Supporting Files Together</h2>
+        <p>Group multiple files into one organised delivery. Share the main video together with supported documents, images, audio or related project files through one clean link.</p>
+        <h2>How Video Delivery Works</h2>
+        <p>Upload or import, Wait for preview readiness, Review and protect, Share and track.</p>
+        <h2>More Control Around Video Delivery</h2>
+        <p>Password Protection, Link Expiry, One-Time Download, View and Download Activity.</p>
+        <h2>Useful for Professional Video Work</h2>
+        <p>Video Editors, Filmmakers and Production Teams, Agencies and Content Teams, Freelancers and Creators.</p>
+        <h2>Video Delivery FAQs</h2>
+        <p>Yes. Supported video can be processed for browser playback so recipients can watch through the delivery page before downloading.</p>
+        <p>Multiple files can be grouped into one delivery link, subject to the applicable account and transfer rules.</p>
+        <p>Selected delivery links can use password protection together with applicable expiry and download controls.</p>
+        <p>SendByCloud provides delivery-level activity for genuine recipient views and downloads.</p>
+      </main>
+    `
+  },
+  '/audio-file-sharing': {
+    title: 'Audio File Sharing with Online Preview | SendByCloud',
+    description: 'Share audio files through a professional delivery link. Let recipients listen before downloading, add access controls and keep activity visible.',
+    canonical: 'https://www.sendbycloud.com/audio-file-sharing',
+    html: `
+      <main class="min-h-screen pt-32 px-6">
+        <h1 class="text-4xl font-bold">Share Audio Files That Recipients Can Preview Online</h1>
+        <p>Upload and share audio files through a clean delivery link. Let recipients listen to supported audio in the browser before downloading and keep delivery activity visible.</p>
+        <h2>Let Recipients Listen Before They Download</h2>
+        <p>Audio projects are often shared through raw download links or scattered message attachments. SendByCloud presents supported audio on a dedicated delivery page where recipients can listen first and download when needed.</p>
+        <h2>One Link for the Complete Audio Package</h2>
+        <p>Group audio files with cover artwork, cue sheets, scripts, notes or other supported project files in one delivery. The recipient receives one clean link instead of a series of separate attachments.</p>
+        <h2>Preview Supported Files Before Downloading</h2>
+        <p>Alongside audio playback, recipients can preview supported images, PDFs, videos and compatible documents included in the same delivery. Preview availability depends on the file format and browser support.</p>
+        <h2>How Audio File Sharing Works</h2>
+        <p>Add your audio files, Review the delivery, Choose access controls, Deliver and track.</p>
+        <h2>Control the Delivery</h2>
+        <p>Password Protection, Link Expiry, One-Time Download, Activity Visibility.</p>
+        <h2>Made for Audio Professionals and Creators</h2>
+        <p>Musicians and Producers, Podcasters, Voice Artists, Sound Engineers and Agencies.</p>
+        <h2>Audio Sharing FAQs</h2>
+        <p>Yes. Supported audio can be previewed from the SendByCloud delivery page before the recipient chooses whether to download.</p>
+        <p>Multiple files can be grouped into one delivery, subject to the applicable account and transfer rules.</p>
+        <p>Yes. Supported images, PDFs and compatible files can be included with the audio files in one delivery.</p>
+        <p>Selected delivery links can use password protection together with applicable expiry and download controls.</p>
+        <p>SendByCloud provides delivery-level activity for genuine recipient views and downloads.</p>
+      </main>
+    `
+  },
+  '/file-sharing-for-video-editors': {
+    title: 'File Sharing for Video Editors | SendByCloud',
+    description: 'Deliver video projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity.',
+    canonical: 'https://www.sendbycloud.com/file-sharing-for-video-editors',
+    html: `
+      <main class="min-h-screen pt-32 px-6">
+        <h1 class="text-4xl font-bold">Professional File Sharing for Video Editors</h1>
+        <p>Deliver edits, exports and supporting project files through one professional link. Let clients preview supported video in the browser and keep delivery activity visible.</p>
+        <h2>Keep the Complete Delivery in One Place</h2>
+        <p>Final delivery often includes more than one video. SendByCloud lets video editors group exports, alternate cuts, audio, images and supported documents into one organised delivery link.</p>
+        <h2>Let Clients Preview Supported Video</h2>
+        <p>Supported video is processed for browser playback so the recipient can watch from the delivery page before downloading. This helps the client identify the correct file and understand the delivery before starting a large download.</p>
+        <h2>Know When the Delivery Moves Forward</h2>
+        <p>View and download activity helps editors understand whether a delivery has been opened or retrieved. It provides useful delivery visibility without representing client approval or acceptance.</p>
+        <h2>How the Delivery Workflow Works</h2>
+        <p>Upload the project delivery, Wait for preview readiness, Check before sharing, Protect and send, Follow the activity.</p>
+        <h2>Delivery Controls for Client Work</h2>
+        <p>Password-Protected Links, Expiring Deliveries, One-Time Download, Automatic Removal Option.</p>
+        <h2>Useful Across Video Workflows</h2>
+        <p>Freelance Editors, Production Companies, Agencies, Content Teams.</p>
+        <h2>Video Editor Delivery FAQs</h2>
+        <p>Yes. Supported video can be viewed through the browser delivery experience once preview processing is ready.</p>
+        <p>Yes. Multiple files can be grouped into one delivery link, subject to applicable transfer rules.</p>
+        <p>Supported audio, images, PDFs and compatible documents can be included alongside the video files.</p>
+        <p>SendByCloud provides delivery-level activity for genuine recipient views and downloads.</p>
+      </main>
+    `
+  },
+  '/file-sharing-for-photographers': {
+    title: 'File Sharing for Photographers | SendByCloud',
+    description: 'Deliver high-resolution photos and project files through clean share links with image preview, access controls and delivery tracking.',
+    canonical: 'https://www.sendbycloud.com/file-sharing-for-photographers',
+    html: `
+      <main class="min-h-screen pt-32 px-6">
+        <h1 class="text-4xl font-bold">Professional File Sharing for Photographers</h1>
+        <p>Deliver photos and supporting project files through one clean link. Let clients preview supported images before downloading and keep delivery activity visible.</p>
+        <h2>Move Beyond Scattered Attachments and Download Links</h2>
+        <p>Photography deliveries can include many images, documents and supporting files. SendByCloud gives the complete handoff one organised destination instead of dividing it across separate emails or messages.</p>
+        <h2>Preview Supported Images Before Downloading</h2>
+        <p>Clients can view supported images from the delivery page before downloading. Preview helps the recipient identify the correct files and gives the delivery a more polished presentation.</p>
+        <h2>Deliver More Than Photos</h2>
+        <p>Include supported images together with PDFs, video, audio and compatible documents when the project requires a complete delivery package.</p>
+        <h2>How Photo Delivery Works</h2>
+        <p>Add the project files, Review the delivery, Choose controls, Send one link, Keep activity visible.</p>
+        <h2>Controls for Professional Client Delivery</h2>
+        <p>Password Protection, Link Expiry, One-Time Download, Delivery Activity.</p>
+        <h2>Useful Across Photography Work</h2>
+        <p>Commercial Photographers, Event Photographers, Product and Fashion Photographers, Freelancers and Studios.</p>
+        <h2>Photography Delivery FAQs</h2>
+        <p>Yes. Supported images can be viewed through the delivery page before downloading.</p>
+        <p>Multiple files can be grouped into one delivery link, subject to applicable account and transfer rules.</p>
+        <p>Selected delivery links can use password protection together with applicable expiry and download controls.</p>
+        <p>Supported videos, PDFs, audio and compatible documents can be included in the same delivery.</p>
+      </main>
+    `
   }
 };
 

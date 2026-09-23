@@ -10,7 +10,12 @@ const pages = [
   { file: 'Downloads.jsx', path: '/downloads', title: 'Downloads | SendByCloud', desc: 'Download SendByCloud desktop apps.' },
   { file: 'AUP.jsx', path: '/acceptable-use', title: 'Acceptable Use Policy | SendByCloud', desc: 'SendByCloud Acceptable Use Policy.' },
   { file: 'Privacy.jsx', path: '/privacy', title: 'Privacy Policy | SendByCloud', desc: 'SendByCloud Privacy Policy.' },
-  { file: 'SendLargeFiles.jsx', path: '/send-large-files', title: 'Send Large Files Online Securely | SendByCloud', desc: 'Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud.' }
+  { file: 'SendLargeFiles.jsx', path: '/send-large-files', title: 'Send Large Files Online Securely | SendByCloud', desc: 'Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud.' },
+  { file: 'SecureFileSharing.jsx', path: '/secure-file-sharing', title: 'Secure File Sharing with Access Controls | SendByCloud', desc: 'Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud.' },
+  { file: 'SendLargeVideoFiles.jsx', path: '/send-large-video-files', title: 'Send Large Video Files Online | SendByCloud', desc: 'Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity.' },
+  { file: 'AudioFileSharing.jsx', path: '/audio-file-sharing', title: 'Audio File Sharing with Online Preview | SendByCloud', desc: 'Share audio files through a professional delivery link. Let recipients listen before downloading, add access controls and keep activity visible.' },
+  { file: 'VideoEditors.jsx', path: '/file-sharing-for-video-editors', title: 'File Sharing for Video Editors | SendByCloud', desc: 'Deliver video projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity.' },
+  { file: 'Photographers.jsx', path: '/file-sharing-for-photographers', title: 'File Sharing for Photographers | SendByCloud', desc: 'Deliver high-resolution photos and project files through clean share links with image preview, access controls and delivery tracking.' }
 ];
 
 pages.forEach(page => {
