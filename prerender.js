@@ -13,6 +13,17 @@ if (!fs.existsSync(indexPath)) {
 
 const baseHtml = fs.readFileSync(indexPath, 'utf-8');
 
+const OG_IMAGE = 'https://www.sendbycloud.com/og-image.jpg';
+const ogImageTags = `
+    <meta property="og:site_name" content="SendByCloud" />
+    <meta property="og:image" content="${OG_IMAGE}" />
+    <meta property="og:image:secure_url" content="${OG_IMAGE}" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="${OG_IMAGE}" />`;
+
 const routes = {
   '/': {
     title: 'SendByCloud - Secure File Transfer',
@@ -154,8 +165,9 @@ async function prerender() {
     <meta property="og:title" content="${meta.title}" />
     <meta property="og:description" content="${meta.description}" />
     <meta property="og:url" content="${meta.canonical}" />
+    <meta property="og:type" content="website" />
     <meta name="twitter:title" content="${meta.title}" />
-    <meta name="twitter:description" content="${meta.description}" />`;
+    <meta name="twitter:description" content="${meta.description}" />${ogImageTags}`;
     }
 
     // Add structured data for homepage only

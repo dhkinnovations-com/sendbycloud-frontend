@@ -174,11 +174,14 @@ const SecureFileSharing = () => {
         <meta property="og:title" content="Secure File Sharing with Access Controls | SendByCloud" />
         <meta property="og:description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
         <meta property="og:url" content="https://www.sendbycloud.com/secure-file-sharing" />
-        <meta property="og:image" content="https://www.sendbycloud.com/og-image.png" />
+        <meta property="og:image" content="https://www.sendbycloud.com/og-image.jpg" />
+        <meta property="og:image:secure_url" content="https://www.sendbycloud.com/og-image.jpg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="Secure File Sharing with Access Controls | SendByCloud" />
         <meta name="twitter:description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
-        <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.png" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.jpg" />
         <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
         <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
       </Helmet>

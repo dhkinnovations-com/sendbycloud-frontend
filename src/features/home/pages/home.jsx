@@ -765,6 +765,15 @@ const Home = () => {
                         <meta property="og:title" content="SendByCloud - Secure File Transfer" />
                         <meta property="og:description" content="Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links." />
                         <meta property="og:url" content="https://www.sendbycloud.com/" />
+                        <meta property="og:site_name" content="SendByCloud" />
+                        <meta property="og:type" content="website" />
+                        <meta property="og:image" content="https://www.sendbycloud.com/og-image.jpg" />
+                        <meta property="og:image:secure_url" content="https://www.sendbycloud.com/og-image.jpg" />
+                        <meta property="og:image:type" content="image/jpeg" />
+                        <meta property="og:image:width" content="1200" />
+                        <meta property="og:image:height" content="630" />
+                        <meta name="twitter:card" content="summary_large_image" />
+                        <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.jpg" />
                         <link rel="canonical" href="https://www.sendbycloud.com/" />
                         <meta name="robots" content={transferId ? "noindex, nofollow" : "index, follow"} />
                         <script type="application/ld+json">
