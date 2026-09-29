@@ -106,10 +106,10 @@ const routes = {
     canonical: 'https://www.sendbycloud.com/secure-file-sharing',
     html: ''
   },
-  '/404': {
+  '/not-found': {
     title: 'Page Not Found - SendByCloud',
     description: 'This page could not be found on SendByCloud.',
-    canonical: 'https://www.sendbycloud.com/404',
+    canonical: 'https://www.sendbycloud.com/not-found',
     noindex: true,
     html: ''
   },
@@ -225,17 +225,19 @@ async function prerender() {
       fs.mkdirSync(dirPath, { recursive: true });
     }
     
-    // Write the injected HTML
     fs.writeFileSync(filePath, html);
     console.log(`Saved ${filePath}`);
   }
 
-  // Root 404.html makes Vercel return "Page Not Found" for every unknown path (including
-  // transfer short IDs), which strips OG tags and breaks link previews. SPA fallback uses index.html.
   const legacy404 = path.join(distDir, '404.html');
   if (fs.existsSync(legacy404)) {
     fs.unlinkSync(legacy404);
-    console.log('Removed legacy dist/404.html (use /404/ and client NotFound instead).');
+    console.log('Removed legacy dist/404.html');
+  }
+  const legacy404Dir = path.join(distDir, '404');
+  if (fs.existsSync(legacy404Dir)) {
+    fs.rmSync(legacy404Dir, { recursive: true, force: true });
+    console.log('Removed legacy dist/404/ (Vercel was using it for all unknown URLs).');
   }
 
   console.log('Static SEO injection completed successfully.');
