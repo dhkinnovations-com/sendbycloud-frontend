@@ -44,6 +44,7 @@ import {
 } from '../../app/constant';
 import { useSelector } from 'react-redux';
 import { selectCurrentToken } from '../../store/authSlice';
+import { isAwaitingVideoTranscode, isVideosUploadType } from '../utils/uploadType';
 
 const isGoogleDriveLink = (file) => {
     if (!file) return false;
@@ -163,7 +164,8 @@ export const PreviewModal = ({
     password,
     isDriveTransfer,
     onRemoveFile,
-    status
+    status,
+    uploadType = '',
 }) => {
     const [activeFileIndex, setActiveFileIndex] = useState(0);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -312,6 +314,9 @@ export const PreviewModal = ({
 
     const displayFiles = useMemo(() => flattenFiles(files || []), [files, flattenFiles]);
     const totalDisplayFiles = displayFiles.length;
+    const isVideosTransfer = isVideosUploadType(uploadType);
+    const activeFileAwaitingTranscode = (file) =>
+        isAwaitingVideoTranscode(file, uploadType) && (file?.transcodeProgress ?? 0) > 0;
 
     useEffect(() => {
         if (!isOpen || displayFiles.length === 0) return;
@@ -751,7 +756,7 @@ export const PreviewModal = ({
                                     <div className="flex flex-col w-[70vw] h-[80vh] rounded-[22px] bg-[#26272d] border border-[#30313a] shadow-[0_50px_100px_-40px_rgba(0,0,0,.85)] overflow-hidden">
 
                                         <div className="flex items-center justify-between py-[14px] px-[20px] bg-[#26272d] border-b border-[#232329] shrink-0 relative">
-                                            {(!activeFile?.hlsReady && (!activeFile?.qualities?.some(q => q.label === 'HLS_Master')) && activeFile?.transcodeProgress !== 100 && activeFile?.transcodeProgress > 0) && (
+                                            {activeFileAwaitingTranscode(activeFile) && (
                                                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex items-center gap-2 px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-full shadow-inner">
                                                     <Loader2 className="w-3.5 h-3.5 text-blue-400 animate-spin" />
                                                     <span className="text-blue-400 font-bold text-[12px] tracking-wide uppercase">
@@ -1782,7 +1787,7 @@ export const PreviewModal = ({
                                     />
                                 </div>
                             ) : activeVideoData ? (
-                                (!activeFile?.hlsReady && (!activeFile?.qualities?.some(q => q.label === 'HLS_Master')) && activeFile?.transcodeProgress !== 100 && isDownloadAble) ? (
+                                (isVideosTransfer && isAwaitingVideoTranscode(activeFile, uploadType) && isDownloadAble) ? (
                                     <div className="w-full h-full flex flex-col items-center justify-center bg-[#1c1d21] text-white space-y-4">
                                         <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
                                         <h3 className="text-lg font-bold">Your video is processing</h3>

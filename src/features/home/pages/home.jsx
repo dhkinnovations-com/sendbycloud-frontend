@@ -263,7 +263,12 @@ const Home = () => {
     useEffect(() => {
         if (transferData) {
             const files = transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || []);
-            const hasActiveTranscodes = files.some(f =>
+            const uploadKind =
+                transferData?.transferDetails?.uploadType ||
+                transferData?.uploadType ||
+                '';
+            const isVideosTransfer = String(uploadKind).toLowerCase() === 'videos';
+            const hasActiveTranscodes = isVideosTransfer && files.some(f =>
                 !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100 && f.transcodeProgress !== undefined
             );
             setIsPollingTransfer(hasActiveTranscodes);
@@ -1151,6 +1156,13 @@ const Home = () => {
                         isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
                         onRemoveFile={transferId ? null : removeFile}
                         status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}
+                        uploadType={
+                            transferId && transferData
+                                ? (transferData.transferDetails?.uploadType || transferData.uploadType || '')
+                                : transferType === 'video'
+                                    ? 'Videos'
+                                    : 'File'
+                        }
                     />
 
                     <AnimatePresence>
