@@ -77,10 +77,46 @@ function buildTransferShareMeta(pageUrl) {
   };
 }
 
+async function fetchIndexHtml(request) {
+  const indexUrl = new URL('/index.html', request.url);
+  return fetch(indexUrl.toString(), {
+    headers: { Accept: 'text/html' },
+  });
+}
+
+/** Account area has no prerendered HTML; serve SPA shell so client routing + auth can run. */
+async function serveAccountSpaShell(request) {
+  const indexRes = await fetchIndexHtml(request);
+  if (!indexRes.ok) {
+    return;
+  }
+
+  let html = await indexRes.text();
+  if (!/<meta name="robots"/i.test(html)) {
+    html = html.replace(
+      '</head>',
+      '    <meta name="robots" content="noindex, nofollow" />\n  </head>'
+    );
+  }
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+    },
+  });
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
-  let slug = url.pathname.replace(/^\/+|\/+$/g, '');
+  const path = url.pathname.replace(/^\/+|\/+$/g, '');
 
+  if (path === 'my-account' || path.startsWith('my-account/')) {
+    return serveAccountSpaShell(request);
+  }
+
+  let slug = path;
   if (slug.startsWith('transfer/')) {
     slug = slug.slice('transfer/'.length);
   }
@@ -92,11 +128,7 @@ export default async function middleware(request) {
   const pageUrl = `${SITE_ORIGIN}/${slug}`;
   const shareMeta = buildTransferShareMeta(pageUrl);
 
-  const indexUrl = new URL('/index.html', url.origin);
-  const indexRes = await fetch(indexUrl.toString(), {
-    headers: { Accept: 'text/html' },
-  });
-
+  const indexRes = await fetchIndexHtml(request);
   if (!indexRes.ok) {
     return;
   }
@@ -115,6 +147,8 @@ export default async function middleware(request) {
 
 export const config = {
   matcher: [
+    '/my-account',
+    '/my-account/:path*',
     '/:slug([A-Za-z0-9_-]{4,16})',
     '/transfer/:slug([A-Za-z0-9_-]{4,16})',
   ],
