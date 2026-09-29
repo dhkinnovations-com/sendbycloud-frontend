@@ -108,10 +108,9 @@ const routes = {
   },
   '/404': {
     title: 'Page Not Found - SendByCloud',
-    description: '',
+    description: 'This page could not be found on SendByCloud.',
     canonical: 'https://www.sendbycloud.com/404',
     noindex: true,
-    isAuth: true,
     html: ''
   },
   '/send-large-video-files': {
@@ -216,7 +215,6 @@ async function prerender() {
     // Determine output path
     let routePath;
     if (route === '/') routePath = '/index.html';
-    else if (route === '/404') routePath = '/404.html';
     else routePath = `${route}/index.html`;
     
     const filePath = path.join(distDir, routePath);
@@ -230,6 +228,14 @@ async function prerender() {
     // Write the injected HTML
     fs.writeFileSync(filePath, html);
     console.log(`Saved ${filePath}`);
+  }
+
+  // Root 404.html makes Vercel return "Page Not Found" for every unknown path (including
+  // transfer short IDs), which strips OG tags and breaks link previews. SPA fallback uses index.html.
+  const legacy404 = path.join(distDir, '404.html');
+  if (fs.existsSync(legacy404)) {
+    fs.unlinkSync(legacy404);
+    console.log('Removed legacy dist/404.html (use /404/ and client NotFound instead).');
   }
 
   console.log('Static SEO injection completed successfully.');
