@@ -13,7 +13,11 @@ import {
     motion,
     AnimatePresence
 } from 'framer-motion';
-import { X, MessageSquare } from 'lucide-react';
+import { 
+    X, 
+    MessageSquare
+} from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -31,11 +35,10 @@ import { useWhoamiQuery } from '../../auth/api/auth';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
+import { PreviewModal } from '../../../shared/components/PreviewModal';
 
 // Components
 import SettingsModal from '../components/SettingsModal';
-
-import { PreviewModal } from '../../../shared/components/PreviewModal';
 import DownloadCard from '../components/DownloadCard';
 import DownloadStartedCard from '../components/DownloadStartedCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
@@ -56,7 +59,7 @@ import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
-import { Helmet } from 'react-helmet-async';
+
 
 // Utilities
 import { formatBytes } from '../../../shared/utils/formatBytes';

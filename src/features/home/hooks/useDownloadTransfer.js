@@ -9,6 +9,7 @@ import {
 
 
 import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
+import { resolveBrowserDownloadUrl } from '../../../shared/utils/resolveBrowserDownloadUrl';
 
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
@@ -17,8 +18,17 @@ export function useDownloadTransfer() {
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
 
-    const startDownload = async ({ file, transferId, downloadSessionId }) => {
+    const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
+        const downloadUrl = resolveBrowserDownloadUrl({
+            url: file.url,
+            streamUrl: file.streamUrl,
+            objectKey: file.objectKey,
+            key: file.key,
+            fileName: file.fileName || file.name,
+            transferId,
+            password,
+        });
 
         setDownloads(prev => ({
             ...prev,
@@ -38,8 +48,12 @@ export function useDownloadTransfer() {
             zipPromise = downloadZipClientSide(file.clientZipFiles, file.fileName || file.name, file.preOpenedWriter);
         } else {
             singleFilePromise = downloadToDisk({
-                url: file.url,
+                url: downloadUrl || file.url,
                 fileName: file.fileName || file.name,
+                transferId,
+                objectKey: file.objectKey,
+                key: file.key,
+                password,
             });
         }
 

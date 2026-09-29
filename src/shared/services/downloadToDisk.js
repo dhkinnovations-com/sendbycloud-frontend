@@ -1,10 +1,28 @@
+import { prepareDownloadNavigateUrl } from '../utils/resolveBrowserDownloadUrl';
+
 export async function downloadToDisk({
     url,
     fileName,
+    transferId,
+    objectKey,
+    key,
+    password,
 }) {
+    const href = prepareDownloadNavigateUrl(url, {
+        transferId,
+        objectKey,
+        key,
+        password,
+    });
+
+    if (!href) {
+        throw new Error('No download URL available');
+    }
+
     const a = document.createElement('a');
     a.style.display = 'none';
-    a.href = url;
+    a.href = href;
+    a.rel = 'noopener';
     if (fileName) {
         a.download = fileName;
     }
