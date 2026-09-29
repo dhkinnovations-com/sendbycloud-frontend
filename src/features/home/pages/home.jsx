@@ -765,11 +765,13 @@ const Home = () => {
 
                     <BackgroundBlobs transferDetails={transferData?.transferDetails} />
                     <Helmet>
-                        <title>SendByCloud - Secure File Transfer</title>
-                        <meta name="description" content="Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links." />
-                        <meta property="og:title" content="SendByCloud - Secure File Transfer" />
-                        <meta property="og:description" content="Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links." />
-                        <meta property="og:url" content="https://www.sendbycloud.com/" />
+                        <title>SendByCloud – Secure File Sharing &amp; Large File Transfer Platform</title>
+                        <meta name="description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
+                        <meta property="og:title" content="SendByCloud – Secure File Sharing &amp; Large File Transfer Platform" />
+                        <meta property="og:description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
+                        <meta property="og:url" content={transferId ? `https://www.sendbycloud.com/${transferId}` : 'https://www.sendbycloud.com/'} />
+                        <meta name="twitter:title" content="SendByCloud – Secure File Sharing &amp; Large File Transfer Platform" />
+                        <meta name="twitter:description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
                         <meta property="og:site_name" content="SendByCloud" />
                         <meta property="og:type" content="website" />
                         <meta property="og:image" content="https://www.sendbycloud.com/og-image.jpg" />

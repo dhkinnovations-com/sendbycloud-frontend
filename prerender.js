@@ -26,8 +26,8 @@ const ogImageTags = `
 
 const routes = {
   '/': {
-    title: 'SendByCloud - Secure File Transfer',
-    description: 'Send and share large files securely with SendByCloud. Get 30 GB of usable account storage, browser previews and controlled file-delivery links.',
+    title: 'SendByCloud – Secure File Sharing & Large File Transfer Platform',
+    description: 'Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files.',
     canonical: 'https://www.sendbycloud.com/',
     isHome: true,
     html: ''

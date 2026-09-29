@@ -1,6 +1,11 @@
 const SITE_ORIGIN = 'https://www.sendbycloud.com';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.jpg`;
-const TRANSFER_API_BASE = 'https://transfer.sendbycloud.com/api/transfer';
+
+/** Same marketing copy as homepage / brand previews (WhatsApp, Meta, etc.) */
+const SHARE_TITLE =
+  'SendByCloud – Secure File Sharing & Large File Transfer Platform';
+const SHARE_DESCRIPTION =
+  'Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files.';
 
 /** Slugs that have prerendered static pages — not transfer short IDs */
 const STATIC_SLUGS = new Set([
@@ -63,54 +68,13 @@ const isTransferSlug = (slug) => {
   return /^[A-Za-z0-9_-]{4,16}$/.test(slug);
 };
 
-async function buildTransferShareMeta(shortId, pageUrl) {
-  const fallback = {
-    title: 'Files shared with you | SendByCloud',
-    description: 'Open this secure SendByCloud link to preview and download shared files.',
+function buildTransferShareMeta(pageUrl) {
+  return {
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
     pageUrl,
     imageUrl: DEFAULT_OG_IMAGE,
   };
-
-  try {
-    const res = await fetch(`${TRANSFER_API_BASE}/get-transfer/${encodeURIComponent(shortId)}?preview=true`, {
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) return fallback;
-
-    const payload = await res.json();
-    if (!payload?.status) return fallback;
-
-    const td = payload.transferDetails || payload;
-    const files = Array.isArray(td.files) ? td.files : [];
-    const message = String(td.message || payload.message || '').trim();
-    const first = files[0] || {};
-    const baseName = (first.name || first.fileName || 'Shared files').split('/').pop();
-
-    let imageUrl = DEFAULT_OG_IMAGE;
-    if (first.thumbnailKey) {
-      imageUrl = `${TRANSFER_API_BASE}/stream-image/${encodeURIComponent(shortId)}?key=${encodeURIComponent(first.thumbnailKey)}&w=1200`;
-    } else if (typeof first.thumbnailUrl === 'string' && first.thumbnailUrl.startsWith('http')) {
-      imageUrl = first.thumbnailUrl;
-    }
-
-    const title = message
-      ? message.length > 120
-        ? `${message.slice(0, 117)}... | SendByCloud`
-        : `${message} | SendByCloud`
-      : files.length === 1
-        ? `${baseName} | SendByCloud`
-        : `${files.length} files shared with you | SendByCloud`;
-
-    const description =
-      message ||
-      (files.length === 1
-        ? `Download ${baseName} securely with SendByCloud.`
-        : `Download ${files.length} shared files securely with SendByCloud.`);
-
-    return { title, description, pageUrl, imageUrl };
-  } catch {
-    return fallback;
-  }
 }
 
 export default async function middleware(request) {
@@ -126,7 +90,7 @@ export default async function middleware(request) {
   }
 
   const pageUrl = `${SITE_ORIGIN}/${slug}`;
-  const shareMeta = await buildTransferShareMeta(slug, pageUrl);
+  const shareMeta = buildTransferShareMeta(pageUrl);
 
   const indexUrl = new URL('/index.html', url.origin);
   const indexRes = await fetch(indexUrl.toString(), {
