@@ -45,12 +45,18 @@ export function useDownloadTransfer() {
         if (file.clientZipFiles) {
             zipPromise = downloadZipClientSide(file.clientZipFiles, file.fileName || file.name, file.preOpenedWriter);
         } else {
+            const rawName = file.fileName || file.name || 'download';
+            const downloadName = rawName.includes('/')
+                ? rawName.split('/').pop()
+                : rawName;
+
             singleFilePromise = downloadToDisk({
                 url: downloadUrl || file.url,
-                fileName: file.fileName || file.name,
+                fileName: downloadName,
+                fileSize: file.size,
                 transferId,
-                objectKey: file.objectKey,
-                key: file.key,
+                objectKey: file.objectKey || file.key,
+                key: file.key || file.objectKey,
                 password,
             });
         }

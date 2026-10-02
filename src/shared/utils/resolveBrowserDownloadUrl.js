@@ -5,6 +5,21 @@ const VIDEO_EXT = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v)$/i;
 /** Hosts that must not be used for browser `<a download>` (public CDN often blocks/resets). */
 const UNRELIABLE_DOWNLOAD_HOSTS = ['cdn.sendbycloud.com'];
 
+export function isPresignedStorageDownloadUrl(url) {
+    if (!url || isUnreliableDirectDownloadUrl(url)) return false;
+    try {
+        const parsed = new URL(absolutizeTransferApiUrl(url));
+        const host = parsed.hostname.toLowerCase();
+        return (
+            host.includes('r2.cloudflarestorage.com') ||
+            host.includes('cloudflarestorage.com') ||
+            parsed.search.includes('X-Amz-Algorithm=')
+        );
+    } catch {
+        return false;
+    }
+}
+
 export function isUnreliableDirectDownloadUrl(url) {
     if (!url || typeof url !== 'string') return false;
     try {
@@ -87,6 +102,11 @@ export function resolveBrowserDownloadUrl({
     password,
 }) {
     const storageKey = objectKey || key;
+
+    const absoluteEarly = absolutizeTransferApiUrl(url);
+    if (isPresignedStorageDownloadUrl(absoluteEarly)) {
+        return absoluteEarly;
+    }
 
     if (shouldProxyViaStream({ url, storageKey, fileName, transferId })) {
         const streamDownload = buildTransferStreamDownloadUrl({
