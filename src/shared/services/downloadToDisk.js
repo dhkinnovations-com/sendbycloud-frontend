@@ -1,7 +1,13 @@
 import {
     prepareDownloadNavigateUrl,
     absolutizeTransferApiUrl,
+    isUnreliableDirectDownloadUrl,
 } from '../utils/resolveBrowserDownloadUrl';
+import {
+    fetchTransferFileBlob,
+    resolveStreamPresignedUrl,
+    shouldUseBlobDownload,
+} from '../utils/fetchTransferFile';
 
 function isTransferBackendDownloadUrl(href) {
     try {
@@ -17,29 +23,23 @@ function isTransferBackendDownloadUrl(href) {
     }
 }
 
-async function downloadViaFetch(href, fileName) {
-    const response = await fetch(href, {
-        credentials: 'include',
-        mode: 'cors',
-    });
-
-    if (!response.ok) {
-        let detail = '';
-        try {
-            const text = await response.text();
-            const json = JSON.parse(text);
-            detail = json.msg || json.message || text.slice(0, 120);
-        } catch {
-            /* ignore parse errors */
-        }
-        throw new Error(
-            detail
-                ? `Download failed (${response.status}): ${detail}`
-                : `Download failed (${response.status})`
+function isPresignedOrStorageUrl(href) {
+    if (!href) return false;
+    try {
+        const host = new URL(href).hostname.toLowerCase();
+        if (isUnreliableDirectDownloadUrl(href)) return false;
+        return (
+            host.includes('r2.cloudflarestorage.com') ||
+            host.includes('cloudflarestorage.com') ||
+            href.includes('X-Amz-Algorithm=') ||
+            href.includes('X-Amz-Signature=')
         );
+    } catch {
+        return false;
     }
+}
 
-    const blob = await response.blob();
+function saveBlobAsDownload(blob, fileName) {
     const objectUrl = URL.createObjectURL(blob);
 
     try {
@@ -58,29 +58,28 @@ async function downloadViaFetch(href, fileName) {
     return { success: true, method: 'fetch-blob' };
 }
 
-function downloadViaAnchor(href, fileName) {
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    a.href = href;
-    a.rel = 'noopener';
-    if (fileName) {
-        a.download = fileName;
-    }
-    document.body.appendChild(a);
-    a.click();
+/** Browser-native download; does not load the whole file into JS memory. */
+function downloadViaHiddenFrame(href) {
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText =
+        'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.src = href;
+    document.body.appendChild(iframe);
 
     setTimeout(() => {
-        if (a.parentNode) {
-            a.parentNode.removeChild(a);
+        if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
         }
-    }, 100);
+    }, 120_000);
 
-    return { success: true, method: 'native-browser' };
+    return { success: true, method: 'native-stream' };
 }
 
 export async function downloadToDisk({
     url,
     fileName,
+    fileSize,
     transferId,
     objectKey,
     key,
@@ -98,11 +97,34 @@ export async function downloadToDisk({
     }
 
     const absoluteHref = absolutizeTransferApiUrl(href);
+    const isBackendUrl = isTransferBackendDownloadUrl(absoluteHref);
 
-    // API stream/download routes are not HTML pages — never navigate the tab to them.
-    if (isTransferBackendDownloadUrl(absoluteHref)) {
-        return downloadViaFetch(absoluteHref, fileName);
+    let nativeUrl = absoluteHref;
+
+    if (isBackendUrl) {
+        const presigned = await resolveStreamPresignedUrl(absoluteHref);
+        if (presigned) {
+            nativeUrl = presigned;
+        }
     }
 
-    return downloadViaAnchor(absoluteHref, fileName);
+    const preferNativeStream =
+        isPresignedOrStorageUrl(nativeUrl) ||
+        isBackendUrl ||
+        !shouldUseBlobDownload(fileSize);
+
+    if (preferNativeStream) {
+        return downloadViaHiddenFrame(nativeUrl);
+    }
+
+    try {
+        const blob = await fetchTransferFileBlob(absoluteHref);
+        if (blob) {
+            return saveBlobAsDownload(blob, fileName);
+        }
+    } catch (err) {
+        console.warn('[download] blob fetch failed:', err?.message || err);
+    }
+
+    return downloadViaHiddenFrame(nativeUrl);
 }

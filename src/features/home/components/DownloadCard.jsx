@@ -5,17 +5,11 @@ import { DownloadCloud, Flag, Loader2, Check, Wind, Trash2, RefreshCw, FileText,
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import ReportModal from './ReportModal';
-
-const pickSingleItemDownloadKey = (file) => {
-    if (!file) return null;
-    if (Array.isArray(file.qualities) && file.qualities.length > 0) {
-        const original =
-            file.qualities.find(q => q?.isOriginal) ||
-            file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
-        if (original?.key) return original.key;
-    }
-    return file.key || file.objectKey || null;
-};
+import {
+    pickSingleItemDownloadKey,
+    isSingleFileTransfer,
+    resolveSingleFileDownloadKey,
+} from '../../../shared/utils/transferDownload';
 
 const DownloadCard = ({
     transferData,
@@ -163,8 +157,16 @@ const DownloadCard = ({
 
                 <button
                     onClick={() => {
-                        if (isSingleItem && singleItemKey) onDownload(singleItemKey);
-                        else onDownload();
+                        if (isSingleFileTransfer(transferData)) {
+                            const key =
+                                singleItemKey ||
+                                resolveSingleFileDownloadKey(transferData);
+                            if (key) {
+                                onDownload(key);
+                                return;
+                            }
+                        }
+                        onDownload();
                     }}
                     disabled={isPreparing || isDownloadAble || isDestroyed}
                     className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-[16px] font-bold text-[16px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3 shadow-md"

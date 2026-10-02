@@ -36,6 +36,10 @@ import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
+import {
+    isSingleFileTransfer,
+    resolveSingleFileDownloadKey,
+} from '../../../shared/utils/transferDownload';
 
 // Components
 import SettingsModal from '../components/SettingsModal';
@@ -441,20 +445,10 @@ const Home = () => {
     const {
         startDownload
     } = useDownloadTransfer();
-    const getDefaultDownloadKey = useCallback(() => {
-        const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
-        if (files.length !== 1) return null;
-
-        const file = files[0];
-        if (Array.isArray(file?.qualities) && file.qualities.length > 0) {
-            const original =
-                file.qualities.find(q => q?.isOriginal) ||
-                file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
-            if (original?.key) return original.key;
-        }
-
-        return file?.key || file?.objectKey || null;
-    }, [transferData]);
+    const getDefaultDownloadKey = useCallback(
+        () => resolveSingleFileDownloadKey(transferData),
+        [transferData]
+    );
     const handleDownload = async (key, fromPreview = false) => {
         if (!transferId) return;
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -496,12 +490,7 @@ const Home = () => {
         }
 
         if (!key) {
-            const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
-
-            // Identify if this is a single plain file (NOT a folder)
-            const isSinglePlainFile = files.length === 1 && !files[0].isFolder && !files[0]._isFolder && !(files[0].name || '').includes('/');
-
-            if (isSinglePlainFile) {
+            if (isSingleFileTransfer(transferData)) {
                 const defaultKey = getDefaultDownloadKey();
                 if (!defaultKey) {
                     showToast("Unable to start download.");

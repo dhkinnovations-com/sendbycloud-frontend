@@ -17,6 +17,21 @@ export function isUnreliableDirectDownloadUrl(url) {
     }
 }
 
+export function isPresignedStorageDownloadUrl(url) {
+    if (!url || isUnreliableDirectDownloadUrl(url)) return false;
+    try {
+        const parsed = new URL(absolutizeTransferApiUrl(url));
+        const host = parsed.hostname.toLowerCase();
+        return (
+            host.includes('r2.cloudflarestorage.com') ||
+            host.includes('cloudflarestorage.com') ||
+            parsed.search.includes('X-Amz-Algorithm=')
+        );
+    } catch {
+        return false;
+    }
+}
+
 /** API paths must always hit transfer.sendbycloud.com, not the www SPA origin. */
 export function absolutizeTransferApiUrl(url) {
     if (!url || typeof url !== 'string') return url;
@@ -88,6 +103,11 @@ export function resolveBrowserDownloadUrl({
 }) {
     const storageKey = objectKey || key;
 
+    const absoluteUrlEarly = absolutizeTransferApiUrl(url);
+    if (isPresignedStorageDownloadUrl(absoluteUrlEarly)) {
+        return absoluteUrlEarly;
+    }
+
     if (shouldProxyViaStream({ url, storageKey, fileName, transferId })) {
         const streamDownload = buildTransferStreamDownloadUrl({
             transferId,
@@ -113,7 +133,7 @@ export function resolveBrowserDownloadUrl({
         return absoluteStream;
     }
 
-    if (transferId && storageKey) {
+    if (transferId && storageKey && (isVideoFileName(fileName, storageKey) || isUnreliableDirectDownloadUrl(url))) {
         return buildTransferStreamDownloadUrl({
             transferId,
             objectKey: storageKey,

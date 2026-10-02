@@ -2,6 +2,7 @@ import { useState, useEffect, memo, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import mammoth from 'mammoth';
 import { Loader2 } from 'lucide-react';
+import { fetchTransferFileBlob } from '../utils/fetchTransferFile';
 export { SecurePdfViewer } from './SecurePdfViewer';
 
 const ExcelRow = memo(({ row, rowIndex }) => {
@@ -203,37 +204,15 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
                 return;
             }
             
-            const controller = new AbortController();
             try {
-                const response = await fetch(url, { 
-                    method: 'GET',
-                    signal: controller.signal
-                });
-                
-                if (isMounted) {
-                    if (response.ok) {
-                        const blob = await response.blob();
-                        const pdfBlob = new Blob([blob], { type: 'application/pdf' });
-                        const objectUrl = URL.createObjectURL(pdfBlob);
-                        setPdfUrl(objectUrl);
-                    } else if (response.url && response.url !== url) {
-                        console.log("PDF Direct URL resolved:", response.url);
-                        setPdfUrl(response.url);
-                    } else {
-                        setPdfUrl(url);
-                    }
+                const blob = await fetchTransferFileBlob(url);
+                if (isMounted && blob) {
+                    const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+                    setPdfUrl(URL.createObjectURL(pdfBlob));
                 }
             } catch (err) {
-                if (err.name === 'AbortError') {
-                    // Abort is expected, do nothing
-                } else {
-                    console.warn("Failed to resolve direct PDF URL, falling back to stream URL:", err);
-                    if (isMounted) {
-                        setPdfUrl(url);
-                    }
-                }
+                console.warn('Failed to load PDF preview:', err);
             } finally {
-                controller.abort();
                 if (isMounted) {
                     setLoading(false);
                 }

@@ -50,7 +50,9 @@ import {
     buildTransferStreamDownloadUrl,
     buildTransferStreamImageUrl,
     buildDownloadApiUrl,
+    isUnreliableDirectDownloadUrl,
 } from '../utils/resolveBrowserDownloadUrl';
+import { pickSingleItemDownloadKey } from '../utils/transferDownload';
 
 const isGoogleDriveLink = (file) => {
     if (!file) return false;
@@ -64,17 +66,6 @@ const isGoogleDriveLink = (file) => {
         urlStr.includes('docs.google.com') ||
         sourceType === 'gdrive'
     );
-};
-
-const pickSingleItemDownloadKey = (file) => {
-    if (!file) return null;
-    if (Array.isArray(file.qualities) && file.qualities.length > 0) {
-        const original =
-            file.qualities.find(q => q?.isOriginal) ||
-            file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
-        if (original?.key) return original.key;
-    }
-    return file.key || file.objectKey || null;
 };
 
 const resolvePreviewDownloadUrl = (
@@ -639,6 +630,17 @@ export const PreviewModal = ({
             return getStreamUrl(fileKey);
         }
 
+        if (
+            (isPdf(file) || isDoc(file) || isExcel(file) || isPpt(file) || isMarkdown(file)) &&
+            transferId &&
+            fileKey
+        ) {
+            if (file.url && !isUnreliableDirectDownloadUrl(file.url)) {
+                return file.url;
+            }
+            return getStreamUrl(fileKey);
+        }
+
         const finalUrl = file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
@@ -1009,7 +1011,7 @@ export const PreviewModal = ({
                                                                 if (displayFiles.length > 1) {
                                                                     handleDownloadClick(null);
                                                                 } else {
-                                                                    handleDownloadClick(activeFile?.key);
+                                                                    handleDownloadClick(pickSingleItemDownloadKey(activeFile));
                                                                 }
                                                             } else {
                                                                 const targetToDownload = activeFile || displayFiles[0];
@@ -1374,7 +1376,7 @@ export const PreviewModal = ({
                                                                         if (displayFiles.length > 1) {
                                                                             handleDownloadClick(null);
                                                                         } else {
-                                                                            handleDownloadClick(activeFile?.key);
+                                                                            handleDownloadClick(pickSingleItemDownloadKey(activeFile));
                                                                         }
                                                                     } else {
                                                                         const targetToDownload = activeFile || displayFiles[0];
@@ -1613,7 +1615,7 @@ export const PreviewModal = ({
                                                                         </div>
                                                                         <button
                                                                             type="button"
-                                                                            onClick={(e) => { e.stopPropagation(); handleDownloadClick(activeFile?.key || activeFile?.objectKey); }}
+                                                                            onClick={(e) => { e.stopPropagation(); handleDownloadClick(pickSingleItemDownloadKey(activeFile)); }}
                                                                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1c1e24] hover:bg-[#2c2e36] text-white active:scale-95 transition-all shadow-md border border-white/5"
                                                                             title="Download"
                                                                         >
@@ -1725,7 +1727,7 @@ export const PreviewModal = ({
                                                                             if (displayFiles.length > 1) {
                                                                                 handleDownloadClick(null);
                                                                             } else {
-                                                                                handleDownloadClick(activeFile?.key);
+                                                                                handleDownloadClick(pickSingleItemDownloadKey(activeFile));
                                                                             }
                                                                         } else {
                                                                             const targetToDownload = activeFile || displayFiles[0];
