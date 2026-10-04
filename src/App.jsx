@@ -104,12 +104,6 @@ const AppContent = () => {
   }, []);
 
 
-  const FallbackLoader = (
-    <div className="w-full h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
-      <FloatingLoader type="logo" />
-    </div>
-  );
-
   const isDevSubdomain = typeof window !== 'undefined' && ['test.', 'prarthna.', 'nuts.', 'backend.'].some(sub => window.location.hostname.includes(sub));
 
   return (
@@ -120,7 +114,7 @@ const AppContent = () => {
         </Helmet>
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
-      <Suspense fallback={FallbackLoader}>
+      <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />

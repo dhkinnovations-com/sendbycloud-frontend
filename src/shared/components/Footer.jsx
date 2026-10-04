@@ -11,14 +11,14 @@ const Footer = () => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
 
     return (
-        <footer className="w-full mt-8 md:mt-12 pb-8 px-4 md:px-12 lg:px-20 mx-auto relative text-left">
+        <footer className="w-full mt-8 md:mt-12 pb-8 px-5 md:px-12 lg:px-20 mx-auto relative text-left">
             <div className="flex flex-col max-w-[1200px] mx-auto w-full bg-white dark:bg-[#0f111a] border border-slate-200 dark:border-[#1e2136] rounded-[32px] p-8 md:p-12 lg:p-16 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none">
 
                 {/* Top Section */}
-                <div className="flex flex-col md:flex-row w-full mb-8 lg:mb-12">
+                <div className="flex flex-col lg:flex-row w-full mb-8 lg:mb-12 gap-10 lg:gap-0">
 
                     {/* Brand Section - Left */}
-                    <div className="w-full md:w-1/3 flex flex-col md:pr-12 mb-10 md:mb-0">
+                    <div className="w-full lg:w-1/3 flex flex-col lg:pr-12">
                         <div className="flex items-center gap-2 mb-3">
                             <Link to="/" className="flex shrink-0 hover:scale-[1.02] active:scale-95 transition-transform">
                                 <img src={logoLightMode} alt="SendByCloud" className="h-[48px] w-auto object-contain dark:hidden" />
@@ -31,9 +31,9 @@ const Footer = () => {
                     </div>
 
                     {/* Links Section - Right */}
-                    <div className="w-full md:w-2/3 flex flex-wrap sm:flex-nowrap justify-start sm:justify-end gap-10 sm:gap-8 lg:gap-12">
+                    <div className="w-full lg:w-2/3 grid grid-cols-2 sm:grid-cols-4 gap-8 lg:gap-12 justify-items-start lg:justify-items-end">
                         {/* Product */}
-                        <div className="flex flex-col gap-3 min-w-[140px]">
+                        <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
                             <ul className="flex flex-col gap-2">
                                 <li><Link to="/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</Link></li>
@@ -45,7 +45,7 @@ const Footer = () => {
                         </div>
 
                         {/* Solutions */}
-                        <div className="flex flex-col gap-3 min-w-[110px]">
+                        <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Solutions</h4>
                             <ul className="flex flex-col gap-2">
                                 <li><Link to="/file-sharing-for-video-editors" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video Editors</Link></li>
@@ -55,7 +55,7 @@ const Footer = () => {
                         </div>
 
                         {/* Company */}
-                        <div className="flex flex-col gap-3 min-w-[100px]">
+                        <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Company</h4>
                             <ul className="flex flex-col gap-2">
                                 <li><Link to="/blog" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Guides</Link></li>
@@ -74,7 +74,7 @@ const Footer = () => {
                         </div>
 
                         {/* Legal */}
-                        <div className="flex flex-col gap-3 min-w-[130px]">
+                        <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
                             <ul className="flex flex-col gap-2">
                                 <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</Link></li>

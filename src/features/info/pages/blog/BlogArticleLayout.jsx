@@ -97,25 +97,25 @@ const BlogArticleLayout = ({
           {children}
 
           {faqs?.length > 0 && (
-            <div className="mb-12">
-              <h2 id="faq" className="!mt-16 !mb-8">
+            <div className="mb-16 mt-20 max-w-3xl mx-auto">
+              <h2 id="faq" className="!text-3xl md:!text-4xl !font-bold text-center !mt-0 !mb-10">
                 Frequently asked questions
               </h2>
-              <div className="space-y-4">
+              <div className="border-t border-slate-200 dark:border-[#26342f]">
                 {faqs.map((faq) => (
                   <details
                     key={faq.question}
-                    className="group border border-slate-200 dark:border-[#26342f] bg-white dark:bg-[#121917] rounded-xl overflow-hidden"
+                    className="group border-b border-slate-200 dark:border-[#26342f] overflow-hidden"
                   >
-                    <summary className="cursor-pointer px-6 py-5 flex items-center justify-between text-lg font-bold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-[#1a2420] transition-colors list-none [&::-webkit-details-marker]:hidden">
-                      <span>{faq.question}</span>
-                      <span className="transform group-open:rotate-180 transition-transform duration-300 shrink-0 ml-4">
+                    <summary className="cursor-pointer py-6 flex items-center justify-between text-lg font-bold text-slate-900 dark:text-white transition-colors list-none [&::-webkit-details-marker]:hidden">
+                      <span className="pr-6">{faq.question}</span>
+                      <span className="transform group-open:rotate-180 transition-transform duration-300 shrink-0">
                         <svg className="w-5 h-5 text-slate-500 dark:text-[#a7b6b0]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                         </svg>
                       </span>
                     </summary>
-                    <div className="px-6 pb-5 text-slate-600 dark:text-[#a7b6b0]">
+                    <div className="pb-6 text-slate-600 dark:text-indigo-200/70 leading-relaxed pr-8">
                       <p className="m-0">{faq.answer}</p>
                     </div>
                   </details>
