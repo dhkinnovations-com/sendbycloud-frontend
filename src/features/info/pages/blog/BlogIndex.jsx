@@ -103,7 +103,7 @@ const BlogIndex = () => {
               <motion.article
                 key={article.slug}
                 variants={itemVariants}
-                className="group rounded-[22px] overflow-hidden border border-slate-200 dark:border-[#26342f] bg-white dark:bg-gradient-to-br dark:from-[#111816] dark:to-[#0d1311] transition-all duration-250 hover:-translate-y-1 hover:border-[#2e3d8e]/50 dark:hover:border-[#3f765d]/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none"
+                className="group rounded-[22px] overflow-hidden border border-slate-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 transition-all duration-250 hover:-translate-y-1 hover:border-[#2e3d8e]/50 dark:hover:border-zinc-600 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none"
               >
                 <Link
                   to={`/blog/${article.slug}`}
@@ -111,7 +111,7 @@ const BlogIndex = () => {
                 >
                   <BlogCardThumbnail image={cardImage} />
                   <div className="p-6 md:p-[26px]">
-                    <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500 dark:text-[#a7b6b0] mb-3">
+                    <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500 dark:text-zinc-400 mb-3">
                       <span className="text-[#2e3d8e] dark:text-blue-400 font-semibold">{article.category}</span>
                       <span aria-hidden>•</span>
                       <time dateTime={BLOG_PUBLISHED_DATE}>{BLOG_PUBLISHED_LABEL}</time>
@@ -121,7 +121,7 @@ const BlogIndex = () => {
                     <h2 className="text-[clamp(22px,3vw,28px)] font-bold tracking-[-0.035em] leading-[1.2] text-slate-900 dark:text-white mb-3 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors">
                       {article.title}
                     </h2>
-                    <p className="text-slate-600 dark:text-[#a7b6b0] text-[15px] leading-relaxed mb-5 m-0">
+                    <p className="text-slate-600 dark:text-zinc-400 text-[15px] leading-relaxed mb-5 m-0">
                       {article.summary}
                     </p>
                     <span className="text-[#2e3d8e] dark:text-blue-400 font-bold text-[15px]">Read the guide →</span>
