@@ -91,8 +91,7 @@ const BlogArticleLayout = ({
 
       <BlogFeaturedImage image={featuredImage} />
 
-      <main className="relative z-10 w-[min(calc(100%-40px),1040px)] mx-auto pb-16 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,760px)] gap-10 lg:gap-[60px] items-start">
-        {toc.length > 0 && <BlogToc items={toc} />}
+      <main className="relative z-10 w-[min(calc(100%-40px),860px)] mx-auto pb-16">
         <article className={blogContentClass}>
           {children}
 

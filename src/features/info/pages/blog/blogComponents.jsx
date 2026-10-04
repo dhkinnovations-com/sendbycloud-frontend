@@ -30,7 +30,7 @@ export const BlogCardThumbnail = ({ image }) => (
 );
 
 export const BlogCallout = ({ children }) => (
-  <div className="my-8 p-6 rounded-2xl bg-slate-100 dark:bg-[#17211e] border border-slate-200 dark:border-[#355745]/60 text-slate-700 dark:text-[#c5d0cc] [&_strong]:text-[#2e3d8e] dark:[&_strong]:text-blue-400">
+  <div className="my-8 p-6 rounded-2xl bg-slate-100 dark:bg-[#131729] border border-slate-200 dark:border-[#1e2136] text-slate-700 dark:text-[#c5d0cc] [&_strong]:text-[#2e3d8e] dark:[&_strong]:text-blue-400">
     {children}
   </div>
 );

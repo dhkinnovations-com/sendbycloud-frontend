@@ -14,14 +14,18 @@ export const ThemeProvider = ({ children }) => {
     useEffect(() => {
         const applyTheme = (selectedTheme) => {
             const root = window.document.documentElement;
-            root.classList.remove('light', 'dark');
+            let target;
 
             if (selectedTheme === 'system') {
                 const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                root.classList.add(systemPrefersDark ? 'dark' : 'light');
+                target = systemPrefersDark ? 'dark' : 'light';
             } else {
-                root.classList.add(selectedTheme);
+                target = selectedTheme;
             }
+
+            const remove = target === 'dark' ? 'light' : 'dark';
+            root.classList.remove(remove);
+            root.classList.add(target);
         };
 
         applyTheme(theme);
