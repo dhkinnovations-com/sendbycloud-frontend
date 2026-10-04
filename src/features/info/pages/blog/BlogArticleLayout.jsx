@@ -7,7 +7,7 @@ import {
   BLOG_PUBLISHED_LABEL,
   buildBlogPostingJsonLd,
 } from './blogShared';
-import { BlogBreadcrumbs, BlogToc, BlogFeaturedImage, blogContentClass } from './blogComponents';
+import { BlogBreadcrumbs,BlogFeaturedImage, blogContentClass } from './blogComponents';
 
 const BlogArticleLayout = ({
   seoTitle,
@@ -42,7 +42,7 @@ const BlogArticleLayout = ({
   const blogPostingJsonLd = buildBlogPostingJsonLd(articleMeta);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090e0d] text-slate-900 dark:text-[#f4f8f6] font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
       <Helmet>
         <title>{seoTitle}</title>
         <meta name="description" content={metaDescription} />
@@ -67,22 +67,22 @@ const BlogArticleLayout = ({
         <script type="application/ld+json">{JSON.stringify(blogPostingJsonLd)}</script>
       </Helmet>
 
-      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(46,61,142,0.15)_0%,transparent_70%)] pointer-events-none z-0" />
+      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
 
-      <header className="relative z-10 w-full max-w-[1160px] mx-auto px-5 pt-10 pb-8 md:pt-14 md:pb-10">
+      <header className="relative z-10 w-full max-w-[1000px] mx-auto px-5 pt-16 pb-12 md:pt-24 md:pb-16 flex flex-col items-center text-center">
         <BlogBreadcrumbs category={category} />
-        <p className="text-[13px] font-extrabold tracking-[0.16em] uppercase text-[#2e3d8e] dark:text-blue-400 mb-4">
+        <p className="text-[13px] font-extrabold tracking-[0.16em] uppercase text-[#2e3d8e] dark:text-blue-400 mb-4 mt-6">
           {category}
         </p>
-        <h1 className="text-[clamp(40px,6vw,68px)] font-bold tracking-[-0.055em] leading-[1.03] text-slate-900 dark:text-white max-w-[980px] mb-5">
+        <h1 className="text-[clamp(40px,6vw,68px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white max-w-[980px] mb-6">
           {headline}
         </h1>
         {dek && (
-          <p className="text-[clamp(18px,2vw,22px)] text-slate-600 dark:text-[#a7b6b0] max-w-[720px] leading-relaxed m-0">
+          <p className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-8">
             {dek}
           </p>
         )}
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500 dark:text-[#a7b6b0] mt-7">
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-500 dark:text-[#a7b6b0] mt-4">
           <span>By SendByCloud</span>
           <time dateTime={BLOG_PUBLISHED_DATE}>Published {BLOG_PUBLISHED_LABEL}</time>
           <span>{readingTime}</span>

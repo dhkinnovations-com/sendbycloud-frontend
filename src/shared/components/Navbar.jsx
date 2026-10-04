@@ -207,7 +207,7 @@ const Navbar = ({ onMenuToggle }) => {
     const isTransferDownloadPage = location.pathname.startsWith('/transfer/');
     const isShortIdDownloadPage =
         pathSegments.length === 1 &&
-        !['login', 'register', 'my-account', 'about', 'terms', 'contact'].includes(firstSegment);
+        !['login', 'register', 'my-account', 'about', 'terms', 'contact', 'blog'].includes(firstSegment);
 
     const isLoginPage = location.pathname === '/login';
     const isRegisterPage = location.pathname === '/register';

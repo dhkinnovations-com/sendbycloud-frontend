@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import ResponsiveThemedImage from '../../../../shared/components/ResponsiveThemedImage';
 

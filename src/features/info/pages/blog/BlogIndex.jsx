@@ -30,7 +30,7 @@ const BlogIndex = () => {
   const indexOgImage = BLOG_INDEX_SOCIAL.socialOgUrl;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#090e0d] text-slate-900 dark:text-[#f4f8f6] font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
       <Helmet>
         <title>File Sharing Guides &amp; Resources | SendByCloud</title>
         <meta
@@ -57,33 +57,30 @@ const BlogIndex = () => {
         <script type="application/ld+json">{JSON.stringify(blogCollectionJsonLd)}</script>
       </Helmet>
 
-      <header
-        className="relative z-10 pt-16 pb-12 md:pt-[92px] md:pb-[44px] px-5"
-        style={{
-          background: 'radial-gradient(circle at 50% -30%, rgba(46, 61, 142, 0.12), transparent 45%)',
-        }}
-      >
+      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
+
+      <header className="relative z-10 pt-24 pb-20 md:pt-32 md:pb-28 px-5">
         <motion.div
           initial="hidden"
           animate="visible"
           variants={containerVariants}
-          className="max-w-[1160px] mx-auto"
+          className="max-w-[1000px] mx-auto text-center"
         >
-          <motion.p
+          <motion.span
             variants={itemVariants}
-            className="text-[13px] font-extrabold tracking-[0.16em] uppercase text-[#2e3d8e] dark:text-blue-400 mb-4"
+            className="block text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-6"
           >
             Practical file-delivery knowledge
-          </motion.p>
+          </motion.span>
           <motion.h1
             variants={itemVariants}
-            className="text-[clamp(42px,7vw,76px)] font-bold tracking-[-0.055em] leading-[1.03] text-slate-900 dark:text-white max-w-[900px] mb-5"
+            className="text-[clamp(42px,7vw,84px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6"
           >
             Send files with clarity and confidence.
           </motion.h1>
           <motion.p
             variants={itemVariants}
-            className="text-[clamp(18px,2vw,22px)] text-slate-600 dark:text-[#a7b6b0] max-w-[720px] leading-relaxed"
+            className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10"
           >
             Useful, straightforward guides for delivering large files, protecting access and giving every project a more
             professional handoff.
