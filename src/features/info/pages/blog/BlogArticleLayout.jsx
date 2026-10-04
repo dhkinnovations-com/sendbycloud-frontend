@@ -97,20 +97,31 @@ const BlogArticleLayout = ({
           {children}
 
           {faqs?.length > 0 && (
-            <>
-              <h2 id="faq" className="!mt-16">
+            <div className="mb-12">
+              <h2 id="faq" className="!mt-16 !mb-8">
                 Frequently asked questions
               </h2>
-              {faqs.map((faq) => (
-                <section
-                  key={faq.question}
-                  className="border-t border-slate-200 dark:border-[#26342f] py-5 first-of-type:border-t-0"
-                >
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white m-0 mb-2">{faq.question}</h3>
-                  <p className="m-0">{faq.answer}</p>
-                </section>
-              ))}
-            </>
+              <div className="space-y-4">
+                {faqs.map((faq) => (
+                  <details
+                    key={faq.question}
+                    className="group border border-slate-200 dark:border-[#26342f] bg-white dark:bg-[#121917] rounded-xl overflow-hidden"
+                  >
+                    <summary className="cursor-pointer px-6 py-5 flex items-center justify-between text-lg font-bold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-[#1a2420] transition-colors list-none [&::-webkit-details-marker]:hidden">
+                      <span>{faq.question}</span>
+                      <span className="transform group-open:rotate-180 transition-transform duration-300 shrink-0 ml-4">
+                        <svg className="w-5 h-5 text-slate-500 dark:text-[#a7b6b0]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </span>
+                    </summary>
+                    <div className="px-6 pb-5 text-slate-600 dark:text-[#a7b6b0]">
+                      <p className="m-0">{faq.answer}</p>
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
           )}
 
           <div className="mt-16 p-8 md:p-10 rounded-[22px] bg-gradient-to-br from-[#1e3a5f] via-[#2e3d8e] to-[#1f295e] border border-[#2e3d8e]/40 text-white">
@@ -125,18 +136,6 @@ const BlogArticleLayout = ({
           </div>
         </article>
       </main>
-
-      <div className="relative z-10 border-t border-slate-200 dark:border-[#26342f] py-8 mt-4">
-        <div className="w-[min(calc(100%-40px),1160px)] mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-slate-500 dark:text-[#a7b6b0] px-5">
-          <span>© 2026 SendByCloud</span>
-          <Link
-            to="/blog"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-[10px] bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 !text-white !no-underline hover:!text-white text-[13px] font-bold transition-colors shadow-md"
-          >
-            Explore all guides
-          </Link>
-        </div>
-      </div>
 
       <Footer />
     </div>
