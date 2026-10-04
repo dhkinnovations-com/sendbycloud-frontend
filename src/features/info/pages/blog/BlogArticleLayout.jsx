@@ -113,12 +113,12 @@ const BlogArticleLayout = ({
             </>
           )}
 
-          <div className="mt-16 p-8 md:p-10 rounded-[22px] bg-gradient-to-br from-[#1e3a5f] via-[#2e3d8e] to-[#1f295e] dark:from-[#173b2d] dark:via-[#101a16] dark:to-[#0d1311] border border-[#2e3d8e]/40 dark:border-[#3a6952] text-white">
+          <div className="mt-16 p-8 md:p-10 rounded-[22px] bg-gradient-to-br from-[#1e3a5f] via-[#2e3d8e] to-[#1f295e] border border-[#2e3d8e]/40 text-white">
             <h2 className="!text-2xl !mt-0 !mb-3 !text-white">{ctaTitle}</h2>
             <p className="text-white/85 mb-8 max-w-lg">{ctaDescription}</p>
             <Link
               to="/"
-              className="inline-flex items-center justify-center px-5 py-3 rounded-[10px] bg-white text-[#1f295e] font-bold hover:bg-slate-100 transition-colors"
+              className="inline-flex items-center justify-center px-5 py-3 rounded-[10px] bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 !text-white !no-underline hover:!text-white font-bold transition-colors shadow-md"
             >
               Start Sharing Free
             </Link>
@@ -127,10 +127,13 @@ const BlogArticleLayout = ({
       </main>
 
       <div className="relative z-10 border-t border-slate-200 dark:border-[#26342f] py-8 mt-4">
-        <div className="w-[min(calc(100%-40px),1160px)] mx-auto flex flex-wrap justify-between gap-4 text-sm text-slate-500 dark:text-[#a7b6b0] px-5">
+        <div className="w-[min(calc(100%-40px),1160px)] mx-auto flex flex-wrap items-center justify-between gap-4 text-sm text-slate-500 dark:text-[#a7b6b0] px-5">
           <span>© 2026 SendByCloud</span>
-          <Link to="/blog" className="text-[#2e3d8e] dark:text-blue-400 font-semibold hover:underline underline-offset-2">
-            Explore more guides →
+          <Link
+            to="/blog"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-[10px] bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 !text-white !no-underline hover:!text-white text-[13px] font-bold transition-colors shadow-md"
+          >
+            Explore all guides
           </Link>
         </div>
       </div>
