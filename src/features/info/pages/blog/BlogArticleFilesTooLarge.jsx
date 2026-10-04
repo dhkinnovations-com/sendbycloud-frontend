@@ -1,8 +1,45 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
+import { BlogCallout, BlogStepList } from './blogComponents';
 
 const CANONICAL = 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email';
+
+const TOC = [
+  { id: 'why', label: 'Why email struggles' },
+  { id: 'better-way', label: 'A better approach' },
+  { id: 'steps', label: 'Send with SendByCloud' },
+  { id: 'controls', label: 'Choose access controls' },
+  { id: 'tips', label: 'Delivery tips' },
+  { id: 'faq', label: 'Questions' },
+];
+
+const STEPS = [
+  {
+    title: 'Choose the files',
+    body: 'Open SendByCloud and select the documents, videos, images, audio or project archives you want to deliver. Keep related files together so the recipient receives one coherent package.',
+  },
+  {
+    title: 'Review the selection',
+    body: 'Check filenames and sizes before starting the upload. Clear filenames make the delivery easier to understand and reduce follow-up questions.',
+  },
+  {
+    title: 'Set the delivery controls',
+    body: 'Choose a password, expiry date or one-time download when the delivery requires tighter access. Use only the controls that match the project.',
+  },
+  {
+    title: 'Upload and create the link',
+    body: 'Let the upload complete and copy the generated delivery link. Keep the page open until SendByCloud confirms the delivery is ready.',
+  },
+  {
+    title: 'Share the link',
+    body: 'Add the link to your email or message with a short explanation of what the package contains. If you set a password, share it through a separate channel when appropriate.',
+  },
+  {
+    title: 'Follow the delivery',
+    body: 'Use the available activity information to see how the delivery is progressing. This gives you useful confirmation without repeatedly asking the recipient.',
+  },
+];
 
 const faqs = [
   {
@@ -37,15 +74,13 @@ const BlogArticleFilesTooLarge = () => (
     category="Large file sharing"
     readingTime="8 min read"
     headline="How to Send Files Too Large for Email"
+    dek="When an attachment exceeds an email provider's limit, a secure delivery link gives you a simpler and more professional way to send it."
+    heroIcon="↑"
+    toc={TOC}
     faqs={faqs}
     ctaTitle="Send the file, not the friction."
     ctaDescription="Create a clear delivery link with previews and practical access controls."
   >
-    <p className="text-xl text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-      When an attachment exceeds an email provider&apos;s limit, a secure delivery link gives you a simpler and more
-      professional way to send it.
-    </p>
-
     <p>
       Large files are part of everyday work: a video export, a high-resolution photo collection, a presentation, a design
       package or a project archive. Email is excellent for conversation, but attachments were built for smaller documents.
@@ -59,7 +94,7 @@ const BlogArticleFilesTooLarge = () => (
       clean delivery page, previews supported content and downloads the files.
     </p>
 
-    <h2>Why large email attachments become difficult</h2>
+    <h2 id="why">Why large email attachments become difficult</h2>
     <p>
       Email systems apply attachment limits to keep mailboxes and delivery infrastructure manageable. Encoding can also
       make an attachment larger while it travels through email. Even when your own provider accepts the message, the
@@ -69,13 +104,16 @@ const BlogArticleFilesTooLarge = () => (
       Breaking a project into several emails creates a second problem: files lose their context. Recipients have to collect
       different attachments, work out which version is current and confirm whether every part arrived.
     </p>
-    <p>
-      <strong>The practical shift:</strong> Send the conversation by email and deliver the files through one organised
+    <BlogCallout>
+      <strong>The practical shift:</strong> send the conversation by email and deliver the files through one organised
       link.
-    </p>
+    </BlogCallout>
 
-    <h2>What makes a file-delivery link better?</h2>
-    <p>A well-designed delivery link gives the recipient one destination for the complete package. It can also add controls that ordinary attachments do not provide:</p>
+    <h2 id="better-way">What makes a file-delivery link better?</h2>
+    <p>
+      A well-designed delivery link gives the recipient one destination for the complete package. It can also add controls
+      that ordinary attachments do not provide:
+    </p>
     <ul>
       <li>Browser previews for supported file types</li>
       <li>Password protection for sensitive deliveries</li>
@@ -88,39 +126,14 @@ const BlogArticleFilesTooLarge = () => (
       Registered free users receive 30 GB of usable account storage, with files retained for seven days.
     </p>
 
-    <h2>How to send large files with SendByCloud</h2>
-    <ol>
-      <li>
-        <strong>Choose the files</strong> — Open SendByCloud and select the documents, videos, images, audio or project
-        archives you want to deliver. Keep related files together so the recipient receives one coherent package.
-      </li>
-      <li>
-        <strong>Review the selection</strong> — Check filenames and sizes before starting the upload. Clear filenames make
-        the delivery easier to understand and reduce follow-up questions.
-      </li>
-      <li>
-        <strong>Set the delivery controls</strong> — Choose a password, expiry date or one-time download when the delivery
-        requires tighter access. Use only the controls that match the project.
-      </li>
-      <li>
-        <strong>Upload and create the link</strong> — Let the upload complete and copy the generated delivery link. Keep
-        the page open until SendByCloud confirms the delivery is ready.
-      </li>
-      <li>
-        <strong>Share the link</strong> — Add the link to your email or message with a short explanation of what the package
-        contains. If you set a password, share it through a separate channel when appropriate.
-      </li>
-      <li>
-        <strong>Follow the delivery</strong> — Use the available activity information to see how the delivery is
-        progressing. This gives you useful confirmation without repeatedly asking the recipient.
-      </li>
-    </ol>
+    <h2 id="steps">How to send large files with SendByCloud</h2>
+    <BlogStepList steps={STEPS} />
     <p>
-      Ready to deliver a large project? Visit{' '}
-      <Link to="/send-large-files">Send Large Files</Link> for the complete SendByCloud workflow.
+      Ready to deliver a large project? Visit <Link to="/send-large-files">Send Large Files</Link> for the complete
+      SendByCloud workflow.
     </p>
 
-    <h2>Choose the right access controls</h2>
+    <h2 id="controls">Choose the right access controls</h2>
     <h3>Password protection</h3>
     <p>
       A password adds a layer between the link and the files. It is useful for client work, internal documents and
@@ -140,9 +153,11 @@ const BlogArticleFilesTooLarge = () => (
       Learn more about these options on the <Link to="/secure-file-sharing">Secure File Sharing</Link> page.
     </p>
 
-    <h2>Tips for a professional delivery</h2>
+    <h2 id="tips">Tips for a professional delivery</h2>
     <ul>
-      <li>Use descriptive filenames such as Client_Project_Final_2026-10-03.mov.</li>
+      <li>
+        Use descriptive filenames such as <em>Client_Project_Final_2026-10-03.mov</em>.
+      </li>
       <li>Remove outdated drafts before uploading.</li>
       <li>Group supporting material into clearly named folders before creating an archive.</li>
       <li>Tell the recipient the total package size so they can choose a suitable connection.</li>

@@ -1,8 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
 import Footer from '../../../../shared/components/Footer';
 import {
   BLOG_PUBLISHED_DATE,
@@ -10,35 +8,12 @@ import {
   OG_IMAGE,
   buildBlogPostingJsonLd,
 } from './blogShared';
-
-export const BlogFAQItem = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 dark:border-white/10">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-        aria-expanded={isOpen}
-      >
-        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
-        <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      <motion.div
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3 }}
-        className="overflow-hidden"
-      >
-        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">{answer}</div>
-      </motion.div>
-    </div>
-  );
-};
+import {
+  BlogBreadcrumbs,
+  BlogToc,
+  BlogVisualBanner,
+  blogContentClass,
+} from './blogComponents';
 
 const BlogArticleLayout = ({
   seoTitle,
@@ -49,6 +24,9 @@ const BlogArticleLayout = ({
   category,
   readingTime,
   headline,
+  dek,
+  heroIcon,
+  toc = [],
   children,
   faqs,
   ctaTitle,
@@ -67,7 +45,7 @@ const BlogArticleLayout = ({
   const blogPostingJsonLd = buildBlogPostingJsonLd(articleMeta);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#090e0d] text-slate-900 dark:text-[#f4f8f6] font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
       <Helmet>
         <title>{seoTitle}</title>
         <meta name="description" content={metaDescription} />
@@ -91,66 +69,76 @@ const BlogArticleLayout = ({
         <script type="application/ld+json">{JSON.stringify(blogPostingJsonLd)}</script>
       </Helmet>
 
-      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
+      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(46,61,142,0.15)_0%,transparent_70%)] pointer-events-none z-0" />
 
-      <main className="relative z-10">
-        <article className="max-w-[760px] mx-auto px-5 pt-16 pb-8 md:pt-24">
-          <p className="text-xs font-semibold tracking-[0.12em] uppercase text-slate-500 dark:text-white/60 mb-4">
-            <Link to="/blog" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 transition-colors">
-              Guides
-            </Link>
-            <span className="mx-2 text-slate-300 dark:text-white/20">/</span>
-            <span>{category}</span>
+      <header className="relative z-10 w-full max-w-[1160px] mx-auto px-5 pt-10 pb-8 md:pt-14 md:pb-10">
+        <BlogBreadcrumbs category={category} />
+        <p className="text-[13px] font-extrabold tracking-[0.16em] uppercase text-[#2e3d8e] dark:text-blue-400 mb-4">
+          {category}
+        </p>
+        <h1 className="text-[clamp(40px,6vw,68px)] font-bold tracking-[-0.055em] leading-[1.03] text-slate-900 dark:text-white max-w-[980px] mb-5">
+          {headline}
+        </h1>
+        {dek && (
+          <p className="text-[clamp(18px,2vw,22px)] text-slate-600 dark:text-[#a7b6b0] max-w-[720px] leading-relaxed m-0">
+            {dek}
           </p>
+        )}
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500 dark:text-[#a7b6b0] mt-7">
+          <span>By SendByCloud</span>
+          <time dateTime={BLOG_PUBLISHED_DATE}>Published {BLOG_PUBLISHED_LABEL}</time>
+          <span>{readingTime}</span>
+        </div>
+      </header>
 
-          <h1 className="text-[clamp(32px,5vw,48px)] font-bold tracking-tight leading-[1.1] text-slate-900 dark:text-white mb-6">
-            {headline}
-          </h1>
+      <BlogVisualBanner
+        icon={heroIcon}
+        className="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto h-[clamp(220px,45vw,480px)] rounded-[28px] md:rounded-[28px] mb-12 md:mb-16"
+      />
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-500 dark:text-[#8b92b3] mb-10 pb-8 border-b border-slate-200 dark:border-white/10">
-            <span>SendByCloud</span>
-            <span aria-hidden="true">·</span>
-            <time dateTime={BLOG_PUBLISHED_DATE}>{BLOG_PUBLISHED_LABEL}</time>
-            <span aria-hidden="true">·</span>
-            <span>{readingTime}</span>
-          </div>
-
-          <div className="prose-blog space-y-6 text-[17px] leading-[1.7] text-slate-700 dark:text-[#b4b9d0] [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:dark:text-white [&_h2]:mt-12 [&_h2]:mb-4 [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-slate-900 [&_h3]:dark:text-white [&_h3]:mt-8 [&_h3]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_a]:text-[#2e3d8e] [&_a]:dark:text-blue-400 [&_a]:font-medium [&_a]:underline-offset-2 hover:[&_a]:underline">
-            {children}
-          </div>
+      <main className="relative z-10 w-[min(calc(100%-40px),1040px)] mx-auto pb-16 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,760px)] gap-10 lg:gap-[60px] items-start">
+        {toc.length > 0 && <BlogToc items={toc} />}
+        <article className={blogContentClass}>
+          {children}
 
           {faqs?.length > 0 && (
-            <section className="mt-16 pt-8 border-t border-slate-200 dark:border-white/10">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">Frequently asked questions</h2>
-              <div className="border-t border-slate-200 dark:border-white/10">
-                {faqs.map((faq) => (
-                  <BlogFAQItem key={faq.question} question={faq.question} answer={faq.answer} />
-                ))}
-              </div>
-            </section>
+            <>
+              <h2 id="faq" className="!mt-16">
+                Frequently asked questions
+              </h2>
+              {faqs.map((faq) => (
+                <section
+                  key={faq.question}
+                  className="border-t border-slate-200 dark:border-[#26342f] py-5 first-of-type:border-t-0"
+                >
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white m-0 mb-2">{faq.question}</h3>
+                  <p className="m-0">{faq.answer}</p>
+                </section>
+              ))}
+            </>
           )}
 
-          <section className="mt-16 p-8 md:p-10 bg-white dark:bg-zinc-900/50 border border-slate-200 dark:border-white/10 rounded-2xl text-center">
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">{ctaTitle}</h2>
-            <p className="text-slate-600 dark:text-[#8b92b3] mb-8 max-w-md mx-auto">{ctaDescription}</p>
+          <div className="mt-16 p-8 md:p-10 rounded-[22px] bg-gradient-to-br from-[#1e3a5f] via-[#2e3d8e] to-[#1f295e] dark:from-[#173b2d] dark:via-[#101a16] dark:to-[#0d1311] border border-[#2e3d8e]/40 dark:border-[#3a6952] text-white">
+            <h2 className="!text-2xl !mt-0 !mb-3 !text-white">{ctaTitle}</h2>
+            <p className="text-white/85 mb-8 max-w-lg">{ctaDescription}</p>
             <Link
               to="/"
-              className="inline-flex items-center justify-center px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5"
+              className="inline-flex items-center justify-center px-5 py-3 rounded-[10px] bg-white text-[#1f295e] font-bold hover:bg-slate-100 transition-colors"
             >
               Start Sharing Free
             </Link>
-          </section>
-
-          <p className="mt-10 text-center">
-            <Link
-              to="/blog"
-              className="text-[#2e3d8e] dark:text-blue-400 font-medium hover:underline underline-offset-2"
-            >
-              Back to Guides
-            </Link>
-          </p>
+          </div>
         </article>
       </main>
+
+      <div className="relative z-10 border-t border-slate-200 dark:border-[#26342f] py-8 mt-4">
+        <div className="w-[min(calc(100%-40px),1160px)] mx-auto flex flex-wrap justify-between gap-4 text-sm text-slate-500 dark:text-[#a7b6b0] px-5">
+          <span>© 2026 SendByCloud</span>
+          <Link to="/blog" className="text-[#2e3d8e] dark:text-blue-400 font-semibold hover:underline underline-offset-2">
+            Explore more guides →
+          </Link>
+        </div>
+      </div>
 
       <Footer />
     </div>
