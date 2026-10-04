@@ -28,10 +28,11 @@ import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
-    { name: "Terms of service", path: "/terms" },
-    // { name: "Privacy Policy", path: "/privacy" },
-    { name: "About Us", path: "/about" },
-    { name: "Contact Us", path: "/contact" },
+    { name: "Features", path: "/secure-file-sharing" },
+    { name: "Solutions", path: "/file-sharing-for-video-editors" },
+    { name: "Blog", path: "/blog" },
+    { name: "About", path: "/about" },
+    { name: "Contact", path: "/contact" },
 ];
 
 const navItemMyAccount = { name: "My Account", path: "/my-account" };
