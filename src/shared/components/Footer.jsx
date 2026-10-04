@@ -40,7 +40,6 @@ const Footer = () => {
                                 <li><Link to="/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</Link></li>
                                 <li><Link to="/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</Link></li>
                                 <li><Link to="/audio-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Audio File Sharing</Link></li>
-                                <li><Link to="/downloads" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Downloads</Link></li>
                             </ul>
                         </div>
 

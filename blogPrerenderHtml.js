@@ -50,10 +50,11 @@ export function getBlogArticleFilesHtml() {
   return `
     <main>
       <article>
-        <p><a href="/blog">Guides</a> / Large file sharing</p>
+        <p><a href="/blog">Blog</a> / Large file sharing</p>
         <h1>How to Send Files Too Large for Email</h1>
         <p>SendByCloud · <time datetime="${BLOG_PUBLISHED_DATE}">${BLOG_PUBLISHED_LABEL}</time> · 8 min read</p>
-        <img src="/assets/blog/dark/send-files-too-large-for-email-dark-1200.webp" alt="Send large files that are too large for email using a secure SendByCloud link" width="1672" height="941" />
+        <img src="/assets/blog/light/send-files-too-large-for-email-light-1200.webp" srcset="/assets/blog/light/send-files-too-large-for-email-light-480.webp 480w, /assets/blog/light/send-files-too-large-for-email-light-800.webp 800w, /assets/blog/light/send-files-too-large-for-email-light-1200.webp 1200w, /assets/blog/light/send-files-too-large-for-email-light.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain dark:hidden block" alt="Send large files that are too large for email using a secure SendByCloud link" fetchpriority="high" decoding="async">
+        <img src="/assets/blog/dark/send-files-too-large-for-email-dark-1200.webp" srcset="/assets/blog/dark/send-files-too-large-for-email-dark-480.webp 480w, /assets/blog/dark/send-files-too-large-for-email-dark-800.webp 800w, /assets/blog/dark/send-files-too-large-for-email-dark-1200.webp 1200w, /assets/blog/dark/send-files-too-large-for-email-dark.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain hidden dark:block" alt="Send large files that are too large for email using a secure SendByCloud link" fetchpriority="high" decoding="async">
         <p>When an attachment exceeds an email provider's limit, a secure delivery link gives you a simpler and more professional way to send it.</p>
         <p>Large files are part of everyday work: a video export, a high-resolution photo collection, a presentation, a design package or a project archive. Email is excellent for conversation, but attachments were built for smaller documents. Once a file crosses the provider's limit, the message may be rejected or the sender may be pushed towards an awkward workaround.</p>
         <p>A file-delivery link separates the message from the file itself. You upload the original files once, create a shareable link and send that link through email, messaging or your project-management tool. The recipient opens a clean delivery page, previews supported content and downloads the files.</p>
@@ -108,7 +109,7 @@ export function getBlogArticleFilesHtml() {
         <h3>Should I compress the files first?</h3>
         <p>Compression can keep a multi-file project together, but it is optional. For media, preserving the original file may be more important than reducing its size.</p>
         <p>Send the file, not the friction. <a href="/">Start Sharing Free</a></p>
-        <p><a href="/blog">Back to Guides</a></p>
+        <p><a href="/blog">Back to Blog</a></p>
       </article>
     </main>`;
 }
@@ -117,10 +118,11 @@ export function getBlogArticleVideosHtml() {
   return `
     <main>
       <article>
-        <p><a href="/blog">Guides</a> / Video delivery</p>
+        <p><a href="/blog">Blog</a> / Video delivery</p>
         <h1>How to Send Large Videos Without Losing Quality</h1>
         <p>SendByCloud · <time datetime="${BLOG_PUBLISHED_DATE}">${BLOG_PUBLISHED_LABEL}</time> · 9 min read</p>
-        <img src="/assets/blog/dark/send-large-videos-without-losing-quality-dark-1200.webp" alt="Send and preview large videos without losing original video quality" width="1672" height="941" />
+        <img src="/assets/blog/light/send-large-videos-without-losing-quality-light-1200.webp" srcset="/assets/blog/light/send-large-videos-without-losing-quality-light-480.webp 480w, /assets/blog/light/send-large-videos-without-losing-quality-light-800.webp 800w, /assets/blog/light/send-large-videos-without-losing-quality-light-1200.webp 1200w, /assets/blog/light/send-large-videos-without-losing-quality-light.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain dark:hidden block" alt="Send and preview large videos without losing original video quality" fetchpriority="high" decoding="async">
+        <img src="/assets/blog/dark/send-large-videos-without-losing-quality-dark-1200.webp" srcset="/assets/blog/dark/send-large-videos-without-losing-quality-dark-480.webp 480w, /assets/blog/dark/send-large-videos-without-losing-quality-dark-800.webp 800w, /assets/blog/dark/send-large-videos-without-losing-quality-dark-1200.webp 1200w, /assets/blog/dark/send-large-videos-without-losing-quality-dark.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain hidden dark:block" alt="Send and preview large videos without losing original video quality" fetchpriority="high" decoding="async">
         <p>Deliver the original video file while giving your client or collaborator a convenient browser preview before downloading.</p>
         <p>A polished video can be several gigabytes—or far more—once it is exported at full resolution. Sending it through a channel designed for casual messaging may produce a smaller, more convenient copy, but that copy may not preserve the detail, bitrate or format your project requires.</p>
         <p>The simplest principle is this: upload the original file to a delivery platform, let the recipient preview it in the browser and provide the original file as the download. This keeps convenience and quality in the same workflow.</p>
@@ -160,7 +162,7 @@ export function getBlogArticleVideosHtml() {
         <h3>What should I include in the delivery message?</h3>
         <p>Include the project name, version, file size, the action you need, the deadline and any expiry or password instructions.</p>
         <p>Deliver the full picture. <a href="/">Start Sharing Free</a></p>
-        <p><a href="/blog">Back to Guides</a></p>
+        <p><a href="/blog">Back to Blog</a></p>
       </article>
     </main>`;
 }

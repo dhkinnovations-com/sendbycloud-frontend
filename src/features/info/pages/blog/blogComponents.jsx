@@ -87,7 +87,7 @@ export const BlogBreadcrumbs = ({ category }) => (
     </Link>
     <span className="mx-2 opacity-60">→</span>
     <Link to="/blog" className="text-[#2e3d8e] dark:text-blue-400 hover:underline underline-offset-2">
-      Guides
+      Blog
     </Link>
     <span className="mx-2 opacity-60">→</span>
     <span>{category}</span>

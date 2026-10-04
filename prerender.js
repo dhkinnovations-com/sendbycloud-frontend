@@ -22,14 +22,14 @@ const baseHtml = fs.readFileSync(indexPath, 'utf-8');
 const OG_IMAGE = 'https://www.sendbycloud.com/og-image.jpg';
 
 const buildOgImageTags = (imageUrl, { width = 1200, height = 630, type = 'image/jpeg' } = {}) => `
-    <meta property="og:site_name" content="SendByCloud" />
-    <meta property="og:image" content="${imageUrl}" />
-    <meta property="og:image:secure_url" content="${imageUrl}" />
-    <meta property="og:image:type" content="${type}" />
-    <meta property="og:image:width" content="${width}" />
-    <meta property="og:image:height" content="${height}" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="${imageUrl}" />`;
+    <meta data-rh="true" property="og:site_name" content="SendByCloud" />
+    <meta data-rh="true" property="og:image" content="${imageUrl}" />
+    <meta data-rh="true" property="og:image:secure_url" content="${imageUrl}" />
+    <meta data-rh="true" property="og:image:type" content="${type}" />
+    <meta data-rh="true" property="og:image:width" content="${width}" />
+    <meta data-rh="true" property="og:image:height" content="${height}" />
+    <meta data-rh="true" name="twitter:card" content="summary_large_image" />
+    <meta data-rh="true" name="twitter:image" content="${imageUrl}" />`;
 
 const ogImageTags = buildOgImageTags(OG_IMAGE);
 
@@ -274,9 +274,9 @@ async function prerender() {
     
     // Create base head block
     let headInject = `
-    <title>${meta.title}</title>
-    <link rel="canonical" href="${meta.canonical}" />
-    ${meta.noindex ? '<meta name="robots" content="noindex, follow" />' : '<meta name="robots" content="index, follow" />'}`;
+    <title data-rh="true">${meta.title}</title>
+    <link data-rh="true" rel="canonical" href="${meta.canonical}" />
+    ${meta.noindex ? '<meta data-rh="true" name="robots" content="noindex, follow" />' : '<meta data-rh="true" name="robots" content="index, follow" />'}`;
 
     // Add description and social tags if they exist (auth routes might not have them)
     if (meta.description) {
@@ -291,29 +291,29 @@ async function prerender() {
           })
         : ogImageTags;
       headInject += `
-    <meta name="description" content="${meta.description}" />
-    <meta property="og:title" content="${ogTitle}" />
-    <meta property="og:description" content="${ogDescription}" />
-    <meta property="og:url" content="${meta.canonical}" />
-    <meta property="og:type" content="${ogType}" />
-    <meta name="twitter:title" content="${ogTitle}" />
-    <meta name="twitter:description" content="${ogDescription}" />${routeOgImageTags}`;
+    <meta data-rh="true" name="description" content="${meta.description}" />
+    <meta data-rh="true" property="og:title" content="${ogTitle}" />
+    <meta data-rh="true" property="og:description" content="${ogDescription}" />
+    <meta data-rh="true" property="og:url" content="${meta.canonical}" />
+    <meta data-rh="true" property="og:type" content="${ogType}" />
+    <meta data-rh="true" name="twitter:title" content="${ogTitle}" />
+    <meta data-rh="true" name="twitter:description" content="${ogDescription}" />${routeOgImageTags}`;
       if (ogType === 'article') {
         headInject += `
-    <meta property="article:published_time" content="${BLOG_PUBLISHED_DATE}" />
-    <meta property="article:author" content="SendByCloud" />`;
+    <meta data-rh="true" property="article:published_time" content="${BLOG_PUBLISHED_DATE}" />
+    <meta data-rh="true" property="article:author" content="SendByCloud" />`;
       }
     }
 
     if (meta.structuredData) {
       headInject += `
-    <script type="application/ld+json">${JSON.stringify(meta.structuredData)}</script>`;
+    <script data-rh="true" type="application/ld+json">${JSON.stringify(meta.structuredData)}</script>`;
     }
 
     // Add structured data for homepage only
     if (meta.isHome) {
       headInject += `
-    <script type="application/ld+json">
+    <script data-rh="true" type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
