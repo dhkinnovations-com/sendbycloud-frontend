@@ -17,7 +17,14 @@ if (!fs.existsSync(indexPath)) {
   process.exit(1);
 }
 
-const baseHtml = fs.readFileSync(indexPath, 'utf-8');
+const rawBaseHtml = fs.readFileSync(indexPath, 'utf-8');
+
+// Strip all hardcoded default SEO tags from index.html so they don't duplicate
+// with the data-rh="true" tags we inject per route.
+const baseHtml = rawBaseHtml
+  .replace(/<meta property="og:[^>]*>\s*/gi, '')
+  .replace(/<meta name="twitter:[^>]*>\s*/gi, '')
+  .replace(/<meta name="description"[^>]*>\s*/gi, '');
 
 const OG_IMAGE = 'https://www.sendbycloud.com/og-image.jpg';
 
@@ -339,31 +346,14 @@ async function prerender() {
     // Replace the default title with our comprehensive head injection
     let html = baseHtml.replace('<title>SendByCloud</title>', headInject);
 
-    if (meta.ogImage) {
-      html = html.replace(/<meta property="og:image" content="https:\/\/www\.sendbycloud\.com\/og-image\.jpg"[^>]*>\s*/gi, '');
-      html = html.replace(/<meta property="og:image:secure_url" content="https:\/\/www\.sendbycloud\.com\/og-image\.jpg"[^>]*>\s*/gi, '');
-      html = html.replace(/<meta property="og:image:type" content="image\/jpeg"[^>]*>\s*/gi, '');
-      html = html.replace(/<meta name="twitter:image" content="https:\/\/www\.sendbycloud\.com\/og-image\.jpg"[^>]*>\s*/gi, '');
-    }
-    
-    // Strip out default generic tags from index.html if we are injecting auth routes 
-    // to ensure NO homepage metadata remains. The regex removes the hardcoded tags in index.html
-    if (meta.isAuth) {
-      html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/g, '');
-      html = html.replace(/<meta property="og:(title|description|url|image)[^>]*>/gi, '');
-      html = html.replace(/<meta name="twitter:(title|description|image)[^>]*>/gi, '');
-    }
-
     // Inject genuine semantic visible HTML content into <div id="root">
     html = html.replace(
       '<div id="root"></div>',
       `<div id="root">${meta.html}</div>`
     );
 
-    // Determine output path
-    let routePath;
-    if (route === '/') routePath = '/index.html';
-    else routePath = `${route}/index.html`;
+    // Determine output path. Create .html files for cleanUrls compatibility on Vercel
+    const routePath = route === '/' ? '/index.html' : `${route}.html`;
     
     const filePath = path.join(distDir, routePath);
     const dirPath = path.dirname(filePath);

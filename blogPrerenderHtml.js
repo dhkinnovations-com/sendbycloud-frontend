@@ -1,8 +1,3 @@
-/**
- * Static HTML injected into #root at build time for blog SEO (View Page Source).
- * Keep in sync with React article components under src/features/info/pages/blog/.
- */
-
 import { blogIndexArticles } from './src/features/info/pages/blog/blogShared.js';
 
 export const BLOG_PUBLISHED_DATE = '2026-10-04';
