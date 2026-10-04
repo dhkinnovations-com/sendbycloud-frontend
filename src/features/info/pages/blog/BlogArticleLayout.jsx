@@ -5,15 +5,9 @@ import Footer from '../../../../shared/components/Footer';
 import {
   BLOG_PUBLISHED_DATE,
   BLOG_PUBLISHED_LABEL,
-  OG_IMAGE,
   buildBlogPostingJsonLd,
 } from './blogShared';
-import {
-  BlogBreadcrumbs,
-  BlogToc,
-  BlogVisualBanner,
-  blogContentClass,
-} from './blogComponents';
+import { BlogBreadcrumbs, BlogToc, BlogFeaturedImage, blogContentClass } from './blogComponents';
 
 const BlogArticleLayout = ({
   seoTitle,
@@ -25,7 +19,7 @@ const BlogArticleLayout = ({
   readingTime,
   headline,
   dek,
-  heroIcon,
+  featuredImage,
   toc = [],
   children,
   faqs,
@@ -36,10 +30,13 @@ const BlogArticleLayout = ({
     window.scrollTo(0, 0);
   }, []);
 
+  const shareImageUrl = featuredImage.socialOgUrl;
+
   const articleMeta = {
     headline,
     metaDescription,
     canonical,
+    shareImageUrl,
   };
 
   const blogPostingJsonLd = buildBlogPostingJsonLd(articleMeta);
@@ -55,15 +52,16 @@ const BlogArticleLayout = ({
         <meta property="og:description" content={ogDescription} />
         <meta property="og:url" content={canonical} />
         <meta property="og:type" content="article" />
-        <meta property="og:image" content={OG_IMAGE} />
-        <meta property="og:image:secure_url" content={OG_IMAGE} />
-        <meta property="og:image:type" content="image/jpeg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
+        <meta property="og:image" content={shareImageUrl} />
+        <meta property="og:image:secure_url" content={shareImageUrl} />
+        <meta property="og:image:type" content="image/webp" />
+        <meta property="og:image:width" content={String(featuredImage.socialWidth)} />
+        <meta property="og:image:height" content={String(featuredImage.socialHeight)} />
+        <meta property="og:image:alt" content={featuredImage.socialOgAlt} />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={ogTitle} />
         <meta name="twitter:description" content={ogDescription} />
-        <meta name="twitter:image" content={OG_IMAGE} />
+        <meta name="twitter:image" content={shareImageUrl} />
         <meta property="article:published_time" content={BLOG_PUBLISHED_DATE} />
         <meta property="article:author" content="SendByCloud" />
         <script type="application/ld+json">{JSON.stringify(blogPostingJsonLd)}</script>
@@ -91,10 +89,7 @@ const BlogArticleLayout = ({
         </div>
       </header>
 
-      <BlogVisualBanner
-        icon={heroIcon}
-        className="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto h-[clamp(220px,45vw,480px)] rounded-[28px] md:rounded-[28px] mb-12 md:mb-16"
-      />
+      <BlogFeaturedImage image={featuredImage} />
 
       <main className="relative z-10 w-[min(calc(100%-40px),1040px)] mx-auto pb-16 grid grid-cols-1 lg:grid-cols-[220px_minmax(0,760px)] gap-10 lg:gap-[60px] items-start">
         {toc.length > 0 && <BlogToc items={toc} />}

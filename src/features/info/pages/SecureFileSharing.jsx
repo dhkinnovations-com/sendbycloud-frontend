@@ -11,12 +11,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/seo/secure-file-sharing-light.webp';
-import imgProfDark from '../../../assets/seo/secure-file-sharing-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -221,8 +217,7 @@ const SecureFileSharing = () => {
 
             {/* Visual A Placeholder */}
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgProfLight} alt="SendByCloud Secure File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgProfDark} alt="SendByCloud Secure File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.secureFileSharing.light} darkBase={WEBP_1536.secureFileSharing.dark} alt="SendByCloud Secure File Sharing interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -330,8 +325,7 @@ const SecureFileSharing = () => {
             
             {/* Visual B Placeholder */}
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900 max-w-[800px] mx-auto">
-              <img src={imgVideoLight} alt="Configure access and download controls for a SendByCloud delivery" loading="lazy" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgVideoDark} alt="Configure access and download controls for a SendByCloud delivery" loading="lazy" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Configure access and download controls for a SendByCloud delivery" lazy className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -351,8 +345,7 @@ const SecureFileSharing = () => {
               </motion.div>
               {/* Visual - Preview Placeholder */}
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-zinc-800">
-                 <img src={imgRecipLight} alt="Track recipient views and downloads in SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                 <img src={imgRecipDark} alt="Track recipient views and downloads in SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                 <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Track recipient views and downloads in SendByCloud" lazy className="w-full h-full" />
               </motion.div>
             </div>
 

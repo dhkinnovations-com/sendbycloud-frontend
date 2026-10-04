@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
 import { BlogCallout, BlogStepList } from './blogComponents';
+import { BLOG_IMAGE_LARGE_VIDEOS } from './blogImages';
 
 const CANONICAL = 'https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality';
 
@@ -74,7 +75,7 @@ const BlogArticleLargeVideos = () => (
     readingTime="9 min read"
     headline="How to Send Large Videos Without Losing Quality"
     dek="Deliver the original video file while giving your client or collaborator a convenient browser preview before downloading."
-    heroIcon="▶"
+    featuredImage={BLOG_IMAGE_LARGE_VIDEOS}
     toc={TOC}
     faqs={faqs}
     ctaTitle="Deliver the full picture."

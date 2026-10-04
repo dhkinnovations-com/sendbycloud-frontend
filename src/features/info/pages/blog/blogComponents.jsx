@@ -1,29 +1,31 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import ResponsiveThemedImage from '../../../../shared/components/ResponsiveThemedImage';
 
-/** Abstract card / hero visual (reference layout, brand colours — no product mock UI). */
-export const BlogVisualBanner = ({ icon, className = '' }) => (
-  <div
-    className={`relative overflow-hidden flex items-center justify-center border border-slate-200 dark:border-[#26342f] ${className}`}
-    style={{
-      background:
-        'radial-gradient(circle at 70% 30%, rgba(46, 61, 142, 0.28), transparent 28%), linear-gradient(135deg, #1e293b 0%, #0f172a 45%, #090e0d 100%)',
-    }}
-  >
-    <div
-      className="absolute w-[55%] h-[42%] rounded-[18px] border border-[#2e3d8e]/35 bg-[#0f111a]/55 -translate-x-[14%] -translate-y-[8%] -rotate-[5deg]"
-      aria-hidden
-    />
-    <div
-      className="absolute w-[48%] h-[36%] rounded-[18px] border border-[#2e3d8e]/30 bg-[#0f111a]/45 translate-x-[25%] translate-y-[19%] rotate-[6deg]"
-      aria-hidden
-    />
-    <span
-      className="relative z-[2] w-[74px] h-[74px] rounded-[22px] grid place-items-center bg-[#2e3d8e] dark:bg-blue-600 text-white text-[32px] font-black shadow-[0_18px_60px_rgba(46,61,142,0.35)]"
-      aria-hidden
-    >
-      {icon}
-    </span>
+export const BlogResponsiveImage = ({ image, priority = false, lazy = false, className = 'w-full h-full' }) => (
+  <ResponsiveThemedImage
+    variant="blog"
+    lightBase={image.lightBase}
+    darkBase={image.darkBase}
+    alt={image.alt}
+    priority={priority}
+    lazy={lazy}
+    objectFit="contain"
+    className={className}
+  />
+);
+
+export const BlogFeaturedImage = ({ image }) => (
+  <figure className="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto mb-12 md:mb-16">
+    <div className="aspect-video w-full overflow-hidden rounded-[28px] border border-slate-200 dark:border-[#26342f] bg-slate-100 dark:bg-[#0f111a] flex items-center justify-center">
+      <BlogResponsiveImage image={image} priority className="w-full h-full max-h-full" />
+    </div>
+  </figure>
+);
+
+export const BlogCardThumbnail = ({ image }) => (
+  <div className="aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-[#26342f] bg-slate-100 dark:bg-[#0f111a] flex items-center justify-center">
+    <BlogResponsiveImage image={image} lazy className="w-full h-full max-h-full" />
   </div>
 );
 
@@ -40,16 +42,16 @@ export const BlogSteps = ({ children }) => (
 );
 
 export const BlogStep = ({ stepNumber, title, children }) => (
-    <section className="blog-step">
-      <span
-        className="absolute left-0 top-1 w-9 h-9 rounded-[11px] grid place-items-center bg-[#2e3d8e] dark:bg-blue-600 text-white text-sm font-extrabold"
-        aria-hidden
-      >
-        {stepNumber}
-      </span>
-      <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 mt-0">{title}</h3>
-      <p className="m-0">{children}</p>
-    </section>
+  <section className="blog-step">
+    <span
+      className="absolute left-0 top-1 w-9 h-9 rounded-[11px] grid place-items-center bg-[#2e3d8e] dark:bg-blue-600 text-white text-sm font-extrabold"
+      aria-hidden
+    >
+      {stepNumber}
+    </span>
+    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 mt-0">{title}</h3>
+    <p className="m-0">{children}</p>
+  </section>
 );
 
 export const BlogStepList = ({ steps }) => (
@@ -60,13 +62,6 @@ export const BlogStepList = ({ steps }) => (
       </BlogStep>
     ))}
   </BlogSteps>
-);
-
-export const BlogStaticFaq = ({ question, answer }) => (
-  <section className="border-t border-slate-200 dark:border-[#26342f] py-5 first:border-t-0">
-    <h3 className="text-lg font-bold text-slate-900 dark:text-white m-0 mb-2">{question}</h3>
-    <p className="m-0 text-slate-600 dark:text-[#c5d0cc]">{answer}</p>
-  </section>
 );
 
 export const BlogToc = ({ items }) => (

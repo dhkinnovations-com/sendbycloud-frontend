@@ -30,7 +30,7 @@ export function buildBlogPostingJsonLd(article) {
       '@type': 'WebPage',
       '@id': article.canonical,
     },
-    image: OG_IMAGE,
+    image: article.shareImageUrl || OG_IMAGE,
   };
 }
 

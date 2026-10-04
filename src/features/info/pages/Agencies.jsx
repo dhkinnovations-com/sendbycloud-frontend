@@ -9,12 +9,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgFileLight from '../../../assets/send-large-files-video-preview.webp';
-import imgFileDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -176,8 +172,7 @@ const Agencies = () => {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Recipient activity</span>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgProfLight} alt="SendByCloud File Sharing for Agencies interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgProfDark} alt="SendByCloud File Sharing for Agencies interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="936" lightBase={WEBP_936.professionalDeliveries.light} darkBase={WEBP_936.professionalDeliveries.dark} alt="SendByCloud File Sharing for Agencies interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -208,15 +203,13 @@ const Agencies = () => {
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgFileLight} alt="File preview in the browser through a professional delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgFileDark} alt="File preview in the browser through a professional delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="File preview in the browser through a professional delivery link" lazy className="w-full h-full" />
               </motion.div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgRecipLight} alt="Delivery status and view/download activity tracking on SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgRecipDark} alt="Delivery status and view/download activity tracking on SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Delivery status and view/download activity tracking on SendByCloud" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h2 className="text-3xl font-bold mb-4">Know When the Delivery Moves Forward</h2>

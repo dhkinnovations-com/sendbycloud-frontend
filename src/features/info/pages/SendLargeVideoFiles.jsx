@@ -9,14 +9,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgSeoLight from '../../../assets/seo/send-large-video-files-light.webp';
-import imgSeoDark from '../../../assets/seo/send-large-video-files-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -178,8 +172,7 @@ const SendLargeVideoFiles = () => {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Activity tracking</span>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgSeoLight} alt="SendByCloud Send Large Video Files interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgSeoDark} alt="SendByCloud Send Large Video Files interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.sendLargeVideoFiles.light} darkBase={WEBP_1536.sendLargeVideoFiles.dark} alt="SendByCloud Send Large Video Files interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -210,16 +203,14 @@ const SendLargeVideoFiles = () => {
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgVideoLight} alt="Video playback and browser preview through SendByCloud delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgVideoDark} alt="Video playback and browser preview through SendByCloud delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Video playback and browser preview through SendByCloud delivery link" lazy className="w-full h-full" />
               </motion.div>
             </div>
             
             {/* 4. One Link */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgProfLight} alt="Multiple files grouped securely in one SendByCloud delivery" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgProfDark} alt="Multiple files grouped securely in one SendByCloud delivery" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.professionalDeliveries.light} darkBase={WEBP_936.professionalDeliveries.dark} alt="Multiple files grouped securely in one SendByCloud delivery" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h2 className="text-3xl font-bold mb-4">Send the Video and Supporting Files Together</h2>

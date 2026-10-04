@@ -20,15 +20,24 @@ if (!fs.existsSync(indexPath)) {
 const baseHtml = fs.readFileSync(indexPath, 'utf-8');
 
 const OG_IMAGE = 'https://www.sendbycloud.com/og-image.jpg';
-const ogImageTags = `
+
+const buildOgImageTags = (imageUrl, { width = 1200, height = 630, type = 'image/jpeg' } = {}) => `
     <meta property="og:site_name" content="SendByCloud" />
-    <meta property="og:image" content="${OG_IMAGE}" />
-    <meta property="og:image:secure_url" content="${OG_IMAGE}" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image" content="${imageUrl}" />
+    <meta property="og:image:secure_url" content="${imageUrl}" />
+    <meta property="og:image:type" content="${type}" />
+    <meta property="og:image:width" content="${width}" />
+    <meta property="og:image:height" content="${height}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="${OG_IMAGE}" />`;
+    <meta name="twitter:image" content="${imageUrl}" />`;
+
+const ogImageTags = buildOgImageTags(OG_IMAGE);
+
+const BLOG_OG = {
+  index: 'https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630.webp',
+  files: 'https://www.sendbycloud.com/assets/social/send-files-too-large-for-email-social-1200x630.webp',
+  videos: 'https://www.sendbycloud.com/assets/social/send-large-videos-without-losing-quality-social-1200x630.webp',
+};
 
 const routes = {
   '/': {
@@ -154,6 +163,10 @@ const routes = {
     description: 'Practical guides for sending large files, sharing videos, protecting delivery links and delivering creative work online.',
     canonical: 'https://www.sendbycloud.com/blog',
     html: getBlogIndexHtml(),
+    ogImage: BLOG_OG.index,
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    ogImageType: 'image/webp',
     structuredData: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
@@ -177,6 +190,10 @@ const routes = {
     ogTitle: 'How to Send Files Too Large for Email',
     ogDescription: 'A practical guide to sharing large files through a secure delivery link.',
     ogType: 'article',
+    ogImage: BLOG_OG.files,
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    ogImageType: 'image/webp',
     html: getBlogArticleFilesHtml(),
     structuredData: {
       '@context': 'https://schema.org',
@@ -203,7 +220,7 @@ const routes = {
         '@type': 'WebPage',
         '@id': 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email',
       },
-      image: OG_IMAGE,
+      image: BLOG_OG.files,
     },
   },
   '/blog/how-to-send-large-videos-without-losing-quality': {
@@ -214,6 +231,10 @@ const routes = {
     ogTitle: 'How to Send Large Videos Without Losing Quality',
     ogDescription: 'Deliver the original video file with a convenient browser preview.',
     ogType: 'article',
+    ogImage: BLOG_OG.videos,
+    ogImageWidth: 1200,
+    ogImageHeight: 630,
+    ogImageType: 'image/webp',
     html: getBlogArticleVideosHtml(),
     structuredData: {
       '@context': 'https://schema.org',
@@ -240,7 +261,7 @@ const routes = {
         '@type': 'WebPage',
         '@id': 'https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality',
       },
-      image: OG_IMAGE,
+      image: BLOG_OG.videos,
     },
   },
 };
@@ -262,6 +283,13 @@ async function prerender() {
       const ogTitle = meta.ogTitle || meta.title;
       const ogDescription = meta.ogDescription || meta.description;
       const ogType = meta.ogType || 'website';
+      const routeOgImageTags = meta.ogImage
+        ? buildOgImageTags(meta.ogImage, {
+            width: meta.ogImageWidth || 1200,
+            height: meta.ogImageHeight || 630,
+            type: meta.ogImageType || 'image/jpeg',
+          })
+        : ogImageTags;
       headInject += `
     <meta name="description" content="${meta.description}" />
     <meta property="og:title" content="${ogTitle}" />
@@ -269,7 +297,7 @@ async function prerender() {
     <meta property="og:url" content="${meta.canonical}" />
     <meta property="og:type" content="${ogType}" />
     <meta name="twitter:title" content="${ogTitle}" />
-    <meta name="twitter:description" content="${ogDescription}" />${ogImageTags}`;
+    <meta name="twitter:description" content="${ogDescription}" />${routeOgImageTags}`;
       if (ogType === 'article') {
         headInject += `
     <meta property="article:published_time" content="${BLOG_PUBLISHED_DATE}" />
@@ -310,6 +338,13 @@ async function prerender() {
 
     // Replace the default title with our comprehensive head injection
     let html = baseHtml.replace('<title>SendByCloud</title>', headInject);
+
+    if (meta.ogImage) {
+      html = html.replace(/<meta property="og:image" content="https:\/\/www\.sendbycloud\.com\/og-image\.jpg"[^>]*>\s*/gi, '');
+      html = html.replace(/<meta property="og:image:secure_url" content="https:\/\/www\.sendbycloud\.com\/og-image\.jpg"[^>]*>\s*/gi, '');
+      html = html.replace(/<meta property="og:image:type" content="image\/jpeg"[^>]*>\s*/gi, '');
+      html = html.replace(/<meta name="twitter:image" content="https:\/\/www\.sendbycloud\.com\/og-image\.jpg"[^>]*>\s*/gi, '');
+    }
     
     // Strip out default generic tags from index.html if we are injecting auth routes 
     // to ensure NO homepage metadata remains. The regex removes the hardcoded tags in index.html

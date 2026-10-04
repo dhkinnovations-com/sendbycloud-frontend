@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
 import { BlogCallout, BlogStepList } from './blogComponents';
+import { BLOG_IMAGE_FILES_TOO_LARGE } from './blogImages';
 
 const CANONICAL = 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email';
 
@@ -75,7 +76,7 @@ const BlogArticleFilesTooLarge = () => (
     readingTime="8 min read"
     headline="How to Send Files Too Large for Email"
     dek="When an attachment exceeds an email provider's limit, a secure delivery link gives you a simpler and more professional way to send it."
-    heroIcon="↑"
+    featuredImage={BLOG_IMAGE_FILES_TOO_LARGE}
     toc={TOC}
     faqs={faqs}
     ctaTitle="Send the file, not the friction."

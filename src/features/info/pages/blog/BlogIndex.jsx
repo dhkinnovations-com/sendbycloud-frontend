@@ -6,16 +6,11 @@ import Footer from '../../../../shared/components/Footer';
 import {
   BLOG_PUBLISHED_DATE,
   BLOG_PUBLISHED_LABEL,
-  OG_IMAGE,
   blogCollectionJsonLd,
   blogIndexArticles,
 } from './blogShared';
-import { BlogVisualBanner } from './blogComponents';
-
-const CARD_ICONS = {
-  'how-to-send-files-too-large-for-email': '↑',
-  'how-to-send-large-videos-without-losing-quality': '▶',
-};
+import { BLOG_INDEX_SOCIAL, BLOG_ARTICLE_IMAGES_BY_SLUG } from './blogImages';
+import { BlogCardThumbnail } from './blogComponents';
 
 const BlogIndex = () => {
   useEffect(() => {
@@ -31,6 +26,8 @@ const BlogIndex = () => {
     hidden: { opacity: 0, y: 16 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] } },
   };
+
+  const indexOgImage = BLOG_INDEX_SOCIAL.socialOgUrl;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#090e0d] text-slate-900 dark:text-[#f4f8f6] font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
@@ -49,15 +46,19 @@ const BlogIndex = () => {
         />
         <meta property="og:url" content="https://www.sendbycloud.com/blog" />
         <meta property="og:type" content="website" />
-        <meta property="og:image" content={OG_IMAGE} />
-        <meta property="og:image:secure_url" content={OG_IMAGE} />
+        <meta property="og:image" content={indexOgImage} />
+        <meta property="og:image:secure_url" content={indexOgImage} />
+        <meta property="og:image:type" content="image/webp" />
+        <meta property="og:image:width" content={String(BLOG_INDEX_SOCIAL.socialWidth)} />
+        <meta property="og:image:height" content={String(BLOG_INDEX_SOCIAL.socialHeight)} />
+        <meta property="og:image:alt" content={BLOG_INDEX_SOCIAL.socialOgAlt} />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content={OG_IMAGE} />
+        <meta name="twitter:image" content={indexOgImage} />
         <script type="application/ld+json">{JSON.stringify(blogCollectionJsonLd)}</script>
       </Helmet>
 
       <header
-        className="relative z-10 pt-16 pb-14 md:pt-[92px] md:pb-[62px] px-5"
+        className="relative z-10 pt-16 pb-12 md:pt-[92px] md:pb-[44px] px-5"
         style={{
           background: 'radial-gradient(circle at 50% -30%, rgba(46, 61, 142, 0.12), transparent 45%)',
         }}
@@ -99,31 +100,39 @@ const BlogIndex = () => {
           className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-6"
           aria-label="Latest guides"
         >
-          {blogIndexArticles.map((article) => (
-            <motion.article
-              key={article.slug}
-              variants={itemVariants}
-              className="group rounded-[22px] overflow-hidden border border-slate-200 dark:border-[#26342f] bg-white dark:bg-gradient-to-br dark:from-[#111816] dark:to-[#0d1311] transition-all duration-250 hover:-translate-y-1 hover:border-[#2e3d8e]/50 dark:hover:border-[#3f765d]/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none"
-            >
-              <Link to={`/blog/${article.slug}`} className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2e3d8e]">
-                <BlogVisualBanner icon={CARD_ICONS[article.slug]} className="h-[220px] md:h-[260px] rounded-none border-0 border-b border-slate-200/50 dark:border-[#26342f]" />
-                <div className="p-6 md:p-[26px]">
-                  <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500 dark:text-[#a7b6b0] mb-3">
-                    <span className="text-[#2e3d8e] dark:text-blue-400 font-semibold">{article.category}</span>
-                    <span aria-hidden>•</span>
-                    <time dateTime={BLOG_PUBLISHED_DATE}>{BLOG_PUBLISHED_LABEL}</time>
-                    <span aria-hidden>•</span>
-                    <span>{article.readingTime}</span>
+          {blogIndexArticles.map((article) => {
+            const cardImage = BLOG_ARTICLE_IMAGES_BY_SLUG[article.slug];
+            return (
+              <motion.article
+                key={article.slug}
+                variants={itemVariants}
+                className="group rounded-[22px] overflow-hidden border border-slate-200 dark:border-[#26342f] bg-white dark:bg-gradient-to-br dark:from-[#111816] dark:to-[#0d1311] transition-all duration-250 hover:-translate-y-1 hover:border-[#2e3d8e]/50 dark:hover:border-[#3f765d]/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none"
+              >
+                <Link
+                  to={`/blog/${article.slug}`}
+                  className="block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2e3d8e]"
+                >
+                  <BlogCardThumbnail image={cardImage} />
+                  <div className="p-6 md:p-[26px]">
+                    <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-500 dark:text-[#a7b6b0] mb-3">
+                      <span className="text-[#2e3d8e] dark:text-blue-400 font-semibold">{article.category}</span>
+                      <span aria-hidden>•</span>
+                      <time dateTime={BLOG_PUBLISHED_DATE}>{BLOG_PUBLISHED_LABEL}</time>
+                      <span aria-hidden>•</span>
+                      <span>{article.readingTime}</span>
+                    </div>
+                    <h2 className="text-[clamp(22px,3vw,28px)] font-bold tracking-[-0.035em] leading-[1.2] text-slate-900 dark:text-white mb-3 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors">
+                      {article.title}
+                    </h2>
+                    <p className="text-slate-600 dark:text-[#a7b6b0] text-[15px] leading-relaxed mb-5 m-0">
+                      {article.summary}
+                    </p>
+                    <span className="text-[#2e3d8e] dark:text-blue-400 font-bold text-[15px]">Read the guide →</span>
                   </div>
-                  <h2 className="text-[clamp(22px,3vw,28px)] font-bold tracking-[-0.035em] leading-[1.2] text-slate-900 dark:text-white mb-3 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors">
-                    {article.title}
-                  </h2>
-                  <p className="text-slate-600 dark:text-[#a7b6b0] text-[15px] leading-relaxed mb-5 m-0">{article.summary}</p>
-                  <span className="text-[#2e3d8e] dark:text-blue-400 font-bold text-[15px]">Read the guide →</span>
-                </div>
-              </Link>
-            </motion.article>
-          ))}
+                </Link>
+              </motion.article>
+            );
+          })}
         </motion.section>
       </main>
 

@@ -13,11 +13,23 @@ export const KNOWN_BLOG_SLUGS = new Set([
   'how-to-send-large-videos-without-losing-quality',
 ]);
 
+const THUMB_BY_SLUG = {
+  'how-to-send-files-too-large-for-email': {
+    src: '/assets/blog/dark/send-files-too-large-for-email-dark-800.webp',
+    alt: 'Send large files that are too large for email using a secure SendByCloud link',
+  },
+  'how-to-send-large-videos-without-losing-quality': {
+    src: '/assets/blog/dark/send-large-videos-without-losing-quality-dark-800.webp',
+    alt: 'Send and preview large videos without losing original video quality',
+  },
+};
+
 export function getBlogIndexHtml() {
   const cards = blogIndexArticles
     .map(
       (a) => `
     <article>
+      <img src="${THUMB_BY_SLUG[a.slug].src}" alt="${THUMB_BY_SLUG[a.slug].alt}" width="1672" height="941" />
       <p>${a.category}</p>
       <h2><a href="/blog/${a.slug}">${a.title}</a></h2>
       <p>${a.summary}</p>
@@ -41,6 +53,7 @@ export function getBlogArticleFilesHtml() {
         <p><a href="/blog">Guides</a> / Large file sharing</p>
         <h1>How to Send Files Too Large for Email</h1>
         <p>SendByCloud · <time datetime="${BLOG_PUBLISHED_DATE}">${BLOG_PUBLISHED_LABEL}</time> · 8 min read</p>
+        <img src="/assets/blog/dark/send-files-too-large-for-email-dark-1200.webp" alt="Send large files that are too large for email using a secure SendByCloud link" width="1672" height="941" />
         <p>When an attachment exceeds an email provider's limit, a secure delivery link gives you a simpler and more professional way to send it.</p>
         <p>Large files are part of everyday work: a video export, a high-resolution photo collection, a presentation, a design package or a project archive. Email is excellent for conversation, but attachments were built for smaller documents. Once a file crosses the provider's limit, the message may be rejected or the sender may be pushed towards an awkward workaround.</p>
         <p>A file-delivery link separates the message from the file itself. You upload the original files once, create a shareable link and send that link through email, messaging or your project-management tool. The recipient opens a clean delivery page, previews supported content and downloads the files.</p>
@@ -107,6 +120,7 @@ export function getBlogArticleVideosHtml() {
         <p><a href="/blog">Guides</a> / Video delivery</p>
         <h1>How to Send Large Videos Without Losing Quality</h1>
         <p>SendByCloud · <time datetime="${BLOG_PUBLISHED_DATE}">${BLOG_PUBLISHED_LABEL}</time> · 9 min read</p>
+        <img src="/assets/blog/dark/send-large-videos-without-losing-quality-dark-1200.webp" alt="Send and preview large videos without losing original video quality" width="1672" height="941" />
         <p>Deliver the original video file while giving your client or collaborator a convenient browser preview before downloading.</p>
         <p>A polished video can be several gigabytes—or far more—once it is exported at full resolution. Sending it through a channel designed for casual messaging may produce a smaller, more convenient copy, but that copy may not preserve the detail, bitrate or format your project requires.</p>
         <p>The simplest principle is this: upload the original file to a delivery platform, let the recipient preview it in the browser and provide the original file as the download. This keeps convenience and quality in the same workflow.</p>
