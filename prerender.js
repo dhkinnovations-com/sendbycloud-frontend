@@ -1,6 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  getBlogIndexHtml,
+  getBlogArticleFilesHtml,
+  getBlogArticleVideosHtml,
+  BLOG_PUBLISHED_DATE,
+} from './blogPrerenderHtml.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, 'dist');
@@ -142,7 +148,101 @@ const routes = {
     description: 'Deliver files and assets to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity.',
     canonical: 'https://www.sendbycloud.com/file-sharing-for-agencies',
     html: ''
-  }
+  },
+  '/blog': {
+    title: 'File Sharing Guides & Resources | SendByCloud',
+    description: 'Practical guides for sending large files, sharing videos, protecting delivery links and delivering creative work online.',
+    canonical: 'https://www.sendbycloud.com/blog',
+    html: getBlogIndexHtml(),
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'File Sharing Guides & Resources',
+      description:
+        'Practical guides for sending large files, sharing videos, protecting delivery links and delivering creative work online.',
+      url: 'https://www.sendbycloud.com/blog',
+      publisher: {
+        '@type': 'Organization',
+        name: 'SendByCloud',
+        url: 'https://www.sendbycloud.com/',
+        logo: 'https://www.sendbycloud.com/sbc-logo-dark1.svg',
+      },
+    },
+  },
+  '/blog/how-to-send-files-too-large-for-email': {
+    title: 'How to Send Files Too Large for Email | SendByCloud',
+    description:
+      'Learn how to send files too large for email using a secure delivery link with previews, password protection, expiry and activity tracking.',
+    canonical: 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email',
+    ogTitle: 'How to Send Files Too Large for Email',
+    ogDescription: 'A practical guide to sharing large files through a secure delivery link.',
+    ogType: 'article',
+    html: getBlogArticleFilesHtml(),
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: 'How to Send Files Too Large for Email',
+      description:
+        'Learn how to send files too large for email using a secure delivery link with previews, password protection, expiry and activity tracking.',
+      datePublished: BLOG_PUBLISHED_DATE,
+      author: {
+        '@type': 'Organization',
+        name: 'SendByCloud',
+        url: 'https://www.sendbycloud.com/',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'SendByCloud',
+        url: 'https://www.sendbycloud.com/',
+        logo: {
+          '@type': 'ImageObject',
+          url: 'https://www.sendbycloud.com/sbc-logo-dark1.svg',
+        },
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email',
+      },
+      image: OG_IMAGE,
+    },
+  },
+  '/blog/how-to-send-large-videos-without-losing-quality': {
+    title: 'How to Send Large Videos Without Losing Quality | SendByCloud',
+    description:
+      'Learn how to share large video files while preserving the original quality and giving recipients a convenient browser preview.',
+    canonical: 'https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality',
+    ogTitle: 'How to Send Large Videos Without Losing Quality',
+    ogDescription: 'Deliver the original video file with a convenient browser preview.',
+    ogType: 'article',
+    html: getBlogArticleVideosHtml(),
+    structuredData: {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: 'How to Send Large Videos Without Losing Quality',
+      description:
+        'Learn how to share large video files while preserving the original quality and giving recipients a convenient browser preview.',
+      datePublished: BLOG_PUBLISHED_DATE,
+      author: {
+        '@type': 'Organization',
+        name: 'SendByCloud',
+        url: 'https://www.sendbycloud.com/',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'SendByCloud',
+        url: 'https://www.sendbycloud.com/',
+        logo: {
+          '@type': 'ImageObject',
+          url: 'https://www.sendbycloud.com/sbc-logo-dark1.svg',
+        },
+      },
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': 'https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality',
+      },
+      image: OG_IMAGE,
+    },
+  },
 };
 
 async function prerender() {
@@ -159,14 +259,27 @@ async function prerender() {
 
     // Add description and social tags if they exist (auth routes might not have them)
     if (meta.description) {
+      const ogTitle = meta.ogTitle || meta.title;
+      const ogDescription = meta.ogDescription || meta.description;
+      const ogType = meta.ogType || 'website';
       headInject += `
     <meta name="description" content="${meta.description}" />
-    <meta property="og:title" content="${meta.title}" />
-    <meta property="og:description" content="${meta.description}" />
+    <meta property="og:title" content="${ogTitle}" />
+    <meta property="og:description" content="${ogDescription}" />
     <meta property="og:url" content="${meta.canonical}" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:title" content="${meta.title}" />
-    <meta name="twitter:description" content="${meta.description}" />${ogImageTags}`;
+    <meta property="og:type" content="${ogType}" />
+    <meta name="twitter:title" content="${ogTitle}" />
+    <meta name="twitter:description" content="${ogDescription}" />${ogImageTags}`;
+      if (ogType === 'article') {
+        headInject += `
+    <meta property="article:published_time" content="${BLOG_PUBLISHED_DATE}" />
+    <meta property="article:author" content="SendByCloud" />`;
+      }
+    }
+
+    if (meta.structuredData) {
+      headInject += `
+    <script type="application/ld+json">${JSON.stringify(meta.structuredData)}</script>`;
     }
 
     // Add structured data for homepage only
