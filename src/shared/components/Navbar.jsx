@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
+import { getBlogSeoForPathname } from '../../features/info/pages/blog/blogMetadata';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
@@ -117,9 +118,14 @@ const Navbar = ({ onMenuToggle }) => {
     }, [profileImageUrl]);
 
     useEffect(() => {
-        const originalTitle = "SendByCloud";
-        const originalFavicon = "/fevicon-white.png";
-        
+        const blogSeo = getBlogSeoForPathname(location.pathname);
+        if (blogSeo) {
+            return undefined;
+        }
+
+        const originalTitle = 'SendByCloud';
+        const originalFavicon = '/fevicon-white.png';
+
         let faviconLink = document.querySelector('link[rel="icon"]') || document.querySelector('link[rel*="icon"]');
         if (!faviconLink) {
             faviconLink = document.createElement('link');
@@ -130,7 +136,6 @@ const Navbar = ({ onMenuToggle }) => {
         if (isUploading) {
             const roundedProgress = Math.round(uploadProgress || 0);
             document.title = `SendByCloud · ${roundedProgress}%`;
-            // Keep the exact original favicon
             if (faviconLink.getAttribute('href') !== originalFavicon) {
                 faviconLink.href = originalFavicon;
             }
@@ -147,7 +152,7 @@ const Navbar = ({ onMenuToggle }) => {
                 faviconLink.href = originalFavicon;
             }
         };
-    }, [isUploading, uploadProgress]);
+    }, [isUploading, uploadProgress, location.pathname]);
 
     const navItems = hasTokenInLocalStorage 
         ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')] 

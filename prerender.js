@@ -43,6 +43,29 @@ const routes = [
   },
 ];
 
+function decodeHtmlEntities(value) {
+  return String(value ?? '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<');
+}
+
+function assertRouteTitle(html, route, expectedTitle) {
+  const matches = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/gi) || [];
+  if (matches.length !== 1) {
+    console.error(`Prerender title check failed for ${route}: title count=${matches.length} (expected 1)`);
+    process.exit(1);
+  }
+  const inner = matches[0].replace(/<\/?title\b[^>]*>/gi, '').trim();
+  const actualTitle = decodeHtmlEntities(inner);
+  if (actualTitle !== expectedTitle) {
+    console.error(
+      `Prerender title check failed for ${route}: got "${actualTitle}" (expected "${expectedTitle}")`
+    );
+    process.exit(1);
+  }
+}
+
 function assertSingleSeoTags(html, route) {
   const patterns = {
     title: /<title\b/gi,
@@ -93,6 +116,7 @@ for (const { path: route, componentHtml, meta } of routes) {
     process.exit(1);
   }
 
+  assertRouteTitle(html, route, meta.title);
   assertSingleSeoTags(html, route);
 
   const routePath = route === '/' ? '/index.html' : `${route}.html`;
