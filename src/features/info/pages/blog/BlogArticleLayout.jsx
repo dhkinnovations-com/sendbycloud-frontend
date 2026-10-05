@@ -54,7 +54,7 @@ const BlogArticleLayout = ({
         <meta property="og:type" content="article" />
         <meta property="og:image" content={shareImageUrl} />
         <meta property="og:image:secure_url" content={shareImageUrl} />
-        <meta property="og:image:type" content="image/webp" />
+        <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content={String(featuredImage.socialWidth)} />
         <meta property="og:image:height" content={String(featuredImage.socialHeight)} />
         <meta property="og:image:alt" content={featuredImage.socialOgAlt} />

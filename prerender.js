@@ -44,9 +44,9 @@ const buildOgImageTags = (imageUrl, { width = 1200, height = 630, type = 'image/
 const ogImageTags = buildOgImageTags(OG_IMAGE);
 
 const BLOG_OG = {
-  index: 'https://www.sendbycloud.com/assets/social/blog-index-og-new.png',
-  files: 'https://www.sendbycloud.com/assets/social/send-files-too-large-for-email-social-1200x630.webp',
-  videos: 'https://www.sendbycloud.com/assets/social/send-large-videos-without-losing-quality-social-1200x630.webp',
+  index: 'https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png',
+  files: 'https://www.sendbycloud.com/assets/social/send-files-too-large-for-email-social-1200x630-light.png',
+  videos: 'https://www.sendbycloud.com/assets/social/send-large-videos-without-losing-quality-social-1200x630-light.png',
 };
 
 const routes = {
@@ -203,7 +203,7 @@ const routes = {
     ogImage: BLOG_OG.files,
     ogImageWidth: 1200,
     ogImageHeight: 630,
-    ogImageType: 'image/webp',
+    ogImageType: 'image/png',
     html: getBlogArticleFilesHtml(),
     structuredData: {
       '@context': 'https://schema.org',
@@ -244,7 +244,7 @@ const routes = {
     ogImage: BLOG_OG.videos,
     ogImageWidth: 1200,
     ogImageHeight: 630,
-    ogImageType: 'image/webp',
+    ogImageType: 'image/png',
     html: getBlogArticleVideosHtml(),
     structuredData: {
       '@context': 'https://schema.org',
