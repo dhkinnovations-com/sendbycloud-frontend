@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
 import { BlogCallout, BlogStepList } from './blogComponents';
 import { BLOG_IMAGE_LARGE_VIDEOS } from './blogImages';
-
-const CANONICAL = 'https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality';
-
 const TOC = [
   { id: 'quality', label: 'Where quality is lost' },
   { id: 'workflow', label: 'The right workflow' },
@@ -66,11 +63,6 @@ const faqs = [
 
 const BlogArticleLargeVideos = () => (
   <BlogArticleLayout
-    seoTitle="How to Send Large Videos Without Losing Quality | SendByCloud"
-    metaDescription="Learn how to share large video files while preserving the original quality and giving recipients a convenient browser preview."
-    ogTitle="How to Send Large Videos Without Losing Quality"
-    ogDescription="Deliver the original video file with a convenient browser preview."
-    canonical={CANONICAL}
     category="Video delivery"
     readingTime="9 min read"
     headline="How to Send Large Videos Without Losing Quality"

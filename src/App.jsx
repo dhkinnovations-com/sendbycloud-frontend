@@ -11,6 +11,7 @@ import PublicRoute from './shared/components/PublicRoute';
 import PrivacyBanner from './shared/components/PrivacyBanner';
 import FloatingLoader from './shared/components/floatingLoader';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
+import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 
 const Home = lazy(() => import('./features/home/pages/home'));
 const Login = lazy(() => import('./features/auth/pages/login'));
@@ -115,6 +116,7 @@ const AppContent = () => {
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
       <Suspense fallback={null}>
+        <BlogRouteSeo />
         <Routes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />

@@ -1,20 +1,12 @@
 import React, { useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Footer from '../../../../shared/components/Footer';
 import {
   BLOG_PUBLISHED_DATE,
   BLOG_PUBLISHED_LABEL,
-  buildBlogPostingJsonLd,
 } from './blogShared';
 import { BlogBreadcrumbs,BlogFeaturedImage, blogContentClass } from './blogComponents';
-
 const BlogArticleLayout = ({
-  seoTitle,
-  metaDescription,
-  ogTitle,
-  ogDescription,
-  canonical,
   category,
   readingTime,
   headline,
@@ -30,43 +22,8 @@ const BlogArticleLayout = ({
     window.scrollTo(0, 0);
   }, []);
 
-  const shareImageUrl = featuredImage.socialOgUrl;
-
-  const articleMeta = {
-    headline,
-    metaDescription,
-    canonical,
-    shareImageUrl,
-  };
-
-  const blogPostingJsonLd = buildBlogPostingJsonLd(articleMeta);
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
-        <title>{seoTitle}</title>
-        <meta name="description" content={metaDescription} />
-        <link rel="canonical" href={canonical} />
-        <meta name="robots" content="index, follow" />
-        <meta property="og:title" content={ogTitle} />
-        <meta property="og:description" content={ogDescription} />
-        <meta property="og:url" content={canonical} />
-        <meta property="og:type" content="article" />
-        <meta property="og:image" content={shareImageUrl} />
-        <meta property="og:image:secure_url" content={shareImageUrl} />
-        <meta property="og:image:type" content="image/png" />
-        <meta property="og:image:width" content={String(featuredImage.socialWidth)} />
-        <meta property="og:image:height" content={String(featuredImage.socialHeight)} />
-        <meta property="og:image:alt" content={featuredImage.socialOgAlt} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={ogTitle} />
-        <meta name="twitter:description" content={ogDescription} />
-        <meta name="twitter:image" content={shareImageUrl} />
-        <meta property="article:published_time" content={BLOG_PUBLISHED_DATE} />
-        <meta property="article:author" content="SendByCloud" />
-        <script type="application/ld+json">{JSON.stringify(blogPostingJsonLd)}</script>
-      </Helmet>
-
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
 
       <header className="relative z-10 w-full max-w-[1000px] mx-auto px-5 pt-16 pb-12 md:pt-24 md:pb-16 flex flex-col items-center text-center">

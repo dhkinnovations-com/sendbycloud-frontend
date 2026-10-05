@@ -1,42 +1,55 @@
+function escapeAttr(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
+}
+
 export function generateHelmetMetadata(meta) {
   const tags = [];
-  
+  const rh = 'data-rh="true"';
+  const ogTitle = meta.ogTitle || meta.title;
+  const ogDescription = meta.description;
+
   if (meta.title) {
-    tags.push(`<title data-rh="true">${meta.title}</title>`);
+    tags.push(`<title ${rh}>${escapeAttr(meta.title)}</title>`);
   }
   if (meta.canonical) {
-    tags.push(`<link data-rh="true" rel="canonical" href="${meta.canonical}" />`);
+    tags.push(`<link ${rh} rel="canonical" href="${escapeAttr(meta.canonical)}" />`);
   }
-  if (meta.noindex) {
-    tags.push(`<meta data-rh="true" name="robots" content="noindex, follow" />`);
-  } else {
-    tags.push(`<meta data-rh="true" name="robots" content="index, follow" />`);
-  }
+  tags.push(
+    `<meta ${rh} name="robots" content="${escapeAttr(meta.robots || (meta.noindex ? 'noindex, follow' : 'index, follow'))}" />`
+  );
   if (meta.description) {
-    tags.push(`<meta data-rh="true" name="description" content="${meta.description}" />`);
-    tags.push(`<meta data-rh="true" property="og:title" content="${meta.ogTitle || meta.title}" />`);
-    tags.push(`<meta data-rh="true" property="og:description" content="${meta.ogDescription || meta.description}" />`);
-    tags.push(`<meta data-rh="true" property="og:url" content="${meta.canonical}" />`);
-    tags.push(`<meta data-rh="true" property="og:type" content="${meta.ogType || 'website'}" />`);
-    tags.push(`<meta data-rh="true" name="twitter:title" content="${meta.ogTitle || meta.title}" />`);
-    tags.push(`<meta data-rh="true" name="twitter:description" content="${meta.ogDescription || meta.description}" />`);
-    if (meta.ogImage) {
-      tags.push(`<meta data-rh="true" property="og:image" content="${meta.ogImage}" />`);
-      tags.push(`<meta data-rh="true" property="og:image:secure_url" content="${meta.ogImage}" />`);
-      tags.push(`<meta data-rh="true" property="og:image:type" content="${meta.ogImageType || 'image/png'}" />`);
-      tags.push(`<meta data-rh="true" property="og:image:width" content="${meta.ogImageWidth || '1200'}" />`);
-      tags.push(`<meta data-rh="true" property="og:image:height" content="${meta.ogImageHeight || '630'}" />`);
-      tags.push(`<meta data-rh="true" name="twitter:card" content="summary_large_image" />`);
-      tags.push(`<meta data-rh="true" name="twitter:image" content="${meta.ogImage}" />`);
+    tags.push(`<meta ${rh} name="description" content="${escapeAttr(meta.description)}" />`);
+    tags.push(`<meta ${rh} property="og:title" content="${escapeAttr(ogTitle)}" />`);
+    tags.push(`<meta ${rh} property="og:description" content="${escapeAttr(ogDescription)}" />`);
+    tags.push(`<meta ${rh} property="og:url" content="${escapeAttr(meta.canonical)}" />`);
+    tags.push(`<meta ${rh} property="og:type" content="${escapeAttr(meta.ogType || 'website')}" />`);
+    tags.push(`<meta ${rh} name="twitter:title" content="${escapeAttr(ogTitle)}" />`);
+    tags.push(`<meta ${rh} name="twitter:description" content="${escapeAttr(ogDescription)}" />`);
+  }
+  if (meta.ogImage) {
+    tags.push(`<meta ${rh} property="og:image" content="${escapeAttr(meta.ogImage)}" />`);
+    tags.push(`<meta ${rh} property="og:image:secure_url" content="${escapeAttr(meta.ogImage)}" />`);
+    tags.push(`<meta ${rh} property="og:image:type" content="${escapeAttr(meta.ogImageType || 'image/png')}" />`);
+    tags.push(`<meta ${rh} property="og:image:width" content="${escapeAttr(meta.ogImageWidth || '1200')}" />`);
+    tags.push(`<meta ${rh} property="og:image:height" content="${escapeAttr(meta.ogImageHeight || '630')}" />`);
+    if (meta.ogImageAlt) {
+      tags.push(`<meta ${rh} property="og:image:alt" content="${escapeAttr(meta.ogImageAlt)}" />`);
     }
+    tags.push(`<meta ${rh} name="twitter:card" content="summary_large_image" />`);
+    tags.push(`<meta ${rh} name="twitter:image" content="${escapeAttr(meta.ogImage)}" />`);
   }
   if (meta.ogType === 'article') {
-    tags.push(`<meta data-rh="true" property="article:published_time" content="${meta.publishedTime}" />`);
-    tags.push(`<meta data-rh="true" property="article:author" content="SendByCloud" />`);
+    tags.push(`<meta ${rh} property="article:published_time" content="${escapeAttr(meta.publishedTime)}" />`);
+    tags.push(`<meta ${rh} property="article:author" content="SendByCloud" />`);
   }
   if (meta.structuredData) {
-    tags.push(`<script data-rh="true" type="application/ld+json">${JSON.stringify(meta.structuredData)}</script>`);
+    tags.push(
+      `<script ${rh} type="application/ld+json">${JSON.stringify(meta.structuredData)}</script>`
+    );
   }
-  
+
   return tags.join('\n    ');
 }

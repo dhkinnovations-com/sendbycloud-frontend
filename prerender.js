@@ -6,9 +6,12 @@ import {
   getBlogIndexHtml,
   getBlogArticleFilesHtml,
   getBlogArticleVideosHtml,
-  KNOWN_BLOG_SLUGS,
-  BLOG_PUBLISHED_DATE,
 } from './blogPrerenderHtml.js';
+import {
+  BLOG_INDEX_SEO,
+  BLOG_ARTICLE_FILES_SEO,
+  BLOG_ARTICLE_VIDEOS_SEO,
+} from './src/features/info/pages/blog/blogMetadata.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,97 +25,53 @@ if (!fs.existsSync(indexPath)) {
 
 const rawBaseHtml = fs.readFileSync(indexPath, 'utf-8');
 
-function buildOgImageTags(slug) {
-  const isIndex = slug === 'blog-index';
-  return {
-    ogImage: isIndex
-      ? 'https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png'
-      : `https://www.sendbycloud.com/assets/social/${slug}-social-1200x630-light.png`,
-    ogImageType: 'image/png',
-    ogImageWidth: '1200',
-    ogImageHeight: '630',
-  };
-}
-
 const routes = [
   {
     path: '/blog',
     componentHtml: getBlogIndexHtml(),
-    meta: {
-      title: 'File Sharing Guides & Resources | SendByCloud',
-      canonical: 'https://www.sendbycloud.com/blog',
-      description: 'Useful, straightforward guides for delivering large files, protecting access and giving every project a more professional handoff.',
-      ogTitle: 'File Sharing Guides & Resources | SendByCloud',
-      ogDescription: 'Useful, straightforward guides for delivering large files, protecting access and giving every project a more professional handoff.',
-      ogType: 'website',
-      ...buildOgImageTags('blog-index'),
-    },
+    meta: BLOG_INDEX_SEO,
   },
   {
     path: '/blog/how-to-send-files-too-large-for-email',
     componentHtml: getBlogArticleFilesHtml(),
-    meta: {
-      title: 'How to Send Files Too Large for Email | SendByCloud',
-      canonical: 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email',
-      description: 'Learn how to send files too large for email using a secure delivery link with previews, password protection, expiry and activity tracking.',
-      ogTitle: 'How to Send Files Too Large for Email | SendByCloud',
-      ogDescription: 'Learn how to send files too large for email using a secure delivery link with previews, password protection, expiry and activity tracking.',
-      ogType: 'article',
-      publishedTime: BLOG_PUBLISHED_DATE,
-      ...buildOgImageTags('how-to-send-files-too-large-for-email'),
-      structuredData: {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        "headline": "How to Send Files Too Large for Email",
-        "description": "Learn how to send files too large for email using a secure delivery link with previews, password protection, expiry and activity tracking.",
-        "image": "https://www.sendbycloud.com/assets/social/how-to-send-files-too-large-for-email-social-1200x630-light.png",
-        "datePublished": "2026-10-04",
-        "author": {
-          "@type": "Organization",
-          "name": "SendByCloud",
-          "url": "https://www.sendbycloud.com"
-        },
-        "publisher": {
-          "@type": "Organization",
-          "name": "SendByCloud",
-          "url": "https://www.sendbycloud.com"
-        }
-      }
-    },
+    meta: BLOG_ARTICLE_FILES_SEO,
   },
   {
     path: '/blog/how-to-send-large-videos-without-losing-quality',
     componentHtml: getBlogArticleVideosHtml(),
-    meta: {
-      title: 'How to Send Large Videos Without Losing Quality | SendByCloud',
-      canonical: 'https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality',
-      description: 'Deliver the original video file while giving your client or collaborator a convenient browser preview before downloading.',
-      ogTitle: 'How to Send Large Videos Without Losing Quality | SendByCloud',
-      ogDescription: 'Deliver the original video file while giving your client or collaborator a convenient browser preview before downloading.',
-      ogType: 'article',
-      publishedTime: BLOG_PUBLISHED_DATE,
-      ...buildOgImageTags('how-to-send-large-videos-without-losing-quality'),
-      structuredData: {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        "headline": "How to Send Large Videos Without Losing Quality",
-        "description": "Deliver the original video file while giving your client or collaborator a convenient browser preview before downloading.",
-        "image": "https://www.sendbycloud.com/assets/social/how-to-send-large-videos-without-losing-quality-social-1200x630-light.png",
-        "datePublished": "2026-10-04",
-        "author": {
-          "@type": "Organization",
-          "name": "SendByCloud",
-          "url": "https://www.sendbycloud.com"
-        },
-        "publisher": {
-          "@type": "Organization",
-          "name": "SendByCloud",
-          "url": "https://www.sendbycloud.com"
-        }
-      }
-    },
+    meta: BLOG_ARTICLE_VIDEOS_SEO,
   },
 ];
+
+function assertSingleSeoTags(html, route) {
+  const patterns = {
+    title: /<title\b/gi,
+    canonical: /<link[^>]*rel="canonical"/gi,
+    description: /<meta[^>]*name="description"/gi,
+    robots: /<meta[^>]*name="robots"/gi,
+    ogTitle: /<meta[^>]*property="og:title"/gi,
+    ogDescription: /<meta[^>]*property="og:description"/gi,
+    ogType: /<meta[^>]*property="og:type"/gi,
+    ogUrl: /<meta[^>]*property="og:url"/gi,
+    ogImage: /<meta[^>]*property="og:image"(?![:\w])/gi,
+    ogImageType: /<meta[^>]*property="og:image:type"/gi,
+    ogImageWidth: /<meta[^>]*property="og:image:width"/gi,
+    ogImageHeight: /<meta[^>]*property="og:image:height"/gi,
+    twitterCard: /<meta[^>]*name="twitter:card"/gi,
+    twitterTitle: /<meta[^>]*name="twitter:title"/gi,
+    twitterDescription: /<meta[^>]*name="twitter:description"/gi,
+    twitterImage: /<meta[^>]*name="twitter:image"/gi,
+    jsonLd: /<script[^>]*type="application\/ld\+json"/gi,
+  };
+
+  for (const [key, re] of Object.entries(patterns)) {
+    const count = (html.match(re) || []).length;
+    if (count !== 1) {
+      console.error(`Prerender SEO check failed for ${route}: ${key} count=${count} (expected 1)`);
+      process.exit(1);
+    }
+  }
+}
 
 for (const { path: route, componentHtml, meta } of routes) {
   const baseHtml = rawBaseHtml
@@ -128,6 +87,13 @@ for (const { path: route, componentHtml, meta } of routes) {
   const headInject = generateHelmetMetadata(meta);
   let html = baseHtml.replace('<head>', '<head>\n    ' + headInject);
   html = html.replace('<div id="root"></div>', `<div id="root">${componentHtml}</div>`);
+
+  if (html.includes('/assets/social/how-to-send-')) {
+    console.error(`Invalid social image URL written for ${route}`);
+    process.exit(1);
+  }
+
+  assertSingleSeoTags(html, route);
 
   const routePath = route === '/' ? '/index.html' : `${route}.html`;
   const filePath = path.join(distDir, routePath);

@@ -1,17 +1,14 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Footer from '../../../../shared/components/Footer';
 import {
   BLOG_PUBLISHED_DATE,
   BLOG_PUBLISHED_LABEL,
-  blogCollectionJsonLd,
   blogIndexArticles,
 } from './blogShared';
-import { BLOG_INDEX_SOCIAL, BLOG_ARTICLE_IMAGES_BY_SLUG } from './blogImages';
+import { BLOG_ARTICLE_IMAGES_BY_SLUG } from './blogImages';
 import { BlogCardThumbnail } from './blogComponents';
-
 const BlogIndex = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -27,36 +24,8 @@ const BlogIndex = () => {
     visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] } },
   };
 
-  const indexOgImage = BLOG_INDEX_SOCIAL.socialOgUrl;
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
-        <title>File Sharing Guides &amp; Resources | SendByCloud</title>
-        <meta
-          name="description"
-          content="Practical guides for sending large files, sharing videos, protecting delivery links and delivering creative work online."
-        />
-        <link rel="canonical" href="https://www.sendbycloud.com/blog" />
-        <meta name="robots" content="index, follow" />
-        <meta property="og:title" content="File Sharing Guides &amp; Resources | SendByCloud" />
-        <meta
-          property="og:description"
-          content="Practical guides for sending large files, sharing videos, protecting delivery links and delivering creative work online."
-        />
-        <meta property="og:url" content="https://www.sendbycloud.com/blog" />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content={indexOgImage} />
-        <meta property="og:image:secure_url" content={indexOgImage} />
-        <meta property="og:image:type" content="image/png" />
-        <meta property="og:image:width" content={String(BLOG_INDEX_SOCIAL.socialWidth)} />
-        <meta property="og:image:height" content={String(BLOG_INDEX_SOCIAL.socialHeight)} />
-        <meta property="og:image:alt" content={BLOG_INDEX_SOCIAL.socialOgAlt} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content={indexOgImage} />
-        <script type="application/ld+json">{JSON.stringify(blogCollectionJsonLd)}</script>
-      </Helmet>
-
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
 
       <header className="relative z-10 pt-24 pb-20 md:pt-32 md:pb-28 px-5">

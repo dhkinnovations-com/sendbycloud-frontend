@@ -1,4 +1,4 @@
-import { SITE_ORIGIN } from './blogShared';
+import { SITE_ORIGIN } from './blogShared.js';
 
 const SOCIAL = {
   index: `${SITE_ORIGIN}/assets/social/sendbycloud-blog-social-1200x630-light.png`,

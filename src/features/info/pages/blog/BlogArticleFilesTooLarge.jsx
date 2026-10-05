@@ -3,9 +3,6 @@ import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
 import { BlogCallout, BlogStepList } from './blogComponents';
 import { BLOG_IMAGE_FILES_TOO_LARGE } from './blogImages';
-
-const CANONICAL = 'https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email';
-
 const TOC = [
   { id: 'why', label: 'Why email struggles' },
   { id: 'better-way', label: 'A better approach' },
@@ -67,11 +64,6 @@ const faqs = [
 
 const BlogArticleFilesTooLarge = () => (
   <BlogArticleLayout
-    seoTitle="How to Send Files Too Large for Email | SendByCloud"
-    metaDescription="Learn how to send files too large for email using a secure delivery link with previews, password protection, expiry and activity tracking."
-    ogTitle="How to Send Files Too Large for Email"
-    ogDescription="A practical guide to sharing large files through a secure delivery link."
-    canonical={CANONICAL}
     category="Large file sharing"
     readingTime="8 min read"
     headline="How to Send Files Too Large for Email"
