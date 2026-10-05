@@ -13,7 +13,8 @@ import {
     X,
     ChevronDown,
     LogOut,
-    User
+    User,
+    LayoutDashboard
 } from 'lucide-react';
 import {
     motion,
@@ -414,7 +415,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                                         transition={{ duration: 0.2 }}
-                                        className="absolute right-0 mt-2 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden z-[120]"
+                                        className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden z-[120]"
                                     >
                                         <div className="p-4 border-b border-gray-50 dark:border-zinc-800">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
@@ -429,7 +430,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
                                             >
                                                 <span>Dashboard</span>
-                                                <User className="w-4 h-4 text-gray-400 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100" />
+                                                <LayoutDashboard className="w-4 h-4 text-gray-400 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors" />
                                             </Link>
                                             <Link
                                                 to="/my-account/settings"
