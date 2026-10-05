@@ -1,7 +1,7 @@
 import { SITE_ORIGIN } from './blogShared';
 
 const SOCIAL = {
-  index: `${SITE_ORIGIN}/assets/social/sendbycloud-blog-social-1200x630.webp`,
+  index: `${SITE_ORIGIN}/assets/social/blog-index-og-new.png`,
   files: `${SITE_ORIGIN}/assets/social/send-files-too-large-for-email-social-1200x630.webp`,
   videos: `${SITE_ORIGIN}/assets/social/send-large-videos-without-losing-quality-social-1200x630.webp`,
 };

@@ -3,22 +3,4 @@ Disallow: /my-account/
 Disallow: /transfer/
 Disallow: /downloads
 
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: Claude-SearchBot
-Allow: /
-
-User-agent: Claude-User
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Googlebot
-Allow: /
-
-User-agent: bingbot
-Allow: /
-
 Sitemap: https://www.sendbycloud.com/sitemap.xml

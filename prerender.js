@@ -22,9 +22,12 @@ const rawBaseHtml = fs.readFileSync(indexPath, 'utf-8');
 // Strip all hardcoded default SEO tags from index.html so they don't duplicate
 // with the data-rh="true" tags we inject per route.
 const baseHtml = rawBaseHtml
-  .replace(/<meta property="og:[^>]*>\s*/gi, '')
-  .replace(/<meta name="twitter:[^>]*>\s*/gi, '')
-  .replace(/<meta name="description"[^>]*>\s*/gi, '');
+  .replace(/<meta[^>]*property="og:[^>]*>\s*/gi, '')
+  .replace(/<meta[^>]*name="twitter:[^>]*>\s*/gi, '')
+  .replace(/<meta[^>]*name="description"[^>]*>\s*/gi, '')
+  .replace(/<link[^>]*rel="canonical"[^>]*>\s*/gi, '')
+  .replace(/<meta[^>]*name="robots"[^>]*>\s*/gi, '')
+  .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
 
 const OG_IMAGE = 'https://www.sendbycloud.com/og-image.jpg';
 
@@ -41,7 +44,7 @@ const buildOgImageTags = (imageUrl, { width = 1200, height = 630, type = 'image/
 const ogImageTags = buildOgImageTags(OG_IMAGE);
 
 const BLOG_OG = {
-  index: 'https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630.webp',
+  index: 'https://www.sendbycloud.com/assets/social/blog-index-og-new.png',
   files: 'https://www.sendbycloud.com/assets/social/send-files-too-large-for-email-social-1200x630.webp',
   videos: 'https://www.sendbycloud.com/assets/social/send-large-videos-without-losing-quality-social-1200x630.webp',
 };
@@ -173,7 +176,7 @@ const routes = {
     ogImage: BLOG_OG.index,
     ogImageWidth: 1200,
     ogImageHeight: 630,
-    ogImageType: 'image/webp',
+    ogImageType: 'image/png',
     structuredData: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
@@ -343,12 +346,15 @@ async function prerender() {
     </script>`;
     }
 
-    // Replace the default title with our comprehensive head injection
-    let html = baseHtml.replace('<title>SendByCloud</title>', headInject);
+    // Strip any existing title tag from the base HTML so we don't end up with duplicates
+    let html = baseHtml.replace(/<title[^>]*>.*?<\/title>/i, '');
+    
+    // Inject the comprehensive head block right after <head>
+    html = html.replace('<head>', '<head>\n' + headInject);
 
     // Inject genuine semantic visible HTML content into <div id="root">
     html = html.replace(
-      '<div id="root"></div>',
+      /<div id="root">[\s\S]*?<\/div>/,
       `<div id="root">${meta.html}</div>`
     );
 

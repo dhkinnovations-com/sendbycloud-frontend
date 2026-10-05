@@ -48,7 +48,7 @@ const BlogIndex = () => {
         <meta property="og:type" content="website" />
         <meta property="og:image" content={indexOgImage} />
         <meta property="og:image:secure_url" content={indexOgImage} />
-        <meta property="og:image:type" content="image/webp" />
+        <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content={String(BLOG_INDEX_SOCIAL.socialWidth)} />
         <meta property="og:image:height" content={String(BLOG_INDEX_SOCIAL.socialHeight)} />
         <meta property="og:image:alt" content={BLOG_INDEX_SOCIAL.socialOgAlt} />
