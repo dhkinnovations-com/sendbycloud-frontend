@@ -2,6 +2,18 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/blog",
+      "destination": "/blog.html"
+    },
+    {
+      "source": "/blog/how-to-send-files-too-large-for-email",
+      "destination": "/blog/how-to-send-files-too-large-for-email.html"
+    },
+    {
+      "source": "/blog/how-to-send-large-videos-without-losing-quality",
+      "destination": "/blog/how-to-send-large-videos-without-losing-quality.html"
+    },
+    {
       "source": "/my-account",
       "destination": "/index.html"
     },

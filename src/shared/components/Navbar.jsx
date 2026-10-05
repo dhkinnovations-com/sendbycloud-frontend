@@ -35,7 +35,7 @@ const navItemsPublic = [
     { name: "Contact", path: "/contact" },
 ];
 
-const navItemMyAccount = { name: "My Account", path: "/my-account" };
+const navItemDashboard = { name: "Dashboard", path: "/my-account" };
 
 const Navbar = ({ onMenuToggle }) => {
     const { isUploading, uploadProgress } = useUpload() || {};
@@ -148,7 +148,9 @@ const Navbar = ({ onMenuToggle }) => {
         };
     }, [isUploading, uploadProgress]);
 
-    const navItems = hasTokenInLocalStorage ? [navItemMyAccount, ...navItemsPublic] : navItemsPublic;
+    const navItems = hasTokenInLocalStorage 
+        ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')] 
+        : navItemsPublic;
 
     useEffect(() => {
         setIsMenuOpen(false);
@@ -369,11 +371,11 @@ const Navbar = ({ onMenuToggle }) => {
                         </>
                     ) : (
                         <div
-                            className="relative"
+                            className="relative flex items-center h-12"
                             onMouseEnter={() => setIsUserDropdownOpen(true)}
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
                         >
-                            <div className="flex cursor-pointer items-center md:h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
+                            <div className="flex cursor-pointer items-center h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
                                 <div
                                     className="flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
                                     style={{
@@ -422,6 +424,14 @@ const Navbar = ({ onMenuToggle }) => {
                                         </div>
                                         <div className="p-1.5">
                                             <Link
+                                                to="/my-account"
+                                                onClick={() => setIsUserDropdownOpen(false)}
+                                                className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
+                                            >
+                                                <span>Dashboard</span>
+                                                <User className="w-4 h-4 text-gray-400 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors opacity-0 group-hover:opacity-100" />
+                                            </Link>
+                                            <Link
                                                 to="/my-account/settings"
                                                 onClick={() => setIsUserDropdownOpen(false)}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
@@ -433,7 +443,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 onClick={handleLogout}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors group"
                                             >
-                                                <span>Log out</span>
+                                                <span>Sign out</span>
                                                 <LogOut className="w-4 h-4 text-red-400 group-hover:translate-x-0.5 transition-transform" />
                                             </button>
                                         </div>
