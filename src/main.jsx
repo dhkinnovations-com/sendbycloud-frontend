@@ -6,6 +6,12 @@ import { PersistGate } from 'redux-persist/integration/react'
 import { store, persistor } from './store/store'
 import './index.css'
 import App from './App.jsx'
+import { ensureBlogDocumentTitle, getBlogSeoForPathname } from './features/info/pages/blog/blogMetadata.js'
+
+const prerenderedBlogMeta = getBlogSeoForPathname(window.location.pathname)
+if (prerenderedBlogMeta) {
+  ensureBlogDocumentTitle(prerenderedBlogMeta)
+}
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

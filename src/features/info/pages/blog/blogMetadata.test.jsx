@@ -12,6 +12,7 @@ import {
   BLOG_INDEX_SEO,
   countBlogSeoTags,
   clearManagedSeoTags,
+  ensureBlogDocumentTitle,
 } from './blogMetadata';
 
 const INVALID_IMAGES = {
@@ -99,6 +100,16 @@ describe('applyBlogHead', () => {
     expect(document.querySelector('meta[property="og:image"]').getAttribute('content')).toBe(imageUrl);
     expect(document.querySelector('meta[name="twitter:image"]').getAttribute('content')).toBe(imageUrl);
     expect(document.documentElement.innerHTML).not.toContain('/assets/social/how-to-send-');
+  });
+});
+
+describe('ensureBlogDocumentTitle', () => {
+  it('replaces the generic SendByCloud fallback before hydration', () => {
+    document.head.innerHTML = '<title>SendByCloud</title>';
+    ensureBlogDocumentTitle(BLOG_INDEX_SEO);
+    expect(document.querySelectorAll('title')).toHaveLength(1);
+    expect(document.title).toBe(BLOG_INDEX_SEO.title);
+    expect(document.querySelector('title').textContent).toBe(BLOG_INDEX_SEO.title);
   });
 });
 

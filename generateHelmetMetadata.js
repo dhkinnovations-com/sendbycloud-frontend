@@ -5,15 +5,19 @@ function escapeAttr(value) {
     .replace(/</g, '&lt;');
 }
 
+export function buildRouteTitleTag(meta) {
+  if (!meta?.title) return '';
+  return `<title data-rh="true">${escapeAttr(meta.title)}</title>`;
+}
+
 export function generateHelmetMetadata(meta) {
   const tags = [];
   const rh = 'data-rh="true"';
   const ogTitle = meta.ogTitle || meta.title;
   const ogDescription = meta.description;
 
-  if (meta.title) {
-    tags.push(`<title ${rh}>${escapeAttr(meta.title)}</title>`);
-  }
+  const titleTag = buildRouteTitleTag(meta);
+  if (titleTag) tags.push(titleTag);
   if (meta.canonical) {
     tags.push(`<link ${rh} rel="canonical" href="${escapeAttr(meta.canonical)}" />`);
   }

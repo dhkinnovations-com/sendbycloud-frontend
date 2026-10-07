@@ -105,6 +105,36 @@ function isManagedMetaProperty(property) {
   return property.startsWith('og:') || property.startsWith('article:');
 }
 
+/** Keep exactly one route title in place (used before React hydrates). */
+export function ensureBlogDocumentTitle(meta) {
+  if (typeof document === 'undefined' || !meta?.title) return;
+
+  const titles = [...document.querySelectorAll('head title')];
+  const keeper = titles[0] || document.createElement('title');
+  keeper.setAttribute(RH, 'true');
+  keeper.textContent = meta.title;
+  if (!keeper.parentNode) {
+    document.head.prepend(keeper);
+  }
+  titles.forEach((node) => {
+    if (node !== keeper) node.remove();
+  });
+  document.title = meta.title;
+}
+
+function clearManagedSeoTagsExceptTitle(root = document) {
+  root.querySelectorAll('link[rel="canonical"]').forEach((node) => node.remove());
+  root.querySelectorAll('meta[name]').forEach((node) => {
+    const name = node.getAttribute('name') || '';
+    if (isManagedMetaName(name)) node.remove();
+  });
+  root.querySelectorAll('meta[property]').forEach((node) => {
+    const property = node.getAttribute('property') || '';
+    if (isManagedMetaProperty(property)) node.remove();
+  });
+  root.querySelectorAll('script[type="application/ld+json"]').forEach((node) => node.remove());
+}
+
 /** Remove route SEO tags anywhere in the document (head or body). */
 export function clearManagedSeoTags(root = document) {
   root.querySelectorAll('title').forEach((node) => node.remove());
@@ -136,17 +166,12 @@ function appendMeta(head, attr, key, content) {
 export function applyBlogHead(meta) {
   if (typeof document === 'undefined' || !meta) return;
 
-  clearManagedSeoTags(document);
+  ensureBlogDocumentTitle(meta);
+  clearManagedSeoTagsExceptTitle(document);
 
   const head = document.head;
   const ogTitle = meta.ogTitle || meta.title;
   const socialDescription = meta.description;
-
-  const titleEl = document.createElement('title');
-  titleEl.setAttribute(RH, 'true');
-  titleEl.textContent = meta.title;
-  head.appendChild(titleEl);
-  document.title = meta.title;
 
   const canonical = document.createElement('link');
   canonical.setAttribute('rel', 'canonical');

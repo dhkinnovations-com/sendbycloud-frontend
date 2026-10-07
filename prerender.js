@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { generateHelmetMetadata } from './generateHelmetMetadata.js';
+import { buildRouteTitleTag, generateHelmetMetadata } from './generateHelmetMetadata.js';
 import {
   getBlogIndexHtml,
   getBlogArticleFilesHtml,
@@ -50,18 +50,23 @@ function decodeHtmlEntities(value) {
     .replace(/&lt;/g, '<');
 }
 
-function assertRouteTitle(html, route, expectedTitle) {
-  const matches = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/gi) || [];
-  if (matches.length !== 1) {
-    console.error(`Prerender title check failed for ${route}: title count=${matches.length} (expected 1)`);
+function assertPrerenderTitle(html, meta, route) {
+  const titleMatches = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)];
+  if (titleMatches.length !== 1) {
+    console.error(`Prerender title check failed for ${route}: count=${titleMatches.length} (expected 1)`);
     process.exit(1);
   }
-  const inner = matches[0].replace(/<\/?title\b[^>]*>/gi, '').trim();
-  const actualTitle = decodeHtmlEntities(inner);
-  if (actualTitle !== expectedTitle) {
+
+  const titleText = decodeHtmlEntities(titleMatches[0][1]).trim();
+  if (titleText !== meta.title) {
     console.error(
-      `Prerender title check failed for ${route}: got "${actualTitle}" (expected "${expectedTitle}")`
+      `Prerender title mismatch for ${route}.\n  expected: ${meta.title}\n  found: ${titleText}`
     );
+    process.exit(1);
+  }
+
+  if (titleText === 'SendByCloud') {
+    console.error(`Prerender title for ${route} must not be the generic SendByCloud fallback.`);
     process.exit(1);
   }
 }
@@ -97,8 +102,15 @@ function assertSingleSeoTags(html, route) {
 }
 
 for (const { path: route, componentHtml, meta } of routes) {
+  const titleTag = buildRouteTitleTag(meta);
+  const headInjectWithoutTitle = generateHelmetMetadata(meta)
+    .split('\n')
+    .filter((line) => !line.includes('<title'))
+    .join('\n')
+    .trim();
+
   const baseHtml = rawBaseHtml
-    .replace(/<title[^>]*>.*?<\/title>/i, '')
+    .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<meta[^>]*property="og:[^>]*>\s*/gi, '')
     .replace(/<meta[^>]*name="twitter:[^>]*>\s*/gi, '')
     .replace(/<meta[^>]*name="description"[^>]*>\s*/gi, '')
@@ -107,8 +119,8 @@ for (const { path: route, componentHtml, meta } of routes) {
     .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi, '')
     .replace(/<meta[^>]*property="article:[^>]*>\s*/gi, '');
 
-  const headInject = generateHelmetMetadata(meta);
-  let html = baseHtml.replace('<head>', '<head>\n    ' + headInject);
+  const headBlock = headInjectWithoutTitle ? `${titleTag}\n    ${headInjectWithoutTitle}` : titleTag;
+  let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);
   html = html.replace('<div id="root"></div>', `<div id="root">${componentHtml}</div>`);
 
   if (html.includes('/assets/social/how-to-send-')) {
@@ -116,11 +128,11 @@ for (const { path: route, componentHtml, meta } of routes) {
     process.exit(1);
   }
 
-  assertRouteTitle(html, route, meta.title);
+  assertPrerenderTitle(html, meta, route);
   assertSingleSeoTags(html, route);
 
-  const routePath = route === '/' ? '/index.html' : `${route}.html`;
-  const filePath = path.join(distDir, routePath);
+  const relativeRoutePath = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
+  const filePath = path.join(distDir, relativeRoutePath);
 
   const routeDir = path.dirname(filePath);
   if (!fs.existsSync(routeDir)) {
@@ -128,7 +140,7 @@ for (const { path: route, componentHtml, meta } of routes) {
   }
 
   fs.writeFileSync(filePath, html);
-  console.log(`Pre-rendered ${route} -> ${routePath}`);
+  console.log(`Pre-rendered ${route} -> ${relativeRoutePath}`);
 }
 
 console.log('Static prerendering complete.');
