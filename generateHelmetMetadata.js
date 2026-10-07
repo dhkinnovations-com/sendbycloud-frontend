@@ -50,9 +50,10 @@ export function generateHelmetMetadata(meta) {
     tags.push(`<meta ${rh} property="article:author" content="SendByCloud" />`);
   }
   if (meta.structuredData) {
-    tags.push(
-      `<script ${rh} type="application/ld+json">${JSON.stringify(meta.structuredData)}</script>`
-    );
+    const schemas = Array.isArray(meta.structuredData) ? meta.structuredData : [meta.structuredData];
+    schemas.forEach((schema) => {
+      tags.push(`<script ${rh} type="application/ld+json">${JSON.stringify(schema)}</script>`);
+    });
   }
 
   return tags.join('\n    ');

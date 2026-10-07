@@ -71,14 +71,14 @@ const PasswordProtectedFileSharing = () => {
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
       <Helmet>
         <title>Password Protected File Sharing | SendByCloud</title>
-        <meta name="description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta name="description" content="Share files using password-protected delivery links with browser previews, expiry controls, one-time downloads and activity tracking." />
         <link rel="canonical" href="https://www.sendbycloud.com/password-protected-file-sharing" />
         <meta name="robots" content="index, follow" />
         <meta property="og:title" content="Password Protected File Sharing | SendByCloud" />
-        <meta property="og:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta property="og:description" content="Share files using password-protected delivery links with browser previews, expiry controls, one-time downloads and activity tracking." />
         <meta property="og:url" content="https://www.sendbycloud.com/password-protected-file-sharing" />
         <meta name="twitter:title" content="Password Protected File Sharing | SendByCloud" />
-        <meta name="twitter:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta name="twitter:description" content="Share files using password-protected delivery links with browser previews, expiry controls, one-time downloads and activity tracking." />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",

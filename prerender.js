@@ -71,7 +71,7 @@ function assertPrerenderTitle(html, meta, route) {
   }
 }
 
-function assertSingleSeoTags(html, route) {
+function assertSingleSeoTags(html, route, expectedJsonLdCount = 1) {
   const patterns = {
     title: /<title\b/gi,
     canonical: /<link[^>]*rel="canonical"/gi,
@@ -94,8 +94,9 @@ function assertSingleSeoTags(html, route) {
 
   for (const [key, re] of Object.entries(patterns)) {
     const count = (html.match(re) || []).length;
-    if (count !== 1) {
-      console.error(`Prerender SEO check failed for ${route}: ${key} count=${count} (expected 1)`);
+    const expected = key === 'jsonLd' ? expectedJsonLdCount : 1;
+    if (count !== expected) {
+      console.error(`Prerender SEO check failed for ${route}: ${key} count=${count} (expected ${expected})`);
       process.exit(1);
     }
   }
@@ -129,7 +130,7 @@ for (const { path: route, componentHtml, meta } of routes) {
   }
 
   assertPrerenderTitle(html, meta, route);
-  assertSingleSeoTags(html, route);
+  assertSingleSeoTags(html, route, Array.isArray(meta.structuredData) ? meta.structuredData.length : 1);
 
   const relativeRoutePath = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
   const filePath = path.join(distDir, relativeRoutePath);

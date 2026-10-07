@@ -1,6 +1,46 @@
 {
   "rewrites": [
     {
+      "source": "/send-large-files",
+      "destination": "/send-large-files.html"
+    },
+    {
+      "source": "/secure-file-sharing",
+      "destination": "/secure-file-sharing.html"
+    },
+    {
+      "source": "/send-large-video-files",
+      "destination": "/send-large-video-files.html"
+    },
+    {
+      "source": "/audio-file-sharing",
+      "destination": "/audio-file-sharing.html"
+    },
+    {
+      "source": "/file-sharing-for-video-editors",
+      "destination": "/file-sharing-for-video-editors.html"
+    },
+    {
+      "source": "/file-sharing-for-photographers",
+      "destination": "/file-sharing-for-photographers.html"
+    },
+    {
+      "source": "/file-sharing-for-agencies",
+      "destination": "/file-sharing-for-agencies.html"
+    },
+    {
+      "source": "/video-file-sharing",
+      "destination": "/video-file-sharing.html"
+    },
+    {
+      "source": "/password-protected-file-sharing",
+      "destination": "/password-protected-file-sharing.html"
+    },
+    {
+      "source": "/expire-and-one-time-download",
+      "destination": "/expire-and-one-time-download.html"
+    },
+    {
       "source": "/blog",
       "destination": "/blog.html"
     },

@@ -58,12 +58,23 @@ export const BLOG_ARTICLE_FILES_SEO = {
   ogType: 'article',
   publishedTime: BLOG_PUBLISHED_DATE,
   ...shareImageMeta(BLOG_IMAGE_FILES_TOO_LARGE),
-  structuredData: buildBlogPostingJsonLd({
-    headline: 'How to Send Files Too Large for Email',
-    metaDescription: FILES_ARTICLE_DESCRIPTION,
-    canonical: `${SITE_ORIGIN}/blog/how-to-send-files-too-large-for-email`,
-    shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge,
-  }),
+  structuredData: [
+    buildBlogPostingJsonLd({
+      headline: 'How to Send Files Too Large for Email',
+      metaDescription: FILES_ARTICLE_DESCRIPTION,
+      canonical: `${SITE_ORIGIN}/blog/how-to-send-files-too-large-for-email`,
+      shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge,
+    }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+        { '@type': 'ListItem', position: 3, name: 'How to Send Files Too Large for Email', item: `${SITE_ORIGIN}/blog/how-to-send-files-too-large-for-email` },
+      ],
+    },
+  ],
 };
 
 const VIDEOS_ARTICLE_DESCRIPTION =
@@ -78,12 +89,23 @@ export const BLOG_ARTICLE_VIDEOS_SEO = {
   ogType: 'article',
   publishedTime: BLOG_PUBLISHED_DATE,
   ...shareImageMeta(BLOG_IMAGE_LARGE_VIDEOS),
-  structuredData: buildBlogPostingJsonLd({
-    headline: 'How to Send Large Videos Without Losing Quality',
-    metaDescription: VIDEOS_ARTICLE_DESCRIPTION,
-    canonical: `${SITE_ORIGIN}/blog/how-to-send-large-videos-without-losing-quality`,
-    shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.largeVideos,
-  }),
+  structuredData: [
+    buildBlogPostingJsonLd({
+      headline: 'How to Send Large Videos Without Losing Quality',
+      metaDescription: VIDEOS_ARTICLE_DESCRIPTION,
+      canonical: `${SITE_ORIGIN}/blog/how-to-send-large-videos-without-losing-quality`,
+      shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.largeVideos,
+    }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+        { '@type': 'ListItem', position: 3, name: 'How to Send Large Videos Without Losing Quality', item: `${SITE_ORIGIN}/blog/how-to-send-large-videos-without-losing-quality` },
+      ],
+    },
+  ],
 };
 
 export const BLOG_SEO_BY_PATH = {
@@ -207,11 +229,14 @@ export function applyBlogHead(meta) {
   }
 
   if (meta.structuredData) {
-    const script = document.createElement('script');
-    script.setAttribute('type', 'application/ld+json');
-    script.setAttribute(RH, 'true');
-    script.textContent = JSON.stringify(meta.structuredData);
-    head.appendChild(script);
+    const schemas = Array.isArray(meta.structuredData) ? meta.structuredData : [meta.structuredData];
+    schemas.forEach((schema) => {
+      const script = document.createElement('script');
+      script.setAttribute('type', 'application/ld+json');
+      script.setAttribute(RH, 'true');
+      script.textContent = JSON.stringify(schema);
+      head.appendChild(script);
+    });
   }
 }
 

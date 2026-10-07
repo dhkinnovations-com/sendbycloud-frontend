@@ -63,6 +63,74 @@ const SendLargeFiles = () => {
         <meta name="twitter:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
         <meta name="robots" content="index, follow" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.sendbycloud.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Send Large Files", "item": "https://www.sendbycloud.com/send-large-files" }
+            ]
+          })}
+        </script>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How can I send a file that is too large for email?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Upload the file to SendByCloud, create a sharing link and send that link to your recipient. This avoids trying to attach the large file directly to an email." }
+              },
+              {
+                "@type": "Question",
+                "name": "What size files can I send with SendByCloud?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I preview my files before sharing them?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Senders can preview supported content after upload and check the delivery before sharing the link. Recipients can also preview supported files before downloading." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I send large video files?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can upload and share large video files through a transfer link. Supported videos can also be processed for online preview." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I protect a large-file transfer with a password?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Password protection can be added to a transfer so recipients must enter the correct password before accessing the shared files." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can a file-sharing link expire automatically?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can apply an expiry to a transfer so the link remains active only for the selected period." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I allow only one download?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. The one-time download option can make the transfer unavailable after the permitted download has been used." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I prevent recipients from downloading a shared file?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. For supported preview formats, you can disable the download option and share the file for online preview. This removes the normal download button, although it cannot prevent screen capture or every possible method of copying content." }
+              },
+              {
+                "@type": "Question",
+                "name": "Does the recipient need a SendByCloud account?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Recipients can access a shared transfer link without creating an account, subject to any password or access controls applied by the sender." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I see whether a transfer was accessed?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Registered users can use transfer analytics to review activity associated with their shared deliveries." }
+              }
+            ]
+          })}
+        </script>
       </Helmet>
 
       {/* Ambient Glow */}
@@ -76,7 +144,7 @@ const SendLargeFiles = () => {
               Send Large Files Online <em className="italic text-[#2e3d8e] font-semibold pr-2">with Confidence</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-              Send and share large files securely with SendByCloud. Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB. Fast, professional, and built for your biggest projects.
+              Send and share large files securely with SendByCloud. Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
@@ -142,8 +210,8 @@ const SendLargeFiles = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
-                { title: "Up to 30GB per file", desc: "Send massive individual files without splitting them up." },
-                { title: "10GB multi-file transfers", desc: "Send entire project directories in one go." },
+                { title: "Guest free transfers up to 7GB", desc: "Create a guest delivery link with a three-day expiry." },
+                { title: "Registered free transfers up to 30GB", desc: "Use a registered free delivery with a seven-day expiry." },
                 { title: "Preview before sharing", desc: "Preview supported files after upload and confirm the delivery before sharing the link." },
                 { title: "Password protection", desc: "Keep your sensitive deliveries secure with custom passwords." },
                 { title: "Custom expiry", desc: "Set links to expire when you want them to." },
@@ -220,7 +288,7 @@ const SendLargeFiles = () => {
               />
               <FAQItem 
                 question="What size files can I send with SendByCloud?" 
-                answer="Guest use is currently available up to 7GB on a temporary basis. Registered free accounts currently receive 30GB of storage during the beta or introductory period. SendByCloud supports a single file up to 30GB and multiple-file transfers up to 10GB, subject to the applicable account limits."
+                answer="Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry."
               />
               <FAQItem 
                 question="Can I preview my files before sharing them?" 
@@ -265,7 +333,7 @@ const SendLargeFiles = () => {
               Start sending large files
             </motion.h2>
             <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
-              Move beyond email attachment limits and deliver your files through a secure, professional sharing link. Guest users can send files without registration, with temporary guest use currently available up to 7GB. Registered free users currently receive 30GB of storage during the beta or introductory period.
+              Move beyond email attachment limits and deliver your files through a secure, professional sharing link. Guest free transfers support up to 7GB with a 3-day expiry, while registered free transfers support up to 30GB with a 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">

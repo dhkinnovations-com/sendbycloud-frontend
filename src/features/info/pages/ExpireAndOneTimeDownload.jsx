@@ -2,9 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { 
-  ChevronDown, Film, Layers, PlayCircle, Eye, Settings, Send, 
-  Lock, Clock, Download, Activity, Briefcase, Video, MonitorPlay, Edit3, CheckCircle2, UploadCloud
+import {
+  ChevronDown,
+  Film,
+  Layers,
+  ShieldCheck,
+  Eye,
+  Settings,
+  Send,
+  Lock,
+  Briefcase,
+  MonitorPlay,
+  Edit3,
+  CheckCircle2,
+  UploadCloud
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
 
@@ -71,14 +82,14 @@ const ExpireAndOneTimeDownload = () => {
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
       <Helmet>
         <title>Expire and One Time Download | SendByCloud</title>
-        <meta name="description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta name="description" content="Share files using expiring delivery links and one-time download controls, with browser previews and recipient activity tracking." />
         <link rel="canonical" href="https://www.sendbycloud.com/expire-and-one-time-download" />
         <meta name="robots" content="index, follow" />
         <meta property="og:title" content="Expire and One Time Download | SendByCloud" />
-        <meta property="og:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta property="og:description" content="Share files using expiring delivery links and one-time download controls, with browser previews and recipient activity tracking." />
         <meta property="og:url" content="https://www.sendbycloud.com/expire-and-one-time-download" />
         <meta name="twitter:title" content="Expire and One Time Download | SendByCloud" />
-        <meta name="twitter:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta name="twitter:description" content="Share files using expiring delivery links and one-time download controls, with browser previews and recipient activity tracking." />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
