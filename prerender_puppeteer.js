@@ -10,7 +10,10 @@ const distDir = path.resolve(__dirname, 'dist');
 const staticRoutes = [
   '/blog',
   '/blog/how-to-send-files-too-large-for-email',
-  '/blog/how-to-send-large-videos-without-losing-quality'
+  '/blog/how-to-send-large-videos-without-losing-quality',
+  '/video-file-sharing',
+  '/password-protected-file-sharing',
+  '/expire-and-one-time-download'
 ];
 
 async function prerender() {

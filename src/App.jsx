@@ -46,6 +46,9 @@ const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileShari
 const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
 const Photographers = lazy(() => import('./features/info/pages/Photographers'));
 const Agencies = lazy(() => import('./features/info/pages/Agencies'));
+const VideoFileSharing = lazy(() => import('./features/info/pages/VideoFileSharing'));
+const PasswordProtectedFileSharing = lazy(() => import('./features/info/pages/PasswordProtectedFileSharing'));
+const ExpireAndOneTimeDownload = lazy(() => import('./features/info/pages/ExpireAndOneTimeDownload'));
 const BlogIndex = lazy(() => import('./features/info/pages/blog/BlogIndex'));
 const BlogArticleRouter = lazy(() => import('./features/info/pages/blog/BlogArticleRouter'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
@@ -159,6 +162,9 @@ const AppContent = () => {
           <Route path="/file-sharing-for-video-editors" element={<VideoEditors />} />
           <Route path="/file-sharing-for-photographers" element={<Photographers />} />
           <Route path="/file-sharing-for-agencies" element={<Agencies />} />
+          <Route path="/video-file-sharing" element={<VideoFileSharing />} />
+          <Route path="/password-protected-file-sharing" element={<PasswordProtectedFileSharing />} />
+          <Route path="/expire-and-one-time-download" element={<ExpireAndOneTimeDownload />} />
           <Route path="/blog" element={<BlogIndex />} />
           <Route path="/blog/:slug" element={<BlogArticleRouter />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
