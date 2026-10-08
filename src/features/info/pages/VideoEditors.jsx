@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
   ChevronDown, MonitorPlay, Film, Briefcase, Users, PlayCircle, Eye, Settings, Send, 
@@ -69,7 +69,7 @@ const VideoEditors = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/file-sharing-for-video-editors">
         <title>File Sharing for Video Editors | SendByCloud</title>
         <meta name="description" content="Deliver video projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
         <link rel="canonical" href="https://www.sendbycloud.com/file-sharing-for-video-editors" />
@@ -139,7 +139,7 @@ const VideoEditors = () => {
             ]
           })}
         </script>
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Background Effect */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
-import { BlogCallout, BlogStepList } from './blogComponents';
+import { BlogCallout, BlogStepList, BlogRelatedGuides } from './blogComponents';
 import { BLOG_IMAGE_LARGE_VIDEOS } from './blogImages';
 const TOC = [
   { id: 'quality', label: 'Where quality is lost' },
@@ -152,6 +152,13 @@ const BlogArticleLargeVideos = () => (
       recipient and choose a retention window that leaves enough time for their schedule. Review the available options on{' '}
       <Link to="/secure-file-sharing">Secure File Sharing</Link>.
     </p>
+    <BlogRelatedGuides
+      links={[
+        { label: 'Video file sharing', to: '/video-file-sharing' },
+        { label: 'How to send large files', to: '/send-large-files' },
+        { label: 'Password-protected file sharing', to: '/password-protected-file-sharing' }
+      ]}
+    />
   </BlogArticleLayout>
 );
 

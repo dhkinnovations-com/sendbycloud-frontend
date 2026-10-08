@@ -17,6 +17,12 @@ export const publisherOrganization = {
   },
 };
 
+export const authorTeam = {
+  '@type': 'Person',
+  name: 'SendByCloud Team',
+  url: `${SITE_ORIGIN}/authors/sendbycloud-team`
+};
+
 export function buildBlogPostingJsonLd(article) {
   const base = {
     '@context': 'https://schema.org',
@@ -24,7 +30,7 @@ export function buildBlogPostingJsonLd(article) {
     headline: article.headline,
     description: article.metaDescription,
     datePublished: BLOG_PUBLISHED_DATE,
-    author: publisherOrganization,
+    author: authorTeam,
     publisher: publisherOrganization,
     mainEntityOfPage: {
       '@type': 'WebPage',

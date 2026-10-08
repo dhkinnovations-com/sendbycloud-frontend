@@ -4,24 +4,87 @@ import { fileURLToPath } from 'url';
 import { createServer } from 'vite';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
+import { JSDOM } from 'jsdom';
+import {
+  assertNoObsoletePublicCopy,
+  assertRouteShellCounts,
+  partitionSeoTagsFromAppHtml,
+  markManagedHeadTags,
+} from './scripts/prerenderHtmlUtils.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, 'dist');
 const indexPath = path.join(distDir, 'index.html');
 
-global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+function setupSsrDom() {
+  globalThis.__SEND_BY_CLOUD_SSR__ = true;
+  const dom = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>', {
+    url: 'https://www.sendbycloud.com/',
+  });
+  const { window } = dom;
+
+  global.window = window;
+  global.document = window.document;
+  global.HTMLElement = window.HTMLElement;
+  global.Node = window.Node;
+  global.localStorage = window.localStorage;
+  global.requestAnimationFrame =
+    window.requestAnimationFrame?.bind(window) || ((cb) => setTimeout(() => cb(Date.now()), 0));
+  global.cancelAnimationFrame =
+    window.cancelAnimationFrame?.bind(window) || ((id) => clearTimeout(id));
+
+  window.matchMedia =
+    window.matchMedia ||
+    (() => ({
+      matches: false,
+      media: '',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+}
 
 const routes = [
-  { path: '/send-large-files', file: './src/features/info/pages/SendLargeFiles.jsx' },
-  { path: '/secure-file-sharing', file: './src/features/info/pages/SecureFileSharing.jsx' },
-  { path: '/send-large-video-files', file: './src/features/info/pages/SendLargeVideoFiles.jsx' },
-  { path: '/audio-file-sharing', file: './src/features/info/pages/AudioFileSharing.jsx' },
-  { path: '/file-sharing-for-video-editors', file: './src/features/info/pages/VideoEditors.jsx' },
-  { path: '/file-sharing-for-photographers', file: './src/features/info/pages/Photographers.jsx' },
-  { path: '/file-sharing-for-agencies', file: './src/features/info/pages/Agencies.jsx' },
-  { path: '/video-file-sharing', file: './src/features/info/pages/VideoFileSharing.jsx' },
-  { path: '/password-protected-file-sharing', file: './src/features/info/pages/PasswordProtectedFileSharing.jsx' },
-  { path: '/expire-and-one-time-download', file: './src/features/info/pages/ExpireAndOneTimeDownload.jsx' }
+  { path: '/', expectations: { footer: 1, clientRenderFallback: 0 } },
+  {
+    path: '/send-large-files',
+    expectations: {
+      footer: 1,
+      h1: 1,
+      title: 1,
+      canonical: 1,
+      description: 1,
+      breadcrumbList: 1,
+      faqPage: 1,
+      clientRenderFallback: 0,
+    },
+  },
+  { path: '/secure-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/send-large-video-files', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/audio-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/file-sharing-for-video-editors', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/file-sharing-for-photographers', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/file-sharing-for-agencies', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/video-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/password-protected-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/expire-and-one-time-download', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  {
+    path: '/authors/sendbycloud-team',
+    expectations: { footer: 1, h1: 1, title: 1, canonical: 1, description: 1, clientRenderFallback: 0 },
+  },
+  { path: '/blog', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  {
+    path: '/blog/how-to-send-files-too-large-for-email',
+    expectations: { footer: 1, h1: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', '/send-large-files', '/password-protected-file-sharing'],
+  },
+  {
+    path: '/blog/how-to-send-large-videos-without-losing-quality',
+    expectations: { footer: 1, h1: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', '/video-file-sharing', '/send-large-files'],
+  },
 ];
 
 async function prerender() {
@@ -30,55 +93,53 @@ async function prerender() {
     process.exit(1);
   }
 
+  setupSsrDom();
+
   const rawBaseHtml = fs.readFileSync(indexPath, 'utf-8');
-  
+
   const vite = await createServer({
     server: { middlewareMode: true },
-    appType: 'custom'
+    appType: 'custom',
   });
+
   try {
     const { StaticRouter } = await vite.ssrLoadModule('react-router-dom/server');
-    const { ThemeProvider } = await vite.ssrLoadModule('./src/shared/context/ThemeContext.jsx');
+    const { Provider } = await vite.ssrLoadModule('react-redux');
+    const { store } = await vite.ssrLoadModule('./src/store/store.js');
+    const { AppContent, AppProviders } = await vite.ssrLoadModule('./src/App.jsx');
 
     for (const route of routes) {
       console.log(`Prerendering ${route.path} via SSR...`);
-      const module = await vite.ssrLoadModule(route.file);
-      const Component = module.default;
-      
+
+      const helmetContext = {};
+
       const componentHtml = renderToString(
         React.createElement(
-          ThemeProvider,
-          null,
+          Provider,
+          { store },
           React.createElement(
             StaticRouter,
             { location: route.path },
-            React.createElement(Component)
+            React.createElement(AppProviders, { helmetContext }, React.createElement(AppContent))
           )
         )
       );
 
-      // Extract SEO tags directly from the JSX source file to bypass react-helmet-async SSR context bugs
-      const componentSrc = fs.readFileSync(route.file, 'utf-8');
-      const helmetMatch = componentSrc.match(/<Helmet>([\s\S]*?)<\/Helmet>/);
-      let headInject = '';
-      
-      if (helmetMatch) {
-        headInject = helmetMatch[1].replace(/\{JSON\.stringify\(([\s\S]*?)\)\}/g, (match, p1) => {
-           try {
-              return JSON.stringify(eval('(' + p1 + ')'));
-           } catch(e) {
-              return '';
-           }
-        });
-        
-        // Add data-rh="true" to prevent client hydration duplication
-        headInject = headInject
-          .replace(/<title>/gi, '<title data-rh="true">')
-          .replace(/<meta\s/gi, '<meta data-rh="true" ')
-          .replace(/<link\s/gi, '<link data-rh="true" ')
-          .replace(/<script\s/gi, '<script data-rh="true" ');
-      }
-      
+      const { headParts, body: cleanedBodyHtml } = partitionSeoTagsFromAppHtml(componentHtml);
+      const { helmet } = helmetContext;
+
+      const helmetParts = helmet
+        ? [
+            helmet.title.toString(),
+            helmet.priority.toString(),
+            helmet.meta.toString(),
+            helmet.link.toString(),
+            helmet.script.toString(),
+          ].filter(Boolean)
+        : [];
+
+      const headInject = markManagedHeadTags([...helmetParts, ...headParts].join('\n    '));
+
       let baseHtml = rawBaseHtml
         .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
         .replace(/<meta[^>]*property="og:[^>]*>\s*/gi, '')
@@ -87,22 +148,24 @@ async function prerender() {
         .replace(/<link[^>]*rel="canonical"[^>]*>\s*/gi, '')
         .replace(/<meta[^>]*name="robots"[^>]*>\s*/gi, '')
         .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
-      
-      const headBlock = `${headInject}`;
-      let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);
-      
-      const cleanComponentHtml = componentHtml
-        .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
-        .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, '')
-        .replace(/<meta[^>]*\/?>/gi, '')
-        .replace(/<link[^>]*\/?>/gi, '');
 
-      html = html.replace('<div id="root"></div>', `<div id="root">${cleanComponentHtml}</div>`);
-      
-      
-      const relativeRoutePath = `${route.path.slice(1)}.html`;
+      let html = headInject
+        ? baseHtml.replace('<head>', `<head>\n    ${headInject}`)
+        : baseHtml;
+
+      html = html.replace('<div id="root"></div>', `<div id="root">${cleanedBodyHtml}</div>`);
+
+      assertNoObsoletePublicCopy(html, route.path);
+      assertRouteShellCounts(html, route.path, route.expectations);
+
+      for (const snippet of route.mustInclude || []) {
+        if (!html.includes(snippet)) {
+          throw new Error(`Prerender check failed for ${route.path}: missing "${snippet}"`);
+        }
+      }
+
+      const relativeRoutePath = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
       const filePath = path.join(distDir, relativeRoutePath);
-
       const routeDir = path.dirname(filePath);
       if (!fs.existsSync(routeDir)) {
         fs.mkdirSync(routeDir, { recursive: true });
@@ -111,12 +174,11 @@ async function prerender() {
       fs.writeFileSync(filePath, html);
       console.log(`Pre-rendered ${route.path} -> ${relativeRoutePath}`);
     }
-
   } catch (e) {
     console.error('Error during SSR:', e);
     process.exit(1);
   }
-  
+
   await vite.close();
   console.log('SSR prerendering complete.');
 }

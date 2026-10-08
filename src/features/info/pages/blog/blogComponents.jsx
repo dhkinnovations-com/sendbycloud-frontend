@@ -96,3 +96,20 @@ export const BlogBreadcrumbs = ({ category }) => (
 
 export const blogContentClass =
   'text-[17px] md:text-[18px] leading-[1.7] text-slate-600 dark:text-zinc-300 [&_h2]:text-[clamp(26px,4vw,34px)] [&_h2]:font-bold [&_h2]:tracking-tight [&_h2]:text-slate-900 [&_h2]:dark:text-white [&_h2]:mt-14 [&_h2]:mb-4 [&_h2]:scroll-mt-[100px] [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-slate-900 [&_h3]:dark:text-white [&_h3]:mt-8 [&_h3]:mb-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_li]:my-2 [&_a]:text-[#2e3d8e] [&_a]:dark:text-blue-400 [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4 [&_p]:my-4';
+
+export const BlogRelatedGuides = ({ links }) => (
+  <div className="mt-16 pt-10 border-t border-slate-200 dark:border-zinc-800">
+    <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mb-6">Related guides</h2>
+    <div className="flex flex-col gap-4">
+      {links.map((link, idx) => (
+        <Link 
+          key={idx} 
+          to={link.to} 
+          className="text-[#2e3d8e] dark:text-blue-400 font-medium hover:underline underline-offset-4 flex items-center gap-2"
+        >
+          {link.label}
+        </Link>
+      ))}
+    </div>
+  </div>
+);

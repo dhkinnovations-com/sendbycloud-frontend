@@ -17,7 +17,8 @@ import {
     X, 
     MessageSquare
 } from 'lucide-react';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
+import Footer from '../../../shared/components/Footer';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -762,10 +763,10 @@ const Home = () => {
             {(transferId && transferId.length !== 8) || transferError?.status === 404 ? (
                 <NotFound />
             ) : (
-                <div className="fixed inset-0 w-screen h-[100dvh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
+                <div className="relative w-full min-h-screen font-sans text-gray-900 overflow-x-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9]">
 
                     <BackgroundBlobs transferDetails={transferData?.transferDetails} />
-                    <Helmet>
+                    <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/">
                         <title>SendByCloud – Secure File Sharing &amp; Large File Transfer Platform</title>
                         <meta name="description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
                         <meta property="og:title" content="SendByCloud – Secure File Sharing &amp; Large File Transfer Platform" />
@@ -805,7 +806,7 @@ const Home = () => {
                                 ]
                             })}
                         </script>
-                    </Helmet>
+                    </PrerenderAwareHelmet>
 
                     {isDragOverlayVisible && (
                         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 backdrop-blur-md pointer-events-none">
@@ -820,7 +821,7 @@ const Home = () => {
                         </div>
                     )}
 
-                    <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none">
+                    <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none pb-24 md:pb-0">
                         <motion.div
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -1167,6 +1168,10 @@ const Home = () => {
                                     : 'File'
                         }
                     />
+
+                    <div className="relative z-10 w-full">
+                        <Footer />
+                    </div>
 
                     <AnimatePresence>
                         {toast && (

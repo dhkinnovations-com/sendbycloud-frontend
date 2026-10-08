@@ -45,6 +45,7 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentToken } from '../../store/authSlice';
 import { isAwaitingVideoTranscode, isVideosUploadType } from '../utils/uploadType';
+import { isPrerenderSsr } from '../utils/isPrerenderSsr';
 import {
     resolveBrowserDownloadUrl,
     buildTransferStreamDownloadUrl,
@@ -1818,7 +1819,7 @@ export const PreviewModal = ({
                     </div>
                 )}
             </AnimatePresence>
-            {mediaContainer && createPortal(
+            {mediaContainer && !isPrerenderSsr() && createPortal(
                 <AnimatePresence mode="wait">
                     {isOpen && (
                         <motion.div

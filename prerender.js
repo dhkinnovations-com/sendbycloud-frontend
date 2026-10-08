@@ -28,17 +28,14 @@ const rawBaseHtml = fs.readFileSync(indexPath, 'utf-8');
 const routes = [
   {
     path: '/blog',
-    componentHtml: getBlogIndexHtml(),
     meta: BLOG_INDEX_SEO,
   },
   {
     path: '/blog/how-to-send-files-too-large-for-email',
-    componentHtml: getBlogArticleFilesHtml(),
     meta: BLOG_ARTICLE_FILES_SEO,
   },
   {
     path: '/blog/how-to-send-large-videos-without-losing-quality',
-    componentHtml: getBlogArticleVideosHtml(),
     meta: BLOG_ARTICLE_VIDEOS_SEO,
   },
 ];
@@ -102,7 +99,17 @@ function assertSingleSeoTags(html, route, expectedJsonLdCount = 1) {
   }
 }
 
-for (const { path: route, componentHtml, meta } of routes) {
+for (const { path: route, meta } of routes) {
+  const relativeRoutePath = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
+  const filePath = path.join(distDir, relativeRoutePath);
+
+  if (!fs.existsSync(filePath)) {
+    console.error(`Prerender failed: ${filePath} does not exist. Ensure prerender_landing_pages.js runs first.`);
+    process.exit(1);
+  }
+
+  const rawBaseHtml = fs.readFileSync(filePath, 'utf-8');
+
   const titleTag = buildRouteTitleTag(meta);
   const headInjectWithoutTitle = generateHelmetMetadata(meta)
     .split('\n')
@@ -122,7 +129,6 @@ for (const { path: route, componentHtml, meta } of routes) {
 
   const headBlock = headInjectWithoutTitle ? `${titleTag}\n    ${headInjectWithoutTitle}` : titleTag;
   let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);
-  html = html.replace('<div id="root"></div>', `<div id="root">${componentHtml}</div>`);
 
   if (html.includes('/assets/social/how-to-send-')) {
     console.error(`Invalid social image URL written for ${route}`);
@@ -132,16 +138,8 @@ for (const { path: route, componentHtml, meta } of routes) {
   assertPrerenderTitle(html, meta, route);
   assertSingleSeoTags(html, route, Array.isArray(meta.structuredData) ? meta.structuredData.length : 1);
 
-  const relativeRoutePath = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
-  const filePath = path.join(distDir, relativeRoutePath);
-
-  const routeDir = path.dirname(filePath);
-  if (!fs.existsSync(routeDir)) {
-    fs.mkdirSync(routeDir, { recursive: true });
-  }
-
   fs.writeFileSync(filePath, html);
-  console.log(`Pre-rendered ${route} -> ${relativeRoutePath}`);
+  console.log(`Injected SEO for ${route} -> ${relativeRoutePath}`);
 }
 
 console.log('Static prerendering complete.');

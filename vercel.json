@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build",
   "rewrites": [
     {
       "source": "/send-large-files",
@@ -51,6 +52,10 @@
     {
       "source": "/blog/how-to-send-large-videos-without-losing-quality",
       "destination": "/blog/how-to-send-large-videos-without-losing-quality.html"
+    },
+    {
+      "source": "/authors/sendbycloud-team",
+      "destination": "/authors/sendbycloud-team.html"
     },
     {
       "source": "/my-account",

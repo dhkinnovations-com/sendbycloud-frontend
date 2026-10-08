@@ -40,7 +40,9 @@ const BlogArticleLayout = ({
           </p>
         )}
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-500 dark:text-zinc-400 mt-4">
-          <span>By SendByCloud</span>
+          <span>
+            By <Link to="/authors/sendbycloud-team" className="text-[#2e3d8e] hover:underline dark:text-blue-400">SendByCloud Team</Link>
+          </span>
           <time dateTime={BLOG_PUBLISHED_DATE}>Published {BLOG_PUBLISHED_LABEL}</time>
           <span>{readingTime}</span>
         </div>

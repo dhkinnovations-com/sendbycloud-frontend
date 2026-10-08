@@ -47,6 +47,9 @@ export function generateHelmetMetadata(meta) {
   }
   if (meta.ogType === 'article') {
     tags.push(`<meta ${rh} property="article:published_time" content="${escapeAttr(meta.publishedTime)}" />`);
+    if (meta.modifiedTime) {
+      tags.push(`<meta ${rh} property="article:modified_time" content="${escapeAttr(meta.modifiedTime)}" />`);
+    }
     tags.push(`<meta ${rh} property="article:author" content="SendByCloud" />`);
   }
   if (meta.structuredData) {

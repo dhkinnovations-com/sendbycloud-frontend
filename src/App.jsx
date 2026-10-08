@@ -13,7 +13,7 @@ import FloatingLoader from './shared/components/floatingLoader';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 
-const Home = lazy(() => import('./features/home/pages/home'));
+import Home from './features/home/pages/home';
 const Login = lazy(() => import('./features/auth/pages/login'));
 const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
@@ -32,28 +32,37 @@ const EarningsTab = lazy(() => import('./features/myAccount/components/EarningsT
 const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
 const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
 // Info Pages
-const Terms = lazy(() => import('./features/info/pages/Terms'));
-const Privacy = lazy(() => import('./features/info/pages/Privacy'));
-const About = lazy(() => import('./features/info/pages/About'));
-const Contact = lazy(() => import('./features/info/pages/Contact'));
-const CookiePolicy = lazy(() => import('./features/info/pages/SiteCookiesInfo'));
-const AUP = lazy(() => import('./features/info/pages/AUP'));
-const Downloads = lazy(() => import('./features/info/pages/Downloads'));
-const SendLargeFiles = lazy(() => import('./features/info/pages/SendLargeFiles'));
-const SecureFileSharing = lazy(() => import('./features/info/pages/SecureFileSharing'));
-const SendLargeVideoFiles = lazy(() => import('./features/info/pages/SendLargeVideoFiles'));
-const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileSharing'));
-const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
-const Photographers = lazy(() => import('./features/info/pages/Photographers'));
-const Agencies = lazy(() => import('./features/info/pages/Agencies'));
-const VideoFileSharing = lazy(() => import('./features/info/pages/VideoFileSharing'));
-const PasswordProtectedFileSharing = lazy(() => import('./features/info/pages/PasswordProtectedFileSharing'));
-const ExpireAndOneTimeDownload = lazy(() => import('./features/info/pages/ExpireAndOneTimeDownload'));
-const BlogIndex = lazy(() => import('./features/info/pages/blog/BlogIndex'));
-const BlogArticleRouter = lazy(() => import('./features/info/pages/blog/BlogArticleRouter'));
+import Terms from './features/info/pages/Terms';
+import Privacy from './features/info/pages/Privacy';
+import About from './features/info/pages/About';
+import Contact from './features/info/pages/Contact';
+import CookiePolicy from './features/info/pages/SiteCookiesInfo';
+import AUP from './features/info/pages/AUP';
+import Downloads from './features/info/pages/Downloads';
+import SendLargeFiles from './features/info/pages/SendLargeFiles';
+import SecureFileSharing from './features/info/pages/SecureFileSharing';
+import SendLargeVideoFiles from './features/info/pages/SendLargeVideoFiles';
+import AudioFileSharing from './features/info/pages/AudioFileSharing';
+import VideoEditors from './features/info/pages/VideoEditors';
+import Photographers from './features/info/pages/Photographers';
+import Agencies from './features/info/pages/Agencies';
+import VideoFileSharing from './features/info/pages/VideoFileSharing';
+import PasswordProtectedFileSharing from './features/info/pages/PasswordProtectedFileSharing';
+import ExpireAndOneTimeDownload from './features/info/pages/ExpireAndOneTimeDownload';
+import BlogIndex from './features/info/pages/blog/BlogIndex';
+import BlogArticleRouter from './features/info/pages/blog/BlogArticleRouter';
+import AuthorSendByCloudTeam from './features/info/pages/blog/AuthorSendByCloudTeam';
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
-const AppContent = () => {
+export const AppProviders = ({ children, helmetContext }) => (
+  <HelmetProvider context={helmetContext}>
+    <ThemeProvider>
+      <UploadProvider>{children}</UploadProvider>
+    </ThemeProvider>
+  </HelmetProvider>
+);
+
+export const AppContent = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isNavOpen, setIsNavOpen] = React.useState(false);
@@ -167,6 +176,7 @@ const AppContent = () => {
           <Route path="/expire-and-one-time-download" element={<ExpireAndOneTimeDownload />} />
           <Route path="/blog" element={<BlogIndex />} />
           <Route path="/blog/:slug" element={<BlogArticleRouter />} />
+          <Route path="/authors/sendbycloud-team" element={<AuthorSendByCloudTeam />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -178,13 +188,9 @@ const AppContent = () => {
 
 function App() {
   return (
-    <HelmetProvider>
-      <ThemeProvider>
-        <UploadProvider>
-          <AppContent />
-        </UploadProvider>
-      </ThemeProvider>
-    </HelmetProvider>
+    <AppProviders>
+      <AppContent />
+    </AppProviders>
   );
 }
 

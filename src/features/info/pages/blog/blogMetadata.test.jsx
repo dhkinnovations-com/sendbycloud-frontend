@@ -22,25 +22,30 @@ const INVALID_IMAGES = {
     'https://www.sendbycloud.com/assets/social/how-to-send-large-videos-without-losing-quality-social-1200x630-light.png',
 };
 
-const REQUIRED_COUNTS = {
-  title: 1,
-  canonical: 1,
-  description: 1,
-  robots: 1,
-  ogTitle: 1,
-  ogDescription: 1,
-  ogType: 1,
-  ogUrl: 1,
-  ogImage: 1,
-  ogImageType: 1,
-  ogImageWidth: 1,
-  ogImageHeight: 1,
-  twitterCard: 1,
-  twitterTitle: 1,
-  twitterDescription: 1,
-  twitterImage: 1,
-  jsonLd: 1,
-};
+function requiredSeoCounts(meta) {
+  const jsonLd = meta?.structuredData
+    ? (Array.isArray(meta.structuredData) ? meta.structuredData.length : 1)
+    : 1;
+  return {
+    title: 1,
+    canonical: 1,
+    description: 1,
+    robots: 1,
+    ogTitle: 1,
+    ogDescription: 1,
+    ogType: 1,
+    ogUrl: 1,
+    ogImage: 1,
+    ogImageType: 1,
+    ogImageWidth: 1,
+    ogImageHeight: 1,
+    twitterCard: 1,
+    twitterTitle: 1,
+    twitterDescription: 1,
+    twitterImage: 1,
+    jsonLd,
+  };
+}
 
 afterEach(() => {
   clearManagedSeoTags(document);
@@ -52,8 +57,8 @@ describe('blog SEO source of truth', () => {
     expect(BLOG_INDEX_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.index);
     expect(BLOG_ARTICLE_FILES_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge);
     expect(BLOG_ARTICLE_VIDEOS_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.largeVideos);
-    expect(BLOG_ARTICLE_FILES_SEO.structuredData.image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge);
-    expect(BLOG_ARTICLE_VIDEOS_SEO.structuredData.image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.largeVideos);
+    expect(BLOG_ARTICLE_FILES_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge);
+    expect(BLOG_ARTICLE_VIDEOS_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.largeVideos);
 
     for (const meta of [BLOG_INDEX_SEO, BLOG_ARTICLE_FILES_SEO, BLOG_ARTICLE_VIDEOS_SEO]) {
       const serialized = `${generateHelmetMetadata(meta)}\n${JSON.stringify(meta)}`;
@@ -83,7 +88,9 @@ describe('applyBlogHead', () => {
       ...meta,
       description: 'Stale prerender description that must not remain.',
       ogImage: invalidImageUrl,
-      structuredData: { ...meta.structuredData, image: invalidImageUrl },
+      structuredData: Array.isArray(meta.structuredData)
+        ? [{ ...meta.structuredData[0], image: invalidImageUrl }, ...meta.structuredData.slice(1)]
+        : { ...meta.structuredData, image: invalidImageUrl },
     });
     document.head.insertAdjacentHTML(
       'beforeend',
@@ -94,7 +101,7 @@ describe('applyBlogHead', () => {
 
     applyBlogHead(meta);
 
-    expect(countBlogSeoTags()).toEqual(REQUIRED_COUNTS);
+    expect(countBlogSeoTags()).toEqual(requiredSeoCounts(meta));
     expect(document.querySelector('meta[name="description"]').getAttribute('content')).toBe(meta.description);
     expect(document.querySelector('meta[property="og:description"]').getAttribute('content')).toBe(meta.description);
     expect(document.querySelector('meta[property="og:image"]').getAttribute('content')).toBe(imageUrl);
@@ -122,7 +129,7 @@ describe('BlogSeo', () => {
         ogImage: INVALID_IMAGES.files,
       });
     render(<BlogSeo meta={BLOG_ARTICLE_FILES_SEO} />);
-    expect(countBlogSeoTags()).toEqual(REQUIRED_COUNTS);
+    expect(countBlogSeoTags()).toEqual(requiredSeoCounts(BLOG_ARTICLE_FILES_SEO));
   });
 });
 
@@ -134,7 +141,7 @@ describe('BlogRouteSeo', () => {
         <BlogRouteSeo />
       </MemoryRouter>
     );
-    expect(countBlogSeoTags()).toEqual(REQUIRED_COUNTS);
+    expect(countBlogSeoTags()).toEqual(requiredSeoCounts(BLOG_ARTICLE_FILES_SEO));
     expect(document.title).toBe(BLOG_ARTICLE_FILES_SEO.title);
   });
 });

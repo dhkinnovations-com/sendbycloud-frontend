@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
   ChevronDown, UploadCloud, Eye, Settings, Send, 
@@ -161,7 +161,7 @@ const SecureFileSharing = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/secure-file-sharing">
         <title>Secure File Sharing with Access Controls | SendByCloud</title>
         <meta name="description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
         <link rel="canonical" href="https://www.sendbycloud.com/secure-file-sharing" />
@@ -180,7 +180,7 @@ const SecureFileSharing = () => {
         <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.jpg" />
         <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
         <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Ambient Glow */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />

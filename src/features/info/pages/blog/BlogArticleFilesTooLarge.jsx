@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import BlogArticleLayout from './BlogArticleLayout';
-import { BlogCallout, BlogStepList } from './blogComponents';
+import { BlogCallout, BlogStepList, BlogRelatedGuides } from './blogComponents';
 import { BLOG_IMAGE_FILES_TOO_LARGE } from './blogImages';
 const TOC = [
   { id: 'why', label: 'Why email struggles' },
@@ -157,6 +157,14 @@ const BlogArticleFilesTooLarge = () => (
       <li>State the expiry date in the delivery message.</li>
       <li>Keep your message short and tell the recipient what action you need from them.</li>
     </ul>
+
+    <BlogRelatedGuides
+      links={[
+        { label: 'How to send large files', to: '/send-large-files' },
+        { label: 'Password-protected file sharing', to: '/password-protected-file-sharing' },
+        { label: 'Expiring and one-time downloads', to: '/expire-and-one-time-download' }
+      ]}
+    />
   </BlogArticleLayout>
 );
 

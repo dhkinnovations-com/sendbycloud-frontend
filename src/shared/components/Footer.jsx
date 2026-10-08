@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+//NPM 
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
@@ -36,13 +37,13 @@ const Footer = () => {
                         <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
                             <ul className="flex flex-col gap-2">
-                                <li><Link to="/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</Link></li>
-                                <li><Link to="/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</Link></li>
-                                <li><Link to="/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</Link></li>
-                                <li><Link to="/video-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video File Sharing</Link></li>
-                                <li><Link to="/password-protected-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Password Protected File Sharing</Link></li>
-                                <li><Link to="/expire-and-one-time-download" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Expire and One Time Download</Link></li>
-                                <li><Link to="/audio-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Audio File Sharing</Link></li>
+                                <li><a href="https://www.sendbycloud.com/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</a></li>
+                                <li><a href="https://www.sendbycloud.com/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</a></li>
+                                <li><a href="https://www.sendbycloud.com/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</a></li>
+                                <li><a href="https://www.sendbycloud.com/video-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video File Sharing</a></li>
+                                <li><a href="https://www.sendbycloud.com/password-protected-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Password-Protected File Sharing</a></li>
+                                <li><a href="https://www.sendbycloud.com/expire-and-one-time-download" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Expiring and One-Time Downloads</a></li>
+                                <li><a href="https://www.sendbycloud.com/audio-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Audio File Sharing</a></li>
                             </ul>
                         </div>
 
@@ -50,9 +51,9 @@ const Footer = () => {
                         <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Solutions</h4>
                             <ul className="flex flex-col gap-2">
-                                <li><Link to="/file-sharing-for-video-editors" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video Editors</Link></li>
-                                <li><Link to="/file-sharing-for-photographers" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Photographers</Link></li>
-                                <li><Link to="/file-sharing-for-agencies" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Agencies</Link></li>
+                                <li><a href="https://www.sendbycloud.com/file-sharing-for-video-editors" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Video Editors</a></li>
+                                <li><a href="https://www.sendbycloud.com/file-sharing-for-photographers" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Photographers</a></li>
+                                <li><a href="https://www.sendbycloud.com/file-sharing-for-agencies" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Agencies</a></li>
                             </ul>
                         </div>
 
@@ -60,9 +61,9 @@ const Footer = () => {
                         <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Company</h4>
                             <ul className="flex flex-col gap-2">
-                                <li><Link to="/blog" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Blog</Link></li>
-                                <li><Link to="/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</Link></li>
-                                <li><Link to="/contact" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Contact Us</Link></li>
+                                <li><a href="https://www.sendbycloud.com/blog" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Blog</a></li>
+                                <li><a href="https://www.sendbycloud.com/about" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">About Us</a></li>
+                                <li><a href="https://www.sendbycloud.com/contact" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Contact Us</a></li>
                                 <li>
                                     <button
                                         onClick={() => setIsFeedbackModalOpen(true)}
@@ -78,10 +79,10 @@ const Footer = () => {
                         <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Legal</h4>
                             <ul className="flex flex-col gap-2">
-                                <li><Link to="/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</Link></li>
-                                <li><Link to="/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</Link></li>
-                                <li><Link to="/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Acceptable Use Policy</Link></li>
-                                <li><Link to="/cookie-policy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Cookie Policy</Link></li>
+                                <li><a href="https://www.sendbycloud.com/terms" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Terms of Service</a></li>
+                                <li><a href="https://www.sendbycloud.com/privacy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Privacy Policy</a></li>
+                                <li><a href="https://www.sendbycloud.com/acceptable-use" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Acceptable Use Policy</a></li>
+                                <li><a href="https://www.sendbycloud.com/cookie-policy" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Cookie Policy</a></li>
                             </ul>
                         </div>
                     </div>

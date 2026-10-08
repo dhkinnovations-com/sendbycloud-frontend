@@ -57,6 +57,7 @@ export const BLOG_ARTICLE_FILES_SEO = {
   ogTitle: 'How to Send Files Too Large for Email | SendByCloud',
   ogType: 'article',
   publishedTime: BLOG_PUBLISHED_DATE,
+  modifiedTime: '2026-10-08',
   ...shareImageMeta(BLOG_IMAGE_FILES_TOO_LARGE),
   structuredData: [
     buildBlogPostingJsonLd({
@@ -89,6 +90,7 @@ export const BLOG_ARTICLE_VIDEOS_SEO = {
   ogTitle: 'How to Send Large Videos Without Losing Quality | SendByCloud',
   ogType: 'article',
   publishedTime: BLOG_PUBLISHED_DATE,
+  modifiedTime: '2026-10-08',
   ...shareImageMeta(BLOG_IMAGE_LARGE_VIDEOS),
   structuredData: [
     buildBlogPostingJsonLd({
@@ -227,6 +229,7 @@ export function applyBlogHead(meta) {
 
   if (meta.ogType === 'article') {
     appendMeta(head, 'property', 'article:published_time', meta.publishedTime);
+    appendMeta(head, 'property', 'article:modified_time', meta.modifiedTime);
     appendMeta(head, 'property', 'article:author', 'SendByCloud');
   }
 
