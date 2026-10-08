@@ -2,9 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { 
-  ChevronDown, Headphones, Mic, Layers, Volume2, Eye, Settings, Send, 
-  Lock, Clock, Download, Activity, Briefcase, Music, CheckCircle2
+import {
+  ChevronDown,
+  Headphones,
+  Mic,
+  Volume2,
+  Send,
+  Lock,
+  Activity,
+  Music,
+  CheckCircle2
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
 
@@ -17,18 +24,17 @@ const FAQItem = ({ question, answer }) => {
   return (
     <div className="border-b border-slate-200 dark:border-white/10">
       <button
-        onClick={() => { 
-          setIsOpen(!isOpen); 
-          if (!isOpen && window.plausible) window.plausible('audio_page_faq_open'); 
+        onClick={() => {
+          setIsOpen(!isOpen);
+          if (!isOpen && window.plausible) window.plausible('audio_page_faq_open');
         }}
         className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
         aria-expanded={isOpen}
       >
         <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
         <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${isOpen ? 'rotate-180' : ''
+            }`}
         />
       </button>
       <motion.div
@@ -217,7 +223,7 @@ const AudioFileSharing = () => {
                 <ResponsiveThemedImage variant="936" lightBase={WEBP_936.professionalDeliveries.light} darkBase={WEBP_936.professionalDeliveries.dark} alt="Audio files and cover artwork grouped in one professional SendByCloud delivery link" lazy className="w-full h-full" />
               </motion.div>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
                 <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Recipients listening to an audio preview through the SendByCloud delivery page" lazy className="w-full h-full" />
@@ -311,25 +317,25 @@ const AudioFileSharing = () => {
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Audio Sharing FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem 
-                question="Can recipients listen before downloading?" 
-                answer="Yes. Supported audio can be previewed from the SendByCloud delivery page before the recipient chooses whether to download." 
+              <FAQItem
+                question="Can recipients listen before downloading?"
+                answer="Yes. Supported audio can be previewed from the SendByCloud delivery page before the recipient chooses whether to download."
               />
-              <FAQItem 
-                question="Can I send several audio files using one link?" 
-                answer="Multiple files can be grouped into one delivery, subject to the applicable account and transfer rules." 
+              <FAQItem
+                question="Can I send several audio files using one link?"
+                answer="Multiple files can be grouped into one delivery, subject to the applicable account and transfer rules."
               />
-              <FAQItem 
-                question="Can I add artwork or documents to the same delivery?" 
-                answer="Yes. Supported images, PDFs and compatible files can be included with the audio files in one delivery." 
+              <FAQItem
+                question="Can I add artwork or documents to the same delivery?"
+                answer="Yes. Supported images, PDFs and compatible files can be included with the audio files in one delivery."
               />
-              <FAQItem 
-                question="Can I password-protect the audio link?" 
-                answer="Selected delivery links can use password protection together with applicable expiry and download controls." 
+              <FAQItem
+                question="Can I password-protect the audio link?"
+                answer="Selected delivery links can use password protection together with applicable expiry and download controls."
               />
-              <FAQItem 
-                question="Can I see when an audio delivery is opened or downloaded?" 
-                answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads." 
+              <FAQItem
+                question="Can I see when an audio delivery is opened or downloaded?"
+                answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads."
               />
             </motion.div>
           </motion.div>

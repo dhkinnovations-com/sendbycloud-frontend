@@ -76,7 +76,7 @@ const Agencies = () => {
         <meta name="robots" content="index, follow" />
         <meta property="og:title" content="File Sharing for Agencies | SendByCloud" />
         <meta property="og:description" content="Deliver file projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
-        <meta property="og:url" content="https://www.sendbycloud.com/file-sharing-for-file-editors" />
+        <meta property="og:url" content="https://www.sendbycloud.com/file-sharing-for-agencies" />
         <meta name="twitter:title" content="File Sharing for Agencies | SendByCloud" />
         <meta name="twitter:description" content="Deliver file projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
         <script type="application/ld+json">
