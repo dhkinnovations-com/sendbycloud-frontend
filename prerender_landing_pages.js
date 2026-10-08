@@ -10,7 +10,18 @@ const distDir = path.resolve(__dirname, 'dist');
 const indexPath = path.join(distDir, 'index.html');
 
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
-global.window = { matchMedia: () => ({ matches: false }), scrollTo: () => {}, plausible: () => {} };
+global.window = { 
+  matchMedia: () => ({ matches: false }), 
+  scrollTo: () => {}, 
+  plausible: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {}
+};
+global.document = {
+  createElement: () => ({}),
+  addEventListener: () => {},
+  removeEventListener: () => {}
+};
 
 const routes = [
   { path: '/send-large-files', file: './src/features/info/pages/SendLargeFiles.jsx' },
