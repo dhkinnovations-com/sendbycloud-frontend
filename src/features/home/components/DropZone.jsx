@@ -463,7 +463,7 @@ const DropZone = ({
                                         Upload {transferType}
                                     </span>
                                     <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
-                                        Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB.
+                                        Guest: up to 7 GB with 3-day availability. Registered free: 30 GB of usable account storage with 7-day availability.
                                     </span>
                                 </motion.div>
                             )}
