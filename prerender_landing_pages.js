@@ -16,9 +16,9 @@ const routes = [
   { path: '/secure-file-sharing', file: './src/features/info/pages/SecureFileSharing.jsx' },
   { path: '/send-large-video-files', file: './src/features/info/pages/SendLargeVideoFiles.jsx' },
   { path: '/audio-file-sharing', file: './src/features/info/pages/AudioFileSharing.jsx' },
-  { path: '/file-sharing-for-video-editors', file: './src/features/info/pages/FileSharingForVideoEditors.jsx' },
-  { path: '/file-sharing-for-photographers', file: './src/features/info/pages/FileSharingForPhotographers.jsx' },
-  { path: '/file-sharing-for-agencies', file: './src/features/info/pages/FileSharingForAgencies.jsx' },
+  { path: '/file-sharing-for-video-editors', file: './src/features/info/pages/VideoEditors.jsx' },
+  { path: '/file-sharing-for-photographers', file: './src/features/info/pages/Photographers.jsx' },
+  { path: '/file-sharing-for-agencies', file: './src/features/info/pages/Agencies.jsx' },
   { path: '/video-file-sharing', file: './src/features/info/pages/VideoFileSharing.jsx' },
   { path: '/password-protected-file-sharing', file: './src/features/info/pages/PasswordProtectedFileSharing.jsx' },
   { path: '/expire-and-one-time-download', file: './src/features/info/pages/ExpireAndOneTimeDownload.jsx' }
