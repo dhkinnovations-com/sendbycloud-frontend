@@ -36,9 +36,7 @@ async function prerender() {
     server: { middlewareMode: true },
     appType: 'custom'
   });
-
   try {
-    const { HelmetProvider } = await vite.ssrLoadModule('react-helmet-async');
     const { StaticRouter } = await vite.ssrLoadModule('react-router-dom/server');
     const { ThemeProvider } = await vite.ssrLoadModule('./src/shared/context/ThemeContext.jsx');
 
@@ -47,29 +45,32 @@ async function prerender() {
       const module = await vite.ssrLoadModule(route.file);
       const Component = module.default;
       
-      const helmetContext = {};
       const componentHtml = renderToString(
         React.createElement(
-          HelmetProvider,
-          { context: helmetContext },
+          ThemeProvider,
+          null,
           React.createElement(
-            ThemeProvider,
-            null,
-            React.createElement(
-              StaticRouter,
-              { location: route.path },
-              React.createElement(Component)
-            )
+            StaticRouter,
+            { location: route.path },
+            React.createElement(Component)
           )
         )
       );
 
-      const { helmet } = helmetContext;
+      // Extract SEO tags directly from the JSX source file to bypass react-helmet-async SSR context bugs
+      const componentSrc = fs.readFileSync(route.file, 'utf-8');
+      const helmetMatch = componentSrc.match(/<Helmet>([\s\S]*?)<\/Helmet>/);
+      let headInject = '';
       
-      const titleTag = helmet.title.toString();
-      const metaTags = helmet.meta.toString();
-      const linkTags = helmet.link.toString();
-      const scriptTags = helmet.script.toString();
+      if (helmetMatch) {
+        headInject = helmetMatch[1].replace(/\{JSON\.stringify\(([\s\S]*?)\)\}/g, (match, p1) => {
+           try {
+              return JSON.stringify(eval('(' + p1 + ')'));
+           } catch(e) {
+              return '';
+           }
+        });
+      }
       
       let baseHtml = rawBaseHtml
         .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
@@ -80,7 +81,7 @@ async function prerender() {
         .replace(/<meta[^>]*name="robots"[^>]*>\s*/gi, '')
         .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
       
-      const headBlock = `${titleTag}\n    ${metaTags}\n    ${linkTags}\n    ${scriptTags}`;
+      const headBlock = `${headInject}`;
       let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);
       
       html = html.replace('<div id="root"></div>', `<div id="root">${componentHtml}</div>`);
