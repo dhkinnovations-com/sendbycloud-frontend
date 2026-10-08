@@ -91,7 +91,13 @@ async function prerender() {
       const headBlock = `${headInject}`;
       let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);
       
-      html = html.replace('<div id="root"></div>', `<div id="root">${componentHtml}</div>`);
+      const cleanComponentHtml = componentHtml
+        .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
+        .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, '')
+        .replace(/<meta[^>]*\/?>/gi, '')
+        .replace(/<link[^>]*\/?>/gi, '');
+
+      html = html.replace('<div id="root"></div>', `<div id="root">${cleanComponentHtml}</div>`);
       
       
       const relativeRoutePath = `${route.path.slice(1)}.html`;
