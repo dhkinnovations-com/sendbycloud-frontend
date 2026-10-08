@@ -61,6 +61,12 @@ const SendLargeFiles = () => {
         <meta property="og:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
         <meta name="twitter:title" content="Send Large Files Online Securely | SendByCloud" />
         <meta name="twitter:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
+        <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
         <meta name="robots" content="index, follow" />
         <script type="application/ld+json">

@@ -79,6 +79,12 @@ const VideoFileSharing = () => {
         <meta property="og:url" content="https://www.sendbycloud.com/video-file-sharing" />
         <meta name="twitter:title" content="Video File Sharing | SendByCloud" />
         <meta name="twitter:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",

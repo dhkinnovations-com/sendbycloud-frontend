@@ -70,6 +70,13 @@ async function prerender() {
               return '';
            }
         });
+        
+        // Add data-rh="true" to prevent client hydration duplication
+        headInject = headInject
+          .replace(/<title>/gi, '<title data-rh="true">')
+          .replace(/<meta\s/gi, '<meta data-rh="true" ')
+          .replace(/<link\s/gi, '<link data-rh="true" ')
+          .replace(/<script\s/gi, '<script data-rh="true" ');
       }
       
       let baseHtml = rawBaseHtml

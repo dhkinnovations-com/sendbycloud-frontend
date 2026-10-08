@@ -70,6 +70,12 @@ const ExpireAndOneTimeDownload = () => {
         <meta property="og:url" content="https://www.sendbycloud.com/expire-and-one-time-download" />
         <meta name="twitter:title" content="Expiring Links & One-Time Downloads | SendByCloud" />
         <meta name="twitter:description" content="Share files using expiring delivery links and one-time download controls, with browser previews and recipient activity tracking." />
+        <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",

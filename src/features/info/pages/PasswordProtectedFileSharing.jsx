@@ -70,6 +70,12 @@ const PasswordProtectedFileSharing = () => {
         <meta property="og:url" content="https://www.sendbycloud.com/password-protected-file-sharing" />
         <meta name="twitter:title" content="Password Protected File Sharing | SendByCloud" />
         <meta name="twitter:description" content="Share files using password-protected delivery links with browser previews, expiry controls, one-time downloads and activity tracking." />
+        <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
