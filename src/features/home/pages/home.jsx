@@ -758,9 +758,7 @@ const Home = () => {
 
     return (
         <>
-            {/* If transferId is set, always fall through to the DownloadCard.
-                The DownloadCard itself handles 410 and 'destroyed' by displaying
-                the "Transfer Expired" card with a "New Transfer" button. */}
+        
             {(transferId && transferId.length !== 8) || transferError?.status === 404 ? (
                 <NotFound />
             ) : (
