@@ -79,7 +79,7 @@ async function prerender() {
         .replace(/<meta[^>]*name="description"[^>]*>\s*/gi, '')
         .replace(/<link[^>]*rel="canonical"[^>]*>\s*/gi, '')
         .replace(/<meta[^>]*name="robots"[^>]*>\s*/gi, '')
-        .replace(/<script[^>]*type="application\\/ld\\+json"[^>]*>[\\s\\S]*?<\\/script>\\s*/gi, '');
+        .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi, '');
       
       const headBlock = `${titleTag}\n    ${metaTags}\n    ${linkTags}\n    ${scriptTags}`;
       let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);

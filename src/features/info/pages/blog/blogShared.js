@@ -18,7 +18,7 @@ export const publisherOrganization = {
 };
 
 export function buildBlogPostingJsonLd(article) {
-  return {
+  const base = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: article.headline,
@@ -32,6 +32,10 @@ export function buildBlogPostingJsonLd(article) {
     },
     image: article.shareImageUrl || OG_IMAGE,
   };
+  if (article.dateModified) {
+    base.dateModified = article.dateModified;
+  }
+  return base;
 }
 
 export const blogCollectionJsonLd = {

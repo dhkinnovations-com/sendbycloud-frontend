@@ -64,6 +64,7 @@ export const BLOG_ARTICLE_FILES_SEO = {
       metaDescription: FILES_ARTICLE_DESCRIPTION,
       canonical: `${SITE_ORIGIN}/blog/how-to-send-files-too-large-for-email`,
       shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge,
+      dateModified: '2026-10-08',
     }),
     {
       '@context': 'https://schema.org',
@@ -95,6 +96,7 @@ export const BLOG_ARTICLE_VIDEOS_SEO = {
       metaDescription: VIDEOS_ARTICLE_DESCRIPTION,
       canonical: `${SITE_ORIGIN}/blog/how-to-send-large-videos-without-losing-quality`,
       shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.largeVideos,
+      dateModified: '2026-10-08',
     }),
     {
       '@context': 'https://schema.org',
