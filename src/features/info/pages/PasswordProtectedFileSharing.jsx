@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { 
-  ChevronDown, Lock, Eye, CheckCircle2, Shield, Clock, FileKey, UserCheck, Activity, Send
+  ChevronDown, Lock, Eye, CheckCircle2, Shield, Clock, FileKey, UserCheck, Activity, Send, Download
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
 
