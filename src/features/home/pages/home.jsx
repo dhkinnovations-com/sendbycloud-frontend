@@ -18,7 +18,6 @@ import {
     MessageSquare
 } from 'lucide-react';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
-import Footer from '../../../shared/components/Footer';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -1169,9 +1168,6 @@ const Home = () => {
                         }
                     />
 
-                    <div className="relative z-10 w-full">
-                        <Footer />
-                    </div>
 
                     <AnimatePresence>
                         {toast && (
