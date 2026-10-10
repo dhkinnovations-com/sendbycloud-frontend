@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
-import logoDarkMode from '../../assets/sbc-logo-dark-3.svg';
-import logoLightMode from '../../assets/sbc-logo-white-3.svg';
 import FeedbackModal from '../../features/home/components/FeedbackModal';
 
 
@@ -22,8 +20,8 @@ const Footer = () => {
                     <div className="w-full lg:w-1/3 flex flex-col lg:pr-12">
                         <div className="flex items-center gap-2 mb-3">
                             <Link to="/" className="flex shrink-0 hover:scale-[1.02] active:scale-95 transition-transform">
-                                <img src={logoLightMode} alt="SendByCloud" className="h-[48px] w-auto object-contain dark:hidden" />
-                                <img src={logoDarkMode} alt="SendByCloud" className="h-[48px] w-auto object-contain hidden dark:block" />
+                                <img src="/assets/brand/sbc-logo-white.svg" alt="SendByCloud" width="220" height="48" className="h-[48px] w-auto object-contain dark:hidden" />
+                                <img src="/assets/brand/sbc-logo-dark.svg" alt="SendByCloud" width="220" height="48" className="h-[48px] w-auto object-contain hidden dark:block" />
                             </Link>
                         </div>
                         <p className="text-slate-500 dark:text-gray-400 text-[14px] font-medium leading-relaxed max-w-[260px]">

@@ -48,6 +48,8 @@ function setupSsrDom() {
 
 const routes = [
   { path: '/', expectations: { footer: 1, clientRenderFallback: 0 } },
+  { path: '/about', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
+  { path: '/contact', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
   {
     path: '/send-large-files',
     expectations: {

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Footer from '../../../shared/components/Footer';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 
 const About = () => {
   useEffect(() => {
@@ -28,12 +28,17 @@ const About = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
-        <title>About Us | SendByCloud</title>
-        <meta name="description" content="SendByCloud is a cloud delivery platform built for creators, freelancers, agencies, and teams." />
+      <PrerenderAwareHelmet>
+        <title>About SendByCloud | Professional File Delivery Platform</title>
+        <meta name="description" content="Learn about SendByCloud, a professional file delivery platform for securely sharing large files with previews, access controls and delivery tracking." />
         <link rel="canonical" href="https://www.sendbycloud.com/about" />
+        <meta property="og:title" content="About SendByCloud | Professional File Delivery Platform" />
+        <meta property="og:description" content="Learn about SendByCloud, a professional file delivery platform for securely sharing large files with previews, access controls and delivery tracking." />
+        <meta property="og:url" content="https://www.sendbycloud.com/about" />
+        <meta name="twitter:title" content="About SendByCloud | Professional File Delivery Platform" />
+        <meta name="twitter:description" content="Learn about SendByCloud, a professional file delivery platform for securely sharing large files with previews, access controls and delivery tracking." />
         <meta name="robots" content="index, follow" />
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Background ambient glow for dark mode, subtle for light mode */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />

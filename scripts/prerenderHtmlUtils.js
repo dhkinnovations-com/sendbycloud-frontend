@@ -62,6 +62,7 @@ export function assertRouteShellCounts(html, route, expected) {
     canonical: countMatches(html, /<link[^>]*rel="canonical"/gi),
     description: countMatches(html, /<meta[^>]*name="description"/gi),
     h1: countMatches(html, /<h1\b/gi),
+    main: countMatches(html, /<main\b/gi),
     footer: countMatches(html, /<footer\b/gi),
     breadcrumbList: countMatches(html, /"@type"\s*:\s*"BreadcrumbList"/g),
     faqPage: countMatches(html, /"@type"\s*:\s*"FAQPage"/g),

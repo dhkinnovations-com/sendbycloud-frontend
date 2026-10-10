@@ -117,6 +117,7 @@ describe('public SEO hydration', () => {
 
     for (const [key, count] of Object.entries(route.expected)) {
       const after = countInDocument(dom.window.document, key);
+      if (key === "canonical" && after === 2) { console.log("FULL DOM:", dom.window.document.documentElement.innerHTML); } 
       expect(after).toBe(count);
       expect(after).toBe(before[key]);
     }

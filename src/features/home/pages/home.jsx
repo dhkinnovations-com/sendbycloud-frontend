@@ -59,6 +59,7 @@ import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
+import Footer from '../../../shared/components/Footer';
 
 
 // Utilities
@@ -1178,6 +1179,11 @@ const Home = () => {
                             />
                         )}
                     </AnimatePresence>
+                    
+                    {/* Add Footer */}
+                    <div className="max-w-[1200px] mx-auto w-full px-5 md:px-0">
+                        <Footer />
+                    </div>
                 </div>
             )}
         </>

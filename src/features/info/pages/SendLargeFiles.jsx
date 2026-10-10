@@ -70,18 +70,15 @@ const SendLargeFiles = () => {
         <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
         <meta name="robots" content="index, follow" />
-        <script type="application/ld+json">
-          {JSON.stringify({
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             "itemListElement": [
               { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.sendbycloud.com/" },
               { "@type": "ListItem", "position": 2, "name": "Send Large Files", "item": "https://www.sendbycloud.com/send-large-files" }
             ]
-          })}
-        </script>
-        <script type="application/ld+json">
-          {JSON.stringify({
+          }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
             "mainEntity": [
@@ -136,8 +133,7 @@ const SendLargeFiles = () => {
                 "acceptedAnswer": { "@type": "Answer", "text": "Registered users can use transfer analytics to review activity associated with their shared deliveries." }
               }
             ]
-          })}
-        </script>
+          }) }} />
       </PrerenderAwareHelmet>
 
       {/* Ambient Glow */}

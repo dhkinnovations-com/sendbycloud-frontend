@@ -1,29 +1,23 @@
-import { useState } from 'react';
-import { Helmet } from 'react-helmet-async';
-import { isPrerenderSsr } from '../utils/isPrerenderSsr';
-import { hasCompletePrerenderedSeoHead } from '../utils/prerenderedSeoHead';
+import React, { useEffect } from 'react';
 
 /**
- * Renders Helmet during SSR/build prerender. On the client, skips a second head
- * write when the prerendered canonical for this route is already in the document.
+ * Ensures route-level metadata remains mounted after hydration.
+ * Replaces react-helmet-async with React 19's native document metadata hoisting
+ * to avoid hydration mismatches. Cleans up server tags once hydrated.
  */
-const PrerenderAwareHelmet = ({ canonical, children, meta }) => {
-  const [enabled] = useState(() => {
-    if (typeof document === 'undefined' || isPrerenderSsr()) {
-      return true;
+const PrerenderAwareHelmet = ({ children }) => {
+  useEffect(() => {
+    // Clean up server-rendered tags that were marked with data-rh="true"
+    // to prevent duplication, as React 19 will now natively hoist the client tags.
+    if (typeof window !== 'undefined') {
+      const serverTags = document.querySelectorAll('[data-rh="true"]');
+      serverTags.forEach(tag => {
+        if (tag.parentNode) tag.parentNode.removeChild(tag);
+      });
     }
-    if (meta && hasCompletePrerenderedSeoHead(meta)) {
-      return false;
-    }
-    const existing = document.querySelector('link[rel="canonical"][data-rh="true"]');
-    return !(existing && canonical && existing.getAttribute('href') === canonical);
-  });
+  }, []);
 
-  if (!enabled) {
-    return null;
-  }
-
-  return <Helmet>{children}</Helmet>;
+  return <>{children}</>;
 };
 
 export default PrerenderAwareHelmet;

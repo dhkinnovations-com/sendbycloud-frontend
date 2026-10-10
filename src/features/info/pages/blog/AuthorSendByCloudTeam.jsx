@@ -15,6 +15,21 @@ const AuthorSendByCloudTeam = () => {
         <meta name="description" content="The SendByCloud Team publishes practical guidance about sending large files, delivering creative work, and protecting delivery links." />
         <link rel="canonical" href="https://www.sendbycloud.com/authors/sendbycloud-team" />
         <meta name="robots" content="index, follow" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ProfilePage",
+            "@id": "https://www.sendbycloud.com/authors/sendbycloud-team#profile",
+            "url": "https://www.sendbycloud.com/authors/sendbycloud-team",
+            "name": "SendByCloud Team",
+            "mainEntity": {
+              "@type": "Organization",
+              "@id": "https://www.sendbycloud.com/#organization",
+              "name": "SendByCloud",
+              "url": "https://www.sendbycloud.com/"
+            }
+          })}
+        </script>
       </PrerenderAwareHelmet>
 
       <main className="relative z-10 flex-grow w-full max-w-4xl mx-auto px-5 py-20 md:py-32 flex flex-col items-center text-center">

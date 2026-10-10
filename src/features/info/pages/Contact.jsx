@@ -1,6 +1,6 @@
 /* eslint-disable */
 import { useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Mail,
@@ -55,16 +55,21 @@ const Contact = () => {
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] relative overflow-hidden font-sans transition-colors duration-300">
-      <Helmet>
-        <title>Contact Us | SendByCloud</title>
-        <meta name="description" content="Get in touch with the SendByCloud team." />
+      <PrerenderAwareHelmet>
+        <title>Contact SendByCloud | Support and Enquiries</title>
+        <meta name="description" content="Contact the SendByCloud team for product support, business enquiries and help with professional large-file delivery." />
         <link rel="canonical" href="https://www.sendbycloud.com/contact" />
+        <meta property="og:title" content="Contact SendByCloud | Support and Enquiries" />
+        <meta property="og:description" content="Contact the SendByCloud team for product support, business enquiries and help with professional large-file delivery." />
+        <meta property="og:url" content="https://www.sendbycloud.com/contact" />
+        <meta name="twitter:title" content="Contact SendByCloud | Support and Enquiries" />
+        <meta name="twitter:description" content="Contact the SendByCloud team for product support, business enquiries and help with professional large-file delivery." />
         <meta name="robots" content="index, follow" />
-      </Helmet>
+      </PrerenderAwareHelmet>
             <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{ background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)' }} />
             <div className="absolute bottom-0 left-0 w-[600px] h-[600px] pointer-events-none" style={{ background: 'radial-gradient(circle at bottom left, rgba(129,140,248,0.15) 0%, transparent 65%)' }} />
 
-            <div className="max-w-7xl mx-auto w-full relative z-10 pb-24 px-6 lg:px-12 flex flex-col lg:flex-row gap-12 lg:gap-20 items-center justify-between">
+            <main className="max-w-7xl mx-auto w-full relative z-10 pb-24 px-6 lg:px-12 flex flex-col lg:flex-row gap-12 lg:gap-20 items-center justify-between">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -200,7 +205,7 @@ const Contact = () => {
                     </div>
                 </motion.div>
 
-            </div>
+            </main>
             <Footer />
         </div>
     );
