@@ -6,16 +6,8 @@ import React, { useEffect } from 'react';
  * to avoid hydration mismatches. Cleans up server tags once hydrated.
  */
 const PrerenderAwareHelmet = ({ children }) => {
-  useEffect(() => {
-    // Clean up server-rendered tags that were marked with data-rh="true"
-    // to prevent duplication, as React 19 will now natively hoist the client tags.
-    if (typeof window !== 'undefined') {
-      const serverTags = document.querySelectorAll('[data-rh="true"]');
-      serverTags.forEach(tag => {
-        if (tag.parentNode) tag.parentNode.removeChild(tag);
-      });
-    }
-  }, []);
+  // React 19 natively hoists and deduplicates document metadata.
+  // We no longer need manual cleanup of server tags.
 
   return <>{children}</>;
 };
