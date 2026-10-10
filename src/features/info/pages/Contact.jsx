@@ -56,14 +56,14 @@ const Contact = () => {
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-white pt-[120px] lg:pt-[150px] relative overflow-hidden font-sans transition-colors duration-300">
       <PrerenderAwareHelmet>
-        <title>Contact SendByCloud Support</title>
-        <meta name="description" content="Contact SendByCloud for help with large file transfers, secure sharing, or account support. Our team is ready to assist you." />
+        <title>Contact SendByCloud | Support and Enquiries</title>
+        <meta name="description" content="Contact the SendByCloud team for product support, business enquiries and help with professional large-file delivery." />
         <link rel="canonical" href="https://www.sendbycloud.com/contact" />
-        <meta property="og:title" content="Contact SendByCloud Support" />
-        <meta property="og:description" content="Contact SendByCloud for help with large file transfers, secure sharing, or account support. Our team is ready to assist you." />
+        <meta property="og:title" content="Contact SendByCloud | Support and Enquiries" />
+        <meta property="og:description" content="Contact the SendByCloud team for product support, business enquiries and help with professional large-file delivery." />
         <meta property="og:url" content="https://www.sendbycloud.com/contact" />
-        <meta name="twitter:title" content="Contact SendByCloud Support" />
-        <meta name="twitter:description" content="Contact SendByCloud for help with large file transfers, secure sharing, or account support. Our team is ready to assist you." />
+        <meta name="twitter:title" content="Contact SendByCloud | Support and Enquiries" />
+        <meta name="twitter:description" content="Contact the SendByCloud team for product support, business enquiries and help with professional large-file delivery." />
         <meta name="robots" content="index, follow" />
       </PrerenderAwareHelmet>
             <div className="absolute top-0 right-0 w-[700px] h-[700px] pointer-events-none" style={{ background: 'radial-gradient(circle at top right, rgba(147,197,253,0.18) 0%, transparent 65%)' }} />

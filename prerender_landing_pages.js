@@ -144,8 +144,12 @@ async function prerender() {
 
       let baseHtml = rawBaseHtml
         .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
-        .replace(/<meta[^>]*property="og:[^>]*>\s*/gi, '')
-        .replace(/<meta[^>]*name="twitter:[^>]*>\s*/gi, '')
+        .replace(/<meta[^>]*property="og:title"[^>]*>\s*/gi, '')
+        .replace(/<meta[^>]*property="og:description"[^>]*>\s*/gi, '')
+        .replace(/<meta[^>]*property="og:url"[^>]*>\s*/gi, '')
+        .replace(/<meta[^>]*name="twitter:title"[^>]*>\s*/gi, '')
+        .replace(/<meta[^>]*name="twitter:description"[^>]*>\s*/gi, '')
+        .replace(/<meta[^>]*name="twitter:url"[^>]*>\s*/gi, '')
         .replace(/<meta[^>]*name="description"[^>]*>\s*/gi, '')
         .replace(/<link[^>]*rel="canonical"[^>]*>\s*/gi, '')
         .replace(/<meta[^>]*name="robots"[^>]*>\s*/gi, '')
@@ -166,7 +170,14 @@ async function prerender() {
         }
       }
 
-      const relativeRoutePath = route.path === '/' ? 'index.html' : `${route.path.slice(1)}.html`;
+      let relativeRoutePath;
+      if (route.path === '/') {
+        relativeRoutePath = 'index.html';
+      } else if (route.path === '/about' || route.path === '/contact') {
+        relativeRoutePath = `${route.path.slice(1)}/index.html`;
+      } else {
+        relativeRoutePath = `${route.path.slice(1)}.html`;
+      }
       const filePath = path.join(distDir, relativeRoutePath);
       const routeDir = path.dirname(filePath);
       if (!fs.existsSync(routeDir)) {
