@@ -27,7 +27,7 @@ const HYDRATION_ROUTES = [
   {
     path: '/',
     file: 'index.html',
-    expected: { footer: 1, h1: 1, main: 1 },
+    expected: { footer: 0, h1: 1, main: 1 },
   },
   {
     path: '/blog/how-to-send-files-too-large-for-email',

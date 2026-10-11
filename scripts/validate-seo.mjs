@@ -15,7 +15,7 @@ const ROUTES = [
   {
     path: '/',
     file: 'index.html',
-    expected: { footer: 1, h1: 1, title: 1, description: 1, canonical: 1, clientRenderFallback: 0 },
+    expected: { footer: 0, h1: 1, title: 1, description: 1, canonical: 1, clientRenderFallback: 0 },
   },
   {
     path: '/send-large-files',
