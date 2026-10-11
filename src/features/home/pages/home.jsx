@@ -820,7 +820,7 @@ const Home = () => {
                         </div>
                     )}
 
-                    <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none pb-24 md:pb-0">
+                    <main className="relative min-h-[100dvh] z-10 flex items-center justify-center px-4 py-8 pointer-events-none">
                         <motion.div
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
