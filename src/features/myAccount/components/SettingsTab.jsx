@@ -292,7 +292,12 @@ const SettingsTab = () => {
     const displayEmail = currentUser?.email || emailFromStorage || 'Not Available';
 
     const profileImageFromUser =
+        currentUser?.profilePicture ||
         currentUser?.profileImage ||
+        currentUser?.user?.profilePicture ||
+        currentUser?.user?.profileImage ||
+        user?.profilePicture ||
+        user?.profileImage ||
         currentUser?.photoURL ||
         currentUser?.picture ||
         currentUser?.avatar ||
@@ -300,7 +305,9 @@ const SettingsTab = () => {
         currentUser?.image ||
         '';
     const profileImageFromStorage =
-        typeof window !== 'undefined' ? String(localStorage.getItem('profileImage') || '').trim() : '';
+        typeof window !== 'undefined'
+            ? String(localStorage.getItem('profileImage') || localStorage.getItem('profilePicture') || '').trim()
+            : '';
     const displayProfileImage = String(profileImageFromUser || profileImageFromStorage || '').trim();
 
     const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
@@ -407,6 +414,7 @@ const SettingsTab = () => {
                                     <img
                                         src={displayProfileImage}
                                         alt={displayName}
+                                        referrerPolicy="no-referrer"
                                         className="w-full h-full object-cover"
                                         onError={() => setAvatarLoadFailed(true)}
                                     />

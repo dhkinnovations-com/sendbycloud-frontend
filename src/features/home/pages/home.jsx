@@ -332,8 +332,10 @@ const Home = () => {
 
     useEffect(() => {
         if (whoamiData?.user) {
-            if (whoamiData.user.profilePicture) {
-                localStorage.setItem('profileImage', whoamiData.user.profilePicture);
+            const userPic = whoamiData.user.profilePicture || whoamiData.user.profileImage || whoamiData.user.photoURL;
+            if (userPic) {
+                localStorage.setItem('profileImage', userPic);
+                localStorage.setItem('profilePicture', userPic);
             }
             localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
         }

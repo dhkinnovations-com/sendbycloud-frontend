@@ -44,6 +44,7 @@ const Navbar = ({ onMenuToggle }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
     const [isImageLoaded, setIsImageLoaded] = useState(false);
+    const [imageError, setImageError] = useState(false);
 
     const location = useLocation();
     const dispatch = useDispatch();
@@ -166,6 +167,7 @@ const Navbar = ({ onMenuToggle }) => {
 
     useEffect(() => {
         setIsImageLoaded(false);
+        setImageError(false);
     }, [profileImageUrl]);
 
     const handleToggle = () => {
@@ -388,7 +390,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         background: !profileImageUrl ? 'linear-gradient(to bottom right, #2C50CC, #4F70FF)' : undefined
                                     }}
                                 >
-                                    {profileImageUrl ? (
+                                    {profileImageUrl && !imageError ? (
                                         <>
                                             {!isImageLoaded && (
                                                 <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse z-20" />
@@ -397,8 +399,13 @@ const Navbar = ({ onMenuToggle }) => {
                                                 key={profileImageUrl}
                                                 src={profileImageUrl}
                                                 alt={displayName}
+                                                referrerPolicy="no-referrer"
                                                 className={`w-full h-full object-cover relative z-10 transition-opacity duration-300 ${isImageLoaded ? 'opacity-100' : 'opacity-0'}`}
                                                 onLoad={() => setIsImageLoaded(true)}
+                                                onError={() => {
+                                                    setImageError(true);
+                                                    setIsImageLoaded(false);
+                                                }}
                                             />
                                         </>
                                     ) : (

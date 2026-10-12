@@ -8,7 +8,12 @@ import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
-import { useRegisterMutation, useSignInWithGoogleMutation, useCheckUserMutation } from '../api/auth';
+import {
+    useRegisterMutation,
+    useSignInWithGoogleMutation,
+    useCheckUserMutation,
+    useUpdateProfilePictureMutation
+} from '../api/auth';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 
@@ -26,24 +31,28 @@ const Register = () => {
     const [register,       { isLoading: isRegisterLoading }]  = useRegisterMutation();
     const [checkUser,      { isLoading: isCheckUserLoading }] = useCheckUserMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }]  = useSignInWithGoogleMutation();
+    const [updateProfilePicture] = useUpdateProfilePictureMutation();
 
     const [isRegistrationSuccessful, setIsRegistrationSuccessful] = useState(false);
 
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
         firebaseUser?.providerData?.[0]?.photoURL ||
+        result?.user?.profilePicture ||
         result?.user?.profileImage ||
         result?.user?.avatar ||
         result?.user?.photoURL ||
         result?.user?.picture ||
         result?.user?.image ||
         result?.user?.imageUrl ||
+        result?.user?.user?.profilePicture ||
         result?.user?.user?.profileImage ||
         result?.user?.user?.avatar ||
         result?.user?.user?.photoURL ||
         result?.user?.user?.picture ||
         result?.user?.user?.image ||
         result?.user?.user?.imageUrl ||
+        result?.profilePicture ||
         result?.profileImage ||
         result?.avatar ||
         result?.photoURL ||
@@ -68,18 +77,47 @@ const Register = () => {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
                 const idToken  = await result.user.getIdToken();
-                const userData = await signInWithGoogle({ idToken, cookieConsent }).unwrap();
+                const photoURL = result.user.photoURL || result.user.providerData?.[0]?.photoURL || '';
+                const userData = await signInWithGoogle({
+                    idToken,
+                    cookieConsent,
+                    photoURL,
+                    profilePicture: photoURL,
+                    profileImage: photoURL,
+                }).unwrap();
                 const profileImage = resolveProfileImageUrl(userData, result.user);
+                const token = userData?.token || userData?.user?.token;
+                const userName = userData?.user?.name || userData?.name || result.user.displayName || '';
                 try {
-                    if (userData?.token)     window.localStorage.setItem('token', userData.token);
-                    if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
-                    if (profileImage)         window.localStorage.setItem('profileImage', profileImage);
+                    if (token)        window.localStorage.setItem('token', token);
+                    if (userName)     window.localStorage.setItem('name', userName);
+                    if (profileImage) {
+                        window.localStorage.setItem('profileImage', profileImage);
+                        window.localStorage.setItem('profilePicture', profileImage);
+                    }
                 } catch { /* ignore storage errors */ }
                 dispatch(baseApi.util.resetApiState());
                 dispatch(setCredentials({
-                    ...userData,
-                    user: { ...(userData?.user || {}), profileImage: profileImage || userData?.user?.profileImage || '' },
+                    token,
+                    user: {
+                        ...(userData?.user || userData || {}),
+                        name: userName,
+                        profileImage,
+                        profilePicture: profileImage,
+                    },
                 }));
+
+                if (profileImage) {
+                    try {
+                        await updateProfilePicture({
+                            profilePicture: profileImage,
+                            publicUrl: profileImage,
+                        }).unwrap();
+                    } catch {
+                        // Non-blocking
+                    }
+                }
+
                 navigate('/');
             }
         } catch (err) {
