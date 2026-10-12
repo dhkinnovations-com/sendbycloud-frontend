@@ -28,6 +28,7 @@ const SubUsersTab = lazy(() => import('./features/myAccount/components/SubUsersT
 const PasswordTab = lazy(() => import('./features/myAccount/components/PasswordTab'));
 const SettingsTab = lazy(() => import('./features/myAccount/components/SettingsTab'));
 const EarningsTab = lazy(() => import('./features/myAccount/components/EarningsTab'));
+const ReferralsTab = lazy(() => import('./features/myAccount/components/ReferralsTab'));
 const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
 const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
 // Info Pages
@@ -124,6 +125,7 @@ const AppContent = () => {
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+          <Route path="/signup" element={<PublicRoute><Register /></PublicRoute>} />
           <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
           <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
           <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
@@ -145,6 +147,7 @@ const AppContent = () => {
             <Route path="notifications" element={<NotificationSettings />} />
             <Route path="settings" element={<SettingsTab />} />
             <Route path="earnings" element={<EarningsTab />} />
+            <Route path="referrals" element={<ReferralsTab />} />
             <Route path="stats/:id" element={<StatsPage />} />
           </Route>
           <Route path="/about" element={<About />} />

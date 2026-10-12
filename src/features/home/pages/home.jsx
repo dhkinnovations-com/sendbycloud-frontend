@@ -162,6 +162,8 @@ const Home = () => {
         setIsDownloadAble,
         expiresIn,
         setExpiresIn,
+        isReferralBonusActive,
+        maxFileExpiryDays,
         message,
         setMessage,
         recipients,
@@ -253,6 +255,20 @@ const Home = () => {
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
+
+    useEffect(() => {
+        const recipientsParam = searchParams.get('recipients');
+        if (recipientsParam) {
+            const list = recipientsParam.split(',').map(e => e.trim()).filter(Boolean);
+            if (list.length > 0) {
+                setRecipients(prev => {
+                    const combined = [...new Set([...prev, ...list])];
+                    return combined;
+                });
+                setSelectedMethod('email');
+            }
+        }
+    }, [searchParams, setRecipients, setSelectedMethod]);
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
     const [isPollingTransfer, setIsPollingTransfer] = useState(false);
     const {
@@ -1034,6 +1050,8 @@ const Home = () => {
                                                     setExpiresIn={setExpiresIn}
                                                     transferType={transferType}
                                                     isEmailPersisted={isEmailPersisted}
+                                                    isReferralBonusActive={isReferralBonusActive}
+                                                    maxFileExpiryDays={maxFileExpiryDays}
                                                     onExpiryWarning={(days) => {
                                                         setUpsellMode('delivery');
                                                         setExpiryWarningDays(days);
@@ -1062,6 +1080,8 @@ const Home = () => {
                                                     expiresIn={expiresIn}
                                                     setExpiresIn={setExpiresIn}
                                                     transferType={transferType}
+                                                    isReferralBonusActive={isReferralBonusActive}
+                                                    maxFileExpiryDays={maxFileExpiryDays}
                                                     onExpiryWarning={(days) => {
                                                         setUpsellMode('delivery');
                                                         setExpiryWarningDays(days);
@@ -1087,7 +1107,7 @@ const Home = () => {
                                                     onTransfer={startTransferProcess}
                                                     onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                                     isSettingsOpen={isSettingsOpen}
-                                                    isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                                    isDisabled={!hasFiles || (!isAuthenticated && (expiresIn === '7' || expiresIn === '30')) || (expiresIn === '30' && !isReferralBonusActive) || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
                                                 />
                                             </>
                                         )}

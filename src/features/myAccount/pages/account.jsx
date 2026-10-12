@@ -20,6 +20,7 @@ const navItems = [
     { icon: DownloadCloud, label: "Received", path: "/my-account/received" },
     { icon: VideoIcon, label: "Videos", path: "/my-account/videos" },
     { icon: ImageIcon, label: "Backgrounds", path: "/my-account/backgrounds" },
+    { icon: Users, label: "Referrals", path: "/my-account/referrals" },
     // { icon: Users, label: "Sub-users", path: "/my-account/sub-users" },
     { icon: Lock, label: "Security", path: "/my-account/password" },
     { icon: Bell, label: "Notifications", path: "/my-account/notifications" },

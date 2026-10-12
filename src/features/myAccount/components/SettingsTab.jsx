@@ -329,7 +329,20 @@ const SettingsTab = () => {
         "360p": 0
     };
 
+    const referral = settingsData?.referral || settings.referral;
+    const isReferralBonusActive = Boolean(referral?.isReferralBonusActive);
+    const referralBonusExpiresAt = referral?.referralBonusExpiresAt;
+    const daysLeft = referralBonusExpiresAt
+        ? Math.max(0, Math.ceil((new Date(referralBonusExpiresAt) - new Date()) / (1000 * 60 * 60 * 24)))
+        : null;
+    const permanentReferralBytes = referral?.permanentReferralStorage || 0;
+    const permanentStorageGB = 15 + Number((permanentReferralBytes / (1024 ** 3)).toFixed(1));
+
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+    const storageDisplayString = (isReferralBonusActive && daysLeft !== null)
+        ? `30 GB Total (${permanentStorageGB} GB Permanent + 15 GB Bonus - Expires in ${daysLeft} days)`
+        : storageString;
+
     let storageLimitBytes = 7 * 1024 ** 3;
     if (storageString) {
         const num = parseFloat(storageString) || (tier === 'premium' ? 30 : 7);
@@ -623,9 +636,23 @@ const SettingsTab = () => {
                             <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }} />
                         </div>
                         <div className="text-center">
-                            <p className="text-[14px] font-black text-slate-900 dark:text-white leading-tight">{storageString}</p>
+                            <p className="text-[13px] sm:text-[14px] font-black text-slate-900 dark:text-white leading-tight">{storageDisplayString}</p>
                             <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Total Quota</p>
                         </div>
+
+                        {isReferralBonusActive && daysLeft !== null && (
+                            <div className="mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] leading-relaxed flex items-start gap-2 text-left">
+                                <span className="text-[13px] leading-none shrink-0 mt-0.5">⚡</span>
+                                <div>
+                                    <p className="font-bold text-[11px]">
+                                        Your 15 GB bonus expires in {daysLeft} days.
+                                    </p>
+                                    <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">
+                                        Refer friends to keep up to 30 GB permanently!
+                                    </p>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 

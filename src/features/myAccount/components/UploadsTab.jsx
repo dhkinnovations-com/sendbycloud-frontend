@@ -270,7 +270,20 @@ const UploadsTab = () => {
     const storageUsed = calculatedStorage;
 
     const tier = settings.tier || 'free';
+    const referral = globalSettings?.referral || globalSettings?.settings?.referral || settings.referral;
+    const isReferralBonusActive = Boolean(referral?.isReferralBonusActive);
+    const referralBonusExpiresAt = referral?.referralBonusExpiresAt;
+    const daysLeft = referralBonusExpiresAt
+        ? Math.max(0, Math.ceil((new Date(referralBonusExpiresAt) - new Date()) / (1000 * 60 * 60 * 24)))
+        : null;
+    const permanentReferralBytes = referral?.permanentReferralStorage || 0;
+    const permanentStorageGB = 15 + Number((permanentReferralBytes / (1024 ** 3)).toFixed(1));
+
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+    const storageDisplayString = (isReferralBonusActive && daysLeft !== null)
+        ? `30 GB (${permanentStorageGB} GB Perm + 15 GB Bonus - ${daysLeft}d left)`
+        : storageString;
+
     const storageLimitBytes = parseStorageString(storageString);
     // Cap usage display
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
@@ -305,7 +318,9 @@ const UploadsTab = () => {
                                 <span className="font-extrabold text-[#2e3d8e] dark:text-white tracking-tight">
                                     {formatBytes(cappedStorageUsed)}
                                 </span>
-                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageString}</span>
+                                <span className="text-gray-400 dark:text-zinc-500 font-bold" title={isReferralBonusActive && daysLeft !== null ? `30 GB Total (${permanentStorageGB} GB Permanent + 15 GB Bonus - Expires in ${daysLeft} days)` : storageString}>
+                                    / {storageDisplayString}
+                                </span>
                             </div>
                             <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
                                 <div
@@ -315,6 +330,12 @@ const UploadsTab = () => {
                             </div>
                         </div>
                     </div>
+                    {isReferralBonusActive && daysLeft !== null && (
+                        <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 font-semibold bg-amber-500/10 border border-amber-500/25 px-3 py-1.5 rounded-xl w-fit">
+                            <span>⚡</span>
+                            <span>Your 15 GB bonus expires in <strong>{daysLeft} days</strong>. Refer friends to keep up to 30 GB permanently!</span>
+                        </div>
+                    )}
                     <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
 
                     {/* <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1 rounded-xl w-fit border border-gray-100 dark:border-zinc-800/50 mt-2">

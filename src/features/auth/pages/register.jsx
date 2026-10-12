@@ -1,31 +1,64 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Shield, Mail } from 'lucide-react';
+import {
+    Eye,
+    EyeOff,
+    Shield,
+    Mail
+} from 'lucide-react';
 import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import {
+    useNavigate,
+    useSearchParams
+} from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
 import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../../../../firebase';
-import { useRegisterMutation, useSignInWithGoogleMutation, useCheckUserMutation } from '../api/auth';
+import { 
+    auth,
+    googleProvider 
+} from '../../../../firebase';
+import { 
+    useRegisterMutation, 
+    useSignInWithGoogleMutation,
+    useCheckUserMutation 
+} from '../api/auth';
+import { useValidateReferralMutation } from '../../myAccount/referals/api/referalApi';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
+import { useEffect } from 'react';
 
 
 const Register = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const referralCodeFromUrl = searchParams.get('ref') || '';
     const [showPass,  setShowPass]  = useState(false);
     const [name,      setName]      = useState('');
     const [email,     setEmail]     = useState('');
     const [password,  setPassword]  = useState('');
     const [errorMsg,  setErrorMsg]  = useState('');
     const [isSocialLoading, setIsSocialLoading] = useState(false);
-
     const [register,       { isLoading: isRegisterLoading }]  = useRegisterMutation();
     const [checkUser,      { isLoading: isCheckUserLoading }] = useCheckUserMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }]  = useSignInWithGoogleMutation();
+    const [validateReferral] = useValidateReferralMutation();
+    const [isReferralValid, setIsReferralValid] = useState(null);
+
+    useEffect(() => {
+        if (referralCodeFromUrl) {
+            validateReferral({ referralCode: referralCodeFromUrl })
+                .unwrap()
+                .then((res) => {
+                    setIsReferralValid(res?.data?.isValid ?? true);
+                })
+                .catch(() => {
+                    setIsReferralValid(false);
+                });
+        }
+    }, [referralCodeFromUrl, validateReferral]);
 
     const [isRegistrationSuccessful, setIsRegistrationSuccessful] = useState(false);
 
@@ -60,21 +93,23 @@ const Register = () => {
         return null;
     };
 
+    //handle google signin
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
         const cookieConsent = getCookie('sbc_cookie_consent') || '';
+        const referralCode = searchParams.get('ref') || undefined;
         try {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
                 const idToken  = await result.user.getIdToken();
-                const userData = await signInWithGoogle({ idToken, cookieConsent }).unwrap();
+                const userData = await signInWithGoogle({ idToken, cookieConsent, referralCode }).unwrap();
                 const profileImage = resolveProfileImageUrl(userData, result.user);
                 try {
                     if (userData?.token)     window.localStorage.setItem('token', userData.token);
                     if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
                     if (profileImage)         window.localStorage.setItem('profileImage', profileImage);
-                } catch { /* ignore storage errors */ }
+                } catch {  }
                 dispatch(baseApi.util.resetApiState());
                 dispatch(setCredentials({
                     ...userData,
@@ -92,11 +127,13 @@ const Register = () => {
         }
     };
 
+    // Handle Register
     const handleRegister = async () => {
         setErrorMsg('');
         const cookieConsent = getCookie('sbc_cookie_consent') || '';
+        const referralCode = searchParams.get('ref') || undefined;
         try {
-            await register({ name, email, password, cookieConsent }).unwrap();
+            await register({ name, email, password, cookieConsent, referralCode }).unwrap();
             setIsRegistrationSuccessful(true);
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Registration failed. Please try again.');
@@ -107,14 +144,12 @@ const Register = () => {
         e.preventDefault();
         setErrorMsg('');
         try {
-            // Returns 200 if user already exists
             await checkUser({ email }).unwrap();
             setErrorMsg('Account already exists. Please sign in.');
             return;
         } catch (err) {
-            // 404 = user doesn't exist → proceed with registration
             if (err?.status !== 404) {
-                setErrorMsg('Failed to verify account availability. Please try again.');
+                setErrorMsg(err?.data?.msg || err?.error || 'Failed to verify account availability. Please try again.');
                 return;
             }
         }
@@ -125,12 +160,14 @@ const Register = () => {
         }
     };
 
+    // Handle Resend Link.
     const handleResendLink = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
         setErrorMsg('');
         const cookieConsent = getCookie('sbc_cookie_consent') || '';
+        const referralCode = searchParams.get('ref') || undefined;
         try {
-            await register({ name, email, password, cookieConsent }).unwrap();
+            await register({ name, email, password, cookieConsent, referralCode }).unwrap();
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Failed to resend verification link.');
         }
@@ -144,7 +181,7 @@ const Register = () => {
         </div>
     );
 
-    // ── Render ─────────────────────────────────────────────────────────────
+    // ── Render 
     return (
         <AuthLayout navLink="/login" navLinkLabel="Sign in">
             <Helmet>
@@ -154,9 +191,7 @@ const Register = () => {
             </Helmet>
 
             {isRegistrationSuccessful ? (
-                /* ── Success state ── */
                 <div>
-                    {/* Mail Icon */}
                     <div style={{
                         width: 48,
                         height: 48,
@@ -211,6 +246,58 @@ const Register = () => {
                     <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 6px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                         Create account
                     </h1>
+                    {referralCodeFromUrl && isReferralValid !== false && (
+                        <div style={{
+                            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(43, 78, 204, 0.08))',
+                            border: '1.5px solid rgba(16, 185, 129, 0.35)',
+                            borderRadius: 12,
+                            padding: '12px 16px',
+                            marginBottom: 18,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            boxShadow: '0 2px 8px rgba(16, 185, 129, 0.08)'
+                        }}>
+                            <div style={{
+                                width: 36,
+                                height: 36,
+                                borderRadius: 10,
+                                background: 'rgba(16, 185, 129, 0.15)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: 18,
+                                flexShrink: 0
+                            }}>
+                                🎁
+                            </div>
+                            <div style={{ flex: 1 }}>
+                                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#047857' }}>
+                                    You've been invited! Sign up to claim 30 GB storage for 90 days.
+                                </p>
+                                <p style={{ margin: '2px 0 0', fontSize: 11.5, fontWeight: 600, color: '#059669', opacity: 0.9 }}>
+                                    Referral code applied: <span style={{ fontFamily: 'monospace', background: 'rgba(16, 185, 129, 0.12)', padding: '1px 6px', borderRadius: 4, letterSpacing: '0.04em' }}>{referralCodeFromUrl}</span>
+                                </p>
+                            </div>
+                        </div>
+                    )}
+                    {referralCodeFromUrl && isReferralValid === false && (
+                        <div style={{
+                            background: 'rgba(239, 68, 68, 0.08)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            borderRadius: 12,
+                            padding: '10px 14px',
+                            marginBottom: 18,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10
+                        }}>
+                            <Shield size={16} color="#ef4444" style={{ flexShrink: 0 }} />
+                            <p style={{ margin: 0, fontSize: 12.5, fontWeight: 600, color: '#dc2626' }}>
+                                Referral code <span style={{ fontFamily: 'monospace' }}>{referralCodeFromUrl}</span> is invalid or expired.
+                            </p>
+                        </div>
+                    )}
                     <p style={{ fontSize: 14, color: 'var(--sbc-muted)', margin: '0 0 24px', fontWeight: 400 }}>
                         Start sending files securely today
                     </p>

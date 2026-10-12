@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
     const navigate = useNavigate();
-    const displayDays = '7';
+    const displayDays = (days === '30' || days === 30) ? '30' : '7';
 
     const [isMobile, setIsMobile] =useState(window.innerWidth < 640);
     useEffect(() => {
@@ -43,7 +43,9 @@ const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
                                 <p className="mt-[6px] text-[13px] font-normal text-gray-500 dark:text-[#9a9ba8] leading-[1.5] sm:max-w-[95%] font-sans">
                                     {mode === 'viewOnly' 
                                         ? 'Prevent recipients from downloading your files with a free account.'
-                                        : `Keep your delivery links active for ${displayDays} days with a free account.`}
+                                        : displayDays === '30'
+                                            ? 'Sign up with a referral or invite friends to keep links active for 30 days.'
+                                            : `Keep your delivery links active for ${displayDays} days with a free account.`}
                                 </p>
                             </div>
 
