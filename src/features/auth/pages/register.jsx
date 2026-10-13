@@ -35,9 +35,30 @@ const Register = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const referralCodeFromUrl = searchParams.get('ref') || '';
+    const cleanEmail = (val) => {
+        if (!val) return '';
+        try {
+            return decodeURIComponent(val).trim().toLowerCase();
+        } catch {
+            return val.trim().toLowerCase();
+        }
+    };
+
+    const cleanName = (val) => {
+        if (!val) return '';
+        try {
+            return decodeURIComponent(val).trim();
+        } catch {
+            return val.trim();
+        }
+    };
+
+    const initialEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
+    const initialName = cleanName(searchParams.get('name') || searchParams.get('n'));
+
     const [showPass,  setShowPass]  = useState(false);
-    const [name,      setName]      = useState('');
-    const [email,     setEmail]     = useState('');
+    const [name,      setName]      = useState(initialName);
+    const [email,     setEmail]     = useState(initialEmail);
     const [password,  setPassword]  = useState('');
     const [errorMsg,  setErrorMsg]  = useState('');
     const [isSocialLoading, setIsSocialLoading] = useState(false);
@@ -47,12 +68,32 @@ const Register = () => {
     const [validateReferral] = useValidateReferralMutation();
     const [isReferralValid, setIsReferralValid] = useState(null);
 
+    // Sync email and name when searchParams change or on initial load
+    useEffect(() => {
+        const queryEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
+        if (queryEmail) {
+            setEmail(queryEmail);
+        }
+        const queryName = cleanName(searchParams.get('name') || searchParams.get('n'));
+        if (queryName) {
+            setName(queryName);
+        }
+    }, [searchParams]);
+
     useEffect(() => {
         if (referralCodeFromUrl) {
             validateReferral({ referralCode: referralCodeFromUrl })
                 .unwrap()
                 .then((res) => {
                     setIsReferralValid(res?.data?.isValid ?? true);
+                    const resEmail = cleanEmail(res?.data?.email || res?.data?.inviteEmail || res?.data?.refereeEmail);
+                    if (resEmail && !email) {
+                        setEmail(resEmail);
+                    }
+                    const resName = cleanName(res?.data?.name || res?.data?.refereeName);
+                    if (resName && !name) {
+                        setName(resName);
+                    }
                 })
                 .catch(() => {
                     setIsReferralValid(false);
@@ -181,9 +222,15 @@ const Register = () => {
         </div>
     );
 
+    const loginSearchParams = new URLSearchParams(searchParams);
+    if (email && !loginSearchParams.get('email')) {
+        loginSearchParams.set('email', email);
+    }
+    const loginUrl = loginSearchParams.toString() ? `/login?${loginSearchParams.toString()}` : '/login';
+
     // ── Render 
     return (
-        <AuthLayout navLink="/login" navLinkLabel="Sign in">
+        <AuthLayout navLink={loginUrl} navLinkLabel="Sign in">
             <Helmet>
                 <title>Sign Up - SendByCloud</title>
                 <link rel="canonical" href="https://www.sendbycloud.com/register" />
@@ -387,7 +434,7 @@ const Register = () => {
                     {/* Login link */}
                     <p style={{ textAlign: 'center', marginTop: 22, fontSize: 13, color: 'var(--sbc-body)', fontWeight: 500 }}>
                         Already have an account?{' '}
-                        <Link to="/login" style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
+                        <Link to={loginUrl} style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
                             Sign in
                         </Link>
                     </p>

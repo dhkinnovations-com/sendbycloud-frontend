@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Key, ArrowLeft, Shield, Mail } from 'lucide-react';
 import { useGetForgotPassLinkMutation } from '../api/auth';
 import AuthLayout from '../components/AuthLayout';
@@ -8,10 +8,30 @@ import FloatingLoader from '../../../shared/components/floatingLoader';
 
 const ForgotPassword = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+
+    const cleanEmail = (val) => {
+        if (!val) return '';
+        try {
+            return decodeURIComponent(val).trim().toLowerCase();
+        } catch {
+            return val.trim().toLowerCase();
+        }
+    };
+
+    const initialEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
+
     const [sendForgotLink, { isLoading: isApiLoading }] = useGetForgotPassLinkMutation();
-    const [email, setEmail] = useState('');
+    const [email, setEmail] = useState(initialEmail);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+
+    useEffect(() => {
+        const queryEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
+        if (queryEmail) {
+            setEmail(queryEmail);
+        }
+    }, [searchParams]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -42,8 +62,14 @@ const ForgotPassword = () => {
         </div>
     );
 
+    const loginSearchParams = new URLSearchParams(searchParams);
+    if (email && !loginSearchParams.get('email')) {
+        loginSearchParams.set('email', email);
+    }
+    const loginUrl = loginSearchParams.toString() ? `/login?${loginSearchParams.toString()}` : '/login';
+
     return (
-        <AuthLayout navLink="/login" navLinkLabel="Sign in">
+        <AuthLayout navLink={loginUrl} navLinkLabel="Sign in">
             <Helmet>
                 <title>Forgot Password - SendByCloud</title>
                 <link rel="canonical" href="https://www.sendbycloud.com/forgot-password" />
@@ -101,7 +127,7 @@ const ForgotPassword = () => {
 
                     {/* Back to sign in */}
                     <p style={{ textAlign: 'center', margin: '22px 0 0', fontSize: 13, color: 'var(--sbc-muted)', fontWeight: 500 }}>
-                        <Link to="/login" style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Link to={loginUrl} style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                             <ArrowLeft size={16} /> Back to sign in
                         </Link>
                     </p>

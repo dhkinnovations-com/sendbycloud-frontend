@@ -100,6 +100,22 @@ const routes = {
     isAuth: true,
     html: ''
   },
+  '/reset-password': {
+    title: 'Reset Password - SendByCloud',
+    description: '',
+    canonical: 'https://www.sendbycloud.com/reset-password',
+    noindex: true,
+    isAuth: true,
+    html: ''
+  },
+  '/verify-email': {
+    title: 'Verify Email - SendByCloud',
+    description: '',
+    canonical: 'https://www.sendbycloud.com/verify-email',
+    noindex: true,
+    isAuth: true,
+    html: ''
+  },
   '/secure-file-sharing': {
     title: 'Secure File Sharing with Access Controls | SendByCloud',
     description: 'Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud.',

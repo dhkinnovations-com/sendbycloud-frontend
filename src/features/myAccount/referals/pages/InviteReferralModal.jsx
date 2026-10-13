@@ -1,20 +1,11 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, Send, CheckCircle2, Copy, AlertCircle } from 'lucide-react';
+import { X, Mail, Send, AlertCircle } from 'lucide-react';
 
-const InviteReferralModal = ({ isOpen, onClose, onInvite, referralLink, isInviting }) => {
+const InviteReferralModal = ({ isOpen, onClose, onInvite, isInviting }) => {
     const [email, setEmail] = useState('');
     const [name, setName] = useState('');
-    const [copied, setCopied] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
-
-    const handleCopy = () => {
-        if (referralLink) {
-            navigator.clipboard.writeText(referralLink);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        }
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -73,31 +64,6 @@ const InviteReferralModal = ({ isOpen, onClose, onInvite, referralLink, isInviti
                             <div className="mb-4 flex items-center gap-2 p-3 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs">
                                 <AlertCircle className="w-4 h-4 shrink-0" />
                                 <span>{errorMsg}</span>
-                            </div>
-                        )}
-
-                        {/* Share link quick copy */}
-                        {referralLink && (
-                            <div className="mb-5 p-3.5 rounded-2xl bg-[#181a20] border border-white/10">
-                                <span className="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                                    Your Referral Link
-                                </span>
-                                <div className="flex items-center gap-2">
-                                    <input
-                                        type="text"
-                                        readOnly
-                                        value={referralLink}
-                                        className="flex-1 bg-transparent text-xs text-gray-300 font-mono outline-none truncate"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={handleCopy}
-                                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0"
-                                    >
-                                        {copied ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                                        {copied ? 'Copied' : 'Copy'}
-                                    </button>
-                                </div>
                             </div>
                         )}
 
