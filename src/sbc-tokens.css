@@ -1,0 +1,183 @@
+/* ==========================================================================
+   SendByCloud design tokens (client design system — docs/styles)
+   Use var(--sbc-*) in components. Dark mode: class "dark" on <html>.
+   ========================================================================== */
+
+:root {
+  /* ---- Primary scale ---- */
+  --sbc-primary-50: #f2f3f8;
+  --sbc-primary-100: #e2e4ef;
+  --sbc-primary-200: #c0c5dd;
+  --sbc-primary-300: #9ba2c9;
+  --sbc-primary-400: #6973ae;
+  --sbc-primary-500: #435099;
+  --sbc-primary-600: #2e3d8e;
+  --sbc-primary-700: #263274;
+  --sbc-primary-800: #1e285e;
+  --sbc-primary-900: #18204a;
+  --sbc-primary-600-rgb: 46, 61, 142;
+
+  /* ---- Secondary / accent ---- */
+  --sbc-secondary-50: #fef6f2;
+  --sbc-secondary-100: #fdeae0;
+  --sbc-secondary-200: #fbd1bd;
+  --sbc-secondary-300: #f8b695;
+  --sbc-secondary-400: #f59160;
+  --sbc-secondary-500: #f27538;
+  --sbc-secondary-600: #f16622;
+  --sbc-secondary-700: #c6541c;
+  --sbc-secondary-800: #9f4316;
+  --sbc-secondary-900: #7d3512;
+
+  /* ---- Semantic aliases ---- */
+  --sbc-primary: var(--sbc-primary-600);
+  --sbc-primary-hover: var(--sbc-primary-700);
+  --sbc-primary-active: var(--sbc-primary-800);
+  --sbc-primary-tint: var(--sbc-primary-50);
+  --sbc-primary-border: var(--sbc-primary-400);
+  --sbc-link: var(--sbc-primary-600);
+  --sbc-primary-on-tint: var(--sbc-primary-600);
+  --sbc-accent: var(--sbc-secondary-600);
+  --sbc-accent-tint: var(--sbc-secondary-50);
+  --sbc-accent-border: var(--sbc-secondary-200);
+
+  --sbc-success: #0e9974;
+  --sbc-warning: #e0653c;
+  --sbc-error: #ef4444;
+  --sbc-sky: #38bdf8;
+
+  /* ---- Text ---- */
+  --sbc-strong: #181b3d;
+  --sbc-body: #6d7591;
+  --sbc-muted: #7a8197;
+  --sbc-nav: #5b6275;
+  --sbc-label: #3a4166;
+  --sbc-ctext: #1c2147;
+  --sbc-csub: #7681a3;
+  --sbc-gray-900: #0f172a;
+  --sbc-gray-800: #1f2937;
+  --sbc-gray-700: #374151;
+  --sbc-gray-600: #4b5563;
+  --sbc-gray-500: #6b7280;
+  --sbc-gray-400: #9ca3af;
+  --sbc-gray-300: #d1d5db;
+  --sbc-gray-200: #e5e7eb;
+  --sbc-gray-100: #f3f4f6;
+  --sbc-gray-50: #f9fafb;
+
+  /* ---- Elevation ---- */
+  --sbc-elevation-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --sbc-elevation-2: 0 8px 24px -8px rgba(15, 23, 42, 0.16);
+  --sbc-elevation-3: 0 24px 64px rgba(15, 23, 42, 0.18), 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  /* ---- Backgrounds ---- */
+  --sbc-bg: #f6f8fc;
+  --sbc-card-bg: #ffffff;
+  --sbc-fbg: #f8fafc;
+  --sbc-ffocus: var(--sbc-primary-tint);
+  --sbc-gbtn-bg: #f8fafc;
+  --sbc-gbtn-text: #181b3d;
+  --sbc-cbg: #fcfdfe;
+
+  /* ---- Borders ---- */
+  --sbc-card-border: #e7eaf5;
+  --sbc-fborder: #e2e8f0;
+  --sbc-gbtn-hover-border: var(--sbc-primary-border);
+  --sbc-gbtn-hover-bg: #f1f5f9;
+  --sbc-divider: #f0f2f7;
+
+  /* ---- Shadows ---- */
+  --sbc-card-shadow: rgba(46, 61, 142, 0.22);
+  --sbc-card-shadow2: rgba(15, 23, 42, 0.08);
+  --sbc-csh: rgba(15, 23, 42, 0.06);
+
+  /* ---- Segment / tab ---- */
+  --sbc-seg-bg: rgba(46, 61, 142, 0.08);
+  --sbc-seg-border: transparent;
+
+  /* ---- Badge foregrounds ---- */
+  --sbc-enc-fg: var(--sbc-success);
+  --sbc-pass-fg: var(--sbc-primary-600);
+  --sbc-once-fg: var(--sbc-warning);
+
+  /* ---- Layout tokens (design system components) ---- */
+  --sbc-radius-btn: 10px;
+
+  /* ---- App-only (not in static gallery; kept for auth marketing cards) ---- */
+  --sbc-or: var(--sbc-gray-400);
+  --sbc-cblur: 0px;
+  --sbc-cbd: rgba(20, 22, 58, 0.05);
+  --sbc-wav-bg: #e1f7f0;
+  --sbc-wav-fg: #0e9974;
+  --sbc-mp4-bg: #ece9ff;
+  --sbc-mp4-fg: #6a5bd0;
+  --sbc-dwg-bg: #e2e9ff;
+  --sbc-dwg-fg: #2f4fd6;
+  --sbc-dwg-thumb: #eef4fb;
+}
+
+html.dark {
+  --sbc-primary-tint: #1c2140;
+  --sbc-primary-border: var(--sbc-primary-300);
+  --sbc-link: var(--sbc-primary-300);
+  --sbc-primary-on-tint: var(--sbc-primary-300);
+  --sbc-accent-tint: #2a1c14;
+  --sbc-accent-border: var(--sbc-secondary-800);
+  --sbc-pass-fg: var(--sbc-primary-300);
+  --sbc-success: #4fe0b0;
+  --sbc-warning: #ff9166;
+  --sbc-error: #f87171;
+
+  --sbc-strong: #f3f5ff;
+  --sbc-body: #a3abce;
+  --sbc-muted: #9aa3c4;
+  --sbc-nav: #a3abce;
+  --sbc-label: #c5cce2;
+  --sbc-ctext: #f3f5ff;
+  --sbc-csub: #aab2d0;
+  --sbc-gray-900: #ffffff;
+  --sbc-gray-800: #f4f4f5;
+  --sbc-gray-700: #e4e4e7;
+  --sbc-gray-600: #a1a1aa;
+  --sbc-gray-500: #9ca3af;
+  --sbc-gray-400: #8b90a3;
+  --sbc-gray-300: #52525b;
+  --sbc-gray-200: #3f3f46;
+  --sbc-gray-100: #27272a;
+  --sbc-gray-50: #1c1c1f;
+
+  --sbc-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --sbc-elevation-2: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --sbc-elevation-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.4);
+
+  --sbc-bg: #0b0d14;
+  --sbc-card-bg: #15171e;
+  --sbc-fbg: #1c1f2b;
+  --sbc-ffocus: #232842;
+  --sbc-gbtn-bg: #27272a;
+  --sbc-gbtn-text: #ffffff;
+  --sbc-cbg: #18181b;
+
+  --sbc-card-border: rgba(255, 255, 255, 0.08);
+  --sbc-fborder: #3f3f46;
+  --sbc-gbtn-hover-border: var(--sbc-primary-border);
+  --sbc-gbtn-hover-bg: #3f3f46;
+  --sbc-divider: rgba(39, 39, 42, 0.5);
+
+  --sbc-card-shadow: rgba(0, 0, 0, 0.5);
+  --sbc-card-shadow2: rgba(0, 0, 0, 0.35);
+  --sbc-csh: rgba(0, 0, 0, 0.3);
+
+  --sbc-seg-bg: rgba(255, 255, 255, 0.08);
+
+  --sbc-or: var(--sbc-gray-400);
+  --sbc-cblur: 14px;
+  --sbc-cbd: rgba(255, 255, 255, 0.1);
+  --sbc-wav-bg: rgba(34, 211, 156, 0.2);
+  --sbc-wav-fg: #7ee8c4;
+  --sbc-mp4-bg: rgba(124, 98, 255, 0.24);
+  --sbc-mp4-fg: #c2b5ff;
+  --sbc-dwg-bg: rgba(79, 109, 255, 0.24);
+  --sbc-dwg-fg: #aebaff;
+  --sbc-dwg-thumb: rgba(255, 255, 255, 0.06);
+}
