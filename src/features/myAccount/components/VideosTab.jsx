@@ -23,6 +23,7 @@ import {
     useDeleteVideoMutation
 } from '../api/myVideos';
 import PreviewModal from '../../../shared/components/PreviewModal';
+import { SbcIconButton } from '../../../shared/components/sbc';
 import {
     BASE_URL,
     home_url
@@ -422,27 +423,24 @@ const VideosTab = () => {
                             <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                 <button
                                     onClick={() => setSelectedVideoIndex(idx)}
-                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
+                                    className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-[var(--sbc-primary-700)]/10 rounded-lg transition-colors"
                                     title="Preview"
                                 >
                                     <Eye className="w-[16px] h-[16px]" strokeWidth={2} />
                                 </button>
-                                <button
-                                    onClick={() => handleCopyLink(video.title, video.message || video.transferDetails?.message)}
-                                    className={copiedLinkId === video.title
-                                        ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
-                                        : "w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"}
-                                    title={copiedLinkId === video.title ? "Copied" : "Copy Link"}
-                                >
-                                    {copiedLinkId === video.title ? (
-                                        <>
-                                            <span className="text-[9px] md:text-[11px] font-bold tracking-wider uppercase mr-[2px]">Copied</span>
-                                            <Check className="w-[12px] h-[12px] md:w-[14px] md:h-[14px]" />
-                                        </>
-                                    ) : (
-                                        <Copy className="w-[16px] h-[16px]" strokeWidth={2} />
-                                    )}
-                                </button>
+                                {copiedLinkId === video.title ? (
+                                    <span className="h-11 px-2 flex items-center justify-center text-emerald-600 text-[11px] font-bold uppercase tracking-wide">
+                                        Copied
+                                    </span>
+                                ) : (
+                                    <SbcIconButton
+                                        plain
+                                        name="copy"
+                                        size="sm"
+                                        ariaLabel="Copy link"
+                                        onClick={() => handleCopyLink(video.title, video.message || video.transferDetails?.message)}
+                                    />
+                                )}
                                 <div className="relative z-20">
                                     <button
                                         onClick={() => handleDeleteClick(video.id)}
@@ -544,7 +542,7 @@ const VideosTab = () => {
                                             <button
                                                 key={p}
                                                 onClick={() => setPage(p)}
-                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
                                             >
                                                 {p}
                                             </button>

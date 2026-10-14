@@ -155,7 +155,7 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                 <button
                     type="submit"
                     disabled={!isComplete || isLoading}
-                    className="w-full bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3 sm:py-3.5 font-bold text-[14px] sm:text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-4 sm:mb-5 cursor-pointer"
+                    className="w-full bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:hover:bg-[var(--sbc-primary-700)] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3 sm:py-3.5 font-bold text-[14px] sm:text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-4 sm:mb-5 cursor-pointer"
                 >
                     Verify
                     <ArrowRight className="w-4.5 h-4.5 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />

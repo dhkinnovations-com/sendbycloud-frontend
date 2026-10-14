@@ -118,7 +118,7 @@ const Footer = () => {
                             onClick={() => setIsFeedbackModalOpen(false)}
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
-                            className="h-12 px-5 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
+                            className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
                         >
                             <X className="w-5 h-5" />
                             <span>Close</span>

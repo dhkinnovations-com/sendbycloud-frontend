@@ -27,7 +27,7 @@ const About = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <PrerenderAwareHelmet>
         <title>About SendByCloud | Professional File Delivery Platform</title>
         <meta name="description" content="Learn about SendByCloud, a professional file delivery platform for securely sharing large files with previews, access controls and delivery tracking." />
@@ -63,7 +63,7 @@ const About = () => {
             </motion.p>
 
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-7 py-3.5 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[15px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-7 py-3.5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[15px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">
                   Get started
                   <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
@@ -162,7 +162,7 @@ const About = () => {
 
               {/* Pillar 1 */}
               <motion.div variants={itemVariants} className="group relative bg-white dark:bg-zinc-900 p-6 lg:px-5 lg:py-6 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors z-10 hover:z-20">
-                <div className="w-10 h-10 rounded-md bg-[#2e3d8e]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-10 h-10 rounded-md bg-[var(--sbc-primary-600)]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16" /><line x1="12" y1="12" x2="12" y2="21" /><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3" /></svg>
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Transfer</p>
@@ -171,7 +171,7 @@ const About = () => {
 
               {/* Pillar 2 */}
               <motion.div variants={itemVariants} className="group relative bg-white dark:bg-zinc-900 p-6 lg:px-5 lg:py-6 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors z-10 hover:z-20">
-                <div className="w-10 h-10 rounded-md bg-[#2e3d8e]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-10 h-10 rounded-md bg-[var(--sbc-primary-600)]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Preview &amp; Stream</p>
@@ -180,7 +180,7 @@ const About = () => {
 
               {/* Pillar 3 */}
               <motion.div variants={itemVariants} className="group relative bg-white dark:bg-zinc-900 p-6 lg:px-5 lg:py-6 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors z-10 hover:z-20">
-                <div className="w-10 h-10 rounded-md bg-[#2e3d8e]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-10 h-10 rounded-md bg-[var(--sbc-primary-600)]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" /></svg>
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Collaborate</p>
@@ -189,7 +189,7 @@ const About = () => {
 
               {/* Pillar 4 */}
               <motion.div variants={itemVariants} className="group relative bg-white dark:bg-zinc-900 p-6 lg:px-5 lg:py-6 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors z-10 hover:z-20">
-                <div className="w-10 h-10 rounded-md bg-[#2e3d8e]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                <div className="w-10 h-10 rounded-md bg-[var(--sbc-primary-600)]/5 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Track</p>
@@ -254,7 +254,7 @@ const About = () => {
             </motion.p>
 
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/" className="group relative overflow-hidden inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[14px] font-semibold rounded-xl transition-all hover:-translate-y-0.5 w-full sm:w-auto">
+              <Link to="/" className="group relative overflow-hidden inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[14px] font-semibold rounded-xl transition-all hover:-translate-y-0.5 w-full sm:w-auto">
                 <span className="relative z-10 flex items-center gap-2">
                   Start sending
                   <svg className="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>

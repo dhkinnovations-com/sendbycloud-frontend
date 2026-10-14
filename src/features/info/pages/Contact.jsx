@@ -76,7 +76,7 @@ const Contact = () => {
                     transition={{ duration: 0.8, ease: "easeOut" }}
                     className="w-full lg:w-[45%] flex flex-col items-start"
                 >
-                    {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#2e3d8e]/5 dark:bg-blue-500/10 border border-[#2e3d8e]/10 dark:border-blue-500/20 text-[#2e3d8e] dark:text-blue-400 font-black uppercase tracking-wider text-[11px] rounded-full shadow-sm mb-6">
+                    {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[var(--sbc-primary-600)]/5 dark:bg-blue-500/10 border border-[#2e3d8e]/10 dark:border-blue-500/20 text-[#2e3d8e] dark:text-blue-400 font-black uppercase tracking-wider text-[11px] rounded-full shadow-sm mb-6">
                         <Mail className="w-3.5 h-3.5" /> Contact Us
                     </div> */}
                     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 dark:from-white dark:via-zinc-100 dark:to-zinc-500">
@@ -190,7 +190,7 @@ const Contact = () => {
                                 whileHover={status !== 'loading' ? { scale: 1.01 } : {}}
                                 whileTap={status !== 'loading' ? { scale: 0.99 } : {}}
                                 disabled={status === 'loading'}
-                                className="flex items-center justify-center gap-2.5 mt-2 w-full h-[56px] bg-[#2e3d8e] hover:bg-[#202b66] dark:bg-white dark:hover:bg-zinc-100 dark:text-black text-white rounded-2xl font-bold text-[15px] transition-all duration-300 shadow-md shadow-[#2e3d8e]/10 dark:shadow-none group disabled:opacity-70 disabled:cursor-not-allowed"
+                                className="flex items-center justify-center gap-2.5 mt-2 w-full h-[56px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-white dark:hover:bg-zinc-100 dark:text-black text-white rounded-2xl font-bold text-[15px] transition-all duration-300 shadow-md shadow-[#2e3d8e]/10 dark:shadow-none group disabled:opacity-70 disabled:cursor-not-allowed"
                             >
                                 {status === 'loading' ? (
                                     <div className="w-5 h-5 border-2 border-white/30 dark:border-black/30 border-t-white dark:border-t-black rounded-full animate-spin" />

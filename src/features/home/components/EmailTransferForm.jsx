@@ -263,7 +263,7 @@ const EmailTransferForm = ({
                                 {expiresIn === v && (
                                     <motion.span
                                         layoutId="expiry-pill-email"
-                                        className="absolute inset-0 rounded-lg bg-[#2e3d8e] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
+                                        className="absolute inset-0 rounded-lg bg-[var(--sbc-primary-600)] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
                                         transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                                     />
                                 )}

@@ -2,8 +2,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { DownloadCloud, Flag, Loader2, Check, Wind, Trash2, RefreshCw, FileText, MessageSquare, ArrowDown, X, Eye, Download } from 'lucide-react';
+import { SbcIconButton } from '../../../shared/components/sbc';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
+import { displayNameFromSender } from '../../../shared/utils/getInitials';
+import { SbcAvatarRow } from '../../../shared/components/sbc';
 import ReportModal from './ReportModal';
 
 const pickSingleItemDownloadKey = (file) => {
@@ -41,7 +44,7 @@ const DownloadCard = ({
     if (isFetchingTransfer) {
         return (
             <div className="flex flex-col items-center justify-center p-12 space-y-4 h-full bg-white dark:bg-[#0a0b10] rounded-[inherit] relative overflow-hidden">
-                <div className="absolute inset-0 bg-[#2e3d8e]/5 blur-[80px]" />
+                <div className="absolute inset-0 bg-[var(--sbc-primary-600)]/5 blur-[80px]" />
                 <Loader2 className="w-10 h-10 text-blue-500 animate-spin relative z-10" />
                 <p className="text-sm font-semibold text-gray-400 dark:text-zinc-400 animate-pulse relative z-10">Retrieving secure transfer...</p>
             </div>
@@ -53,6 +56,10 @@ const DownloadCard = ({
     const totalSize = transferData?.totalSize || transferDetails?.totalSize || 0;
     const expireIn = transferDetails?.expireIn || transferData?.expireIn || '7d';
     const message = transferDetails?.message || transferData?.message || '';
+    const senderEmail = transferDetails?.senderEmail || transferData?.senderEmail;
+    const senderName = transferDetails?.senderName || transferData?.senderName;
+    const senderDisplayName = displayNameFromSender(senderName, senderEmail);
+    const showSenderIdentity = Boolean(senderEmail || senderName);
     const uploadType = (
         transferDetails?.uploadType ||
         transferData?.uploadType ||
@@ -74,13 +81,12 @@ const DownloadCard = ({
     if (isDestroyed) {
         return (
             <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 items-center justify-center font-['Inter',sans-serif] px-6 py-10">
-                <button
+                <SbcIconButton
+                    dismiss
+                    className="absolute top-4 right-4 z-20"
+                    ariaLabel="Close"
                     onClick={() => navigate('/')}
-                    className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
-                    aria-label="Close"
-                >
-                    <X className="w-5 h-5" strokeWidth={2.5} />
-                </button>
+                />
                 <div className="flex flex-col items-center gap-4 w-full">
                     <div className="w-[68px] h-[68px] bg-[#FEF2F2] dark:bg-red-500/10 rounded-full border border-[#FECACA] dark:border-red-500/20 flex items-center justify-center">
                         <X className="w-[34px] h-[34px] text-[#EF4444] dark:text-red-400" strokeWidth={2.5} />
@@ -113,12 +119,12 @@ const DownloadCard = ({
             className="flex flex-col h-full bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm pb-6 border-transparent dark:border-white/5"
         >
 
-            <button
+            <SbcIconButton
+                dismiss
+                className="absolute top-4 right-4 z-20"
+                ariaLabel="Close"
                 onClick={() => navigate('/')}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors z-20"
-            >
-                <X className="w-5 h-5" />
-            </button>
+            />
 
             <div className="flex flex-col items-center justify-center pt-8 pb-3 px-6">
                 <div className="w-[72px] h-[72px] bg-[#f8fafc] dark:bg-[#131927] rounded-full flex items-center justify-center mb-5">
@@ -138,6 +144,16 @@ const DownloadCard = ({
             </div>
 
             <div className="flex flex-col flex-1 px-5 mt-3">
+                {showSenderIdentity && (
+                    <div className="w-full flex justify-center mb-4">
+                        <SbcAvatarRow
+                            name={senderDisplayName}
+                            email={senderEmail}
+                            subtitle="Sent this transfer"
+                        />
+                    </div>
+                )}
+
                 <div className="w-full flex items-center bg-white dark:bg-[#18181b] rounded-[16px] border border-[#f1f4f9] dark:border-white/5 p-3.5 mb-4 shadow-sm">
                     <div className="flex flex-col text-left flex-1 border-r border-[#f1f4f9] dark:border-white/5 pr-4 pl-2 items-center justify-center">
                         <span className="text-[11px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Items</span>
@@ -167,7 +183,7 @@ const DownloadCard = ({
                         else onDownload();
                     }}
                     disabled={isPreparing || isDownloadAble || isDestroyed}
-                    className="w-full h-[54px] bg-[#2b44c6] hover:bg-[#203494] text-white rounded-[16px] font-bold text-[16px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3 shadow-md"
+                    className="w-full h-[54px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-[16px] font-bold text-[16px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3 shadow-md"
                 >
                     {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                     {isDestroyed ? 'Destroyed' : isDownloadAble ? 'Restricted Content' : 'Download'}

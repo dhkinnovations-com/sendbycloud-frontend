@@ -54,7 +54,7 @@ const ChangeTransferPasswordModal = ({ isOpen, onClose, transferId }) => {
                         exit={{ opacity: 0, scale: 0.9, y: 10 }}
                         className="relative bg-white dark:bg-zinc-900 rounded-[32px] shadow-2xl shadow-blue-500/10 border border-gray-100 dark:border-zinc-800 p-8 w-full max-w-sm overflow-hidden"
                     >
-                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-[#2e3d8e]/5 dark:bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-[var(--sbc-primary-600)]/5 dark:bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
                         
                         <button
                             onClick={onClose}
@@ -107,7 +107,7 @@ const ChangeTransferPasswordModal = ({ isOpen, onClose, transferId }) => {
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="w-full py-4 bg-[#2e3d8e] dark:bg-blue-500 text-white rounded-2xl font-black text-[15px] hover:bg-[#253275] dark:hover:bg-blue-600 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2"
+                                    className="w-full py-4 bg-[var(--sbc-primary-600)] dark:bg-blue-500 text-white rounded-2xl font-black text-[15px] hover:bg-[#253275] dark:hover:bg-blue-600 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-blue-500/20 disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-2"
                                 >
                                     {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                                     {isLoading ? 'Saving...' : 'Save Password'}

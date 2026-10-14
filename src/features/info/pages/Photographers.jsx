@@ -68,7 +68,7 @@ const Photographers = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/file-sharing-for-photographers">
         <title>File Sharing for Photographers | SendByCloud</title>
         <meta name="description" content="Deliver high-resolution photos and project files through clean share links with image preview, access controls and delivery tracking." />
@@ -158,7 +158,7 @@ const Photographers = () => {
               Deliver photos and supporting project files through one clean link. Let clients preview supported images before downloading and keep delivery activity visible.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('photographers_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <a href="/" onClick={() => window.plausible && window.plausible('photographers_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">Deliver Your Photos</span>
               </a>
               <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
@@ -214,11 +214,11 @@ const Photographers = () => {
                   Include supported images together with PDFs, video, audio and compatible documents when the project requires a complete delivery package.
                 </p>
                 <ul className="text-[15px] text-slate-600 dark:text-[#8b92b3] space-y-2">
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Final photo selections prepared for delivery</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Supporting usage notes</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>PDFs and project documents</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Behind-the-scenes video</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Audio or campaign assets</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Final photo selections prepared for delivery</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Supporting usage notes</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>PDFs and project documents</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Behind-the-scenes video</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Audio or campaign assets</li>
                 </ul>
               </motion.div>
             </div>
@@ -240,7 +240,7 @@ const Photographers = () => {
                 { icon: <Activity className="w-6 h-6" />, title: "Keep activity visible", desc: "See genuine recipient views and downloads." }
               ].map((step, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-slate-50 dark:bg-zinc-950 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                     {step.icon}
                   </div>
                   <h3 className="text-xl font-bold mb-2">{step.title}</h3>
@@ -335,7 +335,7 @@ const Photographers = () => {
               Give clients one clean link to preview supported images, download project files and receive the complete delivery.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('photographers_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+              <a href="/" onClick={() => window.plausible && window.plausible('photographers_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
                 <span className="relative z-10">Deliver Your Photos</span>
               </a>
             </motion.div>

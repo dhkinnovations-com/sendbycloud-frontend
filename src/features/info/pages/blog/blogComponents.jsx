@@ -43,7 +43,7 @@ export const BlogSteps = ({ children }) => (
 export const BlogStep = ({ stepNumber, title, children }) => (
   <section className="blog-step">
     <span
-      className="absolute left-0 top-1 w-9 h-9 rounded-[11px] grid place-items-center bg-[#2e3d8e] dark:bg-blue-600 text-white text-sm font-extrabold"
+      className="absolute left-0 top-1 w-9 h-9 rounded-[11px] grid place-items-center bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] text-white text-sm font-extrabold"
       aria-hidden
     >
       {stepNumber}

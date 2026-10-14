@@ -36,7 +36,7 @@ const DownloadStartedCard = ({ onBack, onOkay }) => {
 
                 <button
                     onClick={onOkay}
-                    className="w-full h-[42px] bg-[#3B55D9] hover:bg-[#2b3a99] text-white rounded-full font-[700] text-[13px] transition-colors flex items-center justify-center gap-[8px]"
+                    className="w-full h-[42px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full font-[700] text-[13px] transition-colors flex items-center justify-center gap-[8px]"
                 >
                     <CheckCircle className="w-[16px] h-[16px]" strokeWidth={2} />
                     Okay

@@ -234,7 +234,7 @@ const PasswordTab = () => {
                                 <button
                                     onClick={handleUpdatePassword}
                                     disabled={isLoading}
-                                    className="px-6 h-11 bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                    className="px-6 h-11 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                 >
                                     {isLoading && <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1 }} className="w-4 h-4 border-2 border-white border-t-transparent rounded-full" />}
                                     Update Password

@@ -120,7 +120,7 @@ const AUP = () => {
                     );
                 } else {
                     return (
-                        <div className="bg-[#2e3d8e]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-[1.1rem] pl-[1.35rem] pr-[1.35rem] my-6">
+                        <div className="bg-[var(--sbc-primary-600)]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-[1.1rem] pl-[1.35rem] pr-[1.35rem] my-6">
                             <p className="text-[13px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
                                 <strong className="text-slate-900 dark:text-white font-semibold mr-1.5">{title}</strong>
                                 {renderFormattedText(body)}
@@ -243,7 +243,7 @@ const AUP = () => {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+        <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <Helmet>
         <title>Acceptable Use Policy | SendByCloud</title>
         <meta name="description" content="SendByCloud Acceptable Use Policy." />

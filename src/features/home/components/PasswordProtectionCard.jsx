@@ -89,7 +89,7 @@ const PasswordProtectionCard = ({ onVerify, isVerifying, error, expireDate }) =>
                     <button
                         type="submit"
                         disabled={isVerifying || !password.trim()}
-                        className="w-full h-[42px] bg-[#2B4ECC] hover:bg-[#1E3BA8] disabled:opacity-50 text-white border-none outline-none rounded-[999px] font-[700] text-[13px] transition-colors flex items-center justify-center gap-[7px] cursor-pointer"
+                        className="w-full h-[42px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] disabled:opacity-50 text-white border-none outline-none rounded-[999px] font-[700] text-[13px] transition-colors flex items-center justify-center gap-[7px] cursor-pointer"
                     >
                         {isVerifying ? (
                             <Loader2 className="w-[15px] h-[15px] animate-spin" />

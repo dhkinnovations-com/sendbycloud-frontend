@@ -29,6 +29,7 @@ import PreviewModal from '../../../shared/components/PreviewModal';
 import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import ChangeTransferPasswordModal from '../../../shared/components/ChangeTransferPasswordModal';
+import { SbcIconButton } from '../../../shared/components/sbc';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -611,7 +612,7 @@ const UploadsTab = () => {
                                             setSelectedUpload(upload);
                                             setIsPreviewOpen(true);
                                         }}
-                                        className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 md:hover:bg-blue-50 md:dark:hover:bg-blue-500/10 md:rounded-lg transition-colors"
+                                        className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 md:hover:bg-blue-50 md:dark:hover:bg-[var(--sbc-primary-700)]/10 md:rounded-lg transition-colors"
                                         title="Preview"
                                     >
                                         <Eye className="w-full h-full md:w-[16px] md:h-[16px]" />
@@ -650,22 +651,19 @@ const UploadsTab = () => {
                                         </>
                                     )}
 
-                                    <button
-                                        onClick={() => handleCopyLink(upload.shortId, upload.message)}
-                                        className={copiedLinkId === upload.shortId
-                                            ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
-                                            : "w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 md:hover:bg-cyan-50 md:dark:hover:bg-cyan-500/10 md:rounded-lg transition-colors"}
-                                        title={copiedLinkId === upload.shortId ? "Copied" : "Copy Link"}
-                                    >
-                                        {copiedLinkId === upload.shortId ? (
-                                            <>
-                                                <span className="text-[9px] md:text-[11px] font-bold tracking-wider uppercase mr-[2px]">Copied</span>
-                                                <Check className="w-[12px] h-[12px] md:w-[14px] md:h-[14px]" />
-                                            </>
-                                        ) : (
-                                            <Copy className="w-full h-full md:w-[16px] md:h-[16px]" />
-                                        )}
-                                    </button>
+                                    {copiedLinkId === upload.shortId ? (
+                                        <span className="h-11 px-2 flex items-center justify-center text-emerald-600 text-[11px] font-bold uppercase tracking-wide">
+                                            Copied
+                                        </span>
+                                    ) : (
+                                        <SbcIconButton
+                                            plain
+                                            name="copy"
+                                            size="sm"
+                                            ariaLabel="Copy link"
+                                            onClick={() => handleCopyLink(upload.shortId, upload.message)}
+                                        />
+                                    )}
 
                                     <div className="relative z-20 md:z-auto">
                                         <button
@@ -768,7 +766,7 @@ const UploadsTab = () => {
                                             <button
                                                 key={p}
                                                 onClick={() => setPage(p)}
-                                                className={`shrink-0 w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center text-[12px] sm:text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                                className={`shrink-0 w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center text-[12px] sm:text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
                                             >
                                                 {p}
                                             </button>

@@ -9,7 +9,7 @@ const AuthorSendByCloudTeam = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24 flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24 flex flex-col">
       <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/authors/sendbycloud-team">
         <title>SendByCloud Team | SendByCloud Authors</title>
         <meta name="description" content="The SendByCloud Team publishes practical guidance about sending large files, delivering creative work, and protecting delivery links." />

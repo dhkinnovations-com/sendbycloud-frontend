@@ -91,7 +91,7 @@ const FileList = ({
                             className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
                         >
                             Add video
-                            <span className="w-4 h-4 bg-[#2e3d8e] rounded-full flex items-center justify-center">
+                            <span className="w-4 h-4 bg-[var(--sbc-primary-600)] rounded-full flex items-center justify-center">
                                 <Plus className="w-2.5 h-2.5 text-white" />
                             </span>
                         </motion.button>
@@ -111,7 +111,7 @@ const FileList = ({
                                 className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
                             >
                                 Add more
-                                <span className="w-4 h-4 bg-[#2e3d8e] rounded-full flex items-center justify-center">
+                                <span className="w-4 h-4 bg-[var(--sbc-primary-600)] rounded-full flex items-center justify-center">
                                     <Plus className="w-2.5 h-2.5 text-white" />
                                 </span>
                             </motion.button>

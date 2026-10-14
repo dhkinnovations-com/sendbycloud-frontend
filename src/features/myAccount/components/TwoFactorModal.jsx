@@ -161,7 +161,7 @@ const TwoFactorModal = ({ email, onVerify, onCancel, onResend, isLoading, error 
                         <button
                             type="submit"
                             disabled={!isComplete || isLoading}
-                            className="w-full bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3.5 font-bold text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-5"
+                            className="w-full bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:hover:bg-[var(--sbc-primary-700)] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3.5 font-bold text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-5"
                         >
                             Verify
                             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />

@@ -338,7 +338,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 key={item.path}
                                 to={item.path}
                                 className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive(item.path)
-                                    ? 'text-white bg-[#2e3d8e] shadow-sm'
+                                    ? 'text-white bg-[var(--sbc-primary-600)] shadow-sm'
                                     : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
                             >
@@ -360,7 +360,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 <Link
                                     to="/login"
                                     className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/login')
-                                        ? 'text-white bg-[#2e3d8e] shadow-md'
+                                        ? 'text-white bg-[var(--sbc-primary-600)] shadow-md'
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                         }`}
                                 >
@@ -369,7 +369,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 <Link
                                     to="/register"
                                     className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/register') || (!isActive('/login') && !isActive('/register'))
-                                        ? 'text-white bg-[#2e3d8e] shadow-md'
+                                        ? 'text-white bg-[var(--sbc-primary-600)] shadow-md'
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                         }`}
                                 >

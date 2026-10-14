@@ -119,14 +119,14 @@ const SettingsModal = ({ isOpen }) => {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
-                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[#2e3d8e] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[var(--sbc-primary-600)] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
                                         onClick={() => setSelectedMethod('email')}
                                     >
                                         <Mail className="w-4 h-4 mx-auto mb-1" />
                                         Email
                                     </button>
                                     <button
-                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[#2e3d8e] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[var(--sbc-primary-600)] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
                                         onClick={() => setSelectedMethod('link')}
                                     >
                                         <LinkIcon className="w-4 h-4 mx-auto mb-1" />

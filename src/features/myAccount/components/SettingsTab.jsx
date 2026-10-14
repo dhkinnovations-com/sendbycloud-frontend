@@ -454,7 +454,7 @@ const SettingsTab = () => {
                 <div className="bg-white dark:bg-[#13151C] border border-slate-200 dark:border-white/[.06] rounded-xl p-4 flex flex-col gap-3 shadow-sm dark:shadow-none min-w-0">
                     <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] font-black text-slate-900 dark:text-white">Transfers</p>
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[#2e3d8e]/10 dark:bg-[#2e3d8e]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[var(--sbc-primary-600)]/10 dark:bg-[var(--sbc-primary-600)]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
                     </div>
                     <div className="flex items-end gap-6 mt-1">
                         <div>
@@ -628,7 +628,7 @@ const SettingsTab = () => {
 
                     <div className="mt-auto pt-4 border-t border-slate-100 dark:border-white/[.04]">
                         <div className="h-1 bg-slate-100 dark:bg-white/[.06] rounded-full overflow-hidden mb-2.5">
-                            <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }} />
+                            <div className="h-full bg-[var(--sbc-primary-600)] rounded-full" style={{ width: `${storageProgress}%` }} />
                         </div>
                         <div className="text-center">
                             <p className="text-[14px] font-black text-slate-900 dark:text-white leading-tight">{storageString}</p>
@@ -802,7 +802,7 @@ const SettingsTab = () => {
                     <button
                         disabled={isUpdatingInfo}
                         onClick={handleSaveChanges}
-                        className="px-6 py-3 bg-[#2C50CC] text-white border-none rounded-lg font-sans text-sm font-bold cursor-pointer hover:bg-[#1E3BA8] transition-colors disabled:opacity-50 shadow-sm"
+                        className="px-6 py-3 bg-[#2C50CC] text-white border-none rounded-lg font-sans text-sm font-bold cursor-pointer hover:bg-[var(--sbc-primary-700)] transition-colors disabled:opacity-50 shadow-sm"
                     >
                         {isUpdatingInfo ? "Saving..." : "Save changes"}
                     </button>

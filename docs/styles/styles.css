@@ -487,6 +487,26 @@ section.doc-section > .section-desc {
 }
 .btn-icon-dismiss:hover { background: var(--sbc-gray-100); color: var(--sbc-gray-900); }
 
+.btn-icon-plain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--sbc-gray-500);
+  cursor: pointer;
+  padding: 0;
+  border-radius: var(--sbc-radius-btn);
+  transition: background-color 0.15s, color 0.15s;
+}
+.btn-icon-plain-sm { width: 32px; height: 32px; }
+.btn-icon-plain-md { width: 36px; height: 36px; }
+.btn-icon-plain-lg { width: 44px; height: 44px; }
+.btn-icon-plain:hover:not(:disabled) {
+  background: var(--sbc-primary-tint);
+  color: var(--sbc-primary-on-tint);
+}
+
 /* A close icon pinned to a card/modal corner — placement only, same
    control as .btn-icon-dismiss (full rule set, incl. colours, is under
    Component Patterns §13.1 below). */

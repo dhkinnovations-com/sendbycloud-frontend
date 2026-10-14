@@ -23,7 +23,7 @@ const BlogArticleLayout = ({
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
 
       <header className="relative z-10 w-full max-w-[1000px] mx-auto px-5 pt-16 pb-12 md:pt-24 md:pb-16 flex flex-col items-center text-center">
@@ -87,7 +87,7 @@ const BlogArticleLayout = ({
             <p className="text-white/85 mb-8 max-w-lg">{ctaDescription}</p>
             <Link
               to="/"
-              className="inline-flex items-center justify-center px-5 py-3 rounded-[10px] bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 !text-white !no-underline hover:!text-white font-bold transition-colors shadow-md"
+              className="inline-flex items-center justify-center px-5 py-3 rounded-[10px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] !text-white !no-underline hover:!text-white font-bold transition-colors shadow-md"
             >
               Start Sharing Free
             </Link>

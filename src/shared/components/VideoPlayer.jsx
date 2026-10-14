@@ -1400,7 +1400,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                 {renderTruncatedTitle(title)}
                             </h3>
                             {actualRes && (
-                                <span className="shrink-0 rounded bg-[#2e3d8e] px-2 py-0.5 text-[10px] font-black uppercase tracking-tighter text-white">{actualRes}</span>
+                                <span className="shrink-0 rounded bg-[var(--sbc-primary-600)] px-2 py-0.5 text-[10px] font-black uppercase tracking-tighter text-white">{actualRes}</span>
                             )}
                         </div>
                     </div>
@@ -1500,7 +1500,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                             >
                                 <div className="relative h-1 w-full overflow-hidden rounded-full bg-white/20 pointer-events-none">
                                     <div className="absolute inset-y-0 left-0 bg-white/35 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                                    <div className="absolute inset-y-0 left-0 z-10 bg-[#2e3d8e]" style={{ width: `${progress}%` }} />
+                                    <div className="absolute inset-y-0 left-0 z-10 bg-[var(--sbc-primary-600)]" style={{ width: `${progress}%` }} />
                                 </div>
                             </div>
                             <span className={`shrink-0 font-medium tabular-nums text-white/90 ${timeClass}`}>{currentTime}/{duration}</span>
@@ -1527,9 +1527,9 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                         <div ref={progressBarRef} className="relative flex-grow group/slider cursor-pointer flex h-5 items-center" onMouseDown={handleSeekStart}>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10 relative pointer-events-none">
                                 <div className="absolute top-0 left-0 h-full bg-white/40 transition-all duration-300" style={{ width: `${bufferedProgress}%` }} />
-                                <div className="absolute top-0 left-0 h-full bg-[#2e3d8e] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
+                                <div className="absolute top-0 left-0 h-full bg-[var(--sbc-primary-600)] shadow-[0_0_15px_rgba(43,58,140,0.5)] z-10" style={{ width: `${progress}%` }} />
                             </div>
-                            <div className="absolute h-3 w-3 rounded-full bg-[#2e3d8e] shadow-lg opacity-0 transition-opacity group-hover/slider:opacity-100 z-20"
+                            <div className="absolute h-3 w-3 rounded-full bg-[var(--sbc-primary-600)] shadow-lg opacity-0 transition-opacity group-hover/slider:opacity-100 z-20"
                                 style={{ left: `calc(${progress}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }} />
                         </div>
 

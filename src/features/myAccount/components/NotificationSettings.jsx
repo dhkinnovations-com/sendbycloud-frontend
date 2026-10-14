@@ -27,7 +27,7 @@ const Toggle = ({ checked, onChange, disabled }) => (
         className={`relative inline-flex items-center w-11 h-6 rounded-full transition-all duration-300 focus:outline-none ${
             disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
         } ${
-            checked ? 'bg-[#2e3d8e] dark:bg-[#2e3d8e]' : 'bg-gray-200 dark:bg-zinc-700'
+            checked ? 'bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)]' : 'bg-gray-200 dark:bg-zinc-700'
         }`}
     >
         <motion.span
@@ -248,7 +248,7 @@ const NotificationSettings = () => {
                     whileTap={{ scale: 0.98 }}
                     onClick={handleSave}
                     disabled={isUpdating}
-                    className="flex items-center gap-2 px-10 py-3.5 bg-[#2e3d8e] dark:bg-[#2e3d8e] hover:bg-[#1f295e] dark:hover:bg-[#1f295e] text-white text-[14px] font-black rounded-2xl shadow-xl shadow-[#2e3d8e]/10 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 px-10 py-3.5 bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[14px] font-black rounded-2xl shadow-xl shadow-[#2e3d8e]/10 transition-all uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {isUpdating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
