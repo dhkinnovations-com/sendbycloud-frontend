@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 import { useCreateReportMutation } from '../../myAccount/api/Report';
 import Toast from '../../../shared/components/Toast';
 import { selectCurrentUser } from '../../../store/authSlice';
+import { SbcButton } from '../../../shared/components/sbc';
 
 const ReportModal = ({ isOpen, onClose, transferId }) => {
     const user = useSelector(selectCurrentUser);
@@ -179,13 +180,16 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
                             </div>
 
                             <div className="p-[10px_14px_14px]">
-                                <button
+                                <SbcButton
                                     type="submit"
+                                    size="sm"
+                                    fullWidth
+                                    loading={isLoading}
                                     disabled={isLoading}
-                                    className="w-full h-[36px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white border-none rounded-full font-sans text-[12px] font-bold cursor-pointer flex items-center justify-center gap-[6px] transition-colors disabled:opacity-70"
+                                    className="!h-[36px] !rounded-full !text-[12px]"
                                 >
-                                    {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <>Submit report</>}
-                                </button>
+                                    Submit report
+                                </SbcButton>
                             </div>
                         </form>
                     </motion.div>

@@ -10,6 +10,7 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
 import { useCreateFeedbackMutation } from '../../myAccount/api/Report';
+import { SbcButton } from '../../../shared/components/sbc';
 
 const FeedbackModal = ({ isOpen, onClose }) => {
     const user = useSelector(selectCurrentUser);
@@ -146,14 +147,17 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                             </div>
 
                             {/* Submit Button */}
-                            <button
+                            <SbcButton
                                 type="submit"
+                                size="md"
+                                fullWidth
+                                loading={isLoading}
                                 disabled={isLoading}
-                                className="w-full h-[46px] rounded-full bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-[4px]"
+                                className="mt-[4px] !h-[46px] !rounded-full !text-[14px]"
                             >
-                                {isLoading ? <Loader2 className="w-[16px] h-[16px] animate-spin" /> : <Send className="w-[16px] h-[16px]" strokeWidth={2} />}
+                                <Send className="w-[16px] h-[16px]" strokeWidth={2} />
                                 Send Feedback
-                            </button>
+                            </SbcButton>
                         </form>
                     )}
                 </div>
