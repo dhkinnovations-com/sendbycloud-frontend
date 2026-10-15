@@ -6,7 +6,7 @@ import { SbcIconButton } from '../../../shared/components/sbc';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import { displayNameFromSender } from '../../../shared/utils/getInitials';
-import { SbcAvatarRow } from '../../../shared/components/sbc';
+import { SbcAvatarRow, SbcButton } from '../../../shared/components/sbc';
 import ReportModal from './ReportModal';
 
 const pickSingleItemDownloadKey = (file) => {
@@ -177,17 +177,20 @@ const DownloadCard = ({
                     </div>
                 )}
 
-                <button
+                <SbcButton
+                    type="button"
+                    size="lg"
+                    fullWidth
+                    className="mb-3 !h-[54px] !text-[16px] !rounded-[var(--sbc-radius-btn)]"
                     onClick={() => {
                         if (isSingleItem && singleItemKey) onDownload(singleItemKey);
                         else onDownload();
                     }}
                     disabled={isPreparing || isDownloadAble || isDestroyed}
-                    className="w-full h-[54px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-[16px] font-bold text-[16px] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 mb-3 shadow-md"
+                    loading={isPreparing}
                 >
-                    {isPreparing ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
                     {isDestroyed ? 'Destroyed' : isDownloadAble ? 'Restricted Content' : 'Download'}
-                </button>
+                </SbcButton>
 
                 <div className="w-full flex items-center gap-3">
                     <button

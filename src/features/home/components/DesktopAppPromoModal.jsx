@@ -1,6 +1,7 @@
 /* eslint-disable */
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SbcButton } from '../../../shared/components/sbc';
 
 const getOSInfo = () => {
     if (typeof window === 'undefined') return { os: 'Unknown', ext: '', link: '/downloads', buttonLabel: 'Download App', details: '' };
@@ -70,14 +71,17 @@ const DesktopAppPromoModal = ({ isOpen, onClose }) => {
                             </p>
 
                             {/* Button */}
-                            <a
+                            <SbcButton
+                                as="a"
                                 href={osInfo.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="w-full bg-gradient-to-r from-[#1a73e8] to-[#0b48a3] hover:from-[#1557b0] hover:to-[#08357a] dark:from-[#3b82f6] dark:to-[#1d4ed8] dark:hover:from-[#2563eb] dark:hover:to-[#1e40af] active:scale-[0.98] transition-all rounded-[16px] flex items-center justify-center p-[12px] shadow-[0_8px_20px_rgba(29,78,216,0.25)]"
+                                size="lg"
+                                fullWidth
+                                className="!text-[15px]"
                             >
-                                <span className="text-white font-bold text-[15px]">{osInfo.buttonLabel}</span>
-                            </a>
+                                {osInfo.buttonLabel}
+                            </SbcButton>
                         </div>
                     </motion.div>
                 </>
