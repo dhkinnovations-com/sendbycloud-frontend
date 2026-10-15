@@ -1,3 +1,4 @@
+//
 import { useState, useEffect } from 'react';
 import {
     Search,
@@ -17,18 +18,18 @@ import {
 import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
  
 // eslint-disable-next-line no-unused-vars
-import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
 import PreviewModal from '../../../shared/components/PreviewModal';
+import { SbcAvatarRow, SbcIconButton } from '../../../shared/components/sbc';
+import { displayNameFromSender } from '../../../shared/utils/getInitials';
  
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
-import { BASE_URL } from '../../../app/constant';
 
-
+//Received Files Tab Component
 const ReceivedFilesTab = () => {
     const currentUser = useSelector(selectCurrentUser);
     const currentUserEmail = currentUser?.email || '';
@@ -338,9 +339,13 @@ const ReceivedFilesTab = () => {
                                         )}
                                     </div>
                                     <div className="flex flex-wrap items-center gap-x-2 text-[12px] font-bold text-gray-500 dark:text-zinc-400">
-                                        <div className="text-indigo-600 dark:text-blue-400 max-w-[180px] truncate">
-                                            {file.senderEmail || 'Link Transfer'}
-                                        </div>
+                                        <SbcAvatarRow
+                                            size="sm"
+                                            name={displayNameFromSender(file.senderName, file.senderEmail)}
+                                            email={file.senderEmail}
+                                            subtitle="Sent this transfer"
+                                            className="max-w-[220px]"
+                                        />
                                         <span className="text-gray-300 dark:text-zinc-700 hidden sm:inline">•</span>
                                         <div className="flex items-center gap-1.5 text-gray-600 dark:text-zinc-400">
                                             <HardDrive className="w-3 h-3 text-gray-400" />
@@ -389,28 +394,25 @@ const ReceivedFilesTab = () => {
                                             setIsPreviewOpen(true);
                                             setPollingInterval(5000);
                                         }}
-                                        className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors"
+                                        className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-[#2e3d8e] dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-[var(--sbc-primary-700)]/10 rounded-lg transition-colors"
                                         title="Preview"
                                     >
                                         <Eye className="w-[16px] h-[16px]" />
                                     </button>
 
-                                    <button
-                                        onClick={() => handleCopyLink(file.shortId, file.message)}
-                                        className={copiedLinkId === file.shortId 
-                                            ? "h-[15px] md:h-8 flex items-center justify-center text-emerald-500 w-auto px-1 md:px-2 md:rounded-lg md:bg-emerald-50 md:dark:bg-emerald-500/10 transition-colors"
-                                            : "w-8 h-8 flex items-center justify-center text-gray-400 hover:text-cyan-600 dark:text-zinc-500 dark:hover:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg transition-colors"}
-                                        title={copiedLinkId === file.shortId ? "Copied" : "Copy Link"}
-                                    >
-                                        {copiedLinkId === file.shortId ? (
-                                            <>
-                                                <span className="text-[9px] md:text-[11px] font-bold tracking-wider uppercase mr-[2px]">Copied</span>
-                                                <Check className="w-[12px] h-[12px] md:w-[14px] md:h-[14px]" />
-                                            </>
-                                        ) : (
-                                            <Copy className="w-[16px] h-[16px]" />
-                                        )}
-                                    </button>
+                                    {copiedLinkId === file.shortId ? (
+                                        <span className="h-11 px-2 flex items-center justify-center text-emerald-600 text-[11px] font-bold uppercase tracking-wide">
+                                            Copied
+                                        </span>
+                                    ) : (
+                                        <SbcIconButton
+                                            plain
+                                            name="copy"
+                                            size="sm"
+                                            ariaLabel="Copy link"
+                                            onClick={() => handleCopyLink(file.shortId, file.message)}
+                                        />
+                                    )}
 
                                     <div className="relative z-20">
                                         <button
@@ -509,7 +511,7 @@ const ReceivedFilesTab = () => {
                                             <button
                                                 key={p}
                                                 onClick={() => setPage(p)}
-                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[#2e3d8e] dark:bg-[#2e3d8e] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                                                className={`w-9 h-9 flex items-center justify-center text-[13px] font-bold rounded-xl transition-all ${page === p ? 'text-white bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] shadow-md shadow-[#2e3d8e]/20 dark:shadow-blue-900/20' : 'text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
                                             >
                                                 {p}
                                             </button>

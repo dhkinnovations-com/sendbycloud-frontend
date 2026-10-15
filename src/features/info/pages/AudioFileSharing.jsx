@@ -1,40 +1,40 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
-import { 
-  ChevronDown, Headphones, Mic, Layers, Volume2, Eye, Settings, Send, 
-  Lock, Clock, Download, Activity, Briefcase, Music, CheckCircle2
+import {
+  ChevronDown,
+  Headphones,
+  Mic,
+  Volume2,
+  Send,
+  Lock,
+  Activity,
+  Music,
+  CheckCircle2
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgSeoLight from '../../../assets/seo/audio-file-sharing-light.webp';
-import imgSeoDark from '../../../assets/seo/audio-file-sharing-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <div className="border-b border-slate-200 dark:border-white/10">
       <button
-        onClick={() => { 
-          setIsOpen(!isOpen); 
-          if (!isOpen && window.plausible) window.plausible('audio_page_faq_open'); 
+        onClick={() => {
+          setIsOpen(!isOpen);
+          if (!isOpen && window.plausible) window.plausible('audio_page_faq_open');
         }}
         className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
         aria-expanded={isOpen}
       >
         <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
         <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
+          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${isOpen ? 'rotate-180' : ''
+            }`}
         />
       </button>
       <motion.div
@@ -74,8 +74,8 @@ const AudioFileSharing = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/audio-file-sharing">
         <title>Audio File Sharing with Online Preview | SendByCloud</title>
         <meta name="description" content="Share audio files through a professional delivery link. Let recipients listen before downloading, add access controls and keep activity visible." />
         <link rel="canonical" href="https://www.sendbycloud.com/audio-file-sharing" />
@@ -85,6 +85,12 @@ const AudioFileSharing = () => {
         <meta property="og:url" content="https://www.sendbycloud.com/audio-file-sharing" />
         <meta name="twitter:title" content="Audio File Sharing with Online Preview | SendByCloud" />
         <meta name="twitter:description" content="Share audio files through a professional delivery link. Let recipients listen before downloading, add access controls and keep activity visible." />
+        <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
@@ -153,7 +159,7 @@ const AudioFileSharing = () => {
             ]
           })}
         </script>
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Background Effect */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
@@ -172,7 +178,7 @@ const AudioFileSharing = () => {
               Upload and share audio files through a clean delivery link. Let recipients listen to supported audio in the browser before downloading and keep delivery activity visible.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('audio_page_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <a href="/" onClick={() => window.plausible && window.plausible('audio_page_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">Share an Audio File</span>
               </a>
               <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
@@ -186,8 +192,7 @@ const AudioFileSharing = () => {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Activity tracking</span>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgSeoLight} alt="SendByCloud Audio File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgSeoDark} alt="SendByCloud Audio File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.audioFileSharing.light} darkBase={WEBP_1536.audioFileSharing.dark} alt="SendByCloud Audio File Sharing interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -215,15 +220,13 @@ const AudioFileSharing = () => {
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgProfLight} alt="Audio files and cover artwork grouped in one professional SendByCloud delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgProfDark} alt="Audio files and cover artwork grouped in one professional SendByCloud delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.professionalDeliveries.light} darkBase={WEBP_936.professionalDeliveries.dark} alt="Audio files and cover artwork grouped in one professional SendByCloud delivery link" lazy className="w-full h-full" />
               </motion.div>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgRecipLight} alt="Recipients listening to an audio preview through the SendByCloud delivery page" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgRecipDark} alt="Recipients listening to an audio preview through the SendByCloud delivery page" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Recipients listening to an audio preview through the SendByCloud delivery page" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h2 className="text-3xl font-bold mb-4">Preview Supported Files Before Downloading</h2>
@@ -249,7 +252,7 @@ const AudioFileSharing = () => {
                 { icon: <Send className="w-6 h-6" />, title: "Deliver and track", desc: "Send the link and keep genuine view and download activity visible." }
               ].map((step, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-slate-50 dark:bg-zinc-950 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                     {step.icon}
                   </div>
                   <h3 className="text-xl font-bold mb-2">{step.title}</h3>
@@ -314,25 +317,25 @@ const AudioFileSharing = () => {
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Audio Sharing FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem 
-                question="Can recipients listen before downloading?" 
-                answer="Yes. Supported audio can be previewed from the SendByCloud delivery page before the recipient chooses whether to download." 
+              <FAQItem
+                question="Can recipients listen before downloading?"
+                answer="Yes. Supported audio can be previewed from the SendByCloud delivery page before the recipient chooses whether to download."
               />
-              <FAQItem 
-                question="Can I send several audio files using one link?" 
-                answer="Multiple files can be grouped into one delivery, subject to the applicable account and transfer rules." 
+              <FAQItem
+                question="Can I send several audio files using one link?"
+                answer="Multiple files can be grouped into one delivery, subject to the applicable account and transfer rules."
               />
-              <FAQItem 
-                question="Can I add artwork or documents to the same delivery?" 
-                answer="Yes. Supported images, PDFs and compatible files can be included with the audio files in one delivery." 
+              <FAQItem
+                question="Can I add artwork or documents to the same delivery?"
+                answer="Yes. Supported images, PDFs and compatible files can be included with the audio files in one delivery."
               />
-              <FAQItem 
-                question="Can I password-protect the audio link?" 
-                answer="Selected delivery links can use password protection together with applicable expiry and download controls." 
+              <FAQItem
+                question="Can I password-protect the audio link?"
+                answer="Selected delivery links can use password protection together with applicable expiry and download controls."
               />
-              <FAQItem 
-                question="Can I see when an audio delivery is opened or downloaded?" 
-                answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads." 
+              <FAQItem
+                question="Can I see when an audio delivery is opened or downloaded?"
+                answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads."
               />
             </motion.div>
           </motion.div>
@@ -348,7 +351,7 @@ const AudioFileSharing = () => {
               Let recipients listen first, download when needed and receive the complete audio package through a cleaner delivery experience.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('audio_page_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+              <a href="/" onClick={() => window.plausible && window.plausible('audio_page_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
                 <span className="relative z-10">Share an Audio File</span>
               </a>
             </motion.div>

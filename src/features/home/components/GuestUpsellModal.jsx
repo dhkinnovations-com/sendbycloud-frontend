@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 
 const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
     const navigate = useNavigate();
-    const displayDays = (days === '30' || days === 30) ? '30' : '7';
+    const displayDays = '7';
 
     const [isMobile, setIsMobile] =useState(window.innerWidth < 640);
     useEffect(() => {
@@ -43,9 +43,7 @@ const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
                                 <p className="mt-[6px] text-[13px] font-normal text-gray-500 dark:text-[#9a9ba8] leading-[1.5] sm:max-w-[95%] font-sans">
                                     {mode === 'viewOnly' 
                                         ? 'Prevent recipients from downloading your files with a free account.'
-                                        : displayDays === '30'
-                                            ? 'Sign up with a referral or invite friends to keep links active for 30 days.'
-                                            : `Keep your delivery links active for ${displayDays} days with a free account.`}
+                                        : `Keep your delivery links active for ${displayDays} days with a free account.`}
                                 </p>
                             </div>
 
@@ -65,7 +63,7 @@ const GuestUpsellModal = ({ isOpen, days, onClose, mode = 'delivery' }) => {
                             {/* CTA */}
                             <button
                                 onClick={() => { onClose(); navigate('/register'); }}
-                                className="w-full mt-[16px] py-[12px] px-[20px] bg-[#2e3d8e] hover:bg-[#1f295e] active:translate-y-0 hover:-translate-y-[1px] text-white font-sans text-[14px] font-semibold tracking-[-0.1px] text-center rounded-[12px] transition-all shadow-[0_4px_18px_rgba(46,61,142,0.28)] hover:shadow-[0_6px_24px_rgba(46,61,142,0.38)]"
+                                className="w-full mt-[16px] py-[12px] px-[20px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] active:translate-y-0 hover:-translate-y-[1px] text-white font-sans text-[14px] font-semibold tracking-[-0.1px] text-center rounded-[12px] transition-all shadow-[0_4px_18px_rgba(46,61,142,0.28)] hover:shadow-[0_6px_24px_rgba(46,61,142,0.38)]"
                             >
                                 Create Free Account
                             </button>

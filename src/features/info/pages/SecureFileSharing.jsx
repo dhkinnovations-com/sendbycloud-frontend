@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
   ChevronDown, UploadCloud, Eye, Settings, Send, 
@@ -11,12 +11,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/seo/secure-file-sharing-light.webp';
-import imgProfDark from '../../../assets/seo/secure-file-sharing-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -164,8 +160,8 @@ const SecureFileSharing = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/secure-file-sharing">
         <title>Secure File Sharing with Access Controls | SendByCloud</title>
         <meta name="description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
         <link rel="canonical" href="https://www.sendbycloud.com/secure-file-sharing" />
@@ -184,7 +180,7 @@ const SecureFileSharing = () => {
         <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.jpg" />
         <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
         <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Ambient Glow */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
@@ -204,7 +200,7 @@ const SecureFileSharing = () => {
             </motion.p>
             
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-              <Link onClick={() => { window.plausible && window.plausible('secure_page_primary_cta'); }} to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <Link onClick={() => { window.plausible && window.plausible('secure_page_primary_cta'); }} to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">Start a Secure Transfer</span>
               </Link>
               <button onClick={() => { scrollToSection('how-it-works'); window.plausible && window.plausible('secure_page_secondary_cta'); }} className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-blue-600 dark:hover:border-[#4f6ef7] text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
@@ -221,8 +217,7 @@ const SecureFileSharing = () => {
 
             {/* Visual A Placeholder */}
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgProfLight} alt="SendByCloud Secure File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgProfDark} alt="SendByCloud Secure File Sharing interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.secureFileSharing.light} darkBase={WEBP_1536.secureFileSharing.dark} alt="SendByCloud Secure File Sharing interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -265,7 +260,7 @@ const SecureFileSharing = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
+                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
                   <Lock className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3">Password Protection</h3>
@@ -273,7 +268,7 @@ const SecureFileSharing = () => {
               </motion.div>
 
               <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
+                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
                   <Clock className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3">Link Expiry</h3>
@@ -281,7 +276,7 @@ const SecureFileSharing = () => {
               </motion.div>
 
               <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
+                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
                   <Download className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3">One-Time Download</h3>
@@ -289,7 +284,7 @@ const SecureFileSharing = () => {
               </motion.div>
 
               <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
+                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
                   <Trash2 className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold mb-3">Automatic Removal After Download</h3>
@@ -319,7 +314,7 @@ const SecureFileSharing = () => {
                 { icon: <Send />, title: "4. Share and Track", desc: "Send the delivery link to the recipient and keep genuine view and download activity visible from your SendByCloud account." }
               ].map((step, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-white dark:bg-zinc-900 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                     {step.icon}
                   </div>
                   <h3 className="text-xl font-bold mb-3">{step.title}</h3>
@@ -330,8 +325,7 @@ const SecureFileSharing = () => {
             
             {/* Visual B Placeholder */}
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900 max-w-[800px] mx-auto">
-              <img src={imgVideoLight} alt="Configure access and download controls for a SendByCloud delivery" loading="lazy" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgVideoDark} alt="Configure access and download controls for a SendByCloud delivery" loading="lazy" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Configure access and download controls for a SendByCloud delivery" lazy className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -351,8 +345,7 @@ const SecureFileSharing = () => {
               </motion.div>
               {/* Visual - Preview Placeholder */}
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-zinc-800">
-                 <img src={imgRecipLight} alt="Track recipient views and downloads in SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                 <img src={imgRecipDark} alt="Track recipient views and downloads in SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                 <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Track recipient views and downloads in SendByCloud" lazy className="w-full h-full" />
               </motion.div>
             </div>
 
@@ -367,7 +360,7 @@ const SecureFileSharing = () => {
                     "Automatic removal completed"
                   ].map((activity, idx) => (
                     <li key={idx} className="flex items-center gap-4 text-slate-700 dark:text-slate-300 font-medium">
-                      <div className="w-8 h-8 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-4 h-4" />
                       </div>
                       {activity}
@@ -402,7 +395,7 @@ const SecureFileSharing = () => {
                 { icon: <ImageIcon />, title: "Media and Creative Files", desc: "Share videos, audio, images and supported documents through a professional preview and delivery experience." }
               ].map((usecase, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-slate-50 dark:bg-zinc-900 flex flex-col md:flex-row gap-6 items-start">
-                  <div className="w-12 h-12 rounded-xl bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center shrink-0">
                     {usecase.icon}
                   </div>
                   <div>
@@ -434,7 +427,7 @@ const SecureFileSharing = () => {
                   "Review delivery activity and remove hosted files when they are no longer needed."
                 ].map((tip, idx) => (
                   <li key={idx} className="flex gap-4 items-start">
-                    <div className="w-6 h-6 rounded-full bg-[#2e3d8e]/20 text-[#2e3d8e] dark:bg-blue-400/20 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-6 h-6 rounded-full bg-[var(--sbc-primary-600)]/20 text-[#2e3d8e] dark:bg-blue-400/20 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
                       <span className="text-xs font-bold">{idx + 1}</span>
                     </div>
                     <p className="text-[16px] text-slate-700 dark:text-[#8b92b3] leading-relaxed">{tip}</p>
@@ -501,7 +494,7 @@ const SecureFileSharing = () => {
               Create a professional delivery link, choose the appropriate protection settings and keep delivery activity visible with SendByCloud.
             </motion.p>
             <motion.div variants={itemVariants} className="flex justify-center">
-              <Link onClick={() => { window.plausible && window.plausible('secure_page_final_cta'); }} to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <Link onClick={() => { window.plausible && window.plausible('secure_page_final_cta'); }} to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10">Start a Secure Transfer</span>
               </Link>
             </motion.div>

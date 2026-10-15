@@ -5,18 +5,6 @@ const VIDEO_EXT = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v)$/i;
 /** Hosts that must not be used for browser `<a download>` (public CDN often blocks/resets). */
 const UNRELIABLE_DOWNLOAD_HOSTS = ['cdn.sendbycloud.com'];
 
-export function isUnreliableDirectDownloadUrl(url) {
-    if (!url || typeof url !== 'string') return false;
-    try {
-        const host = new URL(absolutizeTransferApiUrl(url)).hostname.toLowerCase();
-        return UNRELIABLE_DOWNLOAD_HOSTS.some(
-            (h) => host === h || host.endsWith(`.${h}`)
-        );
-    } catch {
-        return false;
-    }
-}
-
 export function isPresignedStorageDownloadUrl(url) {
     if (!url || isUnreliableDirectDownloadUrl(url)) return false;
     try {
@@ -26,6 +14,18 @@ export function isPresignedStorageDownloadUrl(url) {
             host.includes('r2.cloudflarestorage.com') ||
             host.includes('cloudflarestorage.com') ||
             parsed.search.includes('X-Amz-Algorithm=')
+        );
+    } catch {
+        return false;
+    }
+}
+
+export function isUnreliableDirectDownloadUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    try {
+        const host = new URL(absolutizeTransferApiUrl(url)).hostname.toLowerCase();
+        return UNRELIABLE_DOWNLOAD_HOSTS.some(
+            (h) => host === h || host.endsWith(`.${h}`)
         );
     } catch {
         return false;
@@ -103,9 +103,9 @@ export function resolveBrowserDownloadUrl({
 }) {
     const storageKey = objectKey || key;
 
-    const absoluteUrlEarly = absolutizeTransferApiUrl(url);
-    if (isPresignedStorageDownloadUrl(absoluteUrlEarly)) {
-        return absoluteUrlEarly;
+    const absoluteEarly = absolutizeTransferApiUrl(url);
+    if (isPresignedStorageDownloadUrl(absoluteEarly)) {
+        return absoluteEarly;
     }
 
     if (shouldProxyViaStream({ url, storageKey, fileName, transferId })) {
@@ -133,7 +133,7 @@ export function resolveBrowserDownloadUrl({
         return absoluteStream;
     }
 
-    if (transferId && storageKey && (isVideoFileName(fileName, storageKey) || isUnreliableDirectDownloadUrl(url))) {
+    if (transferId && storageKey) {
         return buildTransferStreamDownloadUrl({
             transferId,
             objectKey: storageKey,

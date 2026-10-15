@@ -32,7 +32,7 @@ const NotFound = () => {
           
           <Link 
             to="/" 
-            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-lg hover:-translate-y-0.5 active:scale-95"
+            className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white font-bold rounded-2xl transition-all shadow-lg hover:-translate-y-0.5 active:scale-95"
           >
             <Home className="w-5 h-5" />
             Back to Home

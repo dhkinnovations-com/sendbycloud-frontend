@@ -439,7 +439,7 @@ const BackgroundsTab = () => {
                 <div className="w-full bg-white dark:bg-[#121217] border border-gray-100 dark:border-white/5 rounded-[24px] p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col gap-6 sm:gap-8 animate-in fade-in slide-in-from-top-4 duration-500">
                     <div className="flex items-center justify-between border-b border-gray-50 dark:border-white/5 pb-5">
                         <h2 className="text-[18px] font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                            <div className="p-2 bg-[#2e3d8e] rounded-xl text-white shadow-lg shadow-blue-500/20">
+                            <div className="p-2 bg-[var(--sbc-primary-600)] rounded-xl text-white shadow-lg shadow-blue-500/20">
                                 <Plus className="w-4 h-4" />
                             </div>
                             Setup Brand Background
@@ -458,7 +458,7 @@ const BackgroundsTab = () => {
                                 </div>
                             )}
 
-                            <div className="relative w-full h-full min-h-[260px] border border-dashed border-gray-200 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-white/[0.01] hover:bg-[#2e3d8e]/[0.01] dark:hover:bg-blue-500/[0.02] rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group overflow-hidden">
+                            <div className="relative w-full h-full min-h-[260px] border border-dashed border-gray-200 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 bg-gray-50/50 dark:bg-white/[0.01] hover:bg-[var(--sbc-primary-600)]/[0.01] dark:hover:bg-[var(--sbc-primary-700)]/[0.02] rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all duration-300 cursor-pointer group overflow-hidden">
                                 {newBgFile ? (
                                     newBgFile.type.includes('image') ? (
                                         <div className="w-full h-full absolute inset-0 z-10">
@@ -606,7 +606,7 @@ const BackgroundsTab = () => {
                                 <button
                                     onClick={handleCreate}
                                     disabled={isCreating || isUploading || isTrimmingVideo || !!fileError || !!newBgLinkError}
-                                    className="px-6 h-11 bg-[#2e3d8e] hover:bg-[#1f295e] disabled:opacity-50 text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10"
+                                    className="px-6 h-11 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] disabled:opacity-50 text-white text-[13px] font-bold rounded-xl transition-all shadow-md shadow-blue-500/10"
                                 >
                                     {isCreating || isUploading || isTrimmingVideo ? 'Saving...' : 'Upload & Save'}
                                 </button>
@@ -741,7 +741,7 @@ const BackgroundsTab = () => {
                                                                 updatingBgId === (bg._id || bg.id) ||
                                                                 (durationDrafts[bg._id || bg.id] !== undefined && (durationDrafts[bg._id || bg.id] === '' || Number(durationDrafts[bg._id || bg.id]) <= 0))
                                                             }
-                                                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                                            className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-[var(--sbc-primary-700)] text-white text-[11px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                                         >
                                                             Save
                                                         </button>
@@ -786,7 +786,7 @@ const BackgroundsTab = () => {
                                             {/* Preview Button */}
                                             <button
                                                 onClick={() => handlePreview(bg.url, bg.type)}
-                                                className="flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 hover:bg-blue-500 hover:text-white transition-all active:scale-95 shadow-sm"
+                                                className="flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 hover:bg-[var(--sbc-primary-700)] hover:text-white transition-all active:scale-95 shadow-sm"
                                                 title="Preview Background"
                                             >
                                                 <Play className="w-3 h-3 fill-current ml-0.5" />

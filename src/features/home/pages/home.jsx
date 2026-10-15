@@ -17,7 +17,7 @@ import {
     X, 
     MessageSquare
 } from 'lucide-react';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 
 // Hooks
 import { useSelector } from 'react-redux';
@@ -36,10 +36,6 @@ import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
-import {
-    isSingleFileTransfer,
-    resolveSingleFileDownloadKey,
-} from '../../../shared/utils/transferDownload';
 
 // Components
 import SettingsModal from '../components/SettingsModal';
@@ -162,8 +158,6 @@ const Home = () => {
         setIsDownloadAble,
         expiresIn,
         setExpiresIn,
-        isReferralBonusActive,
-        maxFileExpiryDays,
         message,
         setMessage,
         recipients,
@@ -255,20 +249,6 @@ const Home = () => {
     const { id: transferId } = useParams();
     const [searchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
-
-    useEffect(() => {
-        const recipientsParam = searchParams.get('recipients');
-        if (recipientsParam) {
-            const list = recipientsParam.split(',').map(e => e.trim()).filter(Boolean);
-            if (list.length > 0) {
-                setRecipients(prev => {
-                    const combined = [...new Set([...prev, ...list])];
-                    return combined;
-                });
-                setSelectedMethod('email');
-            }
-        }
-    }, [searchParams, setRecipients, setSelectedMethod]);
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
     const [isPollingTransfer, setIsPollingTransfer] = useState(false);
     const {
@@ -352,8 +332,10 @@ const Home = () => {
 
     useEffect(() => {
         if (whoamiData?.user) {
-            if (whoamiData.user.profilePicture) {
-                localStorage.setItem('profileImage', whoamiData.user.profilePicture);
+            const userPic = whoamiData.user.profilePicture || whoamiData.user.profileImage || whoamiData.user.photoURL;
+            if (userPic) {
+                localStorage.setItem('profileImage', userPic);
+                localStorage.setItem('profilePicture', userPic);
             }
             localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
         }
@@ -461,10 +443,20 @@ const Home = () => {
     const {
         startDownload
     } = useDownloadTransfer();
-    const getDefaultDownloadKey = useCallback(
-        () => resolveSingleFileDownloadKey(transferData),
-        [transferData]
-    );
+    const getDefaultDownloadKey = useCallback(() => {
+        const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
+        if (files.length !== 1) return null;
+
+        const file = files[0];
+        if (Array.isArray(file?.qualities) && file.qualities.length > 0) {
+            const original =
+                file.qualities.find(q => q?.isOriginal) ||
+                file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
+            if (original?.key) return original.key;
+        }
+
+        return file?.key || file?.objectKey || null;
+    }, [transferData]);
     const handleDownload = async (key, fromPreview = false) => {
         if (!transferId) return;
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
@@ -506,7 +498,12 @@ const Home = () => {
         }
 
         if (!key) {
-            if (isSingleFileTransfer(transferData)) {
+            const files = (transferData?.files?.length ? transferData.files : (transferData?.transferDetails?.files || [])) || [];
+
+            // Identify if this is a single plain file (NOT a folder)
+            const isSinglePlainFile = files.length === 1 && !files[0].isFolder && !files[0]._isFolder && !(files[0].name || '').includes('/');
+
+            if (isSinglePlainFile) {
                 const defaultKey = getDefaultDownloadKey();
                 if (!defaultKey) {
                     showToast("Unable to start download.");
@@ -763,16 +760,14 @@ const Home = () => {
 
     return (
         <>
-            {/* If transferId is set, always fall through to the DownloadCard.
-                The DownloadCard itself handles 410 and 'destroyed' by displaying
-                the "Transfer Expired" card with a "New Transfer" button. */}
+        
             {(transferId && transferId.length !== 8) || transferError?.status === 404 ? (
                 <NotFound />
             ) : (
-                <div className="fixed inset-0 w-screen h-[100dvh] font-sans text-gray-900 overflow-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9] touch-none overscroll-none">
+                <div className="relative w-full min-h-screen font-sans text-gray-900 overflow-x-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9]">
 
                     <BackgroundBlobs transferDetails={transferData?.transferDetails} />
-                    <Helmet>
+                    <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/">
                         <title>SendByCloud – Secure File Sharing &amp; Large File Transfer Platform</title>
                         <meta name="description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
                         <meta property="og:title" content="SendByCloud – Secure File Sharing &amp; Large File Transfer Platform" />
@@ -812,7 +807,7 @@ const Home = () => {
                                 ]
                             })}
                         </script>
-                    </Helmet>
+                    </PrerenderAwareHelmet>
 
                     {isDragOverlayVisible && (
                         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 backdrop-blur-md pointer-events-none">
@@ -827,7 +822,7 @@ const Home = () => {
                         </div>
                     )}
 
-                    <main className="fixed inset-0 z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none">
+                    <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none py-8 md:py-0">
                         <motion.div
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -1050,8 +1045,6 @@ const Home = () => {
                                                     setExpiresIn={setExpiresIn}
                                                     transferType={transferType}
                                                     isEmailPersisted={isEmailPersisted}
-                                                    isReferralBonusActive={isReferralBonusActive}
-                                                    maxFileExpiryDays={maxFileExpiryDays}
                                                     onExpiryWarning={(days) => {
                                                         setUpsellMode('delivery');
                                                         setExpiryWarningDays(days);
@@ -1080,8 +1073,6 @@ const Home = () => {
                                                     expiresIn={expiresIn}
                                                     setExpiresIn={setExpiresIn}
                                                     transferType={transferType}
-                                                    isReferralBonusActive={isReferralBonusActive}
-                                                    maxFileExpiryDays={maxFileExpiryDays}
                                                     onExpiryWarning={(days) => {
                                                         setUpsellMode('delivery');
                                                         setExpiryWarningDays(days);
@@ -1107,7 +1098,7 @@ const Home = () => {
                                                     onTransfer={startTransferProcess}
                                                     onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                                     isSettingsOpen={isSettingsOpen}
-                                                    isDisabled={!hasFiles || (!isAuthenticated && (expiresIn === '7' || expiresIn === '30')) || (expiresIn === '30' && !isReferralBonusActive) || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                                    isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
                                                 />
                                             </>
                                         )}
@@ -1149,7 +1140,7 @@ const Home = () => {
                                 onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
                                 whileHover={{ scale: 1.05 }}
                                 whileTap={{ scale: 0.95 }}
-                                className="h-12 px-5 bg-[#2e3d8e] hover:bg-[#1f295e] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
+                                className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
                             >
                                 {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
                                 <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
@@ -1179,6 +1170,7 @@ const Home = () => {
                         }
                     />
 
+
                     <AnimatePresence>
                         {toast && (
                             <Toast
@@ -1188,6 +1180,7 @@ const Home = () => {
                             />
                         )}
                     </AnimatePresence>
+                    
                 </div>
             )}
         </>

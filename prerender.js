@@ -1,265 +1,145 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { buildRouteTitleTag, generateHelmetMetadata } from './generateHelmetMetadata.js';
+import {
+  getBlogIndexHtml,
+  getBlogArticleFilesHtml,
+  getBlogArticleVideosHtml,
+} from './blogPrerenderHtml.js';
+import {
+  BLOG_INDEX_SEO,
+  BLOG_ARTICLE_FILES_SEO,
+  BLOG_ARTICLE_VIDEOS_SEO,
+} from './src/features/info/pages/blog/blogMetadata.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 const distDir = path.resolve(__dirname, 'dist');
 const indexPath = path.join(distDir, 'index.html');
 
 if (!fs.existsSync(indexPath)) {
-  console.error("No dist/index.html found. Did you run build first?");
+  console.error('dist/index.html not found. Run vite build first.');
   process.exit(1);
 }
 
-const baseHtml = fs.readFileSync(indexPath, 'utf-8');
+const rawBaseHtml = fs.readFileSync(indexPath, 'utf-8');
 
-const OG_IMAGE = 'https://www.sendbycloud.com/og-image.jpg';
-const ogImageTags = `
-    <meta property="og:site_name" content="SendByCloud" />
-    <meta property="og:image" content="${OG_IMAGE}" />
-    <meta property="og:image:secure_url" content="${OG_IMAGE}" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="${OG_IMAGE}" />`;
+const routes = [
+  {
+    path: '/blog',
+    meta: BLOG_INDEX_SEO,
+  },
+  {
+    path: '/blog/how-to-send-files-too-large-for-email',
+    meta: BLOG_ARTICLE_FILES_SEO,
+  },
+  {
+    path: '/blog/how-to-send-large-videos-without-losing-quality',
+    meta: BLOG_ARTICLE_VIDEOS_SEO,
+  },
+];
 
-const routes = {
-  '/': {
-    title: 'SendByCloud – Secure File Sharing & Large File Transfer Platform',
-    description: 'Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files.',
-    canonical: 'https://www.sendbycloud.com/',
-    isHome: true,
-    html: ''
-  },
-  '/about': {
-    title: 'About Us | SendByCloud',
-    description: 'Learn more about SendByCloud and our secure file transfer platform.',
-    canonical: 'https://www.sendbycloud.com/about',
-    html: ''
-  },
-  '/send-large-files': {
-    title: 'Send Large Files Online Securely | SendByCloud',
-    description: 'Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud.',
-    canonical: 'https://www.sendbycloud.com/send-large-files',
-    html: ''
-  },
-  '/contact': {
-    title: 'Contact Us | SendByCloud',
-    description: 'Get in touch with the SendByCloud team.',
-    canonical: 'https://www.sendbycloud.com/contact',
-    html: ''
-  },
-  '/terms': {
-    title: 'Terms of Service | SendByCloud',
-    description: 'SendByCloud Terms of Service.',
-    canonical: 'https://www.sendbycloud.com/terms',
-    html: ''
-  },
-  '/privacy': {
-    title: 'Privacy Policy | SendByCloud',
-    description: 'SendByCloud Privacy Policy.',
-    canonical: 'https://www.sendbycloud.com/privacy',
-    html: ''
-  },
-  '/acceptable-use': {
-    title: 'Acceptable Use Policy | SendByCloud',
-    description: 'SendByCloud Acceptable Use Policy.',
-    canonical: 'https://www.sendbycloud.com/acceptable-use',
-    html: ''
-  },
-  '/cookie-policy': {
-    title: 'Cookie Policy | SendByCloud',
-    description: 'SendByCloud Cookie Policy.',
-    canonical: 'https://www.sendbycloud.com/cookie-policy',
-    noindex: true,
-    html: ''
-  },
-  // Authentication Routes
-  '/login': {
-    title: 'Sign In - SendByCloud',
-    description: '',
-    canonical: 'https://www.sendbycloud.com/login',
-    noindex: true,
-    isAuth: true,
-    html: ''
-  },
-  '/register': {
-    title: 'Sign Up - SendByCloud',
-    description: '',
-    canonical: 'https://www.sendbycloud.com/register',
-    noindex: true,
-    isAuth: true,
-    html: ''
-  },
-  '/forgot-password': {
-    title: 'Forgot Password - SendByCloud',
-    description: '',
-    canonical: 'https://www.sendbycloud.com/forgot-password',
-    noindex: true,
-    isAuth: true,
-    html: ''
-  },
-  '/reset-password': {
-    title: 'Reset Password - SendByCloud',
-    description: '',
-    canonical: 'https://www.sendbycloud.com/reset-password',
-    noindex: true,
-    isAuth: true,
-    html: ''
-  },
-  '/verify-email': {
-    title: 'Verify Email - SendByCloud',
-    description: '',
-    canonical: 'https://www.sendbycloud.com/verify-email',
-    noindex: true,
-    isAuth: true,
-    html: ''
-  },
-  '/secure-file-sharing': {
-    title: 'Secure File Sharing with Access Controls | SendByCloud',
-    description: 'Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud.',
-    canonical: 'https://www.sendbycloud.com/secure-file-sharing',
-    html: ''
-  },
-  '/not-found': {
-    title: 'Page Not Found - SendByCloud',
-    description: 'This page could not be found on SendByCloud.',
-    canonical: 'https://www.sendbycloud.com/not-found',
-    noindex: true,
-    html: ''
-  },
-  '/send-large-video-files': {
-    title: 'Send Large Video Files Online | SendByCloud',
-    description: 'Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity.',
-    canonical: 'https://www.sendbycloud.com/send-large-video-files',
-    html: ''
-  },
-  '/audio-file-sharing': {
-    title: 'Audio File Sharing with Online Preview | SendByCloud',
-    description: 'Share audio files through a professional delivery link. Let recipients listen before downloading, add access controls and keep activity visible.',
-    canonical: 'https://www.sendbycloud.com/audio-file-sharing',
-    html: ''
-  },
-  '/file-sharing-for-video-editors': {
-    title: 'File Sharing for Video Editors | SendByCloud',
-    description: 'Deliver video projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity.',
-    canonical: 'https://www.sendbycloud.com/file-sharing-for-video-editors',
-    html: ''
-  },
-  '/file-sharing-for-photographers': {
-    title: 'File Sharing for Photographers | SendByCloud',
-    description: 'Deliver high-resolution photos and project files through clean share links with image preview, access controls and delivery tracking.',
-    canonical: 'https://www.sendbycloud.com/file-sharing-for-photographers',
-    html: ''
-  },
-  '/file-sharing-for-agencies': {
-    title: 'File Sharing for Agencies | SendByCloud',
-    description: 'Deliver files and assets to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity.',
-    canonical: 'https://www.sendbycloud.com/file-sharing-for-agencies',
-    html: ''
+function decodeHtmlEntities(value) {
+  return String(value ?? '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<');
+}
+
+function assertPrerenderTitle(html, meta, route) {
+  const titleMatches = [...html.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)];
+  if (titleMatches.length !== 1) {
+    console.error(`Prerender title check failed for ${route}: count=${titleMatches.length} (expected 1)`);
+    process.exit(1);
   }
-};
 
-async function prerender() {
-  console.log("Starting static SEO injection...");
-
-  for (const [route, meta] of Object.entries(routes)) {
-    console.log(`Processing route: ${route}`);
-    
-    // Create base head block
-    let headInject = `
-    <title>${meta.title}</title>
-    <link rel="canonical" href="${meta.canonical}" />
-    ${meta.noindex ? '<meta name="robots" content="noindex, follow" />' : '<meta name="robots" content="index, follow" />'}`;
-
-    // Add description and social tags if they exist (auth routes might not have them)
-    if (meta.description) {
-      headInject += `
-    <meta name="description" content="${meta.description}" />
-    <meta property="og:title" content="${meta.title}" />
-    <meta property="og:description" content="${meta.description}" />
-    <meta property="og:url" content="${meta.canonical}" />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:title" content="${meta.title}" />
-    <meta name="twitter:description" content="${meta.description}" />${ogImageTags}`;
-    }
-
-    // Add structured data for homepage only
-    if (meta.isHome) {
-      headInject += `
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-          {
-              "@type": "WebSite",
-              "@id": "https://www.sendbycloud.com/#website",
-              "url": "https://www.sendbycloud.com/",
-              "name": "SendByCloud",
-              "description": "${meta.description}"
-          },
-          {
-              "@type": "Organization",
-              "@id": "https://www.sendbycloud.com/#organization",
-              "name": "SendByCloud",
-              "url": "https://www.sendbycloud.com/",
-              "logo": "https://www.sendbycloud.com/sbc-logo-dark1.svg"
-          }
-      ]
-    }
-    </script>`;
-    }
-
-    // Replace the default title with our comprehensive head injection
-    let html = baseHtml.replace('<title>SendByCloud</title>', headInject);
-    
-    // Strip out default generic tags from index.html if we are injecting auth routes 
-    // to ensure NO homepage metadata remains. The regex removes the hardcoded tags in index.html
-    if (meta.isAuth) {
-      html = html.replace(/<meta name="description" content="[^"]*"\s*\/?>/g, '');
-      html = html.replace(/<meta property="og:(title|description|url|image)[^>]*>/gi, '');
-      html = html.replace(/<meta name="twitter:(title|description|image)[^>]*>/gi, '');
-    }
-
-    // Inject genuine semantic visible HTML content into <div id="root">
-    html = html.replace(
-      '<div id="root"></div>',
-      `<div id="root">${meta.html}</div>`
+  const titleText = decodeHtmlEntities(titleMatches[0][1]).trim();
+  if (titleText !== meta.title) {
+    console.error(
+      `Prerender title mismatch for ${route}.\n  expected: ${meta.title}\n  found: ${titleText}`
     );
-
-    // Determine output path
-    let routePath;
-    if (route === '/') routePath = '/index.html';
-    else routePath = `${route}/index.html`;
-    
-    const filePath = path.join(distDir, routePath);
-    const dirPath = path.dirname(filePath);
-    
-    // Create directory if not exists
-    if (!fs.existsSync(dirPath)) {
-      fs.mkdirSync(dirPath, { recursive: true });
-    }
-    
-    fs.writeFileSync(filePath, html);
-    console.log(`Saved ${filePath}`);
+    process.exit(1);
   }
 
-  const legacy404 = path.join(distDir, '404.html');
-  if (fs.existsSync(legacy404)) {
-    fs.unlinkSync(legacy404);
-    console.log('Removed legacy dist/404.html');
+  if (titleText === 'SendByCloud') {
+    console.error(`Prerender title for ${route} must not be the generic SendByCloud fallback.`);
+    process.exit(1);
   }
-  const legacy404Dir = path.join(distDir, '404');
-  if (fs.existsSync(legacy404Dir)) {
-    fs.rmSync(legacy404Dir, { recursive: true, force: true });
-    console.log('Removed legacy dist/404/ (Vercel was using it for all unknown URLs).');
-  }
-
-  console.log('Static SEO injection completed successfully.');
 }
 
-prerender().catch(err => {
-  console.error('Prerendering failed:', err);
-  process.exit(1);
-});
+function assertSingleSeoTags(html, route, expectedJsonLdCount = 1) {
+  const patterns = {
+    title: /<title\b/gi,
+    canonical: /<link[^>]*rel="canonical"/gi,
+    description: /<meta[^>]*name="description"/gi,
+    robots: /<meta[^>]*name="robots"/gi,
+    ogTitle: /<meta[^>]*property="og:title"/gi,
+    ogDescription: /<meta[^>]*property="og:description"/gi,
+    ogType: /<meta[^>]*property="og:type"/gi,
+    ogUrl: /<meta[^>]*property="og:url"/gi,
+    ogImage: /<meta[^>]*property="og:image"(?![:\w])/gi,
+    ogImageType: /<meta[^>]*property="og:image:type"/gi,
+    ogImageWidth: /<meta[^>]*property="og:image:width"/gi,
+    ogImageHeight: /<meta[^>]*property="og:image:height"/gi,
+    twitterCard: /<meta[^>]*name="twitter:card"/gi,
+    twitterTitle: /<meta[^>]*name="twitter:title"/gi,
+    twitterDescription: /<meta[^>]*name="twitter:description"/gi,
+    twitterImage: /<meta[^>]*name="twitter:image"/gi,
+    jsonLd: /<script[^>]*type="application\/ld\+json"/gi,
+  };
+
+  for (const [key, re] of Object.entries(patterns)) {
+    const count = (html.match(re) || []).length;
+    const expected = key === 'jsonLd' ? expectedJsonLdCount : 1;
+    if (count !== expected) {
+      console.error(`Prerender SEO check failed for ${route}: ${key} count=${count} (expected ${expected})`);
+      process.exit(1);
+    }
+  }
+}
+
+for (const { path: route, meta } of routes) {
+  const relativeRoutePath = route === '/' ? 'index.html' : `${route.slice(1)}.html`;
+  const filePath = path.join(distDir, relativeRoutePath);
+
+  if (!fs.existsSync(filePath)) {
+    console.error(`Prerender failed: ${filePath} does not exist. Ensure prerender_landing_pages.js runs first.`);
+    process.exit(1);
+  }
+
+  const rawBaseHtml = fs.readFileSync(filePath, 'utf-8');
+
+  const titleTag = buildRouteTitleTag(meta);
+  const headInjectWithoutTitle = generateHelmetMetadata(meta)
+    .split('\n')
+    .filter((line) => !line.includes('<title'))
+    .join('\n')
+    .trim();
+
+  const baseHtml = rawBaseHtml
+    .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
+    .replace(/<meta[^>]*property="og:[^>]*>\s*/gi, '')
+    .replace(/<meta[^>]*name="twitter:[^>]*>\s*/gi, '')
+    .replace(/<meta[^>]*name="description"[^>]*>\s*/gi, '')
+    .replace(/<link[^>]*rel="canonical"[^>]*>\s*/gi, '')
+    .replace(/<meta[^>]*name="robots"[^>]*>\s*/gi, '')
+    .replace(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi, '')
+    .replace(/<meta[^>]*property="article:[^>]*>\s*/gi, '');
+
+  const headBlock = headInjectWithoutTitle ? `${titleTag}\n    ${headInjectWithoutTitle}` : titleTag;
+  let html = baseHtml.replace('<head>', `<head>\n    ${headBlock}`);
+
+  if (html.includes('/assets/social/how-to-send-')) {
+    console.error(`Invalid social image URL written for ${route}`);
+    process.exit(1);
+  }
+
+  assertPrerenderTitle(html, meta, route);
+  assertSingleSeoTags(html, route, Array.isArray(meta.structuredData) ? meta.structuredData.length : 1);
+
+  fs.writeFileSync(filePath, html);
+  console.log(`Injected SEO for ${route} -> ${relativeRoutePath}`);
+}
+
+console.log('Static prerendering complete.');

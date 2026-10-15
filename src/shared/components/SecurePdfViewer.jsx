@@ -4,7 +4,6 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import { Loader2, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2 } from 'lucide-react';
 import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
 import 'react-pdf/dist/esm/Page/TextLayer.css';
-import { fetchTransferFileBlob } from '../utils/fetchTransferFile';
 
 // Set up the worker for pdf.js
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -95,15 +94,26 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
                 return;
             }
             
+            const controller = new AbortController();
             try {
-                const blob = await fetchTransferFileBlob(url);
-                if (isMounted && blob) {
-                    const pdfBlob = new Blob([blob], { type: 'application/pdf' });
-                    setPdfUrl(URL.createObjectURL(pdfBlob));
+                const response = await fetch(url, { 
+                    method: 'GET',
+                    signal: controller.signal
+                });
+                
+                if (isMounted) {
+                    if (response.url && response.url !== url) {
+                        setPdfUrl(response.url);
+                    } else {
+                        setPdfUrl(url);
+                    }
                 }
             } catch (err) {
-                console.warn('Failed to load secure PDF preview:', err);
+                if (err.name !== 'AbortError' && isMounted) {
+                    setPdfUrl(url);
+                }
             } finally {
+                controller.abort();
                 if (isMounted) setLoading(false);
             }
         };

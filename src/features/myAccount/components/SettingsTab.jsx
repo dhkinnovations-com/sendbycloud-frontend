@@ -292,7 +292,12 @@ const SettingsTab = () => {
     const displayEmail = currentUser?.email || emailFromStorage || 'Not Available';
 
     const profileImageFromUser =
+        currentUser?.profilePicture ||
         currentUser?.profileImage ||
+        currentUser?.user?.profilePicture ||
+        currentUser?.user?.profileImage ||
+        user?.profilePicture ||
+        user?.profileImage ||
         currentUser?.photoURL ||
         currentUser?.picture ||
         currentUser?.avatar ||
@@ -300,7 +305,9 @@ const SettingsTab = () => {
         currentUser?.image ||
         '';
     const profileImageFromStorage =
-        typeof window !== 'undefined' ? String(localStorage.getItem('profileImage') || '').trim() : '';
+        typeof window !== 'undefined'
+            ? String(localStorage.getItem('profileImage') || localStorage.getItem('profilePicture') || '').trim()
+            : '';
     const displayProfileImage = String(profileImageFromUser || profileImageFromStorage || '').trim();
 
     const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
@@ -329,20 +336,7 @@ const SettingsTab = () => {
         "360p": 0
     };
 
-    const referral = settingsData?.referral || settings.referral;
-    const isReferralBonusActive = Boolean(referral?.isReferralBonusActive);
-    const referralBonusExpiresAt = referral?.referralBonusExpiresAt;
-    const daysLeft = referralBonusExpiresAt
-        ? Math.max(0, Math.ceil((new Date(referralBonusExpiresAt) - new Date()) / (1000 * 60 * 60 * 24)))
-        : null;
-    const permanentReferralBytes = referral?.permanentReferralStorage || 0;
-    const permanentStorageGB = 15 + Number((permanentReferralBytes / (1024 ** 3)).toFixed(1));
-
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
-    const storageDisplayString = (isReferralBonusActive && daysLeft !== null)
-        ? `30 GB Total (${permanentStorageGB} GB Permanent + 15 GB Bonus - Expires in ${daysLeft} days)`
-        : storageString;
-
     let storageLimitBytes = 7 * 1024 ** 3;
     if (storageString) {
         const num = parseFloat(storageString) || (tier === 'premium' ? 30 : 7);
@@ -420,6 +414,7 @@ const SettingsTab = () => {
                                     <img
                                         src={displayProfileImage}
                                         alt={displayName}
+                                        referrerPolicy="no-referrer"
                                         className="w-full h-full object-cover"
                                         onError={() => setAvatarLoadFailed(true)}
                                     />
@@ -459,7 +454,7 @@ const SettingsTab = () => {
                 <div className="bg-white dark:bg-[#13151C] border border-slate-200 dark:border-white/[.06] rounded-xl p-4 flex flex-col gap-3 shadow-sm dark:shadow-none min-w-0">
                     <div className="flex items-center justify-between gap-2">
                         <p className="text-[11px] font-black text-slate-900 dark:text-white">Transfers</p>
-                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[#2e3d8e]/10 dark:bg-[#2e3d8e]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[var(--sbc-primary-600)]/10 dark:bg-[var(--sbc-primary-600)]/20 text-[#2e3d8e] dark:text-[#7C9EFF] whitespace-nowrap shrink-0">{chartTrend}</span>
                     </div>
                     <div className="flex items-end gap-6 mt-1">
                         <div>
@@ -633,26 +628,12 @@ const SettingsTab = () => {
 
                     <div className="mt-auto pt-4 border-t border-slate-100 dark:border-white/[.04]">
                         <div className="h-1 bg-slate-100 dark:bg-white/[.06] rounded-full overflow-hidden mb-2.5">
-                            <div className="h-full bg-[#2e3d8e] rounded-full" style={{ width: `${storageProgress}%` }} />
+                            <div className="h-full bg-[var(--sbc-primary-600)] rounded-full" style={{ width: `${storageProgress}%` }} />
                         </div>
                         <div className="text-center">
-                            <p className="text-[13px] sm:text-[14px] font-black text-slate-900 dark:text-white leading-tight">{storageDisplayString}</p>
+                            <p className="text-[14px] font-black text-slate-900 dark:text-white leading-tight">{storageString}</p>
                             <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Total Quota</p>
                         </div>
-
-                        {isReferralBonusActive && daysLeft !== null && (
-                            <div className="mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-[11px] leading-relaxed flex items-start gap-2 text-left">
-                                <span className="text-[13px] leading-none shrink-0 mt-0.5">⚡</span>
-                                <div>
-                                    <p className="font-bold text-[11px]">
-                                        Your 15 GB bonus expires in {daysLeft} days.
-                                    </p>
-                                    <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80 mt-0.5">
-                                        Refer friends to keep up to 30 GB permanently!
-                                    </p>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
 
@@ -821,7 +802,7 @@ const SettingsTab = () => {
                     <button
                         disabled={isUpdatingInfo}
                         onClick={handleSaveChanges}
-                        className="px-6 py-3 bg-[#2C50CC] text-white border-none rounded-lg font-sans text-sm font-bold cursor-pointer hover:bg-[#1E3BA8] transition-colors disabled:opacity-50 shadow-sm"
+                        className="px-6 py-3 bg-[#2C50CC] text-white border-none rounded-lg font-sans text-sm font-bold cursor-pointer hover:bg-[var(--sbc-primary-700)] transition-colors disabled:opacity-50 shadow-sm"
                     >
                         {isUpdatingInfo ? "Saving..." : "Save changes"}
                     </button>

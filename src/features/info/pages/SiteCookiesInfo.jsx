@@ -81,7 +81,7 @@ const CookiePolicy = () => {
                     );
                 } else {
                     return (
-                        <div className="bg-[#2e3d8e]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-4 my-4">
+                        <div className="bg-[var(--sbc-primary-600)]/[0.04] dark:bg-blue-400/[0.04] border border-[#2e3d8e]/10 dark:border-blue-400/15 border-l-[3px] border-l-[#2e3d8e] dark:border-l-blue-400 rounded-xl p-4 my-4">
                             <p className="text-[13.5px] text-slate-650 dark:text-[#8b92b3] leading-[1.8]">
                                 <strong className="text-slate-900 dark:text-white font-semibold mr-1.5">{title}</strong>
                                 {renderFormattedText(body)}

@@ -54,7 +54,7 @@ const ConfirmationModal = ({
                                     className={`flex-1 h-12 rounded-xl text-white text-[14px] font-bold transition-all active:scale-95 flex items-center justify-center gap-2 ${
                                         isDanger 
                                             ? 'bg-[#ff3b30] hover:bg-[#ff453a]' 
-                                            : 'bg-[#2e3d8e] hover:bg-[#1f295e]'
+                                            : 'bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)]'
                                     } disabled:opacity-50 disabled:cursor-not-allowed`}
                                 >
                                     {isLoading ? (

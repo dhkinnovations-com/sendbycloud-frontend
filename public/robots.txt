@@ -1,4 +1,6 @@
 User-agent: *
+Content-signal: search=yes, ai-train=no
+Allow: /
 Disallow: /my-account/
 Disallow: /transfer/
 Disallow: /downloads

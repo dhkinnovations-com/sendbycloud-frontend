@@ -57,7 +57,7 @@ const TermsModal = () => {
 
                         <button
                             onClick={handleAgree}
-                            className="w-full bg-[#2e3d8e] hover:bg-[#2563eb] text-white rounded-[16px] py-4.5 text-[16px] font-bold transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20"
+                            className="w-full bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-[16px] py-4.5 text-[16px] font-bold transition-all active:scale-[0.98] shadow-xl shadow-blue-500/20"
                         >
                             I agree
                         </button>

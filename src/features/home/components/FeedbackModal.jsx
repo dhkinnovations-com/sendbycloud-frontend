@@ -59,7 +59,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
     return (
         <div className="w-full max-w-[340px] bg-white dark:bg-[#161827] flex flex-col shadow-2xl z-50 rounded-[22px] overflow-hidden mx-auto">
             {/* Header Area */}
-            <div className="bg-[#2e3d8e] p-5 flex items-start justify-between gap-2 shrink-0">
+            <div className="bg-[var(--sbc-primary-600)] p-5 flex items-start justify-between gap-2 shrink-0">
                 <div className="flex-1">
                     <p className="text-[20px] font-bold text-white tracking-tight leading-tight">Feedback</p>
                     <p className="text-[12px] font-semibold text-white/90 mt-1">Got a minute?</p>
@@ -149,7 +149,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full h-[46px] rounded-full bg-[#2e3d8e] hover:bg-[#1f295e] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-[4px]"
+                                className="w-full h-[46px] rounded-full bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white font-bold text-[14px] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 mt-[4px]"
                             >
                                 {isLoading ? <Loader2 className="w-[16px] h-[16px] animate-spin" /> : <Send className="w-[16px] h-[16px]" strokeWidth={2} />}
                                 Send Feedback

@@ -4,6 +4,14 @@ import authReducer from "./authSlice";
 import { persistReducer, persistStore, createTransform } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 
+const noopStorage = {
+  getItem: () => Promise.resolve(null),
+  setItem: (_key, value) => Promise.resolve(value),
+  removeItem: () => Promise.resolve(),
+};
+// Use noopStorage if we are in Vite SSR (where process might be defined) or window is undefined.
+const actualStorage = typeof window !== "undefined" && typeof process === "undefined" ? (storage.default || storage) : noopStorage;
+
 // Helper: check if a JWT token is expired
 const isTokenExpired = (token) => {
   if (!token || typeof token !== 'string') return true;
@@ -47,7 +55,7 @@ const rootReducer = (state, action) => {
 
 const persistConfig = {
   key: "root",
-  storage,
+  storage: actualStorage,
   whitelist: ["auth"], // Persist only auth state
   transforms: [authExpireTransform],
 };

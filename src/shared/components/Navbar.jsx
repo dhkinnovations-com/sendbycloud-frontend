@@ -13,7 +13,8 @@ import {
     X,
     ChevronDown,
     LogOut,
-    User
+    User,
+    LayoutDashboard
 } from 'lucide-react';
 import {
     motion,
@@ -24,23 +25,26 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
+import { getBlogSeoForPathname } from '../../features/info/pages/blog/blogMetadata';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
-    { name: "Terms of service", path: "/terms" },
-    // { name: "Privacy Policy", path: "/privacy" },
-    { name: "About Us", path: "/about" },
-    { name: "Contact Us", path: "/contact" },
+    { name: "Features", path: "/secure-file-sharing" },
+    { name: "Solutions", path: "/file-sharing-for-video-editors" },
+    { name: "Blog", path: "/blog" },
+    { name: "About", path: "/about" },
+    { name: "Contact", path: "/contact" },
 ];
 
-const navItemMyAccount = { name: "My Account", path: "/my-account" };
+const navItemDashboard = { name: "Dashboard", path: "/my-account" };
 
 const Navbar = ({ onMenuToggle }) => {
     const { isUploading, uploadProgress } = useUpload() || {};
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
     const [isImageLoaded, setIsImageLoaded] = useState(false);
+    const [imageError, setImageError] = useState(false);
 
     const location = useLocation();
     const dispatch = useDispatch();
@@ -115,9 +119,14 @@ const Navbar = ({ onMenuToggle }) => {
     }, [profileImageUrl]);
 
     useEffect(() => {
-        const originalTitle = "SendByCloud";
-        const originalFavicon = "/fevicon-white.png";
-        
+        const blogSeo = getBlogSeoForPathname(location.pathname);
+        if (blogSeo) {
+            return undefined;
+        }
+
+        const originalTitle = 'SendByCloud';
+        const originalFavicon = '/fevicon-white.png';
+
         let faviconLink = document.querySelector('link[rel="icon"]') || document.querySelector('link[rel*="icon"]');
         if (!faviconLink) {
             faviconLink = document.createElement('link');
@@ -128,7 +137,6 @@ const Navbar = ({ onMenuToggle }) => {
         if (isUploading) {
             const roundedProgress = Math.round(uploadProgress || 0);
             document.title = `SendByCloud · ${roundedProgress}%`;
-            // Keep the exact original favicon
             if (faviconLink.getAttribute('href') !== originalFavicon) {
                 faviconLink.href = originalFavicon;
             }
@@ -145,9 +153,11 @@ const Navbar = ({ onMenuToggle }) => {
                 faviconLink.href = originalFavicon;
             }
         };
-    }, [isUploading, uploadProgress]);
+    }, [isUploading, uploadProgress, location.pathname]);
 
-    const navItems = hasTokenInLocalStorage ? [navItemMyAccount, ...navItemsPublic] : navItemsPublic;
+    const navItems = hasTokenInLocalStorage 
+        ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')] 
+        : navItemsPublic;
 
     useEffect(() => {
         setIsMenuOpen(false);
@@ -157,6 +167,7 @@ const Navbar = ({ onMenuToggle }) => {
 
     useEffect(() => {
         setIsImageLoaded(false);
+        setImageError(false);
     }, [profileImageUrl]);
 
     const handleToggle = () => {
@@ -207,7 +218,7 @@ const Navbar = ({ onMenuToggle }) => {
     const isTransferDownloadPage = location.pathname.startsWith('/transfer/');
     const isShortIdDownloadPage =
         pathSegments.length === 1 &&
-        !['login', 'register', 'my-account', 'about', 'terms', 'contact'].includes(firstSegment);
+        !['login', 'register', 'my-account', 'about', 'terms', 'contact', 'blog'].includes(firstSegment);
 
     const isLoginPage = location.pathname === '/login';
     const isRegisterPage = location.pathname === '/register';
@@ -327,7 +338,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 key={item.path}
                                 to={item.path}
                                 className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive(item.path)
-                                    ? 'text-white bg-[#2e3d8e] shadow-sm'
+                                    ? 'text-white bg-[var(--sbc-primary-600)] shadow-sm'
                                     : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
                             >
@@ -349,7 +360,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 <Link
                                     to="/login"
                                     className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/login')
-                                        ? 'text-white bg-[#2e3d8e] shadow-md'
+                                        ? 'text-white bg-[var(--sbc-primary-600)] shadow-md'
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                         }`}
                                 >
@@ -358,7 +369,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 <Link
                                     to="/register"
                                     className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/register') || (!isActive('/login') && !isActive('/register'))
-                                        ? 'text-white bg-[#2e3d8e] shadow-md'
+                                        ? 'text-white bg-[var(--sbc-primary-600)] shadow-md'
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                         }`}
                                 >
@@ -368,18 +379,18 @@ const Navbar = ({ onMenuToggle }) => {
                         </>
                     ) : (
                         <div
-                            className="relative"
+                            className="relative flex items-center h-12"
                             onMouseEnter={() => setIsUserDropdownOpen(true)}
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
                         >
-                            <div className="flex cursor-pointer items-center md:h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
+                            <div className="flex cursor-pointer items-center h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
                                 <div
                                     className="flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
                                     style={{
                                         background: !profileImageUrl ? 'linear-gradient(to bottom right, #2C50CC, #4F70FF)' : undefined
                                     }}
                                 >
-                                    {profileImageUrl ? (
+                                    {profileImageUrl && !imageError ? (
                                         <>
                                             {!isImageLoaded && (
                                                 <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse z-20" />
@@ -388,8 +399,13 @@ const Navbar = ({ onMenuToggle }) => {
                                                 key={profileImageUrl}
                                                 src={profileImageUrl}
                                                 alt={displayName}
+                                                referrerPolicy="no-referrer"
                                                 className={`w-full h-full object-cover relative z-10 transition-opacity duration-300 ${isImageLoaded ? 'opacity-100' : 'opacity-0'}`}
                                                 onLoad={() => setIsImageLoaded(true)}
+                                                onError={() => {
+                                                    setImageError(true);
+                                                    setIsImageLoaded(false);
+                                                }}
                                             />
                                         </>
                                     ) : (
@@ -411,7 +427,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         animate={{ opacity: 1, y: 0, scale: 1 }}
                                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                                         transition={{ duration: 0.2 }}
-                                        className="absolute right-0 mt-2 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden z-[120]"
+                                        className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden z-[120]"
                                     >
                                         <div className="p-4 border-b border-gray-50 dark:border-zinc-800">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
@@ -420,6 +436,14 @@ const Navbar = ({ onMenuToggle }) => {
                                             </p>
                                         </div>
                                         <div className="p-1.5">
+                                            <Link
+                                                to="/my-account"
+                                                onClick={() => setIsUserDropdownOpen(false)}
+                                                className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
+                                            >
+                                                <span>Dashboard</span>
+                                                <LayoutDashboard className="w-4 h-4 text-gray-400 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors" />
+                                            </Link>
                                             <Link
                                                 to="/my-account/settings"
                                                 onClick={() => setIsUserDropdownOpen(false)}
@@ -432,7 +456,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 onClick={handleLogout}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors group"
                                             >
-                                                <span>Log out</span>
+                                                <span>Sign out</span>
                                                 <LogOut className="w-4 h-4 text-red-400 group-hover:translate-x-0.5 transition-transform" />
                                             </button>
                                         </div>

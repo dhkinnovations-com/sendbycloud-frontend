@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Eye, EyeOff, Lock } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../../../store/authSlice';
-import { useUpload } from '../../../shared/context/UploadContext';
 
 const EmailTransferForm = ({
     recipients,
@@ -35,13 +34,8 @@ const EmailTransferForm = ({
     isSellMode,
     setIsSellMode,
     onExpiryWarning,
-    onViewOnlyUpsell,
-    isReferralBonusActive: propsIsReferralBonusActive,
-    maxFileExpiryDays: propsMaxFileExpiryDays
+    onViewOnlyUpsell
 }) => {
-    const uploadCtx = useUpload() || {};
-    const isBonusActive = propsIsReferralBonusActive ?? uploadCtx.isReferralBonusActive;
-    const maxExpiryDays = propsMaxFileExpiryDays ?? uploadCtx.maxFileExpiryDays ?? (isBonusActive ? 30 : 7);
     const [showPassword, setShowPassword] = useState(false);
     const isAuthenticated = useSelector(selectIsAuthenticated);
     const [history, setHistory] = useState([]);
@@ -248,39 +242,12 @@ const EmailTransferForm = ({
 
 
                 <div className="mt-1">
-                    <div className="flex items-center justify-between mb-1.5">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">⏰ Expires in</p>
-                        {isBonusActive ? (
-                            <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/20 px-1.5 py-0.5 rounded-md">
-                                Referral Perk Active
-                            </span>
-                        ) : null}
-                    </div>
+                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">⏰ Expires in</p>
                     <div className="relative flex items-center bg-gray-100 dark:bg-zinc-800 rounded-xl p-[3px] gap-[2px]">
-                        {[
-                            { v: '1', l: '1d' },
-                            { v: '3', l: '3d' },
-                            { v: '7', l: '7d' },
-                            { 
-                                v: '30', 
-                                l: '30d', 
-                                isPerk: true, 
-                                disabled: !isBonusActive && maxExpiryDays !== 30 
-                            }
-                        ].map(({ v, l, isPerk, disabled }) => (
+                        {[{ v: '1', l: '1d' }, { v: '3', l: '3d' }, { v: '7', l: '7d' }/*, { v: 'never', l: '∞' }*/].map(({ v, l }) => (
                             <button
                                 key={v}
-                                type="button"
                                 onClick={() => {
-                                    if (disabled) {
-                                        if (!isAuthenticated) {
-                                            if (onExpiryWarning) onExpiryWarning(30);
-                                            else alert("Please sign in or use a referral to get 30 days expiry.");
-                                        } else {
-                                            alert("30-Day Expiry is a Referral Perk! Refer friends to unlock 30-day link expiry and 30 GB bonus storage.");
-                                        }
-                                        return;
-                                    }
                                     setExpiresIn(v);
                                     if ((v === '3' || v === '7') && !isAuthenticated) {
                                         if (onExpiryWarning) {
@@ -290,25 +257,17 @@ const EmailTransferForm = ({
                                         }
                                     }
                                 }}
-                                className={`relative flex-1 text-center text-[10px] font-bold py-1 rounded-lg z-10 transition-colors duration-200 ${disabled ? 'opacity-40 cursor-pointer' : 'cursor-pointer'}`}
+                                className="relative flex-1 text-center text-[10px] font-bold py-1 rounded-lg z-10 transition-colors duration-200 cursor-pointer"
                                 style={{ color: expiresIn === v ? '#fff' : '#9ca3af' }}
-                                title={disabled ? "Referral Perk: Refer friends to unlock 30 days expiry" : isPerk ? "30 Days - Referral Perk" : `${l} expiry`}
                             >
                                 {expiresIn === v && (
                                     <motion.span
                                         layoutId="expiry-pill-email"
-                                        className="absolute inset-0 rounded-lg bg-[#2e3d8e] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
+                                        className="absolute inset-0 rounded-lg bg-[var(--sbc-primary-600)] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
                                         transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                                     />
                                 )}
-                                <span className="relative z-10 flex items-center justify-center gap-0.5">
-                                    {l}
-                                    {isPerk && (
-                                        <span className={`text-[8px] px-1 py-0.2 rounded font-black ${expiresIn === v ? 'bg-amber-300 text-slate-900' : 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'}`}>
-                                            Perk
-                                        </span>
-                                    )}
-                                </span>
+                                <span className="relative z-10">{l}</span>
                             </button>
                         ))}
                     </div>

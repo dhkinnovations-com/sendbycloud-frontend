@@ -1,6 +1,6 @@
 /* eslint-disable */
 import React, { useState } from 'react';
-import { HelpCircle, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, User as UserIcon, Wallet, ArrowUpRight, History, DollarSign, TrendingUp, CreditCard, Clock } from 'lucide-react';
+import { HelpCircle, Mail, Link as LinkIcon, CheckCircle2, ShieldCheck, User as UserIcon, Wallet, ArrowUpRight, History, DollarSign, TrendingUp, CreditCard } from 'lucide-react';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -9,10 +9,7 @@ const SettingsModal = ({ isOpen }) => {
         selectedMethod, setSelectedMethod,
         selfDestruct, setSelfDestruct,
         password, setPassword,
-        senderEmail,
-        expiresIn, setExpiresIn,
-        isReferralBonusActive,
-        maxFileExpiryDays
+        senderEmail
     } = useUpload();
 
     const [activeTab, setActiveTab] = useState('settings');
@@ -122,75 +119,19 @@ const SettingsModal = ({ isOpen }) => {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
-                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[#2e3d8e] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'email' ? 'bg-[var(--sbc-primary-600)] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
                                         onClick={() => setSelectedMethod('email')}
                                     >
                                         <Mail className="w-4 h-4 mx-auto mb-1" />
                                         Email
                                     </button>
                                     <button
-                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[#2e3d8e] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
+                                        className={`rounded-xl py-3 text-[13px] font-semibold transition-all ${selectedMethod === 'link' ? 'bg-[var(--sbc-primary-600)] text-white shadow-lg' : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300'}`}
                                         onClick={() => setSelectedMethod('link')}
                                     >
                                         <LinkIcon className="w-4 h-4 mx-auto mb-1" />
                                         Link
                                     </button>
-                                </div>
-                            </div>
-
-                            {/* Transfer Expiry Duration */}
-                            <div className="bg-white dark:bg-zinc-800/80 rounded-2xl p-4 shadow-sm border border-gray-100/50 dark:border-zinc-700/50">
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-8 h-8 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center">
-                                            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                                        </div>
-                                        <h4 className="text-[14px] font-bold text-gray-900 dark:text-white">Expiry Duration</h4>
-                                    </div>
-                                    {isReferralBonusActive && (
-                                        <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                                            Perk Active
-                                        </span>
-                                    )}
-                                </div>
-                                <div className="grid grid-cols-4 gap-2">
-                                    {[
-                                        { v: '1', l: '1 Day' },
-                                        { v: '3', l: '3 Days' },
-                                        { v: '7', l: '7 Days' },
-                                        { 
-                                            v: '30', 
-                                            l: '30 Days', 
-                                            isPerk: true, 
-                                            disabled: !isReferralBonusActive && maxFileExpiryDays !== 30 
-                                        }
-                                    ].map(({ v, l, isPerk, disabled }) => (
-                                        <button
-                                            key={v}
-                                            type="button"
-                                            onClick={() => {
-                                                if (disabled) {
-                                                    alert("30-Day Expiry is a Referral Perk! Refer friends to unlock 30-day link expiry and 30 GB bonus storage.");
-                                                    return;
-                                                }
-                                                setExpiresIn(v);
-                                            }}
-                                            className={`rounded-xl py-2 px-1 text-[11px] font-bold transition-all text-center ${
-                                                expiresIn === v 
-                                                    ? 'bg-[#2e3d8e] text-white shadow-md' 
-                                                    : disabled 
-                                                        ? 'bg-gray-100 dark:bg-zinc-800/50 text-gray-400 dark:text-zinc-600 opacity-50 cursor-pointer' 
-                                                        : 'bg-gray-50 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 hover:bg-gray-100'
-                                            }`}
-                                        >
-                                            {l}
-                                            {isPerk && (
-                                                <span className={`block text-[8px] uppercase tracking-wider font-extrabold ${expiresIn === v ? 'text-amber-300' : 'text-emerald-500'}`}>
-                                                    Perk
-                                                </span>
-                                            )}
-                                        </button>
-                                    ))}
                                 </div>
                             </div>
 

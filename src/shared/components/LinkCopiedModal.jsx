@@ -30,7 +30,7 @@ const LinkCopiedModal = ({ isOpen, onClose, link }) => {
                         className="relative bg-white dark:bg-zinc-900 rounded-[32px] shadow-2xl shadow-blue-500/10 border border-gray-100 dark:border-zinc-800 p-8 w-full max-w-sm overflow-hidden"
                     >
                       
-                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-[#2e3d8e]/5 dark:bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+                        <div className="absolute top-0 right-0 -mr-16 -mt-16 w-32 h-32 bg-[var(--sbc-primary-600)]/5 dark:bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
                         
                         <div className="flex flex-col items-center text-center gap-6 relative z-10">
                             <div className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center relative">

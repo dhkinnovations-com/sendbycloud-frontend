@@ -7,17 +7,15 @@ import {
     useCancelDownloadSessionMutation,
 } from '../api/downloadApi';
 
-
+/* eslint-disable */
 import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
 import { resolveBrowserDownloadUrl } from '../../../shared/utils/resolveBrowserDownloadUrl';
-
+/* eslint-enable */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
-
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
-
     const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const downloadUrl = resolveBrowserDownloadUrl({

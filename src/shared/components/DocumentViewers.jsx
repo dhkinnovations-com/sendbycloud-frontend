@@ -213,9 +213,7 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
             } catch (err) {
                 console.warn('Failed to load PDF preview:', err);
             } finally {
-                if (isMounted) {
-                    setLoading(false);
-                }
+                if (isMounted) setLoading(false);
             }
         };
 

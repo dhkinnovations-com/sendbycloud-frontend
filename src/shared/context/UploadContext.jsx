@@ -1,5 +1,3 @@
-/* eslint-disable */
-/* eslint-disable react-refresh/only-export-components */
 import {
     createContext,
     useContext,
@@ -42,19 +40,6 @@ export const UploadProvider = ({ children }) => {
     });
 
     const { data: globalSettings } = useSettingsApiQuery();
-
-    const referralSettings = globalSettings?.referral || globalSettings?.settings?.referral || null;
-    const isReferralBonusActive = Boolean(
-        referralSettings?.isReferralBonusActive || 
-        referralSettings?.maxFileExpiryDays === 30
-    );
-    const maxFileExpiryDays = referralSettings?.maxFileExpiryDays || (isReferralBonusActive ? 30 : 7);
-
-    useEffect(() => {
-        if (expiresIn === '30' && !isReferralBonusActive) {
-            setExpiresIn('7');
-        }
-    }, [expiresIn, isReferralBonusActive]);
 
     const parseStorageString = (str) => {
         if (!str) return 0;
@@ -346,9 +331,6 @@ export const UploadProvider = ({ children }) => {
                 measureUploadSpeed, chunkSize, concurrencyLimit,
                 syncTransferBackgroundForSend,
                 hasFiles: uploadedFiles.length > 0,
-                referral: referralSettings,
-                isReferralBonusActive,
-                maxFileExpiryDays,
                 storage: {
                     total: totalAssignedBytes,
                     used: usedBytes,

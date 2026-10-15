@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SendByCloud — Design System</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ===================== Sidebar ===================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="sendbycloud-mark.svg" alt="SendByCloud" />
+      <span>SendByCloud</span>
+    </div>
+    <nav>
+      <a href="#colors">Brand Colors</a>
+      <a href="#typography">Typography</a>
+      <a href="#buttons">Buttons</a>
+      <a href="#forms">Inputs &amp; Forms</a>
+      <a href="#cards">Cards &amp; Modals</a>
+      <a href="#patterns">Component Patterns</a>
+      <a href="#progress">Progress</a>
+      <a href="#files">File List</a>
+      <a href="#dropdown">Dropdown / Select</a>
+      <a href="#alerts">Alerts &amp; Toasts</a>
+      <a href="#empty">Empty States</a>
+      <a href="#choice">Checkbox &amp; Radio</a>
+      <a href="#tooltip">Tooltip</a>
+      <a href="#avatar">Avatar</a>
+      <a href="#table">Table</a>
+      <a href="#dropzone">Dropzone</a>
+      <a href="#switch">Switch</a>
+      <a href="#copylink">Copy link</a>
+      <a href="#stepper">Stepper</a>
+      <a href="#pagination">Pagination</a>
+      <a href="#appbar">App bar</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" type="button">
+      <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <span id="themeLabel">Light mode</span>
+    </button>
+  </aside>
+
+  <!-- ===================== Main ===================== -->
+  <main class="main">
+
+    <div class="page-head">
+      <h1>Design System &amp; Component Guide</h1>
+      <p>Every colour, type style, spacing step, radius, shadow and component listed in the
+      SendByCloud internal guide — rendered live from <code>styles.css</code> — plus a second set
+      of components the product will need next (progress, file rows, dropdowns, alerts, empty
+      states, checkbox/radio, tooltip, avatar, table), built on the same tokens. Toggle dark mode
+      from the sidebar to see every token switch.</p>
+    </div>
+
+    <!-- ===================== 1. Brand Colors ===================== -->
+    <section class="doc-section" id="colors">
+      <h2>1 · Brand Colors</h2>
+      <p class="section-desc">
+        <strong>One</strong> primary hue (indigo) and <strong>one</strong> secondary/accent hue
+        (the orange from the logo flash) — every other blue the old version of this doc had
+        (Primary, Primary Hover, Primary Alt, Primary Alt Hover, Primary Light — five near-identical
+        blues) is now a numbered step on the single primary scale below, generated mathematically
+        from one base value so the steps are actually even, not eyeballed.
+      </p>
+
+      <div class="block">
+        <h3>Primary — indigo (600 is the brand base, #2e3d8e)</h3>
+        <div class="swatch-strip">
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-50)"></div><div class="meta"><div class="name">primary-50</div><div class="hex">tint backgrounds</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-100)"></div><div class="meta"><div class="name">primary-100</div><div class="hex">#e2e4ef</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-200)"></div><div class="meta"><div class="name">primary-200</div><div class="hex">#c0c5dd</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-300)"></div><div class="meta"><div class="name">primary-300</div><div class="hex">dark-mode link</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-400)"></div><div class="meta"><div class="name">primary-400</div><div class="hex">focus borders</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-500)"></div><div class="meta"><div class="name">primary-500</div><div class="hex">#435099</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-600)"></div><div class="meta"><div class="name">primary-600 — base</div><div class="hex">#2e3d8e</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-700)"></div><div class="meta"><div class="name">primary-700 — hover</div><div class="hex">#263274</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-800)"></div><div class="meta"><div class="name">primary-800 — active</div><div class="hex">#1e285e</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-primary-900)"></div><div class="meta"><div class="name">primary-900</div><div class="hex">#18204a</div></div></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>Secondary — orange, from the logo flash (accent only — see note)</h3>
+        <div class="swatch-strip">
+          <div class="swatch"><div class="fill" style="background:var(--sbc-secondary-50)"></div><div class="meta"><div class="name">secondary-50</div><div class="hex">tint backgrounds</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-secondary-200)"></div><div class="meta"><div class="name">secondary-200</div><div class="hex">#fbd1bd</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-secondary-400)"></div><div class="meta"><div class="name">secondary-400</div><div class="hex">#f59160</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-secondary-600)"></div><div class="meta"><div class="name">secondary-600 — base</div><div class="hex">#f16622</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-secondary-700)"></div><div class="meta"><div class="name">secondary-700</div><div class="hex">#c6541c</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-secondary-900)"></div><div class="meta"><div class="name">secondary-900</div><div class="hex">#7d3512</div></div></div>
+        </div>
+        <p class="section-desc" style="margin-top:14px;max-width:720px;">
+          <strong>Why it's accent-only:</strong> secondary-600 against white text measures 3.15:1 —
+          below the 4.5:1 WCAG AA minimum for button labels. Even secondary-700 only reaches 4.48:1,
+          just under. So the accent colour is used for small things — the destructive toggle, a badge
+          dot, an icon tint — never as a large filled button background. That's not a style
+          preference, it's the actual contrast math; see it used on the destructive <code>Toggle</code>
+          in §13.4.
+        </p>
+      </div>
+
+      <div class="block">
+        <h3>Semantic status colours — unchanged, kept separate from brand</h3>
+        <div class="swatch-strip">
+          <div class="swatch"><div class="fill" style="background:var(--sbc-success)"></div><div class="meta"><div class="name">Success</div><div class="hex">#0e9974</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-warning)"></div><div class="meta"><div class="name">Warning</div><div class="hex">#e0653c</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-error)"></div><div class="meta"><div class="name">Error</div><div class="hex">#EF4444</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-sky)"></div><div class="meta"><div class="name">Sky (icon accent)</div><div class="hex">#38bdf8</div></div></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>Text colours</h3>
+        <div class="swatch-grid">
+          <div class="swatch"><div class="fill" style="background:var(--sbc-strong)"></div><div class="meta"><div class="name">Strong / Heading</div><div class="hex">text-strong</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-body)"></div><div class="meta"><div class="name">Body text</div><div class="hex">text-body</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-muted)"></div><div class="meta"><div class="name">Muted / Subtext</div><div class="hex">text-muted</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-nav)"></div><div class="meta"><div class="name">Nav text</div><div class="hex">text-nav</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-label)"></div><div class="meta"><div class="name">Label</div><div class="hex">text-label</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-ctext)"></div><div class="meta"><div class="name">Card heading</div><div class="hex">card-heading</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-csub)"></div><div class="meta"><div class="name">Card subtext</div><div class="hex">card-subtext</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-gray-900)"></div><div class="meta"><div class="name">Gray 900</div><div class="hex">primary text</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-gray-700)"></div><div class="meta"><div class="name">Gray 700</div><div class="hex">#374151</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-gray-500)"></div><div class="meta"><div class="name">Gray 500</div><div class="hex">#6b7280</div></div></div>
+          <div class="swatch"><div class="fill" style="background:var(--sbc-gray-400)"></div><div class="meta"><div class="name">Gray 400</div><div class="hex">#9CA3AF</div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. Typography ===================== -->
+    <section class="doc-section" id="typography">
+      <h2>3 · Typography</h2>
+      <p class="section-desc">One font stack for the whole product: system UI. Six sizes cover every piece of running text.</p>
+      <div class="demo-row" style="display:block;">
+        <div class="type-sample"><span class="label">H1 / Card title — 20–22px / 700</span><span class="sample h1-card-title">Send files securely</span></div>
+        <div class="type-sample"><span class="label">Section heading — 16–17px / 700</span><span class="sample h2-section">Transfer settings</span></div>
+        <div class="type-sample"><span class="label">Sub-heading — 14–15px / 600–700</span><span class="sample h3-sub">Password protection</span></div>
+        <div class="type-sample"><span class="label">Body / Labels — 13–14px / 500–600</span><span class="sample body-strong">Email address</span></div>
+        <div class="type-sample"><span class="label">Body copy — 13–14px / 500</span><span class="sample body-copy">Drag and drop files, or choose files to transfer.</span></div>
+        <div class="type-sample"><span class="label">Small / Captions — 11–12px / 500</span><span class="sample caption">3 files · 24 MB</span></div>
+        <div class="type-sample"><span class="label">Micro / Badges — 10–11px / 700 caps</span><span class="sample micro-label" style="margin:0;">How to share?</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== 7. Buttons ===================== -->
+    <section class="doc-section" id="buttons">
+      <h2>7 · Buttons</h2>
+      <p class="section-desc">
+        <strong>One button format.</strong> The old version of this system had four different
+        "primary" buttons — each its own radius (12px / 16px / pill / 12px), its own height
+        (48 / 54 / 42 / 40px) and even slightly different blues, some of which (<code>#2b44c6</code>,
+        <code>#203494</code>, <code>#1e40af</code>) weren't tokens at all, just hard-coded hex values
+        no one would ever find again. Below is the replacement: one <code>.btn</code> component,
+        4 roles × 3 sizes. Every "main action" button in the product, whatever the screen, is
+        <code>.btn .btn-primary</code> at one of the three sizes — nothing else.
+      </p>
+
+      <div class="block">
+        <h3><span class="ref">7.1</span>Primary — the one filled brand button</h3>
+        <div class="demo-row align-center">
+          <button class="btn btn-primary btn-sm">Continue</button>
+          <button class="btn btn-primary btn-md">Continue</button>
+          <button class="btn btn-primary btn-lg">Continue</button>
+          <button class="btn btn-primary btn-md" disabled>Continue</button>
+        </div>
+        <div class="spec">radius: 10px (always) · bg: primary-600 → hover primary-700 → active primary-800 · sm 36px/13px, md 44px/14px, lg 52px/15px, all weight 700</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.2</span>Primary — state examples (upload flow)</h3>
+        <div class="demo-row align-center">
+          <button class="btn btn-primary btn-md">Send files</button>
+          <button class="btn btn-primary btn-md is-loading"><svg class="spinner" style="width:14px;height:14px;border-width:2px" viewBox="0 0 24 24"></svg>Uploading…</button>
+          <button class="btn btn-primary btn-md is-success">Sent ✓</button>
+          <button class="btn btn-primary btn-md" disabled>Send files</button>
+        </div>
+        <div class="spec">same component as 7.1 — state is a class (<code>is-loading</code> / <code>is-success</code>), never a different button</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.3</span>Outline — the one secondary / cancel button</h3>
+        <div class="demo-row align-center">
+          <button class="btn btn-outline btn-sm">Cancel</button>
+          <button class="btn btn-outline btn-md">Cancel</button>
+          <button class="btn btn-outline btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            Preview
+          </button>
+        </div>
+        <div class="spec">same radius/height/font scale as Primary · neutral border, never a second brand colour · always paired with a Primary button, never alone</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.4</span>Ghost — lowest-emphasis, same shape</h3>
+        <div class="demo-row align-center">
+          <button class="btn btn-ghost-btn btn-sm">Skip</button>
+          <button class="btn btn-ghost-btn btn-md">Skip for now</button>
+        </div>
+        <div class="spec">no border, no fill at rest · for a tertiary action that shouldn't visually compete with Outline</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.5</span>Icon button — square, 3 sizes, one radius</h3>
+        <div class="demo-row align-center">
+          <button class="btn-icon btn-icon-sm" aria-label="Copy link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="btn-icon btn-icon-md" aria-label="Download">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+          <button class="btn-icon btn-icon-lg" aria-label="Share">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </button>
+          <button class="btn-icon btn-icon-dismiss" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="spec">36 / 44 / 54px, same 10px radius as every other button · the one exception is the fully-circular dismiss "X" — a minimal control, not a button role</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.6</span>Tab / Segment buttons</h3>
+        <div class="demo-row align-center">
+          <div class="tab-group">
+            <button class="tab is-active">Files</button>
+            <button class="tab">Folders</button>
+            <button class="tab">Video</button>
+          </div>
+        </div>
+        <div class="spec">padding: 6px 16px · radius: 8px · active: white bg, primary text, shadow-lg</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.7</span>Method selector (Email / Link toggle)</h3>
+        <div class="demo-row align-center">
+          <div class="method-group">
+            <button class="method-option is-active">Email</button>
+            <button class="method-option">Link</button>
+          </div>
+        </div>
+        <div class="spec">radius: 10px · active: primary-tint bg, primary-600 text, ring from primary-600 · a filter chip, not a button role</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.8</span>Google / OAuth button</h3>
+        <div class="demo-row align-center">
+          <button class="btn btn-google btn-lg btn-full" style="max-width:280px;">
+            <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.5 15.1 18.9 12 24 12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4c-7.7 0-14.4 4.3-17.7 10.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.8 14.3-5l-6.6-5.6C29.6 35.1 26.9 36 24 36c-5.2 0-9.6-3.1-11.3-7.5l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.2 5.7l6.6 5.6C39.9 37.1 44 31.6 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+            Continue with Google
+          </button>
+        </div>
+        <div class="spec">same height/radius scale as Primary (lg = 52px, 10px radius) · deliberately neutral so it never reads as a second brand colour</div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">7.9</span>Text-only / Link button</h3>
+        <div class="demo-row align-center">
+          <button class="btn-link">Forgot your password?</button>
+        </div>
+        <div class="spec">12–13px / 600 · colour: primary-600 (primary-300 in dark) · underline on hover only</div>
+      </div>
+    </section>
+
+    <!-- ===================== 8. Inputs & Forms ===================== -->
+    <section class="doc-section" id="forms">
+      <h2>8 · Inputs &amp; Forms</h2>
+
+      <div class="block">
+        <h3>Standard input</h3>
+        <div class="demo-row">
+          <div class="field">
+            <label class="field-label">Email address</label>
+            <input class="input" placeholder="you@company.com" />
+          </div>
+          <div class="field">
+            <label class="field-label">Focused</label>
+            <input class="input" placeholder="you@company.com" style="border-color:var(--sbc-primary-border);background:var(--sbc-ffocus);box-shadow:0 0 0 3px rgba(var(--sbc-primary-600-rgb),0.12);" />
+          </div>
+        </div>
+        <div class="spec">height: 48px · radius: 12px · focus border: primary-400 · focus ring: primary-600 @ 12% opacity</div>
+      </div>
+
+      <div class="block">
+        <h3>Password / inline input</h3>
+        <div class="demo-row align-center">
+          <div class="password-field">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" placeholder="Set a password" />
+          </div>
+        </div>
+        <div class="spec">radius: 11px · border: 1.5px #E2E8F0 · padding: 10px 12px</div>
+      </div>
+
+      <div class="block">
+        <h3>Textarea</h3>
+        <div class="demo-row align-center">
+          <div class="textarea-wrap">
+            <textarea placeholder="Add a message for the recipient…"></textarea>
+          </div>
+        </div>
+        <div class="spec">height: 50px · radius: 12px · focus: ring-4 blue-100</div>
+      </div>
+    </section>
+
+    <!-- ===================== 9. Cards & Modals ===================== -->
+    <section class="doc-section" id="cards">
+      <h2>9 · Cards &amp; Modals</h2>
+
+      <div class="block">
+        <h3>Home / main card</h3>
+        <div class="demo-row">
+          <div class="card-home">
+            <h3>Send files securely</h3>
+            <p>Drag and drop, or choose files to transfer up to 100GB.</p>
+            <button class="btn btn-primary btn-lg btn-full">Choose files</button>
+          </div>
+        </div>
+        <div class="spec">width: min(340px, 28vw) · radius: 24px · padding: 30px 32px · shadow: 0 32px 80px -24px</div>
+      </div>
+
+      <div class="block">
+        <h3>Download / action card</h3>
+        <div class="demo-row">
+          <div class="card-download">
+            <div class="stats-row" style="margin-bottom:16px;">
+              <div class="stat"><span class="stat-label">Items</span><span class="stat-value">3 files</span></div>
+              <div class="stat"><span class="stat-label">Size</span><span class="stat-value">24 MB</span></div>
+            </div>
+            <button class="btn btn-primary btn-lg btn-full">Download files</button>
+          </div>
+        </div>
+        <div class="spec">radius: inherits 24px · padding-bottom: 24px</div>
+      </div>
+
+      <div class="block">
+        <h3>Settings side panel</h3>
+        <div class="demo-row">
+          <div class="panel-settings">
+            <div class="panel-header">Settings</div>
+            <div class="panel-body">Download restrictions, expiry and password options live here.</div>
+          </div>
+        </div>
+        <div class="spec">width: 360px · header gradient: #2b3a8c → #1e2a6a · shadow: 20px 0 50px rgba(0,0,0,0.1)</div>
+      </div>
+
+      <div class="block">
+        <h3>Upsell modal (slide-in)</h3>
+        <div class="demo-row">
+          <div class="modal-upsell">
+            <button class="btn-icon btn-icon-dismiss btn-modal-close" aria-label="Close">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <h3 style="margin:0 0 6px;font-size:16px;font-weight:700;color:var(--sbc-ctext);">Need more space?</h3>
+            <p style="margin:0 0 16px;font-size:13px;color:var(--sbc-csub);">Upgrade for larger transfers and longer expiry windows.</p>
+            <button class="btn btn-primary btn-md btn-full">See plans</button>
+          </div>
+        </div>
+        <div class="spec">width: 290px desktop / 100% mobile · radius: rounded-t / rounded-r 24px</div>
+      </div>
+    </section>
+
+    <!-- ===================== 13. Component Patterns ===================== -->
+    <section class="doc-section" id="patterns">
+      <h2>13 · Component Patterns</h2>
+
+      <div class="block">
+        <h3><span class="ref">13.2</span>Section micro-label</h3>
+        <div class="demo-row">
+          <p class="micro-label" style="margin:0;">How to share?</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.3</span>Stats / info row</h3>
+        <div class="demo-row">
+          <div class="stats-row">
+            <div class="stat"><span class="stat-label">Items</span><span class="stat-value">3 files</span></div>
+            <div class="stat"><span class="stat-label">Size</span><span class="stat-value">24 MB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.4</span>Toggle / switch</h3>
+        <div class="demo-row align-center">
+          <button class="toggle" aria-label="off"><span class="thumb"></span></button>
+          <button class="toggle is-on" aria-label="on"><span class="thumb"></span></button>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.5</span>Divider</h3>
+        <div class="demo-row" style="display:block;">
+          <span style="font-size:12px;color:var(--sbc-muted);">Section above</span>
+          <hr class="divider" style="margin:10px 0;" />
+          <span style="font-size:12px;color:var(--sbc-muted);">Section below</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.6</span>Badge / Pill</h3>
+        <div class="demo-row align-center">
+          <span class="badge">Password protected</span>
+          <span class="badge badge-enc">Encrypted</span>
+          <span class="badge badge-once">Self-destructs in 1 use</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.7</span>Message / note box</h3>
+        <div class="demo-row">
+          <div class="message-box">
+            <span>Here are the final design files we discussed — let me know if anything needs a revision.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.8</span>Error state with icon</h3>
+        <div class="demo-row align-center">
+          <div class="error-row">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>That link has expired.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span class="ref">13.9</span>Loading state</h3>
+        <div class="demo-row align-center">
+          <svg class="spinner" viewBox="0 0 24 24"></svg>
+          <div class="loading-full" style="padding:16px 24px;">
+            <svg class="spinner spinner-lg" viewBox="0 0 24 24"></svg>
+            <p>Loading...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Progress ===================== -->
+    <section class="doc-section" id="progress">
+      <h2>Progress bar</h2>
+      <p class="section-desc">The transfer flow currently only shows a spinner + label. A real percentage reads calmer for large uploads.</p>
+
+      <div class="block">
+        <h3>Determinate</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="progress-row">
+            <span class="progress-label">invoice-pack.zip</span>
+            <span class="progress-value">64%</span>
+          </div>
+          <div class="progress"><div class="fill" style="width:64%;"></div></div>
+        </div>
+        <div class="spec">track: gray-200, 8px, pill · fill: primary, 0.3s width transition</div>
+      </div>
+
+      <div class="block">
+        <h3>Complete / Indeterminate</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="progress-row">
+            <span class="progress-label">site-assets.zip</span>
+            <span class="progress-value" style="color:var(--sbc-success);">Done</span>
+          </div>
+          <div class="progress is-success" style="margin-bottom:16px;"><div class="fill" style="width:100%;"></div></div>
+          <div class="progress is-indeterminate"><div class="fill"></div></div>
+        </div>
+        <div class="spec">success fill for completed state · indeterminate sweep for unknown-size transfers</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: File list ===================== -->
+    <section class="doc-section" id="files">
+      <h2>File row / list item</h2>
+      <p class="section-desc">Needed the moment a transfer holds more than one file.</p>
+      <div class="demo-row" style="display:block;">
+        <div class="file-row">
+          <div class="file-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div class="file-meta">
+            <div class="file-name">Q3-financial-report.pdf</div>
+            <div class="file-size">4.2 MB</div>
+          </div>
+          <button class="file-remove" aria-label="Remove file">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="file-row">
+          <div class="file-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </div>
+          <div class="file-meta">
+            <div class="file-name">product-shots-final-v2-export.png</div>
+            <div class="file-size">18.7 MB</div>
+          </div>
+          <button class="file-remove" aria-label="Remove file">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="spec">hairline row divider, no card · plain icon (no tinted tile) · name truncates with ellipsis, size never wraps</div>
+    </section>
+
+    <!-- ===================== Extended: Dropdown / Select ===================== -->
+    <section class="doc-section" id="dropdown">
+      <h2>Dropdown / Select</h2>
+      <p class="section-desc">For expiry duration, download limits, and any other choice field — nothing in the original guide covers this.</p>
+
+      <div class="block">
+        <h3>Native select</h3>
+        <div class="demo-row align-center">
+          <div class="select-wrap">
+            <select class="select">
+              <option>Expires in 7 days</option>
+              <option>Expires in 24 hours</option>
+              <option>Never expires</option>
+            </select>
+            <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+        <div class="spec">height: 44px · radius: 12px · same focus treatment as text input</div>
+      </div>
+
+      <div class="block">
+        <h3>Custom dropdown menu</h3>
+        <div class="demo-row align-center">
+          <div class="dropdown-menu">
+            <button class="item is-active">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              7 days
+            </button>
+            <button class="item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              24 hours
+            </button>
+            <div class="sep"></div>
+            <button class="item">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              Never
+            </button>
+          </div>
+        </div>
+        <div class="spec">radius: 14px · elevation-2 shadow · active item: ffocus bg, primary text/icon</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Alerts & Toasts ===================== -->
+    <section class="doc-section" id="alerts">
+      <h2>Alert banner &amp; Toast</h2>
+      <p class="section-desc">Different from the inline error row — a persistent banner inside a card, and a transient toast for confirmations.</p>
+
+      <div class="block">
+        <h3>Alert banner — 4 variants</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="alert alert-info" style="margin-bottom:10px;">
+            <svg class="alert-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <div><div class="alert-title">Password protected</div>This transfer requires a password to download.</div>
+          </div>
+          <div class="alert alert-success" style="margin-bottom:10px;">
+            <svg class="alert-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <div><div class="alert-title">Transfer complete</div>All 3 files were delivered successfully.</div>
+          </div>
+          <div class="alert alert-warning" style="margin-bottom:10px;">
+            <svg class="alert-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <div><div class="alert-title">Expiring soon</div>This link expires in 2 hours.</div>
+          </div>
+          <div class="alert alert-error">
+            <svg class="alert-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div><div class="alert-title">Upload failed</div>Check your connection and try again.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>Toast</h3>
+        <div class="demo-row align-center">
+          <div class="toast">
+            <svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Link copied to clipboard
+            <button class="toast-close" aria-label="Dismiss">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="spec">inverted fill (gray-900 / near-white in dark) so it reads above any surface · auto-dismiss ~3s</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Empty states ===================== -->
+    <section class="doc-section" id="empty">
+      <h2>Empty state</h2>
+      <p class="section-desc">No files yet, no transfers yet — give the card something to say rather than leaving it blank.</p>
+      <div class="demo-row">
+        <div class="card-download" style="padding:0;">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <h4>No files yet</h4>
+            <p>Drag files here, or choose files from your device to start a transfer.</p>
+            <button class="btn btn-primary btn-sm">Choose files</button>
+          </div>
+        </div>
+      </div>
+      <div class="spec">plain 40px line icon, no tinted tile · heading 15px/700 · body 13px muted, max-width 280px</div>
+    </section>
+
+    <!-- ===================== Extended: Checkbox & Radio ===================== -->
+    <section class="doc-section" id="choice">
+      <h2>Checkbox &amp; Radio</h2>
+      <p class="section-desc">The settings panel implies choices; only the toggle exists today.</p>
+
+      <div class="block">
+        <h3>Checkbox</h3>
+        <div class="demo-row align-center">
+          <div class="option-row">
+            <input class="checkbox" type="checkbox" id="cb1" checked />
+            <label for="cb1">Notify me when downloaded</label>
+          </div>
+          <div class="option-row">
+            <input class="checkbox" type="checkbox" id="cb2" />
+            <label for="cb2">Delete after first download</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>Radio</h3>
+        <div class="demo-row align-center">
+          <div class="option-row">
+            <input class="radio" type="radio" name="exp" id="r1" checked />
+            <label for="r1">7 days</label>
+          </div>
+          <div class="option-row">
+            <input class="radio" type="radio" name="exp" id="r2" />
+            <label for="r2">24 hours</label>
+          </div>
+          <div class="option-row">
+            <input class="radio" type="radio" name="exp" id="r3" />
+            <label for="r3">Never</label>
+          </div>
+        </div>
+        <div class="spec">18px control · checked: primary fill · 2px focus ring on keyboard focus</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Tooltip ===================== -->
+    <section class="doc-section" id="tooltip">
+      <h2>Tooltip</h2>
+      <p class="section-desc">For the icon-only buttons in section 7.7 — they currently have no visible label at all.</p>
+      <div class="demo-row align-center">
+        <span class="has-tooltip" data-tooltip="Copy link" tabindex="0">
+          <button class="btn-icon btn-icon-md" aria-label="Copy link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </span>
+        <span class="has-tooltip" data-tooltip="Delete transfer" tabindex="0">
+          <button class="btn-icon btn-icon-md" aria-label="Delete transfer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </span>
+      </div>
+      <div class="spec">hover or keyboard-focus reveals · 11px/600 label · inverted fill matching the toast</div>
+    </section>
+
+    <!-- ===================== Extended: Avatar ===================== -->
+    <section class="doc-section" id="avatar">
+      <h2>Avatar</h2>
+      <p class="section-desc">For sender identity on a shared/received transfer.</p>
+      <div class="demo-row align-center">
+        <div class="avatar avatar-sm">AK</div>
+        <div class="avatar">PS</div>
+        <div class="avatar avatar-lg">RM</div>
+        <div class="avatar-row">
+          <div class="avatar">JD</div>
+          <div class="who">
+            <div class="name">Jordan Diaz</div>
+            <div class="sub">Sent this transfer</div>
+          </div>
+        </div>
+      </div>
+      <div class="spec">flat primary-700 fill, no gradient · sizes: 24 / 36 / 48px</div>
+    </section>
+
+    <!-- ===================== Extended: Table ===================== -->
+    <section class="doc-section" id="table">
+      <h2>Table</h2>
+      <p class="section-desc">For an admin or transfer-history view, should one get built.</p>
+      <div class="demo-row">
+        <div class="table-wrap" style="width:100%;">
+          <table class="sbc-table">
+            <thead>
+              <tr><th>File</th><th>Size</th><th>Status</th><th>Expires</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="strong">Q3-financial-report.pdf</td><td>4.2 MB</td><td><span class="badge badge-enc">Delivered</span></td><td>6 days</td></tr>
+              <tr><td class="strong">brand-assets.zip</td><td>112 MB</td><td><span class="badge">Pending</span></td><td>2 days</td></tr>
+              <tr><td class="strong">contract-signed.pdf</td><td>1.1 MB</td><td><span class="badge badge-once">Expired</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="spec">radius: 16px wrapper · row hover: ffocus bg · header: uppercase 11px/700 gray-400</div>
+    </section>
+
+    <!-- ===================== Extended: Dropzone ===================== -->
+    <section class="doc-section" id="dropzone">
+      <h2>Dropzone</h2>
+      <p class="section-desc">The page people land on first. Nothing in the original guide covered the file-pick surface itself.</p>
+
+      <div class="block">
+        <h3>Default</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="dropzone">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="dz-title">Drag files here to send</div>
+            <div class="dz-sub">or <button type="button">browse from your computer</button> · up to 2GB free</div>
+          </div>
+        </div>
+        <div class="spec">radius: 16px · dashed 1.5px fborder · drag-over: primary-border + ffocus bg</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Switch ===================== -->
+    <section class="doc-section" id="switch">
+      <h2>Switch</h2>
+      <p class="section-desc">For an immediate setting, not a form choice — require a password, notify on download.</p>
+
+      <div class="block">
+        <h3>On / off</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="switch-row" style="margin-bottom:18px;">
+            <div>
+              <div class="switch-label">Require a password</div>
+              <div class="switch-sub">Recipients must enter it to download</div>
+            </div>
+            <input type="checkbox" class="switch" checked>
+          </div>
+          <div class="switch-row">
+            <div>
+              <div class="switch-label">Notify on download</div>
+              <div class="switch-sub">We'll email you when someone opens this</div>
+            </div>
+            <input type="checkbox" class="switch">
+          </div>
+        </div>
+        <div class="spec">track: 36×21px, gray-300 → primary · thumb: 17px white, 2px inset</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Copy link ===================== -->
+    <section class="doc-section" id="copylink">
+      <h2>Copy-link field</h2>
+      <p class="section-desc">The single most-used control in the product — every transfer ends on this screen.</p>
+
+      <div class="block">
+        <h3>Default / copied</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="copy-field" style="margin-bottom:14px;">
+            <input type="text" readonly value="sendbycloud.com/t/9fQ2xM-report" />
+            <button class="btn btn-outline btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+          <div class="copy-field is-copied">
+            <input type="text" readonly value="sendbycloud.com/t/9fQ2xM-report" />
+            <button class="btn btn-primary btn-sm is-success">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Copied
+            </button>
+          </div>
+        </div>
+        <div class="spec">link text: monospace 12.5px · copied state: border → primary-border, button flips to success</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Stepper ===================== -->
+    <section class="doc-section" id="stepper">
+      <h2>Stepper</h2>
+      <p class="section-desc">For the multi-step send flow — add files, then details, then share.</p>
+
+      <div class="block">
+        <h3>Step 2 of 3</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="stepper">
+            <div class="step is-done"><div class="dot">1</div><div class="label">Add files</div></div>
+            <div class="line"></div>
+            <div class="step is-current"><div class="dot">2</div><div class="label">Details</div></div>
+            <div class="line"></div>
+            <div class="step"><div class="dot">3</div><div class="label">Share</div></div>
+          </div>
+        </div>
+        <div class="spec">dot: 24px pill · done/current: primary fill · current adds 4px ring</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: Pagination ===================== -->
+    <section class="doc-section" id="pagination">
+      <h2>Pagination</h2>
+      <p class="section-desc">For a transfer-history or admin table, once lists outgrow one screen.</p>
+
+      <div class="block">
+        <h3>Default</h3>
+        <div class="demo-row align-center">
+          <div class="pagination">
+            <button aria-label="Previous page" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="is-active">1</button>
+            <button>2</button>
+            <button>3</button>
+            <span class="ellipsis">…</span>
+            <button>12</button>
+            <button aria-label="Next page">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="spec">32px pill buttons · active: primary fill · disabled: gray-300, no hover</div>
+      </div>
+    </section>
+
+    <!-- ===================== Extended: App bar ===================== -->
+    <section class="doc-section" id="appbar">
+      <h2>App bar</h2>
+      <p class="section-desc">The product's own top navigation, once it's more than a single-purpose send page.</p>
+
+      <div class="block">
+        <h3>Default</h3>
+        <div class="demo-row" style="display:block;">
+          <div class="appbar">
+            <div class="appbar-brand">
+              <img src="sendbycloud-mark.svg" alt="" />
+              SendByCloud
+            </div>
+            <nav>
+              <a href="#" class="is-active">Send</a>
+              <a href="#">Transfers</a>
+              <a href="#">Settings</a>
+            </nav>
+            <div class="appbar-right">
+              <button class="btn-icon" aria-label="Notifications">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </button>
+              <div class="avatar avatar-sm">JD</div>
+            </div>
+          </div>
+        </div>
+        <div class="spec">height: 60px · radius: 16px · card-bg + card-border, same as any other surface</div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  var root = document.documentElement;
+  var btn = document.getElementById('themeToggle');
+  var label = document.getElementById('themeLabel');
+  var icon = document.getElementById('themeIcon');
+  var moonPath = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  var sunPath = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+
+  function applyTheme(isDark) {
+    root.classList.toggle('dark', isDark);
+    label.textContent = isDark ? 'Dark mode' : 'Light mode';
+    icon.innerHTML = isDark ? moonPath : sunPath;
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem('sbc-theme'); } catch (e) {}
+  applyTheme(saved === 'dark');
+
+  btn.addEventListener('click', function () {
+    var isDark = !root.classList.contains('dark');
+    applyTheme(isDark);
+    try { localStorage.setItem('sbc-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+  });
+</script>
+
+</body>
+</html>

@@ -45,14 +45,13 @@ import {
 import { useSelector } from 'react-redux';
 import { selectCurrentToken } from '../../store/authSlice';
 import { isAwaitingVideoTranscode, isVideosUploadType } from '../utils/uploadType';
+import { isPrerenderSsr } from '../utils/isPrerenderSsr';
 import {
     resolveBrowserDownloadUrl,
     buildTransferStreamDownloadUrl,
     buildTransferStreamImageUrl,
     buildDownloadApiUrl,
-    isUnreliableDirectDownloadUrl,
 } from '../utils/resolveBrowserDownloadUrl';
-import { pickSingleItemDownloadKey } from '../utils/transferDownload';
 
 const isGoogleDriveLink = (file) => {
     if (!file) return false;
@@ -66,6 +65,17 @@ const isGoogleDriveLink = (file) => {
         urlStr.includes('docs.google.com') ||
         sourceType === 'gdrive'
     );
+};
+
+const pickSingleItemDownloadKey = (file) => {
+    if (!file) return null;
+    if (Array.isArray(file.qualities) && file.qualities.length > 0) {
+        const original =
+            file.qualities.find(q => q?.isOriginal) ||
+            file.qualities.find(q => (q?.label || '').toLowerCase() === 'original');
+        if (original?.key) return original.key;
+    }
+    return file.key || file.objectKey || null;
 };
 
 const resolvePreviewDownloadUrl = (
@@ -630,17 +640,6 @@ export const PreviewModal = ({
             return getStreamUrl(fileKey);
         }
 
-        if (
-            (isPdf(file) || isDoc(file) || isExcel(file) || isPpt(file) || isMarkdown(file)) &&
-            transferId &&
-            fileKey
-        ) {
-            if (file.url && !isUnreliableDirectDownloadUrl(file.url)) {
-                return file.url;
-            }
-            return getStreamUrl(fileKey);
-        }
-
         const finalUrl = file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||
@@ -1011,7 +1010,7 @@ export const PreviewModal = ({
                                                                 if (displayFiles.length > 1) {
                                                                     handleDownloadClick(null);
                                                                 } else {
-                                                                    handleDownloadClick(pickSingleItemDownloadKey(activeFile));
+                                                                    handleDownloadClick(activeFile?.key);
                                                                 }
                                                             } else {
                                                                 const targetToDownload = activeFile || displayFiles[0];
@@ -1091,7 +1090,7 @@ export const PreviewModal = ({
                                                             }
                                                         }}
                                                         disabled={isPreparing || isDownloadAble || status === 'destroyed'}
-                                                        className="h-[44px] px-[24px] rounded-[13px] bg-[#2e3d8e] hover:bg-[#1f295e] transition-colors text-white text-[14.5px] font-[800] flex items-center gap-[9px] shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] disabled:opacity-50"
+                                                        className="h-[44px] px-[24px] rounded-[13px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] transition-colors text-white text-[14.5px] font-[800] flex items-center gap-[9px] shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] disabled:opacity-50"
                                                     >
                                                         {isPreparing ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <DownloadCloud className="w-[18px] h-[18px]" />}
                                                         {status === 'destroyed' ? 'Destroyed' : isDownloadAble ? 'Restricted' : (displayFiles.length === 1 ? 'Download' : 'Download All')}
@@ -1231,7 +1230,7 @@ export const PreviewModal = ({
                                                                             });
                                                                         }
                                                                     }}
-                                                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3b82f6] hover:bg-[#2563eb] text-white active:scale-95 transition-all shadow-md"
+                                                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#3b82f6] hover:bg-[var(--sbc-primary-700)] text-white active:scale-95 transition-all shadow-md"
                                                                     title="Download"
                                                                 >
                                                                     <Download className="h-[16px] w-[16px]" strokeWidth={2.5} />
@@ -1376,7 +1375,7 @@ export const PreviewModal = ({
                                                                         if (displayFiles.length > 1) {
                                                                             handleDownloadClick(null);
                                                                         } else {
-                                                                            handleDownloadClick(pickSingleItemDownloadKey(activeFile));
+                                                                            handleDownloadClick(activeFile?.key);
                                                                         }
                                                                     } else {
                                                                         const targetToDownload = activeFile || displayFiles[0];
@@ -1450,7 +1449,7 @@ export const PreviewModal = ({
                                                                     }
                                                                 }}
                                                                 disabled={isPreparing || isDownloadAble || status === 'destroyed'}
-                                                                className="flex-1 h-[46px] rounded-[14px] bg-[#2e3d8e] hover:bg-[#1f295e] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] active:scale-95 transition-all disabled:opacity-50"
+                                                                className="flex-1 h-[46px] rounded-[14px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white text-[15px] font-[800] flex items-center justify-center gap-2 shadow-[0_12px_26px_-8px_rgba(46,61,142,0.5)] active:scale-95 transition-all disabled:opacity-50"
                                                             >
                                                                 {isPreparing ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <><Download className="w-[18px] h-[18px]" strokeWidth={2.2} /> {status === 'destroyed' ? 'Destroyed' : 'Download'}</>}
                                                             </button>
@@ -1615,7 +1614,7 @@ export const PreviewModal = ({
                                                                         </div>
                                                                         <button
                                                                             type="button"
-                                                                            onClick={(e) => { e.stopPropagation(); handleDownloadClick(pickSingleItemDownloadKey(activeFile)); }}
+                                                                            onClick={(e) => { e.stopPropagation(); handleDownloadClick(activeFile?.key || activeFile?.objectKey); }}
                                                                             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1c1e24] hover:bg-[#2c2e36] text-white active:scale-95 transition-all shadow-md border border-white/5"
                                                                             title="Download"
                                                                         >
@@ -1727,7 +1726,7 @@ export const PreviewModal = ({
                                                                             if (displayFiles.length > 1) {
                                                                                 handleDownloadClick(null);
                                                                             } else {
-                                                                                handleDownloadClick(pickSingleItemDownloadKey(activeFile));
+                                                                                handleDownloadClick(activeFile?.key);
                                                                             }
                                                                         } else {
                                                                             const targetToDownload = activeFile || displayFiles[0];
@@ -1820,7 +1819,7 @@ export const PreviewModal = ({
                     </div>
                 )}
             </AnimatePresence>
-            {mediaContainer && createPortal(
+            {mediaContainer && !isPrerenderSsr() && createPortal(
                 <AnimatePresence mode="wait">
                     {isOpen && (
                         <motion.div

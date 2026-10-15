@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
   ChevronDown, MonitorPlay, Film, Briefcase, Users, PlayCircle, Eye, Settings, Send, 
@@ -9,14 +9,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgSeoLight from '../../../assets/seo/file-sharing-video-editors-light.webp';
-import imgSeoDark from '../../../assets/seo/file-sharing-video-editors-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -74,8 +68,8 @@ const VideoEditors = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/file-sharing-for-video-editors">
         <title>File Sharing for Video Editors | SendByCloud</title>
         <meta name="description" content="Deliver video projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
         <link rel="canonical" href="https://www.sendbycloud.com/file-sharing-for-video-editors" />
@@ -145,7 +139,7 @@ const VideoEditors = () => {
             ]
           })}
         </script>
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Background Effect */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
@@ -164,7 +158,7 @@ const VideoEditors = () => {
               Deliver edits, exports and supporting project files through one professional link. Let clients preview supported video in the browser and keep delivery activity visible.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('video_editors_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <a href="/" onClick={() => window.plausible && window.plausible('video_editors_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">Deliver a Video Project</span>
               </a>
               <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
@@ -178,8 +172,7 @@ const VideoEditors = () => {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Recipient activity</span>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgSeoLight} alt="SendByCloud File Sharing for Video Editors interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgSeoDark} alt="SendByCloud File Sharing for Video Editors interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.fileSharingVideoEditors.light} darkBase={WEBP_1536.fileSharingVideoEditors.dark} alt="SendByCloud File Sharing for Video Editors interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -210,15 +203,13 @@ const VideoEditors = () => {
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgVideoLight} alt="Video preview in the browser through a professional delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgVideoDark} alt="Video preview in the browser through a professional delivery link" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Video preview in the browser through a professional delivery link" lazy className="w-full h-full" />
               </motion.div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgRecipLight} alt="Delivery status and view/download activity tracking on SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgRecipDark} alt="Delivery status and view/download activity tracking on SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Delivery status and view/download activity tracking on SendByCloud" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h2 className="text-3xl font-bold mb-4">Know When the Delivery Moves Forward</h2>
@@ -245,7 +236,7 @@ const VideoEditors = () => {
                 { icon: <Activity className="w-6 h-6" />, title: "Follow the activity", desc: "See genuine recipient view and download events." }
               ].map((step, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-slate-50 dark:bg-zinc-950 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                     {step.icon}
                   </div>
                   <h3 className="text-xl font-bold mb-2">{step.title}</h3>
@@ -340,7 +331,7 @@ const VideoEditors = () => {
               Upload, preview, protect and deliver your video project through one clean client-facing link.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('video_editors_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+              <a href="/" onClick={() => window.plausible && window.plausible('video_editors_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
                 <span className="relative z-10">Deliver a Video Project</span>
               </a>
             </motion.div>

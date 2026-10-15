@@ -407,16 +407,20 @@ const ReferralsTab = () => {
     // Import contacts handler (creates records via addContact mutation or sends referral invites)
     const handleImportContacts = async (importedList) => {
         if (targetImportTab === 'referrals') {
-            const newReferrals = importedList.map((item, idx) => ({
-                id: `ref-imp-${Date.now()}-${idx}`,
-                name: item.name,
-                email: item.email,
-                invitedAt: 'Today',
-                status: 'Ready to invite',
-                reward: '—',
-            }));
-            setReferrals(prev => [...newReferrals, ...prev]);
-            showToast(`Imported ${newReferrals.length} contacts for referrals!`);
+            let addedCount = 0;
+            for (const item of importedList) {
+                try {
+                    await addContact({
+                        name: item.name,
+                        email: item.email,
+                        group: (item.group || 'NEW CONTACT').toUpperCase(),
+                    }).unwrap();
+                    addedCount++;
+                } catch {
+                    // continue on next contact
+                }
+            }
+            showToast(`Imported ${addedCount} contact${addedCount !== 1 ? 's' : ''} for referrals!`);
         } else {
             let addedCount = 0;
             for (const item of importedList) {

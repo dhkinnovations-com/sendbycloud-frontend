@@ -182,7 +182,7 @@ const ReportModal = ({ isOpen, onClose, transferId }) => {
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="w-full h-[36px] bg-[#3B72F0] hover:bg-[#2558D1] text-white border-none rounded-full font-sans text-[12px] font-bold cursor-pointer flex items-center justify-center gap-[6px] transition-colors disabled:opacity-70"
+                                    className="w-full h-[36px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white border-none rounded-full font-sans text-[12px] font-bold cursor-pointer flex items-center justify-center gap-[6px] transition-colors disabled:opacity-70"
                                 >
                                     {isLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <>Submit report</>}
                                 </button>

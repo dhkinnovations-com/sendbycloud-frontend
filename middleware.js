@@ -29,8 +29,14 @@ const STATIC_SLUGS = new Set([
   'file-sharing-for-video-editors',
   'file-sharing-for-photographers',
   'file-sharing-for-agencies',
+  'blog',
   'not-found',
   'transfer',
+]);
+
+const KNOWN_BLOG_ARTICLE_SLUGS = new Set([
+  'how-to-send-files-too-large-for-email',
+  'how-to-send-large-videos-without-losing-quality',
 ]);
 
 const escapeMeta = (value) =>
@@ -112,6 +118,26 @@ export default async function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/+|\/+$/g, '');
 
+  if (path.startsWith('blog/')) {
+    const articleSlug = path.slice('blog/'.length);
+    if (articleSlug && !KNOWN_BLOG_ARTICLE_SLUGS.has(articleSlug)) {
+      const notFoundUrl = new URL('/not-found/index.html', request.url);
+      const notFoundRes = await fetch(notFoundUrl.toString(), {
+        headers: { Accept: 'text/html' },
+      });
+      if (notFoundRes.ok) {
+        return new Response(await notFoundRes.text(), {
+          status: 404,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'public, max-age=0, must-revalidate',
+          },
+        });
+      }
+    }
+    return;
+  }
+
   if (path === 'my-account' || path.startsWith('my-account/')) {
     return serveAccountSpaShell(request);
   }
@@ -147,6 +173,7 @@ export default async function middleware(request) {
 
 export const config = {
   matcher: [
+    '/blog/:path*',
     '/my-account',
     '/my-account/:path*',
     '/:slug([A-Za-z0-9_-]{4,16})',

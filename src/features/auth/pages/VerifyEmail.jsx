@@ -112,7 +112,7 @@ const VerifyEmail = () => {
                                 </div>
                                 <Link
                                     to="/register"
-                                    className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[#2e3d8e] text-white font-black text-[15px] shadow-lg hover:bg-[#1f295e] transition-all"
+                                    className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[var(--sbc-primary-600)] text-white font-black text-[15px] shadow-lg hover:bg-[var(--sbc-primary-700)] transition-all"
                                 >
                                     Go back to Registration
                                 </Link>
@@ -136,7 +136,7 @@ const VerifyEmail = () => {
                                 </p>
                                 <Link
                                     to="/my-account/uploads"
-                                    className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[#2e3d8e] text-white font-black text-[15px] shadow-lg hover:bg-[#1f295e] transition-all"
+                                    className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[var(--sbc-primary-600)] text-white font-black text-[15px] shadow-lg hover:bg-[var(--sbc-primary-700)] transition-all"
                                 >
                                     Go to Dashboard
                                 </Link>

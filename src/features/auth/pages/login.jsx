@@ -3,14 +3,18 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft, Shield } from 'lucide-react';
 import { useDispatch } from 'react-redux';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
 import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
-import { useLoginMutation, useSignInWithGoogleMutation, useVerify2faLoginMutation } from '../api/auth';
-import { useValidateReferralMutation } from '../../myAccount/referals/api/referalApi';
+import {
+    useLoginMutation,
+    useSignInWithGoogleMutation,
+    useVerify2faLoginMutation,
+    useUpdateProfilePictureMutation
+} from '../api/auth';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 
@@ -19,22 +23,8 @@ import { Helmet } from 'react-helmet-async';
 const Login = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const referralCodeFromUrl = searchParams.get('ref') || '';
-
-    const cleanEmail = (val) => {
-        if (!val) return '';
-        try {
-            return decodeURIComponent(val).trim().toLowerCase();
-        } catch {
-            return val.trim().toLowerCase();
-        }
-    };
-
-    const initialEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
-
     const [showPass, setShowPass]           = useState(false);
-    const [email, setEmail]                 = useState(initialEmail);
+    const [email, setEmail]                 = useState('');
     const [password, setPassword]           = useState('');
     const [errorMsg, setErrorMsg]           = useState('');
     const [isSocialLoading, setIsSocialLoading] = useState(false);
@@ -42,34 +32,7 @@ const Login = () => {
     const [login,          { isLoading: isLoginLoading }]  = useLoginMutation();
     const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
     const [verify2fa,      { isLoading: isVerifyLoading }] = useVerify2faLoginMutation();
-    const [validateReferral] = useValidateReferralMutation();
-    const [isReferralValid, setIsReferralValid] = useState(null);
-
-    // Sync email from search params when they update
-    useEffect(() => {
-        const queryEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
-        if (queryEmail) {
-            setEmail(queryEmail);
-        }
-    }, [searchParams]);
-
-    // Validate referral code if present and auto-populate email if backend returns it
-    useEffect(() => {
-        if (referralCodeFromUrl) {
-            validateReferral({ referralCode: referralCodeFromUrl })
-                .unwrap()
-                .then((res) => {
-                    setIsReferralValid(res?.data?.isValid ?? true);
-                    const resEmail = cleanEmail(res?.data?.email || res?.data?.inviteEmail || res?.data?.refereeEmail);
-                    if (resEmail && !email) {
-                        setEmail(resEmail);
-                    }
-                })
-                .catch(() => {
-                    setIsReferralValid(false);
-                });
-        }
-    }, [referralCodeFromUrl, validateReferral]);
+    const [updateProfilePicture] = useUpdateProfilePictureMutation();
 
     const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
     const [otp,       setOtp]       = useState('');
@@ -129,18 +92,21 @@ const Login = () => {
     const resolveProfileImageUrl = (result, firebaseUser = null) => (
         firebaseUser?.photoURL ||
         firebaseUser?.providerData?.[0]?.photoURL ||
+        result?.user?.profilePicture ||
         result?.user?.profileImage ||
         result?.user?.avatar ||
         result?.user?.photoURL ||
         result?.user?.picture ||
         result?.user?.image ||
         result?.user?.imageUrl ||
+        result?.user?.user?.profilePicture ||
         result?.user?.user?.profileImage ||
         result?.user?.user?.avatar ||
         result?.user?.user?.photoURL ||
         result?.user?.user?.picture ||
         result?.user?.user?.image ||
         result?.user?.user?.imageUrl ||
+        result?.profilePicture ||
         result?.profileImage ||
         result?.avatar ||
         result?.photoURL ||
@@ -150,17 +116,43 @@ const Login = () => {
         ''
     );
 
-    const completeLogin = (userData, firebaseUser = null) => {
+    const completeLogin = async (userData, firebaseUser = null) => {
         try {
-            if (userData?.token) window.localStorage.setItem('token', userData.token);
-            if (userData?.user?.name) window.localStorage.setItem('name', userData.user.name);
+            const token = userData?.token || userData?.user?.token;
+            if (token) window.localStorage.setItem('token', token);
+
+            const name = userData?.user?.name || userData?.name || firebaseUser?.displayName || '';
+            if (name) window.localStorage.setItem('name', name);
+
             const profileImage = resolveProfileImageUrl(userData, firebaseUser);
-            if (profileImage) window.localStorage.setItem('profileImage', profileImage);
+            if (profileImage) {
+                window.localStorage.setItem('profileImage', profileImage);
+                window.localStorage.setItem('profilePicture', profileImage);
+            }
+
             dispatch(baseApi.util.resetApiState());
             dispatch(setCredentials({
-                ...userData,
-                user: { ...(userData?.user || {}), profileImage: profileImage || userData?.user?.profileImage || '' },
+                token,
+                user: {
+                    ...(userData?.user || userData || {}),
+                    name,
+                    profileImage,
+                    profilePicture: profileImage,
+                },
             }));
+
+            // If we have a Google profile image, save to backend DB so it persists across sessions
+            if (profileImage) {
+                try {
+                    await updateProfilePicture({
+                        profilePicture: profileImage,
+                        publicUrl: profileImage,
+                    }).unwrap();
+                } catch {
+                    // Non-blocking
+                }
+            }
+
             navigate('/');
         } catch (err) {
             console.error('Login completion error:', err);
@@ -170,18 +162,23 @@ const Login = () => {
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
-        const referralCode = searchParams.get('ref') || undefined;
         try {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
                 const idToken  = await result.user.getIdToken();
-                const userData = await signInWithGoogle({ idToken, referralCode }).unwrap();
+                const photoURL = result.user.photoURL || result.user.providerData?.[0]?.photoURL || '';
+                const userData = await signInWithGoogle({
+                    idToken,
+                    photoURL,
+                    profilePicture: photoURL,
+                    profileImage: photoURL,
+                }).unwrap();
                 if (userData.isTwoFactorRequired) {
                     setEmail(result.user.email);
                     setIsTwoFactorRequired(true);
                     return;
                 }
-                completeLogin(userData, result.user);
+                await completeLogin(userData, result.user);
             }
         } catch (err) {
             console.error('Google Sign-In Error:', err);
@@ -290,16 +287,9 @@ const Login = () => {
         </div>
     );
 
-    const registerSearchParams = new URLSearchParams(searchParams);
-    if (email && !registerSearchParams.get('email')) {
-        registerSearchParams.set('email', email);
-    }
-    const registerUrl = registerSearchParams.toString() ? `/register?${registerSearchParams.toString()}` : '/register';
-    const forgotUrl = email ? `/forgot-password?email=${encodeURIComponent(email)}` : '/forgot-password';
-
     // ── Render ─────────────────────────────────────────────────────────────
     return (
-        <AuthLayout navLink={registerUrl} navLinkLabel="Sign up">
+        <AuthLayout navLink="/register" navLinkLabel="Sign up">
             <Helmet>
                 <title>Sign In - SendByCloud</title>
                 <link rel="canonical" href="https://www.sendbycloud.com/login" />
@@ -312,41 +302,6 @@ const Login = () => {
                     <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 6px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                         Welcome back
                     </h1>
-                    {referralCodeFromUrl && isReferralValid !== false && (
-                        <div style={{
-                            background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(43, 78, 204, 0.08))',
-                            border: '1.5px solid rgba(16, 185, 129, 0.35)',
-                            borderRadius: 12,
-                            padding: '12px 16px',
-                            marginBottom: 18,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 12,
-                            boxShadow: '0 2px 8px rgba(16, 185, 129, 0.08)'
-                        }}>
-                            <div style={{
-                                width: 36,
-                                height: 36,
-                                borderRadius: 10,
-                                background: 'rgba(16, 185, 129, 0.15)',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: 18,
-                                flexShrink: 0
-                            }}>
-                                🎁
-                            </div>
-                            <div style={{ flex: 1 }}>
-                                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#047857' }}>
-                                    Referral link active! Sign in to continue.
-                                </p>
-                                <p style={{ margin: '2px 0 0', fontSize: 11.5, fontWeight: 600, color: '#059669', opacity: 0.9 }}>
-                                    Referral code: <span style={{ fontFamily: 'monospace', background: 'rgba(16, 185, 129, 0.12)', padding: '1px 6px', borderRadius: 4, letterSpacing: '0.04em' }}>{referralCodeFromUrl}</span>
-                                </p>
-                            </div>
-                        </div>
-                    )}
                     <p style={{ margin: '0 0 24px', fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 400 }}>
                         Sign in to your SendByCloud account.
                     </p>
@@ -383,7 +338,7 @@ const Login = () => {
                         {/* Password */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
                             <label htmlFor="sbc-login-password" style={{ fontSize: 13, fontWeight: 600, color: 'var(--sbc-label)' }}>Password</label>
-                            <Link to={forgotUrl} style={{ fontSize: 13, fontWeight: 600, color: '#4f6dff', textDecoration: 'none' }}>
+                            <Link to="/forgot-password" style={{ fontSize: 13, fontWeight: 600, color: '#4f6dff', textDecoration: 'none' }}>
                                 Forgot?
                             </Link>
                         </div>
@@ -422,7 +377,7 @@ const Login = () => {
                     {/* Register link */}
                     <p style={{ textAlign: 'center', margin: '22px 0 0', fontSize: 13, color: 'var(--sbc-muted)', fontWeight: 500 }}>
                         Don't have an account?{' '}
-                        <Link to={registerUrl} style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
+                        <Link to="/register" style={{ color: '#4f6dff', fontWeight: 700, textDecoration: 'none' }}>
                             Create one free
                         </Link>
                     </p>

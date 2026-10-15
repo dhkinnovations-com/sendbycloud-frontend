@@ -1,94 +1,15 @@
 @import "tailwindcss";
+@import "./sbc-tokens.css";
+@import "./sbc-components.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-:root {
-  --sbc-bg: radial-gradient(900px 720px at 60% 22%, rgba(111, 134, 255, .14), transparent 60%), radial-gradient(820px 680px at 96% 104%, rgba(246, 160, 121, .12), transparent 56%), linear-gradient(135deg, #f8faff 0%, #eef2fb 52%, #e9eef9 100%);
-  --sbc-strong: #181b3d;
-  --sbc-body: #6d7591;
-  --sbc-muted: #7a8197;
-  --sbc-nav: #5b6275;
-  --sbc-label: #3a4166;
-  --sbc-seg-bg: rgba(231, 236, 246, .8);
-  --sbc-seg-border: transparent;
-  --sbc-card-bg: #fff;
-  --sbc-card-shadow: rgba(26, 32, 86, .45);
-  --sbc-card-shadow2: rgba(26, 32, 86, .05);
-  --sbc-card-border: rgba(20, 22, 58, .05);
-  --sbc-fbg: #f6f8fc;
-  --sbc-fborder: #e3e8f1;
-  --sbc-ffocus: #fff;
-  --sbc-gbtn-bg: #fff;
-  --sbc-gbtn-text: #2c3147;
-  --sbc-gbtn-hover-border: #c4cdde;
-  --sbc-gbtn-hover-bg: #fafbfe;
-  --sbc-divider: #e8ecf4;
-  --sbc-or: #a3abbe;
-  --sbc-cbg: #fff;
-  --sbc-cblur: 0px;
-  --sbc-cbd: rgba(20, 22, 58, .05);
-  --sbc-csh: rgba(26, 32, 86, .45);
-  --sbc-ctext: #1c2147;
-  --sbc-csub: #7681a3;
-  --sbc-wav-bg: #e1f7f0;
-  --sbc-wav-fg: #0e9974;
-  --sbc-mp4-bg: #ece9ff;
-  --sbc-mp4-fg: #6a5bd0;
-  --sbc-dwg-bg: #e2e9ff;
-  --sbc-dwg-fg: #2f4fd6;
-  --sbc-dwg-thumb: #eef4fb;
-  --sbc-enc-fg: #0e9974;
-  --sbc-pass-fg: #4f6dff;
-  --sbc-once-fg: #e0653c;
-}
-
-.dark {
-  --sbc-bg: radial-gradient(900px 720px at 60% 22%, rgba(111, 134, 255, .15), transparent 60%), radial-gradient(820px 680px at 96% 104%, rgba(246, 160, 121, .1), transparent 56%), #09090b;
-  --sbc-strong: #f3f5ff;
-  --sbc-body: #a3abce;
-  --sbc-muted: #9aa3c4;
-  --sbc-nav: #a3abce;
-  --sbc-label: #c5cce2;
-  --sbc-seg-bg: rgba(255, 255, 255, .06);
-  --sbc-seg-border: rgba(255, 255, 255, .08);
-  --sbc-card-bg: #12141a;
-  --sbc-card-shadow: rgba(0, 0, 0, .7);
-  --sbc-card-shadow2: rgba(0, 0, 0, .35);
-  --sbc-card-border: rgba(255, 255, 255, .08);
-  --sbc-fbg: rgba(255, 255, 255, .03);
-  --sbc-fborder: rgba(255, 255, 255, .08);
-  --sbc-ffocus: rgba(255, 255, 255, .06);
-  --sbc-gbtn-bg: rgba(255, 255, 255, .03);
-  --sbc-gbtn-text: #e8ebf5;
-  --sbc-gbtn-hover-border: rgba(255, 255, 255, .2);
-  --sbc-gbtn-hover-bg: rgba(255, 255, 255, .06);
-  --sbc-divider: rgba(255, 255, 255, .08);
-  --sbc-or: #737d9f;
-  --sbc-cbg: rgba(255, 255, 255, .05);
-  --sbc-cblur: 14px;
-  --sbc-cbd: rgba(255, 255, 255, .1);
-  --sbc-csh: rgba(0, 0, 0, .6);
-  --sbc-ctext: #f3f5ff;
-  --sbc-csub: #aab2d0;
-  --sbc-wav-bg: rgba(34, 211, 156, .2);
-  --sbc-wav-fg: #7ee8c4;
-  --sbc-mp4-bg: rgba(124, 98, 255, .24);
-  --sbc-mp4-fg: #c2b5ff;
-  --sbc-dwg-bg: rgba(79, 109, 255, .24);
-  --sbc-dwg-fg: #aebaff;
-  --sbc-dwg-thumb: rgba(255, 255, 255, .06);
-  --sbc-enc-fg: #4fe0b0;
-  --sbc-pass-fg: #9fb0ff;
-  --sbc-once-fg: #ff9166;
-}
 
 html,
 body,
 #root {
   width: 100%;
   min-height: 100%;
-  background-color: #f0f4f9;
-  background-image: linear-gradient(135deg, #f0f4f9 0%, #d6e4f9 100%);
+  background-color: var(--sbc-bg);
 }
 
 html {
@@ -394,48 +315,77 @@ video.object-cover {
 }
 
 .sbc-auth-input:focus {
-  border-color: #4f6dff;
+  border-color: var(--sbc-primary-border);
   background: var(--sbc-ffocus);
-  box-shadow: 0 0 0 3px rgba(79, 109, 255, .12);
+  box-shadow: 0 0 0 3px rgba(var(--sbc-primary-600-rgb), 0.12);
 }
 
 .sbc-auth-input.no-icon {
   padding-right: 16px;
 }
 
-/* Primary button */
+/* Auth primary — alias for docs/styles .btn.btn-primary.btn-md.btn-full */
 .sbc-auth-btn-primary {
+  appearance: none;
   width: 100%;
-  height: 48px;
-  border-radius: 12px;
-  background: #2e3d8e;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
   border: none;
+  outline: none;
   cursor: pointer;
-  transition: background .15s, transform .15s, box-shadow .15s;
-  box-shadow: 0 8px 24px -8px rgba(46, 61, 142, 0.4);
   font-family: inherit;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--sbc-radius-btn);
+  background: var(--sbc-primary-600);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -8px rgba(var(--sbc-primary-600-rgb), 0.45);
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s, color 0.15s;
 }
 
 .sbc-auth-btn-primary:hover:not(:disabled) {
-  background: #1f295e;
+  background: var(--sbc-primary-700);
+  box-shadow: 0 12px 24px -8px rgba(var(--sbc-primary-600-rgb), 0.55);
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px -8px rgba(46, 61, 142, 0.5);
 }
 
 .sbc-auth-btn-primary:active:not(:disabled) {
-  transform: scale(.98);
+  background: var(--sbc-primary-800);
+  transform: scale(0.98);
 }
 
 .sbc-auth-btn-primary:disabled {
-  opacity: .6;
+  background: var(--sbc-gray-200);
+  color: var(--sbc-gray-500);
+  box-shadow: none;
   cursor: not-allowed;
+  opacity: 1;
+}
+
+/*
+ * Token-filled CTAs (Tailwind bg-[var(--sbc-primary-600)]) — same hover/active
+ * as docs/styles .btn-primary (700 / 800).
+ */
+button[class*='--sbc-primary-600'],
+a[class*='--sbc-primary-600'],
+[role='button'][class*='--sbc-primary-600'] {
+  border-radius: var(--sbc-radius-btn);
+}
+
+button[class*='--sbc-primary-600']:hover:not(:disabled),
+a[class*='--sbc-primary-600']:hover:not([aria-disabled='true']),
+[role='button'][class*='--sbc-primary-600']:hover:not(:disabled) {
+  background-color: var(--sbc-primary-700) !important;
+}
+
+button[class*='--sbc-primary-600']:active:not(:disabled),
+a[class*='--sbc-primary-600']:active:not([aria-disabled='true']),
+[role='button'][class*='--sbc-primary-600']:active:not(:disabled) {
+  background-color: var(--sbc-primary-800) !important;
 }
 
 /* Google button */

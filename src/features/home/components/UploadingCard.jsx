@@ -94,7 +94,7 @@ const UploadingCard = ({ uploadProgress, uploadSpeed, uploadedBytes, totalBytes,
             <div className="relative w-44 h-44 flex items-center justify-center mb-8 shrink-0">
                 
                 {/* Subtle Inner Glow */}  
-                <div className={`absolute inset-4 rounded-full blur-xl transition-colors ${isSlow ? 'bg-red-500/20' : 'bg-[#2e3d8e]/10'}`} />
+                <div className={`absolute inset-4 rounded-full blur-xl transition-colors ${isSlow ? 'bg-red-500/20' : 'bg-[var(--sbc-primary-600)]/10'}`} />
                 
                 {/* SVG Ring */}
                 <svg className="w-full h-full" viewBox="0 0 200 200">

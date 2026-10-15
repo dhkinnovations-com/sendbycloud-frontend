@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
   ChevronDown, Camera, Image as ImageIcon, Layers, Eye, Settings, Send, 
@@ -9,14 +9,8 @@ import {
 import Footer from '../../../shared/components/Footer';
 
 // Use placeholders/existing assets as assumed
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgSeoLight from '../../../assets/seo/file-sharing-photographers-light.webp';
-import imgSeoDark from '../../../assets/seo/file-sharing-photographers-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -74,8 +68,8 @@ const Photographers = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/file-sharing-for-photographers">
         <title>File Sharing for Photographers | SendByCloud</title>
         <meta name="description" content="Deliver high-resolution photos and project files through clean share links with image preview, access controls and delivery tracking." />
         <link rel="canonical" href="https://www.sendbycloud.com/file-sharing-for-photographers" />
@@ -145,7 +139,7 @@ const Photographers = () => {
             ]
           })}
         </script>
-      </Helmet>
+      </PrerenderAwareHelmet>
 
       {/* Background Effect */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
@@ -164,7 +158,7 @@ const Photographers = () => {
               Deliver photos and supporting project files through one clean link. Let clients preview supported images before downloading and keep delivery activity visible.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('photographers_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <a href="/" onClick={() => window.plausible && window.plausible('photographers_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">Deliver Your Photos</span>
               </a>
               <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
@@ -178,8 +172,7 @@ const Photographers = () => {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Activity tracking</span>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <img src={imgSeoLight} alt="SendByCloud File Sharing for Photographers interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover block dark:hidden" />
-              <img src={imgSeoDark} alt="SendByCloud File Sharing for Photographers interface" loading="eager" width="936" height="600" className="w-full h-auto object-cover hidden dark:block" />
+              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.fileSharingPhotographers.light} darkBase={WEBP_1536.fileSharingPhotographers.dark} alt="SendByCloud File Sharing for Photographers interface" priority className="w-full h-auto" />
             </motion.div>
           </motion.div>
         </section>
@@ -207,15 +200,13 @@ const Photographers = () => {
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgRecipLight} alt="Image preview in the browser through a professional SendByCloud link" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgRecipDark} alt="Image preview in the browser through a professional SendByCloud link" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Image preview in the browser through a professional SendByCloud link" lazy className="w-full h-full" />
               </motion.div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgProfLight} alt="Multiple images and documents grouped securely in one delivery package" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgProfDark} alt="Multiple images and documents grouped securely in one delivery package" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.professionalDeliveries.light} darkBase={WEBP_936.professionalDeliveries.dark} alt="Multiple images and documents grouped securely in one delivery package" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h2 className="text-3xl font-bold mb-4">Deliver More Than Photos</h2>
@@ -223,11 +214,11 @@ const Photographers = () => {
                   Include supported images together with PDFs, video, audio and compatible documents when the project requires a complete delivery package.
                 </p>
                 <ul className="text-[15px] text-slate-600 dark:text-[#8b92b3] space-y-2">
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Final photo selections prepared for delivery</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Supporting usage notes</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>PDFs and project documents</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Behind-the-scenes video</li>
-                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[#2e3d8e] dark:bg-blue-400 shrink-0"></div>Audio or campaign assets</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Final photo selections prepared for delivery</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Supporting usage notes</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>PDFs and project documents</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Behind-the-scenes video</li>
+                  <li className="flex items-start gap-2"><div className="mt-1 w-1.5 h-1.5 rounded-full bg-[var(--sbc-primary-600)] dark:bg-blue-400 shrink-0"></div>Audio or campaign assets</li>
                 </ul>
               </motion.div>
             </div>
@@ -249,7 +240,7 @@ const Photographers = () => {
                 { icon: <Activity className="w-6 h-6" />, title: "Keep activity visible", desc: "See genuine recipient views and downloads." }
               ].map((step, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-slate-50 dark:bg-zinc-950 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                     {step.icon}
                   </div>
                   <h3 className="text-xl font-bold mb-2">{step.title}</h3>
@@ -344,7 +335,7 @@ const Photographers = () => {
               Give clients one clean link to preview supported images, download project files and receive the complete delivery.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="/" onClick={() => window.plausible && window.plausible('photographers_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+              <a href="/" onClick={() => window.plausible && window.plausible('photographers_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
                 <span className="relative z-10">Deliver Your Photos</span>
               </a>
             </motion.div>

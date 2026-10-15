@@ -43,7 +43,7 @@ const Downloads = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0a0a0e] text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-hidden pt-24">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#0a0a0e] text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-hidden pt-24">
       <Helmet>
         <title>Downloads | SendByCloud</title>
         <meta name="description" content="Download SendByCloud desktop apps." />

@@ -294,7 +294,7 @@ const DropZone = ({
                                         </button>
                                         <button
                                             onClick={() => navigate('/login')}
-                                            className="flex-1 rounded-xl bg-[#2e3d8e] py-2 text-[12px] font-bold text-white hover:bg-blue-700 transition-colors shadow-sm"
+                                            className="flex-1 rounded-xl bg-[var(--sbc-primary-600)] py-2 text-[12px] font-bold text-white hover:bg-[var(--sbc-primary-700)] transition-colors shadow-sm"
                                         >
                                             Sign In
                                         </button>
@@ -326,7 +326,7 @@ const DropZone = ({
                                     <button
                                         onClick={handleConnectGDrive}
                                         disabled={isGDriveUrlLoading}
-                                        className="bg-[#2e3d8e] hover:bg-blue-700 text-white rounded-xl text-[12px] font-bold px-4 py-2 flex items-center justify-center transition-colors disabled:opacity-50 w-full max-w-[180px]"
+                                        className="bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-xl text-[12px] font-bold px-4 py-2 flex items-center justify-center transition-colors disabled:opacity-50 w-full max-w-[180px]"
                                     >
                                         {isGDriveUrlLoading ? (
                                             <>
@@ -463,7 +463,7 @@ const DropZone = ({
                                         Upload {transferType}
                                     </span>
                                     <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
-                                        Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB.
+                                        Guest: up to 7 GB with 3-day availability. Registered free: 30 GB of usable account storage with 7-day availability.
                                     </span>
                                 </motion.div>
                             )}

@@ -1,0 +1,124 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { JSDOM } from 'jsdom';
+import { StrictMode } from 'react';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
+import { hydrateRoot } from 'react-dom/client';
+import { act } from 'react';
+import { store } from '../store/store';
+import { AppContent, AppProviders } from '../App.jsx';
+import {
+  assertNoObsoletePublicCopy,
+  countMatches,
+} from '../../scripts/prerenderHtmlUtils.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const distDir = path.resolve(__dirname, '../../dist');
+
+const HYDRATION_ROUTES = [
+  {
+    path: '/send-large-files',
+    file: 'send-large-files.html',
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1, breadcrumbList: 1, faqPage: 1 },
+  },
+  {
+    path: '/',
+    file: 'index.html',
+    expected: { footer: 0, h1: 1, main: 1 },
+  },
+  {
+    path: '/blog/how-to-send-files-too-large-for-email',
+    file: 'blog/how-to-send-files-too-large-for-email.html',
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1 },
+  },
+];
+
+function readRouteHtml(routeFile) {
+  return fs.readFileSync(path.join(distDir, routeFile), 'utf8');
+}
+
+function countInDocument(doc, key) {
+  const html = doc.documentElement.outerHTML;
+  return {
+    title: doc.querySelectorAll('title').length,
+    canonical: doc.querySelectorAll('link[rel="canonical"]').length,
+    h1: doc.querySelectorAll('h1').length,
+    footer: doc.querySelectorAll('footer').length,
+    main: doc.querySelectorAll('main').length,
+    jsonLd: doc.querySelectorAll('script[type="application/ld+json"]').length,
+    breadcrumbList: countMatches(html, /"@type"\s*:\s*"BreadcrumbList"/g),
+    faqPage: countMatches(html, /"@type"\s*:\s*"FAQPage"/g),
+  }[key];
+}
+
+describe('public SEO hydration', () => {
+  beforeEach(() => {
+    global.IntersectionObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it.each(HYDRATION_ROUTES)('does not duplicate shell tags after hydration for %s', async (route) => {
+    const html = readRouteHtml(route.file);
+    assertNoObsoletePublicCopy(html, route.path);
+
+    const dom = new JSDOM(html, {
+      url: `https://www.sendbycloud.com${route.path}`,
+      runScripts: 'outside-only',
+      resources: 'usable',
+    });
+
+    global.window = dom.window;
+    global.document = dom.window.document;
+    global.navigator = dom.window.navigator;
+    global.HTMLElement = dom.window.HTMLElement;
+    global.Node = dom.window.Node;
+    dom.window.matchMedia =
+      dom.window.matchMedia ||
+      (() => ({
+        matches: false,
+        media: '',
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+    delete globalThis.__SEND_BY_CLOUD_SSR__;
+
+    const root = dom.window.document.getElementById('root');
+    expect(root).toBeTruthy();
+
+    const before = {};
+    for (const key of Object.keys(route.expected)) {
+      before[key] = countInDocument(dom.window.document, key);
+    }
+
+    await act(async () => {
+      hydrateRoot(
+        root,
+        <StrictMode>
+          <Provider store={store}>
+            <MemoryRouter initialEntries={[route.path]}>
+              <AppProviders>
+                <AppContent />
+              </AppProviders>
+            </MemoryRouter>
+          </Provider>
+        </StrictMode>
+      );
+    });
+
+    for (const [key, count] of Object.entries(route.expected)) {
+      const after = countInDocument(dom.window.document, key);
+      expect(after).toBe(count);
+      expect(after).toBe(before[key]);
+    }
+  });
+});

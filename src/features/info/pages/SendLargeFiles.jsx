@@ -1,15 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Helmet } from 'react-helmet-async';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { ChevronDown, UploadCloud, Link as LinkIcon, Send, CheckCircle } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
-import imgProfLight from '../../../assets/send-large-files-professional-deliveries.webp';
-import imgProfDark from '../../../assets/send-large-files-professional-deliveries-dark.webp';
-import imgVideoLight from '../../../assets/send-large-files-video-preview.webp';
-import imgVideoDark from '../../../assets/send-large-files-video-preview-dark.webp';
-import imgRecipLight from '../../../assets/send-large-files-recipient-experience.webp';
-import imgRecipDark from '../../../assets/send-large-files-recipient-experience-dark.webp';
+import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
+import { WEBP_936 } from '../../../shared/utils/websiteWebpAssets';
 
 const FAQItem = ({ question, answer }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -57,17 +53,88 @@ const SendLargeFiles = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden pt-24">
-      <Helmet>
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
+      <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/send-large-files">
         <title>Send Large Files Online Securely | SendByCloud</title>
         <meta name="description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
         <meta property="og:title" content="Send Large Files Online Securely | SendByCloud" />
         <meta property="og:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
+        <meta property="og:url" content="https://www.sendbycloud.com/send-large-files" />
         <meta name="twitter:title" content="Send Large Files Online Securely | SendByCloud" />
         <meta name="twitter:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
+        <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:type" content="image/png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-files" />
         <meta name="robots" content="index, follow" />
-      </Helmet>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.sendbycloud.com/" },
+              { "@type": "ListItem", "position": 2, "name": "Send Large Files", "item": "https://www.sendbycloud.com/send-large-files" }
+            ]
+          }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How can I send a file that is too large for email?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Upload the file to SendByCloud, create a sharing link and send that link to your recipient. This avoids trying to attach the large file directly to an email." }
+              },
+              {
+                "@type": "Question",
+                "name": "What size files can I send with SendByCloud?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I preview my files before sharing them?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Senders can preview supported content after upload and check the delivery before sharing the link. Recipients can also preview supported files before downloading." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I send large video files?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can upload and share large video files through a transfer link. Supported videos can also be processed for online preview." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I protect a large-file transfer with a password?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. Password protection can be added to a transfer so recipients must enter the correct password before accessing the shared files." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can a file-sharing link expire automatically?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can apply an expiry to a transfer so the link remains active only for the selected period." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I allow only one download?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. The one-time download option can make the transfer unavailable after the permitted download has been used." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I prevent recipients from downloading a shared file?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Yes. For supported preview formats, you can disable the download option and share the file for online preview. This removes the normal download button, although it cannot prevent screen capture or every possible method of copying content." }
+              },
+              {
+                "@type": "Question",
+                "name": "Does the recipient need a SendByCloud account?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Recipients can access a shared transfer link without creating an account, subject to any password or access controls applied by the sender." }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I see whether a transfer was accessed?",
+                "acceptedAnswer": { "@type": "Answer", "text": "Registered users can use transfer analytics to review activity associated with their shared deliveries." }
+              }
+            ]
+          }) }} />
+      </PrerenderAwareHelmet>
 
       {/* Ambient Glow */}
       <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
@@ -80,10 +147,10 @@ const SendLargeFiles = () => {
               Send Large Files Online <em className="italic text-[#2e3d8e] font-semibold pr-2">with Confidence</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-              Send and share large files securely with SendByCloud. Upload a single file up to 30 GB, or send multiple files together in transfers of up to 10 GB. Fast, professional, and built for your biggest projects.
+              Send and share large files securely with SendByCloud. Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
+              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
                 <span className="relative z-10 flex items-center gap-2">Send Large Files</span>
               </Link>
             </motion.div>
@@ -120,7 +187,7 @@ const SendLargeFiles = () => {
                 { icon: <CheckCircle />, title: "4. Deliver", desc: "Your recipient gets a professional download page." }
               ].map((step, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-white dark:bg-zinc-900 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[#2e3d8e]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
                     {step.icon}
                   </div>
                   <h3 className="text-xl font-bold mb-2">{step.title}</h3>
@@ -130,7 +197,7 @@ const SendLargeFiles = () => {
             </div>
             
             <motion.div variants={itemVariants} className="mt-12 text-center">
-              <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+              <Link to="/" className="inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
                 Upload and Share Your Files
               </Link>
             </motion.div>
@@ -146,8 +213,8 @@ const SendLargeFiles = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
-                { title: "Up to 30GB per file", desc: "Send massive individual files without splitting them up." },
-                { title: "10GB multi-file transfers", desc: "Send entire project directories in one go." },
+                { title: "Guest free transfers up to 7GB", desc: "Create a guest delivery link with a three-day expiry." },
+                { title: "Registered free transfers up to 30GB", desc: "Use a registered free delivery with a seven-day expiry." },
                 { title: "Preview before sharing", desc: "Preview supported files after upload and confirm the delivery before sharing the link." },
                 { title: "Password protection", desc: "Keep your sensitive deliveries secure with custom passwords." },
                 { title: "Custom expiry", desc: "Set links to expire when you want them to." },
@@ -180,15 +247,13 @@ const SendLargeFiles = () => {
                 </Link>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgProfLight} alt="Secure delivery of large creative project files through SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgProfDark} alt="Secure delivery of large creative project files through SendByCloud" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.professionalDeliveries.light} darkBase={WEBP_936.professionalDeliveries.dark} alt="Secure delivery of large creative project files through SendByCloud" lazy className="w-full h-full" />
               </motion.div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
               <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgVideoLight} alt="Large video file delivered securely for online preview" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgVideoDark} alt="Large video file delivered securely for online preview" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Large video file delivered securely for online preview" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h3 className="text-3xl font-bold mb-4">Large Video Delivery</h3>
@@ -206,8 +271,7 @@ const SendLargeFiles = () => {
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
-                <img src={imgRecipLight} alt="Secure recipient page with file previews and download controls" loading="lazy" width="936" height="600" className="w-full h-full object-cover block dark:hidden" />
-                <img src={imgRecipDark} alt="Secure recipient page with file previews and download controls" loading="lazy" width="936" height="600" className="w-full h-full object-cover hidden dark:block" />
+                <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Secure recipient page with file previews and download controls" lazy className="w-full h-full" />
               </motion.div>
             </div>
           </motion.div>
@@ -227,7 +291,7 @@ const SendLargeFiles = () => {
               />
               <FAQItem 
                 question="What size files can I send with SendByCloud?" 
-                answer="Guest use is currently available up to 7GB on a temporary basis. Registered free accounts currently receive 30GB of storage during the beta or introductory period. SendByCloud supports a single file up to 30GB and multiple-file transfers up to 10GB, subject to the applicable account limits."
+                answer="Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry."
               />
               <FAQItem 
                 question="Can I preview my files before sharing them?" 
@@ -272,10 +336,10 @@ const SendLargeFiles = () => {
               Start sending large files
             </motion.h2>
             <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
-              Move beyond email attachment limits and deliver your files through a secure, professional sharing link. Guest users can send files without registration, with temporary guest use currently available up to 7GB. Registered free users currently receive 30GB of storage during the beta or introductory period.
+              Move beyond email attachment limits and deliver your files through a secure, professional sharing link. Guest free transfers support up to 7GB with a 3-day expiry, while registered free transfers support up to 30GB with a 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[#2e3d8e] hover:bg-[#1f295e] dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-[16px] font-semibold rounded-xl transition-all">
+              <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
                 <span className="relative z-10">Send Your Files</span>
               </Link>
               <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-blue-600 dark:hover:border-[#4f6ef7] text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">

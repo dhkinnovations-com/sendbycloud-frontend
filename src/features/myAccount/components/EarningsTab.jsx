@@ -315,7 +315,7 @@ const EarningsTab = () => {
                                         <tr key={tx.id} className="hover:bg-gray-50/50 dark:hover:bg-zinc-800/40 transition-colors group">
                                             <td className="px-8 py-6">
                                                 <div className="flex items-center gap-4">
-                                                    <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center group-hover:bg-[#2e3d8e] transition-colors">
+                                                    <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center group-hover:bg-[var(--sbc-primary-600)] transition-colors">
                                                         <CreditCard className="w-5 h-5 text-[#2e3d8e] group-hover:text-white" />
                                                     </div>
                                                     <div>
