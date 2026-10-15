@@ -541,10 +541,6 @@ html.dark .message-box { border-color: rgba(255, 255, 255, 0.05); }
 }
 .file-row .file-remove:hover { background: var(--sbc-gray-100); color: var(--sbc-error); }
 
-/* ==========================================================================
-   Dropdown / Select
-   ========================================================================== */
-
 .select-wrap { position: relative; width: 220px; }
 .select {
   appearance: none;
