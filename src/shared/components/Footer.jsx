@@ -35,6 +35,7 @@ const Footer = () => {
                         <div className="flex flex-col gap-3 w-full lg:max-w-[140px]">
                             <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900 dark:text-white">Product</h4>
                             <ul className="flex flex-col gap-2">
+                                <li><Link to="/pricing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Plans & Pricing</Link></li>
                                 <li><a href="https://www.sendbycloud.com/send-large-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Files</a></li>
                                 <li><a href="https://www.sendbycloud.com/secure-file-sharing" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Secure File Sharing</a></li>
                                 <li><a href="https://www.sendbycloud.com/send-large-video-files" className="text-slate-500 hover:text-slate-900 dark:text-gray-400 dark:hover:text-white text-[13px] font-medium transition-colors">Send Large Video Files</a></li>

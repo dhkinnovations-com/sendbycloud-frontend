@@ -95,7 +95,9 @@ export const baseApi = createApi({
     "Bg",
     "Contacts",
     "Referrals",
-    "ReferralInvites"
+    "ReferralInvites",
+    "Subscription",
+    "Payments"
   ]
 });
 

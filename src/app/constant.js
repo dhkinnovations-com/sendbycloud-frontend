@@ -13,5 +13,7 @@ export const report_url = "/api/report";
 export const contact_url = "/api/contact";
 export const contacts_url = "/api/contacts";
 export const referral_url = "/api/referrals";
+export const payments_url = "/api/payments";
 export const GOOGLE_API_KEY = "AIzaSyCG3gSEL-_cQJfaFIoZlWGJ-yDDOEKSgmY";
 export const GOOGLE_APP_ID = "21964688456-u9brp6uf9dg2apofpc783hrabmu4ipa0.apps.googleusercontent.com";
+export const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "";

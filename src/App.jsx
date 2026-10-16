@@ -53,6 +53,7 @@ import ExpireAndOneTimeDownload from './features/info/pages/ExpireAndOneTimeDown
 import BlogIndex from './features/info/pages/blog/BlogIndex';
 import BlogArticleRouter from './features/info/pages/blog/BlogArticleRouter';
 import AuthorSendByCloudTeam from './features/info/pages/blog/AuthorSendByCloudTeam';
+import PricingPage from './features/payments/pages/PricingPage';
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 export const AppProviders = ({ children, helmetContext }) => (
@@ -177,6 +178,8 @@ export const AppContent = () => {
           <Route path="/video-file-sharing" element={<VideoFileSharing />} />
           <Route path="/password-protected-file-sharing" element={<PasswordProtectedFileSharing />} />
           <Route path="/expire-and-one-time-download" element={<ExpireAndOneTimeDownload />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/plans" element={<PricingPage />} />
           <Route path="/blog" element={<BlogIndex />} />
           <Route path="/blog/:slug" element={<BlogArticleRouter />} />
           <Route path="/authors/sendbycloud-team" element={<AuthorSendByCloudTeam />} />

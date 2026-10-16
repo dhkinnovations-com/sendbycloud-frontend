@@ -30,6 +30,7 @@ import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
+    { name: "Pricing", path: "/pricing" },
     { name: "Features", path: "/secure-file-sharing" },
     { name: "Solutions", path: "/file-sharing-for-video-editors" },
     { name: "Blog", path: "/blog" },

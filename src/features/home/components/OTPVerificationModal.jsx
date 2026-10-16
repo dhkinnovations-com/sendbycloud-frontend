@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, X, ArrowRight, RefreshCw } from 'lucide-react';
+import { SbcButton } from '../../../shared/components/sbc';
 
 const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, error }) => {
     const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -152,14 +153,17 @@ const OTPVerificationModal = ({ email, onVerify, onCancel, onResend, isLoading, 
                     </p>
                 )}
 
-                <button
+                <SbcButton
                     type="submit"
+                    size="md"
+                    fullWidth
                     disabled={!isComplete || isLoading}
-                    className="w-full bg-[var(--sbc-primary-600)] dark:bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:hover:bg-[var(--sbc-primary-700)] disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-full py-3 sm:py-3.5 font-bold text-[14px] sm:text-[15px] shadow-lg shadow-[#2e3d8e]/20 dark:shadow-blue-900/40 transition-all flex items-center justify-center gap-2 group mb-4 sm:mb-5 cursor-pointer"
+                    loading={isLoading}
+                    className="!h-[46px] sm:!h-[48px] !text-[14px] sm:!text-[15px] group mb-4 sm:mb-5"
                 >
-                    Verify
+                    <span>Verify</span>
                     <ArrowRight className="w-4.5 h-4.5 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
-                </button>
+                </SbcButton>
 
                 <div className="text-[12px] sm:text-[13px] font-bold text-gray-500 dark:text-zinc-400 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 mt-2">
                     <span>Didn't receive the email?</span>
