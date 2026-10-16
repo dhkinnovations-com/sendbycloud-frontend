@@ -16,4 +16,4 @@ export const referral_url = "/api/referrals";
 export const payments_url = "/api/payments";
 export const GOOGLE_API_KEY = "AIzaSyCG3gSEL-_cQJfaFIoZlWGJ-yDDOEKSgmY";
 export const GOOGLE_APP_ID = "21964688456-u9brp6uf9dg2apofpc783hrabmu4ipa0.apps.googleusercontent.com";
-export const STRIPE_PUBLISHABLE_KEY = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
+export const STRIPE_PUBLISHABLE_KEY = "pk_test_51UABnf61OREw6CSGqo0zkjsViToV9mqEF8iqAiQP6KysCZzaGZ6Dffp7EyvffFYwTd6f3HUYdbZG7RuwB6PooFHu00l0aBeF7s"
