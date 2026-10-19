@@ -204,7 +204,9 @@ const Home = () => {
     const [recipientInput, setRecipientInput] = useState('');
     const [recipientError, setRecipientError] = useState(false);
     const [senderError, setSenderError] = useState(false);
-    const [isMobile] = useState(() => window.innerWidth < 640);
+    const [isMobile] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth < 640 : true
+    );
     const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
@@ -213,7 +215,16 @@ const Home = () => {
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
-    const [hasAgreed, setHasAgreed] = useState(true);
+    // Sync read so first paint (and SSR) can show the terms gate without waiting on useEffect.
+    // Default false on the server so prerendered HTML includes the LCP terms card for first visits.
+    const [hasAgreed, setHasAgreed] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        try {
+            return window.localStorage.getItem('sbc_agreed_to_terms') === 'true';
+        } catch {
+            return false;
+        }
+    });
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
     const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
@@ -224,12 +235,6 @@ const Home = () => {
     const handleImportDone = () => { };
     const handleImportCancelRef = useRef(null);
 
-    useEffect(() => {
-        const agreed = localStorage.getItem('sbc_agreed_to_terms');
-        if (!agreed) {
-            setHasAgreed(false);
-        }
-    }, []);
     useEffect(() => {
         if (!hasFiles) {
             setExpiryWarningDays(null);
@@ -830,10 +835,11 @@ const Home = () => {
                     )}
 
                     <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none py-8 md:py-0">
+                        {/* initial={false}: never paint LCP content at opacity:0 (SSR used to emit invisible HTML). */}
                         <motion.div
-                            initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
+                            initial={false}
                             animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.4, ease: "easeOut" }}
+                            transition={{ duration: isMobile ? 0 : 0.4, ease: "easeOut" }}
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
                             <div className={`w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`}>

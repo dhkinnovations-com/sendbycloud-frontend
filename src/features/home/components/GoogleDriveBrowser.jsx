@@ -11,11 +11,36 @@ const GoogleDriveBrowser = ({ onClose, onSelect }) => {
             onClose();
         };
 
-        const initGooglePicker = () => {
-            if (window.gapi) {
+        const loadGoogleApiScript = () =>
+            new Promise((resolve, reject) => {
+                if (window.gapi) {
+                    resolve();
+                    return;
+                }
+                const existing = document.querySelector('script[data-sbc-gapi]');
+                if (existing) {
+                    existing.addEventListener('load', () => resolve());
+                    existing.addEventListener('error', () => reject(new Error('Failed to load Google API')));
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = 'https://apis.google.com/js/api.js';
+                script.async = true;
+                script.dataset.sbcGapi = 'true';
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error('Failed to load Google API'));
+                document.head.appendChild(script);
+            });
+
+        const initGooglePicker = async () => {
+            try {
+                await loadGoogleApiScript();
+                if (!window.gapi) {
+                    throw new Error('Google API unavailable');
+                }
                 window.gapi.load('picker', { callback: onPickerApiLoad });
-            } else {
-                handleError('Google API script not loaded. Please refresh the page.');
+            } catch (err) {
+                handleError(err.message || 'Google API script not loaded. Please refresh the page.');
             }
         };
 
