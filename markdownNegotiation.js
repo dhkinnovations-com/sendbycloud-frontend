@@ -213,7 +213,10 @@ export function htmlToMarkdown(html, opts = {}) {
   return `${header}${bodyMd}${jsonLdBlock}`.trim() + '\n';
 }
 
-export function markdownResponse(markdown, { status = 200, cacheControl } = {}) {
+export function markdownResponse(
+  markdown,
+  { status = 200, cacheControl, linkHeader } = {}
+) {
   const body = String(markdown || '');
   const headers = {
     'Content-Type': 'text/markdown; charset=utf-8',
@@ -221,6 +224,9 @@ export function markdownResponse(markdown, { status = 200, cacheControl } = {}) 
     Vary: 'Accept',
     'Cache-Control': cacheControl || 'public, max-age=0, must-revalidate',
   };
+  if (linkHeader) {
+    headers.Link = linkHeader;
+  }
   return new Response(body, { status, headers });
 }
 

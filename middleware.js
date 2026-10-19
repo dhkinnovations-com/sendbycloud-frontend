@@ -5,6 +5,7 @@ import {
   markdownResponse,
   SKIP_HEADER,
 } from './markdownNegotiation.js';
+import { AGENT_DISCOVERY_LINK_HEADER } from './agentDiscoveryHeaders.js';
 
 const SITE_ORIGIN = 'https://www.sendbycloud.com';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.jpg`;
@@ -163,6 +164,7 @@ async function serveMarkdownForRequest(request) {
       return markdownResponse(htmlToMarkdown(html, { pageUrl }), {
         status: 200,
         cacheControl: 'public, max-age=0, must-revalidate',
+        linkHeader: AGENT_DISCOVERY_LINK_HEADER,
       });
     }
   }
@@ -170,7 +172,7 @@ async function serveMarkdownForRequest(request) {
   if (!htmlRes.ok) {
     return markdownResponse(
       `# Unavailable\n\nCould not load HTML for ${pageUrl}.\n`,
-      { status: htmlRes.status }
+      { status: htmlRes.status, linkHeader: AGENT_DISCOVERY_LINK_HEADER }
     );
   }
 
@@ -178,6 +180,7 @@ async function serveMarkdownForRequest(request) {
   return markdownResponse(htmlToMarkdown(html, { pageUrl }), {
     status: 200,
     cacheControl: 'public, max-age=0, must-revalidate',
+    linkHeader: AGENT_DISCOVERY_LINK_HEADER,
   });
 }
 
@@ -229,6 +232,8 @@ export default async function middleware(request) {
   }
 
   if (!isTransferSlug(slug)) {
+    // Homepage HTML Link headers come from vercel.json; middleware only
+    // injects them on markdown responses above.
     return;
   }
 

@@ -1,5 +1,77 @@
 {
   "buildCommand": "npm run build",
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</.well-known/api-catalog>; rel=\"api-catalog\"; type=\"application/linkset+json\"; title=\"SendByCloud API catalog\", </.well-known/ai-catalog.json>; rel=\"service-desc\"; type=\"application/ai-catalog+json\"; title=\"AI resource catalog\", </about>; rel=\"service-doc\"; type=\"text/html\"; title=\"About SendByCloud\", </llms.txt>; rel=\"describedby\"; type=\"text/markdown\"; title=\"LLM site summary\", </.well-known/ard.json>; rel=\"service-meta\"; type=\"application/json\"; title=\"Agent resource discovery manifest\", </sitemap.xml>; rel=\"describedby\"; type=\"application/xml\"; title=\"Sitemap\""
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "</.well-known/api-catalog>; rel=\"api-catalog\"; type=\"application/linkset+json\"; title=\"SendByCloud API catalog\", </.well-known/ai-catalog.json>; rel=\"service-desc\"; type=\"application/ai-catalog+json\"; title=\"AI resource catalog\", </about>; rel=\"service-doc\"; type=\"text/html\"; title=\"About SendByCloud\", </llms.txt>; rel=\"describedby\"; type=\"text/markdown\"; title=\"LLM site summary\", </.well-known/ard.json>; rel=\"service-meta\"; type=\"application/json\"; title=\"Agent resource discovery manifest\", </sitemap.xml>; rel=\"describedby\"; type=\"application/xml\"; title=\"Sitemap\""
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/api-catalog",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/linkset+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/ai-catalog.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/ai-catalog+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/ard.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/send-large-files",
