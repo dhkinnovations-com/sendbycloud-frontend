@@ -3,7 +3,9 @@ import {
     useRef,
     useEffect,
     useMemo,
-    useCallback
+    useCallback,
+    lazy,
+    Suspense,
 } from 'react';
 import {
     useParams,
@@ -35,7 +37,12 @@ import { useWhoamiQuery } from '../../auth/api/auth';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
-import { PreviewModal } from '../../../shared/components/PreviewModal';
+
+const PreviewModal = lazy(() =>
+    import('../../../shared/components/PreviewModal').then((m) => ({
+        default: m.PreviewModal ?? m.default,
+    }))
+);
 
 // Components
 import SettingsModal from '../components/SettingsModal';
@@ -1148,27 +1155,31 @@ const Home = () => {
                         </div>
                     )}
 
-                    <PreviewModal
-                        isOpen={isPreviewOpen}
-                        onClose={() => setIsPreviewOpen(false)}
-                        files={transferId && transferData ? (transferData.files?.length > 0 ? transferData.files : transferData.transferDetails?.files || []) : uploadedFiles}
-                        transferId={transferId}
-                        totalSizeOverride={transferId && transferData ? (transferData.transferDetails?.totalSize || transferData.totalSize) : null}
-                        onPreview={handlePreview}
-                        onDownload={transferId ? handleDownload : null}
-                        isDownloadAble={transferId && isRestrictedToDownload}
-                        password={verifiedPassword}
-                        isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
-                        onRemoveFile={transferId ? null : removeFile}
-                        status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}
-                        uploadType={
-                            transferId && transferData
-                                ? (transferData.transferDetails?.uploadType || transferData.uploadType || '')
-                                : transferType === 'video'
-                                    ? 'Videos'
-                                    : 'File'
-                        }
-                    />
+                    {isPreviewOpen && (
+                        <Suspense fallback={null}>
+                            <PreviewModal
+                                isOpen={isPreviewOpen}
+                                onClose={() => setIsPreviewOpen(false)}
+                                files={transferId && transferData ? (transferData.files?.length > 0 ? transferData.files : transferData.transferDetails?.files || []) : uploadedFiles}
+                                transferId={transferId}
+                                totalSizeOverride={transferId && transferData ? (transferData.transferDetails?.totalSize || transferData.totalSize) : null}
+                                onPreview={handlePreview}
+                                onDownload={transferId ? handleDownload : null}
+                                isDownloadAble={transferId && isRestrictedToDownload}
+                                password={verifiedPassword}
+                                isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
+                                onRemoveFile={transferId ? null : removeFile}
+                                status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}
+                                uploadType={
+                                    transferId && transferData
+                                        ? (transferData.transferDetails?.uploadType || transferData.uploadType || '')
+                                        : transferType === 'video'
+                                            ? 'Videos'
+                                            : 'File'
+                                }
+                            />
+                        </Suspense>
+                    )}
 
 
                     <AnimatePresence>

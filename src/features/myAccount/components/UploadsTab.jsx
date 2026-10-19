@@ -1,6 +1,8 @@
 import {
     useState,
-    useEffect
+    useEffect,
+    lazy,
+    Suspense,
 } from 'react';
 import {
     Search,
@@ -25,12 +27,16 @@ import {
     KeyRound
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import PreviewModal from '../../../shared/components/PreviewModal';
 import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
+
+const PreviewModal = lazy(() =>
+    import('../../../shared/components/PreviewModal').then((m) => ({
+        default: m.default ?? m.PreviewModal,
+    }))
+);
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import ChangeTransferPasswordModal from '../../../shared/components/ChangeTransferPasswordModal';
 import { SbcIconButton } from '../../../shared/components/sbc';
-// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     useAllUploadsQuery,
@@ -50,16 +56,13 @@ const UploadsTab = () => {
     const navigate = useNavigate();
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
-    // eslint-disable-next-line no-unused-vars
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState(null);
     const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
     const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
-    // eslint-disable-next-line no-unused-vars
     const [copiedLink, setCopiedLink] = useState('');
     const [copiedLinkId, setCopiedLinkId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
-    // eslint-disable-next-line no-unused-vars
     const [activeSubTab, setActiveSubTab] = useState('all');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
@@ -68,7 +71,6 @@ const UploadsTab = () => {
     const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
     const [selectedUploadForPassword, setSelectedUploadForPassword] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
-    // eslint-disable-next-line no-unused-vars
     const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
@@ -785,15 +787,19 @@ const UploadsTab = () => {
                     )}
                 </div>
             )}
-            <PreviewModal
-                isOpen={isPreviewOpen}
-                onClose={() => setIsPreviewOpen(false)}
-                files={specificUploadData?.data?.files || selectedUpload?.files || []}
-                transferId={selectedUpload?.shortId}
-                password={selectedUpload?.password}
-                isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
-                status={selectedUpload?.status}
-            />
+            {isPreviewOpen && (
+                <Suspense fallback={null}>
+                    <PreviewModal
+                        isOpen={isPreviewOpen}
+                        onClose={() => setIsPreviewOpen(false)}
+                        files={specificUploadData?.data?.files || selectedUpload?.files || []}
+                        transferId={selectedUpload?.shortId}
+                        password={selectedUpload?.password}
+                        isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
+                        status={selectedUpload?.status}
+                    />
+                </Suspense>
+            )}
 
             <LinkCopiedModal
                 isOpen={isCopyModalOpen}

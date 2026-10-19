@@ -24,12 +24,9 @@ const PrivacyBanner = () => {
     };
 
     useEffect(() => {
-        const consent = getCookie('sbc_cookie_consent');
-        if (!consent) {
-            const timer = setTimeout(() => {
-                setIsVisible(true);
-            }, 1000);
-            return () => clearTimeout(timer);
+        // Show immediately so the banner cannot inflate LCP by an artificial delay.
+        if (!getCookie('sbc_cookie_consent')) {
+            setIsVisible(true);
         }
     }, []);
 

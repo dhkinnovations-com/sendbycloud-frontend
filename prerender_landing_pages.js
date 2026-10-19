@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer } from 'vite';
 import React from 'react';
-import { renderToString } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
 import {
   assertNoObsoletePublicCopy,
@@ -11,6 +11,17 @@ import {
   partitionSeoTagsFromAppHtml,
   markManagedHeadTags,
 } from './scripts/prerenderHtmlUtils.js';
+
+/** Wait for lazy() routes to resolve so prerendered HTML is complete. */
+async function renderToHtml(element) {
+  const stream = await renderToReadableStream(element, {
+    onError(error) {
+      console.error('SSR render error:', error);
+    },
+  });
+  await stream.allReady;
+  return await new Response(stream).text();
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, 'dist');
@@ -115,7 +126,7 @@ async function prerender() {
 
       const helmetContext = {};
 
-      const componentHtml = renderToString(
+      const componentHtml = await renderToHtml(
         React.createElement(
           Provider,
           { store },

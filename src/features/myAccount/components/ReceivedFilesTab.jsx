@@ -1,5 +1,5 @@
 //
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import {
     Search,
     Trash2,
@@ -19,8 +19,13 @@ import { RestrictedDownload } from '../../../shared/components/icons/RestrictedD
  
 // eslint-disable-next-line no-unused-vars
 import googleDrivePng from '../../../assets/google-drive.png';
-import PreviewModal from '../../../shared/components/PreviewModal';
 import { SbcAvatarRow, SbcIconButton } from '../../../shared/components/sbc';
+
+const PreviewModal = lazy(() =>
+    import('../../../shared/components/PreviewModal').then((m) => ({
+        default: m.default ?? m.PreviewModal,
+    }))
+);
 import { displayNameFromSender } from '../../../shared/utils/getInitials';
  
 // eslint-disable-next-line no-unused-vars
@@ -529,16 +534,20 @@ const ReceivedFilesTab = () => {
                 </div>
             )}
 
-            <PreviewModal
-                isOpen={isPreviewOpen}
-                onClose={() => setIsPreviewOpen(false)}
-                files={selectedFile?.files || []}
-                transferId={selectedFile?.shortId}
-                isDriveTransfer={selectedFile?.importedFrom === 'Google Drive'}
-                password={selectedFile?.password}
-                isDownloadAble={selectedFile?.isDownloadAble || false}
-                status={selectedFile?.status}
-            />
+            {isPreviewOpen && (
+                <Suspense fallback={null}>
+                    <PreviewModal
+                        isOpen={isPreviewOpen}
+                        onClose={() => setIsPreviewOpen(false)}
+                        files={selectedFile?.files || []}
+                        transferId={selectedFile?.shortId}
+                        isDriveTransfer={selectedFile?.importedFrom === 'Google Drive'}
+                        password={selectedFile?.password}
+                        isDownloadAble={selectedFile?.isDownloadAble || false}
+                        status={selectedFile?.status}
+                    />
+                </Suspense>
+            )}
 
         </div>
     );

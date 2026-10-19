@@ -1,7 +1,9 @@
 import {
     useState,
     useRef,
-    useEffect
+    useEffect,
+    lazy,
+    Suspense,
 } from 'react';
 import {
     Search,
@@ -22,8 +24,13 @@ import {
     useAllVideosQuery,
     useDeleteVideoMutation
 } from '../api/myVideos';
-import PreviewModal from '../../../shared/components/PreviewModal';
 import { SbcIconButton } from '../../../shared/components/sbc';
+
+const PreviewModal = lazy(() =>
+    import('../../../shared/components/PreviewModal').then((m) => ({
+        default: m.default ?? m.PreviewModal,
+    }))
+);
 import {
     BASE_URL,
     home_url
@@ -589,16 +596,18 @@ const VideosTab = () => {
                 });
 
                 return (
-                    <PreviewModal
-                        isOpen={true}
-                        onClose={() => setSelectedVideoIndex(null)}
-                        files={files}
-                        transferId={video.shortId || video.id}
-                        isDownloadAble={false} // The owner can always download their own files
-                        password={video.password}
-                        isDriveTransfer={video.importedFrom === 'Google Drive'}
-                        status={video?.status}
-                    />
+                    <Suspense fallback={null}>
+                        <PreviewModal
+                            isOpen={true}
+                            onClose={() => setSelectedVideoIndex(null)}
+                            files={files}
+                            transferId={video.shortId || video.id}
+                            isDownloadAble={false} // The owner can always download their own files
+                            password={video.password}
+                            isDriveTransfer={video.importedFrom === 'Google Drive'}
+                            status={video?.status}
+                        />
+                    </Suspense>
                 );
             })()}
 
