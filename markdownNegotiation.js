@@ -22,6 +22,20 @@ export function prefersMarkdown(accept) {
   return mdQ >= htmlQ;
 }
 
+/**
+ * Cloudflare-style `.md` URLs → HTML pathname to convert.
+ * `/index.md` → `/`, `/about.md` → `/about`, `/blog/foo.md` → `/blog/foo`
+ * @returns {string | null} html pathname, or null if not a `.md` document URL
+ */
+export function resolveMarkdownDocumentPath(pathname) {
+  const raw = String(pathname || '');
+  if (!/\.md$/i.test(raw)) return null;
+  let path = raw.replace(/\.md$/i, '');
+  if (path.endsWith('/index')) path = path.slice(0, -'/index'.length);
+  if (!path || path === '/') return '/';
+  return path.replace(/\/+$/, '') || '/';
+}
+
 /** Paths that should never be converted (static assets / agent discovery files). */
 export function shouldSkipMarkdownPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
@@ -29,10 +43,39 @@ export function shouldSkipMarkdownPath(pathname) {
   if (path.startsWith('/.well-known/')) return true;
   if (path.startsWith('/assets/')) return true;
   if (path.startsWith('/my-account')) return true;
+  // Cloudflare-style page.md twins are markdown documents, not static assets.
+  if (resolveMarkdownDocumentPath(path)) return false;
   // Files with extensions (except trailing .html rewrite targets handled as pages)
   const last = path.split('/').pop() || '';
   if (last.includes('.') && !last.endsWith('.html')) return true;
   return false;
+}
+
+/** Rewrite same-site page hrefs to `.md` twins (Cloudflare agent-nav style). */
+export function toMarkdownHref(href, { siteOrigin = 'https://www.sendbycloud.com' } = {}) {
+  const raw = String(href || '').trim();
+  if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:')) {
+    return raw;
+  }
+  if (/^(javascript|data):/i.test(raw)) return raw;
+
+  let url;
+  try {
+    url = new URL(raw, siteOrigin);
+  } catch {
+    return raw;
+  }
+  if (url.origin !== siteOrigin) return raw;
+  if (url.pathname.startsWith('/.well-known/')) return raw;
+  if (url.pathname === '/llms.txt' || url.pathname === '/robots.txt') return raw;
+  if (/\.[a-z0-9]+$/i.test(url.pathname) && !/\.html?$/i.test(url.pathname)) {
+    return raw;
+  }
+
+  let path = url.pathname.replace(/\/+$/, '') || '/';
+  if (path.endsWith('.html')) path = path.slice(0, -5) || '/';
+  const mdPath = path === '/' ? '/index.md' : `${path}.md`;
+  return `${mdPath}${url.search}${url.hash}`;
 }
 
 export function estimateMarkdownTokens(text) {
@@ -114,7 +157,7 @@ function preprocessHtml(html) {
   return out;
 }
 
-function convertFragment(html) {
+function convertFragment(html, { mdLinks = false, siteOrigin } = {}) {
   let out = String(html || '');
 
   // Headings
@@ -123,13 +166,14 @@ function convertFragment(html) {
     return text ? `\n\n${'#'.repeat(Number(level))} ${text}\n\n` : '\n\n';
   });
 
-  // Links
+  // Links (optionally rewritten to .md twins for Cloudflare-style agent navigation)
   out = out.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (full, attrs, inner) => {
     const href = extractAttr(attrs, 'href');
     const text = stripTags(inner) || href;
     if (!text) return '';
     if (!href || href.startsWith('javascript:')) return text;
-    return `[${text}](${href})`;
+    const linkHref = mdLinks ? toMarkdownHref(href, { siteOrigin }) : href;
+    return `[${text}](${linkHref})`;
   });
 
   // Images (skip inline data URIs — they waste agent tokens)
@@ -176,9 +220,10 @@ function convertFragment(html) {
 /**
  * Convert an HTML document into agent-friendly Markdown with YAML frontmatter.
  * @param {string} html
- * @param {{ pageUrl?: string }} [opts]
+ * @param {{ pageUrl?: string, mdLinks?: boolean, siteOrigin?: string }} [opts]
  */
 export function htmlToMarkdown(html, opts = {}) {
+  const siteOrigin = opts.siteOrigin || 'https://www.sendbycloud.com';
   const title =
     stripTags((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '') ||
     extractMeta(html, { property: 'og:title' });
@@ -197,7 +242,10 @@ export function htmlToMarkdown(html, opts = {}) {
   frontmatterLines.push('---', '');
 
   const bodyHtml = preprocessHtml(html);
-  let bodyMd = convertFragment(bodyHtml);
+  let bodyMd = convertFragment(bodyHtml, {
+    mdLinks: Boolean(opts.mdLinks),
+    siteOrigin,
+  });
   if (!bodyMd && title) {
     bodyMd = `# ${title}\n\n${description || ''}`.trim();
   }
@@ -208,9 +256,14 @@ export function htmlToMarkdown(html, opts = {}) {
     jsonLdBlock = `\n\n\`\`\`json\n${jsonLd.join('\n')}\n\`\`\`\n`;
   }
 
+  let footer = '';
+  if (opts.pageUrl) {
+    footer = `\n\n---\n\n*This is a markdown version of [${opts.pageUrl}](${opts.pageUrl}) for AI/LLM consumption.*\n`;
+  }
+
   const hasFrontmatter = frontmatterLines.length > 3; // --- + fields + ---
   const header = hasFrontmatter ? `${frontmatterLines.join('\n')}\n` : '';
-  return `${header}${bodyMd}${jsonLdBlock}`.trim() + '\n';
+  return `${header}${bodyMd}${jsonLdBlock}${footer}`.trim() + '\n';
 }
 
 export function markdownResponse(

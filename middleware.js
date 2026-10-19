@@ -1,6 +1,7 @@
 import {
   prefersMarkdown,
   shouldSkipMarkdownPath,
+  resolveMarkdownDocumentPath,
   htmlToMarkdown,
   markdownResponse,
   SKIP_HEADER,
@@ -125,30 +126,39 @@ async function serveAccountSpaShell(request) {
 }
 
 /**
- * Fetch the HTML representation of the current URL (loop-safe) and convert to Markdown.
+ * Fetch HTML for a page and convert to Markdown.
+ * @param {Request} request
+ * @param {{ htmlPathname?: string, mdLinks?: boolean }} [opts]
  */
-async function serveMarkdownForRequest(request) {
+async function serveMarkdownForRequest(request, opts = {}) {
   const url = new URL(request.url);
-  const pageUrl = `${SITE_ORIGIN}${url.pathname === '/' ? '/' : url.pathname}`;
+  const htmlPathname = opts.htmlPathname || url.pathname;
+  const pageUrl = `${SITE_ORIGIN}${htmlPathname === '/' ? '/' : htmlPathname}`;
+  const fetchUrl = new URL(htmlPathname, url.origin);
+  fetchUrl.search = url.search;
 
   const headers = new Headers();
   headers.set('Accept', 'text/html');
   headers.set(SKIP_HEADER, '1');
-  // Avoid forwarding the agent's Accept preference into the origin fetch.
   const cookie = request.headers.get('cookie');
   if (cookie) headers.set('cookie', cookie);
 
-  const htmlRes = await fetch(url.toString(), {
+  const mdOpts = {
+    pageUrl,
+    mdLinks: opts.mdLinks !== false,
+    siteOrigin: SITE_ORIGIN,
+  };
+
+  const htmlRes = await fetch(fetchUrl.toString(), {
     method: 'GET',
     headers,
     redirect: 'manual',
   });
 
-  // Follow one internal redirect if the platform issues one for trailing slash / host.
   if (htmlRes.status >= 300 && htmlRes.status < 400) {
     const location = htmlRes.headers.get('location');
     if (location) {
-      const redirected = new URL(location, url);
+      const redirected = new URL(location, fetchUrl);
       const retry = await fetch(redirected.toString(), {
         method: 'GET',
         headers,
@@ -157,11 +167,11 @@ async function serveMarkdownForRequest(request) {
       if (!retry.ok) {
         return markdownResponse(
           `# Unavailable\n\nCould not load HTML for ${pageUrl}.\n`,
-          { status: retry.status }
+          { status: retry.status, linkHeader: AGENT_DISCOVERY_LINK_HEADER }
         );
       }
       const html = await retry.text();
-      return markdownResponse(htmlToMarkdown(html, { pageUrl }), {
+      return markdownResponse(htmlToMarkdown(html, mdOpts), {
         status: 200,
         cacheControl: 'public, max-age=0, must-revalidate',
         linkHeader: AGENT_DISCOVERY_LINK_HEADER,
@@ -177,7 +187,7 @@ async function serveMarkdownForRequest(request) {
   }
 
   const html = await htmlRes.text();
-  return markdownResponse(htmlToMarkdown(html, { pageUrl }), {
+  return markdownResponse(htmlToMarkdown(html, mdOpts), {
     status: 200,
     cacheControl: 'public, max-age=0, must-revalidate',
     linkHeader: AGENT_DISCOVERY_LINK_HEADER,
@@ -194,12 +204,21 @@ export default async function middleware(request) {
     return;
   }
 
+  // Cloudflare-style /page.md twins (no Accept header required).
+  const mdHtmlPath = resolveMarkdownDocumentPath(pathname);
+  if (mdHtmlPath && !shouldSkipMarkdownPath(mdHtmlPath)) {
+    return serveMarkdownForRequest(request, {
+      htmlPathname: mdHtmlPath,
+      mdLinks: true,
+    });
+  }
+
   // Agents: Accept: text/markdown → markdown body for public pages.
   if (
     prefersMarkdown(request.headers.get('accept')) &&
     !shouldSkipMarkdownPath(pathname)
   ) {
-    return serveMarkdownForRequest(request);
+    return serveMarkdownForRequest(request, { mdLinks: true });
   }
 
   if (path.startsWith('blog/')) {
@@ -262,36 +281,63 @@ export const config = {
   matcher: [
     // All public document routes (exclude static asset folders / well-known binaries)
     '/',
+    '/index.md',
     '/about',
     '/about/',
+    '/about.md',
     '/contact',
     '/contact/',
+    '/contact.md',
     '/terms',
+    '/terms.md',
     '/privacy',
+    '/privacy.md',
     '/cookie-policy',
+    '/cookie-policy.md',
     '/acceptable-use',
+    '/acceptable-use.md',
     '/downloads',
+    '/downloads.md',
     '/login',
+    '/login.md',
     '/register',
+    '/register.md',
     '/forgot-password',
+    '/forgot-password.md',
     '/verify-email',
+    '/verify-email.md',
     '/reset-password',
+    '/reset-password.md',
     '/send-large-files',
+    '/send-large-files.md',
     '/secure-file-sharing',
+    '/secure-file-sharing.md',
     '/send-large-video-files',
+    '/send-large-video-files.md',
     '/audio-file-sharing',
+    '/audio-file-sharing.md',
     '/file-sharing-for-video-editors',
+    '/file-sharing-for-video-editors.md',
     '/file-sharing-for-photographers',
+    '/file-sharing-for-photographers.md',
     '/file-sharing-for-agencies',
+    '/file-sharing-for-agencies.md',
     '/video-file-sharing',
+    '/video-file-sharing.md',
     '/password-protected-file-sharing',
+    '/password-protected-file-sharing.md',
     '/expire-and-one-time-download',
+    '/expire-and-one-time-download.md',
     '/authors/sendbycloud-team',
+    '/authors/sendbycloud-team.md',
     '/blog',
+    '/blog.md',
     '/blog/:path*',
     '/my-account',
     '/my-account/:path*',
     '/:slug([A-Za-z0-9_-]{4,16})',
+    '/:slug([A-Za-z0-9_-]{4,16}).md',
     '/transfer/:slug([A-Za-z0-9_-]{4,16})',
+    '/transfer/:slug([A-Za-z0-9_-]{4,16}).md',
   ],
 };

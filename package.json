@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "dns:aid": "node scripts/dns-aid.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",

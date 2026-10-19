@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   prefersMarkdown,
   shouldSkipMarkdownPath,
+  resolveMarkdownDocumentPath,
+  toMarkdownHref,
   htmlToMarkdown,
   estimateMarkdownTokens,
 } from './markdownNegotiation.js';
@@ -31,10 +33,29 @@ describe('shouldSkipMarkdownPath', () => {
     expect(shouldSkipMarkdownPath('/my-account/uploads')).toBe(true);
   });
 
-  it('allows public pages', () => {
+  it('allows public pages and .md twins', () => {
     expect(shouldSkipMarkdownPath('/')).toBe(false);
     expect(shouldSkipMarkdownPath('/about')).toBe(false);
     expect(shouldSkipMarkdownPath('/send-large-files')).toBe(false);
+    expect(shouldSkipMarkdownPath('/about.md')).toBe(false);
+    expect(shouldSkipMarkdownPath('/index.md')).toBe(false);
+  });
+});
+
+describe('resolveMarkdownDocumentPath', () => {
+  it('maps Cloudflare-style .md URLs to HTML paths', () => {
+    expect(resolveMarkdownDocumentPath('/index.md')).toBe('/');
+    expect(resolveMarkdownDocumentPath('/about.md')).toBe('/about');
+    expect(resolveMarkdownDocumentPath('/blog/foo.md')).toBe('/blog/foo');
+    expect(resolveMarkdownDocumentPath('/about')).toBeNull();
+  });
+});
+
+describe('toMarkdownHref', () => {
+  it('rewrites same-site page links to .md twins', () => {
+    expect(toMarkdownHref('/about')).toBe('/about.md');
+    expect(toMarkdownHref('https://www.sendbycloud.com/')).toBe('/index.md');
+    expect(toMarkdownHref('https://example.com/x')).toBe('https://example.com/x');
   });
 });
 
@@ -62,7 +83,14 @@ describe('htmlToMarkdown', () => {
     expect(md).toContain('[send large files](/send-large-files)');
     expect(md).toContain('- Secure links');
     expect(md).toContain('```json');
+    expect(md).toContain('markdown version of');
     expect(md.trimStart().startsWith('<')).toBe(false);
     expect(estimateMarkdownTokens(md)).toBeGreaterThan(10);
+
+    const withMdLinks = htmlToMarkdown(html, {
+      pageUrl: 'https://www.sendbycloud.com/about',
+      mdLinks: true,
+    });
+    expect(withMdLinks).toContain('[send large files](/send-large-files.md)');
   });
 });
