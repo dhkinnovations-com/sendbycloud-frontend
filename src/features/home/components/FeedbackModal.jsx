@@ -153,7 +153,7 @@ const FeedbackModal = ({ isOpen, onClose }) => {
                                 fullWidth
                                 loading={isLoading}
                                 disabled={isLoading}
-                                className="mt-[4px] !h-[46px] !rounded-full !text-[14px]"
+                                className="mt-[4px] !h-[46px] !text-[14px]"
                             >
                                 <Send className="w-[16px] h-[16px]" strokeWidth={2} />
                                 Send Feedback

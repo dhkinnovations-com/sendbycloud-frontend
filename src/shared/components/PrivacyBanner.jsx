@@ -1,8 +1,6 @@
 /* eslint-disable */
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import { cookieData } from '../../features/info/pages/siteCookiesData';
 
 const getCookie = (name) => {
     if (typeof document === 'undefined') return null;
@@ -25,6 +23,20 @@ const PrivacyBanner = () => {
         return !getCookie('sbc_cookie_consent');
     });
     const [showPolicy, setShowPolicy] = useState(false);
+    const [cookieData, setCookieData] = useState(null);
+
+    useEffect(() => {
+        if (!showPolicy || cookieData) return;
+        let cancelled = false;
+        import('../../features/info/pages/siteCookiesData')
+            .then((m) => {
+                if (!cancelled) setCookieData(m.cookieData);
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [showPolicy, cookieData]);
 
     const handleAccept = () => {
         setCookie('sbc_cookie_consent', 'accepted', 365);
@@ -81,30 +93,23 @@ const PrivacyBanner = () => {
                         </div>
                     </div>
 
-                    <AnimatePresence>
-                        {showPolicy && (
-                            <motion.div
-                                initial={{ opacity: 0, height: 0 }}
-                                animate={{ opacity: 1, height: 'auto' }}
-                                exit={{ opacity: 0, height: 0 }}
-                                className="w-full text-left overflow-hidden"
-                            >
-                                <div className="w-full max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-zinc-800 pr-4 mt-2 pb-2 space-y-6 text-[13px] sm:text-[14px]">
-                                    <div className="h-px w-full bg-gray-100 dark:bg-white/5 mb-6" />
-                                    {cookieData.map((section, index) => (
-                                        <section key={index} className="space-y-2 text-gray-600 dark:text-zinc-400">
-                                            <h4 className="text-gray-900 dark:text-white font-bold">{section.title}</h4>
-                                            <div className="space-y-2">
-                                                {section.content.map((p, i) => (
-                                                    <p key={i}>{p}</p>
-                                                ))}
-                                            </div>
-                                        </section>
-                                    ))}
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                    {showPolicy && (
+                        <div className="w-full text-left overflow-hidden">
+                            <div className="w-full max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-zinc-800 pr-4 mt-2 pb-2 space-y-6 text-[13px] sm:text-[14px]">
+                                <div className="h-px w-full bg-gray-100 dark:bg-white/5 mb-6" />
+                                {(cookieData || []).map((section, index) => (
+                                    <section key={index} className="space-y-2 text-gray-600 dark:text-zinc-400">
+                                        <h4 className="text-gray-900 dark:text-white font-bold">{section.title}</h4>
+                                        <div className="space-y-2">
+                                            {section.content.map((p, i) => (
+                                                <p key={i}>{p}</p>
+                                            ))}
+                                        </div>
+                                    </section>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </>

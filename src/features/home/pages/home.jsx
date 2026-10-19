@@ -43,9 +43,16 @@ const PreviewModal = lazy(() =>
         default: m.PreviewModal ?? m.default,
     }))
 );
+// Heavy / non-critical UI — keep out of the initial parse/eval that drives desktop TBT.
+const BackgroundBlobs = lazy(() => import('../components/BackgroundBlobs'));
+const SettingsModal = lazy(() => import('../components/SettingsModal'));
+const OTPVerificationModal = lazy(() => import('../components/OTPVerificationModal'));
+const FeedbackModal = lazy(() => import('../components/FeedbackModal'));
+const GuestUpsellModal = lazy(() => import('../components/GuestUpsellModal'));
+const DesktopAppPromoModal = lazy(() => import('../components/DesktopAppPromoModal'));
+const NotFound = lazy(() => import('../../../shared/pages/NotFound'));
 
-// Components
-import SettingsModal from '../components/SettingsModal';
+// Components needed for the first interactive home shell
 import DownloadCard from '../components/DownloadCard';
 import DownloadStartedCard from '../components/DownloadStartedCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
@@ -57,15 +64,9 @@ import MethodSelector from '../components/MethodSelector';
 import EmailTransferForm from '../components/EmailTransferForm';
 import LinkTransferForm from '../components/LinkTransferForm';
 import TransferAction from '../components/TransferAction';
-import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
-import OTPVerificationModal from '../components/OTPVerificationModal';
-import FeedbackModal from '../components/FeedbackModal';
-import GuestUpsellModal from '../components/GuestUpsellModal';
-import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
-import NotFound from '../../../shared/pages/NotFound';
 
 
 // Utilities
@@ -228,6 +229,27 @@ const Home = () => {
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
     const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
+    // Defer background media (video/API) so it does not block first interaction / inflate TBT.
+    const [bgReady, setBgReady] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        const enable = () => {
+            if (!cancelled) setBgReady(true);
+        };
+        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+            const id = window.requestIdleCallback(enable, { timeout: 2000 });
+            return () => {
+                cancelled = true;
+                window.cancelIdleCallback(id);
+            };
+        }
+        const t = window.setTimeout(enable, 1);
+        return () => {
+            cancelled = true;
+            window.clearTimeout(t);
+        };
+    }, []);
 
     // Import handlers for DropZone
     const handleImportStart = () => { };
@@ -774,11 +796,17 @@ const Home = () => {
         <>
         
             {(transferId && transferId.length !== 8) || transferError?.status === 404 ? (
-                <NotFound />
+                <Suspense fallback={null}>
+                    <NotFound />
+                </Suspense>
             ) : (
                 <div className="relative w-full min-h-screen font-sans text-gray-900 overflow-x-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9]">
 
-                    <BackgroundBlobs transferDetails={transferData?.transferDetails} />
+                    {bgReady && (
+                        <Suspense fallback={null}>
+                            <BackgroundBlobs transferDetails={transferData?.transferDetails} />
+                        </Suspense>
+                    )}
                     <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/">
                         <title>SendByCloud – Secure File Sharing &amp; Large File Transfer Platform</title>
                         <meta name="description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
@@ -879,7 +907,11 @@ const Home = () => {
                                     }}
                                 />
 
-                                <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+                                {isSettingsOpen && (
+                                    <Suspense fallback={null}>
+                                        <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+                                    </Suspense>
+                                )}
 
                                 {generatedLink ? (
                                     <SuccessCard
@@ -945,15 +977,17 @@ const Home = () => {
                                         )}
                                     </>
                                 ) : isOTPModalOpen ? (
-                                    <OTPVerificationModal
-                                        isOpen={isOTPModalOpen}
-                                        email={senderEmail}
-                                        onVerify={handleVerifyOTP}
-                                        onCancel={() => setIsOTPModalOpen(false)}
-                                        onResend={handleResendOTP}
-                                        isLoading={otpVerifying || otpSending}
-                                        error={otpError}
-                                    />
+                                    <Suspense fallback={null}>
+                                        <OTPVerificationModal
+                                            isOpen={isOTPModalOpen}
+                                            email={senderEmail}
+                                            onVerify={handleVerifyOTP}
+                                            onCancel={() => setIsOTPModalOpen(false)}
+                                            onResend={handleResendOTP}
+                                            isLoading={otpVerifying || otpSending}
+                                            error={otpError}
+                                        />
+                                    </Suspense>
                                 ) : isUploading ? (
                                     <UploadingCard
                                         uploadProgress={uploadProgress}
@@ -1124,9 +1158,15 @@ const Home = () => {
                                     </div>
                                 )}
                             </div>
-                            <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
-                            {transferId && (
-                                <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
+                            {!!expiryWarningDays && (
+                                <Suspense fallback={null}>
+                                    <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
+                                </Suspense>
+                            )}
+                            {transferId && isDesktopPromoOpen && (
+                                <Suspense fallback={null}>
+                                    <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
+                                </Suspense>
                             )}
                         </motion.div>
                     </main>
@@ -1144,7 +1184,9 @@ const Home = () => {
                                         exit={{ opacity: 0, scale: 0.9, y: 20 }}
                                         className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
                                     >
-                                        <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
+                                        <Suspense fallback={null}>
+                                            <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
+                                        </Suspense>
                                     </motion.div>
                                 )}
                             </AnimatePresence>
