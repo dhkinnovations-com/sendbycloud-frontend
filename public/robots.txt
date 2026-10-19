@@ -5,3 +5,4 @@ Disallow: /my-account/
 Disallow: /transfer/
 Disallow: /downloads
 Sitemap: https://www.sendbycloud.com/sitemap.xml
+Agentmap: https://www.sendbycloud.com/.well-known/ai-catalog.json

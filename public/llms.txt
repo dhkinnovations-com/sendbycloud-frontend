@@ -1,0 +1,44 @@
+# SendByCloud
+
+> SendByCloud is a secure cloud delivery platform for sending large files, sharing video and audio, and delivering work with browser previews and access controls.
+
+SendByCloud helps creators, agencies, and businesses upload large files, generate delivery links, protect transfers with passwords or expiry, and let recipients preview content in the browser without forcing a full download.
+
+## Product
+
+- [Home](https://www.sendbycloud.com/): Upload and send large files with secure delivery links
+- [Secure file sharing](https://www.sendbycloud.com/secure-file-sharing): Access controls, passwords, and protected delivery
+- [Send large files](https://www.sendbycloud.com/send-large-files): Transfer files that are too large for email
+- [Send large video files](https://www.sendbycloud.com/send-large-video-files): Deliver large videos with streaming-friendly previews
+- [Video file sharing](https://www.sendbycloud.com/video-file-sharing): Share video projects with clients and collaborators
+- [Audio file sharing](https://www.sendbycloud.com/audio-file-sharing): Share audio files and listen-in-browser workflows
+- [Password-protected sharing](https://www.sendbycloud.com/password-protected-file-sharing): Require a password before recipients can open a transfer
+- [Expire and one-time download](https://www.sendbycloud.com/expire-and-one-time-download): Limit access by time or single use
+
+## Solutions
+
+- [Video editors](https://www.sendbycloud.com/file-sharing-for-video-editors): File delivery for post-production teams
+- [Photographers](https://www.sendbycloud.com/file-sharing-for-photographers): Client galleries and large photo deliveries
+- [Agencies](https://www.sendbycloud.com/file-sharing-for-agencies): Client delivery workflows for creative agencies
+
+## Learn
+
+- [Blog](https://www.sendbycloud.com/blog): Guides on large-file transfer and secure sharing
+- [How to send files too large for email](https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email)
+- [How to send large videos without losing quality](https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality)
+- [About SendByCloud](https://www.sendbycloud.com/about)
+- [Contact](https://www.sendbycloud.com/contact)
+
+## Policies
+
+- [Terms of Service](https://www.sendbycloud.com/terms)
+- [Privacy Policy](https://www.sendbycloud.com/privacy)
+- [Cookie Policy](https://www.sendbycloud.com/cookie-policy)
+- [Acceptable Use](https://www.sendbycloud.com/acceptable-use)
+
+## Optional
+
+- [Sign in](https://www.sendbycloud.com/login)
+- [Create an account](https://www.sendbycloud.com/register)
+- [Downloads](https://www.sendbycloud.com/downloads)
+- [AI catalog](https://www.sendbycloud.com/.well-known/ai-catalog.json): Machine-readable agent resource catalog

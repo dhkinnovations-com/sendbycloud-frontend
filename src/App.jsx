@@ -12,7 +12,9 @@ import PrivacyBanner from './shared/components/PrivacyBanner';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 
-const Home = lazy(() => import('./features/home/pages/home'));
+// Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
+// Suspense fallback={null} produced a blank dark viewport on first mobile visit.
+import Home from './features/home/pages/home';
 const Login = lazy(() => import('./features/auth/pages/login'));
 const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
@@ -52,6 +54,17 @@ const BlogIndex = lazy(() => import('./features/info/pages/blog/BlogIndex'));
 const BlogArticleRouter = lazy(() => import('./features/info/pages/blog/BlogArticleRouter'));
 const AuthorSendByCloudTeam = lazy(() => import('./features/info/pages/blog/AuthorSendByCloudTeam'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
+
+/** Never use null here — on dark-mode phones the shell is near-black and an empty fallback looks broken. */
+const RouteFallback = () => (
+  <div
+    className="flex w-full min-h-[60vh] items-center justify-center bg-[#f0f4f9] dark:bg-zinc-950"
+    aria-busy="true"
+    aria-label="Loading"
+  >
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--sbc-primary-600)] border-t-transparent" />
+  </div>
+);
 
 export const AppProviders = ({ children, helmetContext }) => (
   <HelmetProvider context={helmetContext}>
@@ -126,7 +139,7 @@ export const AppContent = () => {
         </Helmet>
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
-      <Suspense fallback={null}>
+      <Suspense fallback={<RouteFallback />}>
         <BlogRouteSeo />
         <Routes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />

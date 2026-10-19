@@ -1,0 +1,72 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "SendByCloud",
+    "identifier": "did:web:www.sendbycloud.com",
+    "documentationUrl": "https://www.sendbycloud.com/llms.txt",
+    "logoUrl": "https://www.sendbycloud.com/og-image.jpg"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:sendbycloud.com:docs:llms",
+      "displayName": "SendByCloud LLM site summary",
+      "type": "text/markdown",
+      "url": "https://www.sendbycloud.com/llms.txt",
+      "description": "Markdown overview of SendByCloud for AI agents, including product pages, solutions, blog guides, and policies.",
+      "tags": ["documentation", "llms.txt", "file-sharing"],
+      "capabilities": ["SiteSummary", "ProductNavigation", "PolicyLookup"],
+      "representativeQueries": [
+        "What is SendByCloud?",
+        "How do I send large files securely?",
+        "Where is the SendByCloud privacy policy?"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-10-19T00:00:00Z"
+    },
+    {
+      "identifier": "urn:air:sendbycloud.com:docs:secure-file-sharing",
+      "displayName": "Secure file sharing guide",
+      "type": "text/html",
+      "url": "https://www.sendbycloud.com/secure-file-sharing",
+      "description": "Product documentation for password protection, access controls, and secure delivery links.",
+      "tags": ["secure-sharing", "access-control"],
+      "capabilities": ["SecureSharingInfo"],
+      "representativeQueries": [
+        "How does password-protected file sharing work on SendByCloud?",
+        "What access controls does SendByCloud offer?"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-10-19T00:00:00Z"
+    },
+    {
+      "identifier": "urn:air:sendbycloud.com:docs:send-large-files",
+      "displayName": "Send large files guide",
+      "type": "text/html",
+      "url": "https://www.sendbycloud.com/send-large-files",
+      "description": "Guide to transferring files that are too large for email with SendByCloud delivery links.",
+      "tags": ["large-files", "file-transfer"],
+      "capabilities": ["LargeFileTransferInfo"],
+      "representativeQueries": [
+        "How can I send a file that is too large for email?",
+        "Does SendByCloud support large file transfer?"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-10-19T00:00:00Z"
+    },
+    {
+      "identifier": "urn:air:sendbycloud.com:docs:about",
+      "displayName": "About SendByCloud",
+      "type": "text/html",
+      "url": "https://www.sendbycloud.com/about",
+      "description": "Company overview for SendByCloud, a secure cloud delivery platform for large files and creative workflows.",
+      "tags": ["about", "company"],
+      "capabilities": ["CompanyInfo"],
+      "representativeQueries": [
+        "Who makes SendByCloud?",
+        "What does the SendByCloud platform do?"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-10-19T00:00:00Z"
+    }
+  ]
+}
