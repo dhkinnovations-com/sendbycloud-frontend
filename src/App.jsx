@@ -8,13 +8,13 @@ import { ThemeProvider } from './shared/context/ThemeContext';
 import Navbar from './shared/components/Navbar';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import PublicRoute from './shared/components/PublicRoute';
-import PrivacyBanner from './shared/components/PrivacyBanner';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 
 // Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
 // Suspense fallback={null} produced a blank dark viewport on first mobile visit.
 import Home from './features/home/pages/home';
+const PrivacyBanner = lazy(() => import('./shared/components/PrivacyBanner'));
 const Login = lazy(() => import('./features/auth/pages/login'));
 const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
@@ -78,8 +78,40 @@ export const AppContent = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [isNavOpen, setIsNavOpen] = React.useState(false);
+  // Mount cookie banner only after first paint so it does not inflate Speed Index.
+  const [privacyReady, setPrivacyReady] = React.useState(false);
   const dispatch = useDispatch();
   const loginTimestamp = useSelector(selectLoginTimestamp);
+
+  useEffect(() => {
+    let cancelled = false;
+    let idleId;
+    let timeoutId;
+    const enable = () => {
+      if (!cancelled) setPrivacyReady(true);
+    };
+    const schedule = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(enable, { timeout: 4000 });
+      } else {
+        timeoutId = window.setTimeout(enable, 2000);
+      }
+    };
+    if (document.readyState === 'complete') {
+      schedule();
+    } else {
+      window.addEventListener('load', schedule, { once: true });
+      timeoutId = window.setTimeout(schedule, 3000);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId != null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId != null) window.clearTimeout(timeoutId);
+      window.removeEventListener('load', schedule);
+    };
+  }, []);
 
   useEffect(() => {
     if (!loginTimestamp) return;
@@ -193,7 +225,11 @@ export const AppContent = () => {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      <PrivacyBanner />
+      {privacyReady && (
+        <Suspense fallback={null}>
+          <PrivacyBanner />
+        </Suspense>
+      )}
     </div>
   );
 };

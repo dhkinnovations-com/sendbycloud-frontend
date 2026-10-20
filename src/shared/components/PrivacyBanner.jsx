@@ -16,14 +16,63 @@ const setCookie = (name, value, days) => {
     document.cookie = `${name}=${value}; expires=${date.toUTCString()}; path=/; SameSite=Lax`;
 };
 
+/**
+ * Cookie banner is deferred until after first paint / idle so it does not
+ * dominate LCP / Speed Index on cold Lighthouse runs (no consent cookie).
+ */
 const PrivacyBanner = () => {
-    // Sync init — no useEffect delay, and no opacity:0 enter animation (both inflate LCP).
-    const [isVisible, setIsVisible] = useState(() => {
+    const needsConsent = () => {
         if (typeof document === 'undefined') return false;
         return !getCookie('sbc_cookie_consent');
-    });
+    };
+
+    const [isVisible, setIsVisible] = useState(false);
     const [showPolicy, setShowPolicy] = useState(false);
     const [cookieData, setCookieData] = useState(null);
+
+    useEffect(() => {
+        if (!needsConsent()) return undefined;
+
+        let cancelled = false;
+        let idleId;
+        let timeoutId;
+        let raf1;
+        let raf2;
+
+        const reveal = () => {
+            if (!cancelled) setIsVisible(true);
+        };
+
+        const schedule = () => {
+            if (typeof window.requestIdleCallback === 'function') {
+                idleId = window.requestIdleCallback(reveal, { timeout: 3500 });
+            } else {
+                timeoutId = window.setTimeout(reveal, 1800);
+            }
+        };
+
+        // Wait for load (or next frames) so LCP can settle on the main card first.
+        if (document.readyState === 'complete') {
+            raf1 = requestAnimationFrame(() => {
+                raf2 = requestAnimationFrame(schedule);
+            });
+        } else {
+            window.addEventListener('load', schedule, { once: true });
+            // Safety if load already fired oddly
+            timeoutId = window.setTimeout(schedule, 2500);
+        }
+
+        return () => {
+            cancelled = true;
+            if (idleId != null && typeof window.cancelIdleCallback === 'function') {
+                window.cancelIdleCallback(idleId);
+            }
+            if (timeoutId != null) window.clearTimeout(timeoutId);
+            if (raf1 != null) cancelAnimationFrame(raf1);
+            if (raf2 != null) cancelAnimationFrame(raf2);
+            window.removeEventListener('load', schedule);
+        };
+    }, []);
 
     useEffect(() => {
         if (!showPolicy || cookieData) return;

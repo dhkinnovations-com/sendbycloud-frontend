@@ -12,11 +12,7 @@ import {
     useSearchParams
 } from 'react-router-dom';
 import {
-    motion,
-    AnimatePresence
-} from 'framer-motion';
-import { 
-    X, 
+    X,
     MessageSquare
 } from 'lucide-react';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
@@ -51,22 +47,22 @@ const FeedbackModal = lazy(() => import('../components/FeedbackModal'));
 const GuestUpsellModal = lazy(() => import('../components/GuestUpsellModal'));
 const DesktopAppPromoModal = lazy(() => import('../components/DesktopAppPromoModal'));
 const NotFound = lazy(() => import('../../../shared/pages/NotFound'));
+const DropZone = lazy(() => import('../components/DropZone'));
+const FileList = lazy(() => import('../components/FileList'));
+const MethodSelector = lazy(() => import('../components/MethodSelector'));
+const EmailTransferForm = lazy(() => import('../components/EmailTransferForm'));
+const LinkTransferForm = lazy(() => import('../components/LinkTransferForm'));
+const TransferAction = lazy(() => import('../components/TransferAction'));
+const UploadingCard = lazy(() => import('../components/UploadingCard'));
+const DownloadCard = lazy(() => import('../components/DownloadCard'));
+const DownloadStartedCard = lazy(() => import('../components/DownloadStartedCard'));
+const PasswordProtectionCard = lazy(() => import('../components/PasswordProtectionCard'));
+const SuccessCard = lazy(() => import('../components/SuccessCard'));
+const TransferHeader = lazy(() => import('../components/TransferHeader'));
+const Toast = lazy(() => import('../../../shared/components/Toast'));
 
-// Components needed for the first interactive home shell
-import DownloadCard from '../components/DownloadCard';
-import DownloadStartedCard from '../components/DownloadStartedCard';
-import PasswordProtectionCard from '../components/PasswordProtectionCard';
-import SuccessCard from '../components/SuccessCard';
-import TransferHeader from '../components/TransferHeader';
-import DropZone from '../components/DropZone';
-import FileList from '../components/FileList';
-import MethodSelector from '../components/MethodSelector';
-import EmailTransferForm from '../components/EmailTransferForm';
-import LinkTransferForm from '../components/LinkTransferForm';
-import TransferAction from '../components/TransferAction';
-import UploadingCard from '../components/UploadingCard';
+// First-visit LCP: terms gate only (no DropZone / framer under the overlay).
 import TermsCard from '../components/TermsCard';
-import Toast from '../../../shared/components/Toast';
 
 
 // Utilities
@@ -205,9 +201,6 @@ const Home = () => {
     const [recipientInput, setRecipientInput] = useState('');
     const [recipientError, setRecipientError] = useState(false);
     const [senderError, setSenderError] = useState(false);
-    const [isMobile] = useState(() =>
-        typeof window !== 'undefined' ? window.innerWidth < 640 : true
-    );
     const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
@@ -231,24 +224,58 @@ const Home = () => {
     const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
     // Defer background media (video/API) so it does not block first interaction / inflate TBT.
     const [bgReady, setBgReady] = useState(false);
+    // Feedback FAB is desktop-only chrome — mount after idle so it stays off the critical path.
+    const [chromeReady, setChromeReady] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
+        let idleId;
+        let timeoutId;
         const enable = () => {
-            if (!cancelled) setBgReady(true);
+            if (!cancelled) {
+                setBgReady(true);
+                setChromeReady(true);
+            }
         };
-        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-            const id = window.requestIdleCallback(enable, { timeout: 2000 });
-            return () => {
-                cancelled = true;
-                window.cancelIdleCallback(id);
-            };
+        const schedule = () => {
+            if (typeof window.requestIdleCallback === 'function') {
+                idleId = window.requestIdleCallback(enable, { timeout: 4000 });
+            } else {
+                timeoutId = window.setTimeout(enable, 2000);
+            }
+        };
+        if (typeof window !== 'undefined' && document.readyState === 'complete') {
+            schedule();
+        } else if (typeof window !== 'undefined') {
+            window.addEventListener('load', schedule, { once: true });
+            timeoutId = window.setTimeout(schedule, 3000);
         }
-        const t = window.setTimeout(enable, 1);
         return () => {
             cancelled = true;
-            window.clearTimeout(t);
+            if (idleId != null && typeof window.cancelIdleCallback === 'function') {
+                window.cancelIdleCallback(idleId);
+            }
+            if (timeoutId != null) window.clearTimeout(timeoutId);
+            if (typeof window !== 'undefined') {
+                window.removeEventListener('load', schedule);
+            }
         };
+    }, []);
+
+    // Warm the upload shell after first paint so agreeing to terms does not wait on a cold chunk.
+    useEffect(() => {
+        if (typeof window === 'undefined') return undefined;
+        let idleId;
+        const prefetch = () => {
+            import('../components/DropZone');
+            import('../components/TransferHeader');
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+            idleId = window.requestIdleCallback(prefetch, { timeout: 5000 });
+            return () => window.cancelIdleCallback(idleId);
+        }
+        const t = window.setTimeout(prefetch, 2500);
+        return () => window.clearTimeout(t);
     }, []);
 
     // Import handlers for DropZone
@@ -863,299 +890,300 @@ const Home = () => {
                     )}
 
                     <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none py-8 md:py-0">
-                        {/* initial={false}: never paint LCP content at opacity:0 (SSR used to emit invisible HTML). */}
-                        <motion.div
-                            initial={false}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: isMobile ? 0 : 0.4, ease: "easeOut" }}
+                        {/* Plain div (no framer): keeps LCP stable and cuts main-thread animation work. */}
+                        <div
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
                             <div className={`w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`}>
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    multiple
-                                    accept={transferType === 'video' ? 'video/*' : undefined}
-                                    className="hidden"
-                                    onClick={(e) => { e.target.value = ''; }}
-                                    onChange={(e) => {
-                                        const result = handleFiles(e.target.files);
-                                        if (result?.duplicatesSkipped > 0) {
-                                            showToast(
-                                                `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
-                                                'info'
-                                            );
-                                        }
-                                    }}
-                                />
-                                <input
-                                    ref={folderInputRef}
-                                    type="file"
-                                    multiple
-                                    webkitdirectory=""
-                                    directory=""
-                                    className="hidden"
-                                    onClick={(e) => { e.target.value = ''; }}
-                                    onChange={(e) => {
-                                        const result = handleFiles(e.target.files);
-                                        if (result?.duplicatesSkipped > 0) {
-                                            showToast(
-                                                `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
-                                                'info'
-                                            );
-                                        }
-                                    }}
-                                />
-
-                                {isSettingsOpen && (
-                                    <Suspense fallback={null}>
-                                        <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-                                    </Suspense>
-                                )}
-
-                                {generatedLink ? (
-                                    <SuccessCard
-                                        shareLink={generatedLink}
-                                        isDownloadAble={isDownloadAble}
-                                        onReset={() => {
-                                            setGeneratedLink('');
-                                            setUploadedFiles([]);
-                                            setRecipients([]);
-                                            setMessage('');
-                                            setSelfDestruct(false);
-                                            setIsDownloadAble(false);
-                                        }}
-                                    />
-                                ) : isEmailSuccess ? (
-                                    <SuccessCard
-                                        isEmail={true}
-                                        onReset={() => {
-                                            setIsEmailSuccess(false);
-                                            setUploadedFiles([]);
-                                            setRecipients([]);
-                                            setMessage('');
-                                            setSelfDestruct(false);
-                                            setIsDownloadAble(true);
-                                        }}
-                                    />
-                                ) : isBackgroundImportSuccess ? (
-                                    <SuccessCard
-                                        isBackgroundImport={true}
-                                        onReset={() => {
-                                            setIsBackgroundImportSuccess(false);
-                                            setUploadedFiles([]);
-                                            setRecipients([]);
-                                            setMessage('');
-                                            setSelfDestruct(false);
-                                            setIsDownloadAble(true);
-                                        }}
-                                    />
-                                ) : transferId ? (
-                                    <>
-                                        {isDownloadStarted ? (
-                                            <DownloadStartedCard
-                                                onBack={() => setIsDownloadStarted(false)}
-                                                onOkay={() => setIsDownloadStarted(false)}
-                                            />
-                                        ) : transferData?.isProtected && !isPasswordVerified ? (
-                                            <PasswordProtectionCard
-                                                onVerify={handleVerifyPassword}
-                                                isVerifying={isVerifyingPassword}
-                                                error={passwordError}
-                                                expireDate={transferData?.transferDetails?.expireDate}
-                                            />
-                                        ) : (
-                                            <DownloadCard
-                                                transferData={transferData}
-                                                isPreparing={isPollingDownload}
-                                                isFetchingTransfer={isFetchingTransfer}
-                                                transferError={transferError}
-                                                onPreview={() => setIsPreviewOpen(true)}
-                                                onDownload={handleDownload}
-                                                isDownloadAble={isRestrictedToDownload}
-                                            />
-                                        )}
-                                    </>
-                                ) : isOTPModalOpen ? (
-                                    <Suspense fallback={null}>
-                                        <OTPVerificationModal
-                                            isOpen={isOTPModalOpen}
-                                            email={senderEmail}
-                                            onVerify={handleVerifyOTP}
-                                            onCancel={() => setIsOTPModalOpen(false)}
-                                            onResend={handleResendOTP}
-                                            isLoading={otpVerifying || otpSending}
-                                            error={otpError}
-                                        />
-                                    </Suspense>
-                                ) : isUploading ? (
-                                    <UploadingCard
-                                        uploadProgress={uploadProgress}
-                                        uploadSpeed={uploadSpeed}
-                                        uploadedBytes={uploadedBytes}
-                                        totalBytes={currentTransferTotalBytes}
-                                        formatBytes={formatBytes}
-                                        label={uploadedFiles[0]?.isRemote ? "Importing from cloud…" : undefined}
-                                        onCancel={async () => {
-                                            const { serverCleanupOk } = await cancelUpload();
-                                            if (serverCleanupOk) {
-                                                showToast('Upload cancelled', 'success');
-                                            } else {
-                                                showToast('Upload stopped; could not confirm cleanup on the server', 'error');
-                                            }
-                                        }}
-                                    />
-                                ) : (
-                                    <div className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-3 py-2.5">
+                                {/* First visit: only TermsCard — do not mount DropZone/framer under the overlay. */}
+                                {!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading ? (
+                                    <div className="flex flex-col flex-1 min-h-[420px] overflow-hidden rounded-[inherit]">
                                         <h1 className="sr-only">Send Large Files Securely with SendByCloud</h1>
-                                        <TransferHeader
-                                            transferType={transferType}
-                                            hasFiles={hasFiles}
-                                            totalSize={totalSize}
-                                            formatBytes={formatBytes}
-                                            storage={storage}
-                                            isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
-                                        />
-
-                                        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
-                                            <DropZone
-                                                transferType={transferType}
-                                                setTransferType={setTransferType}
-                                                hasFiles={hasFiles}
-                                                fileInputRef={fileInputRef}
-                                                folderInputRef={folderInputRef}
-                                                handleFiles={handleFiles}
-                                                storage={storage}
-                                                senderEmail={senderEmail}
-                                                recipients={recipients}
-                                                expiresIn={expiresIn}
-                                                password={password}
-                                                selfDestruct={selfDestruct}
-                                                onImportStart={handleImportStart}
-                                                onImportProgress={handleImportProgress}
-                                                onImportDone={handleImportDone}
-                                                onImportCancelRef={handleImportCancelRef}
-                                                googleDriveConnected={whoamiData?.user?.googleDriveConnected}
-                                            />
-
-                                            {hasFiles && (
-                                                <FileList
-                                                    uploadedFiles={uploadedFiles}
-                                                    removeFile={removeFile}
-                                                    formatBytes={formatBytes}
-                                                    handleFiles={handleFiles}
-                                                    fileInputRef={fileInputRef}
-                                                    folderInputRef={folderInputRef}
-                                                    onPreview={() => setIsPreviewOpen(true)}
-                                                    transferType={transferType}
-                                                    setTransferType={setTransferType}
-                                                    addMenuOpen={addMenuOpen}
-                                                    setAddMenuOpen={setAddMenuOpen}
-                                                    addMenuRef={addMenuRef}
-                                                    isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
-                                                />
-                                            )}
-
-                                            {selectedMethod !== null && (
-                                                <MethodSelector
-                                                    selectedMethod={selectedMethod}
-                                                    setSelectedMethod={setSelectedMethod}
-                                                />
-                                            )}
-
-                                            {selectedMethod === 'email' && (
-                                                <EmailTransferForm
-                                                    recipients={recipients}
-                                                    setRecipients={setRecipients}
-                                                    removeRecipient={removeRecipient}
-                                                    recipientInput={recipientInput}
-                                                    setRecipientInput={setRecipientInput}
-                                                    recipientError={recipientError}
-                                                    setRecipientError={setRecipientError}
-                                                    senderError={senderError}
-                                                    setSenderError={setSenderError}
-                                                    handleRecipientKeyDown={handleRecipientKeyDown}
-                                                    handleRecipientBlur={handleRecipientBlur}
-                                                    senderEmail={senderEmail}
-                                                    setSenderEmail={setSenderEmail}
-                                                    message={message}
-                                                    setMessage={setMessage}
-                                                    password={password}
-                                                    setPassword={setPassword}
-                                                    price={price}
-                                                    setPrice={setPrice}
-                                                    isSellMode={isSellMode}
-                                                    setIsSellMode={setIsSellMode}
-                                                    isDownloadAble={isDownloadAble}
-                                                    setIsDownloadAble={setIsDownloadAble}
-                                                    expiresIn={expiresIn}
-                                                    setExpiresIn={setExpiresIn}
-                                                    transferType={transferType}
-                                                    isEmailPersisted={isEmailPersisted}
-                                                    onExpiryWarning={(days) => {
-                                                        setUpsellMode('delivery');
-                                                        setExpiryWarningDays(days);
-                                                    }}
-                                                    onViewOnlyUpsell={() => {
-                                                        setUpsellMode('viewOnly');
-                                                        setExpiryWarningDays(7);
-                                                    }}
-                                                />
-                                            )}
-
-                                            {selectedMethod === 'link' && (
-                                                <LinkTransferForm
-                                                    message={message}
-                                                    setMessage={setMessage}
-                                                    password={password}
-                                                    setPassword={setPassword}
-                                                    price={price}
-                                                    setPrice={setPrice}
-                                                    isSellMode={isSellMode}
-                                                    setIsSellMode={setIsSellMode}
-                                                    selfDestruct={selfDestruct}
-                                                    setSelfDestruct={setSelfDestruct}
-                                                    isDownloadAble={isDownloadAble}
-                                                    setIsDownloadAble={setIsDownloadAble}
-                                                    expiresIn={expiresIn}
-                                                    setExpiresIn={setExpiresIn}
-                                                    transferType={transferType}
-                                                    onExpiryWarning={(days) => {
-                                                        setUpsellMode('delivery');
-                                                        setExpiryWarningDays(days);
-                                                    }}
-                                                    onViewOnlyUpsell={() => {
-                                                        setUpsellMode('viewOnly');
-                                                        setExpiryWarningDays(7);
-                                                    }}
-                                                />
-                                            )}
-                                        </div>
-
-                                        {selectedMethod !== null && (
-                                            <>
-                                                {totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)) && (
-                                                    <div className="text-[11px] font-bold text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-xl mt-2 border border-red-100 dark:border-red-900/50 text-center">
-                                                        Not enough storage available for this transfer.
-                                                    </div>
-                                                )}
-                                                <TransferAction
-                                                    isUploading={isUploading}
-                                                    uploadProgress={uploadProgress}
-                                                    onTransfer={startTransferProcess}
-                                                    onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
-                                                    isSettingsOpen={isSettingsOpen}
-                                                    isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
-                                                />
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-
-                                {!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading && (
-                                    <div className="absolute inset-0 z-50 bg-white/95 dark:bg-[#12141a]/95 backdrop-blur-md rounded-[inherit] flex flex-col overflow-hidden">
                                         <TermsCard onAgree={handleAgreeTerms} />
                                     </div>
+                                ) : (
+                                    <Suspense fallback={
+                                        <div className="flex flex-1 min-h-[280px] items-center justify-center" aria-busy="true">
+                                            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--sbc-primary-600)] border-t-transparent" />
+                                        </div>
+                                    }>
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            multiple
+                                            accept={transferType === 'video' ? 'video/*' : undefined}
+                                            className="hidden"
+                                            onClick={(e) => { e.target.value = ''; }}
+                                            onChange={(e) => {
+                                                const result = handleFiles(e.target.files);
+                                                if (result?.duplicatesSkipped > 0) {
+                                                    showToast(
+                                                        `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
+                                                        'info'
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                        <input
+                                            ref={folderInputRef}
+                                            type="file"
+                                            multiple
+                                            webkitdirectory=""
+                                            directory=""
+                                            className="hidden"
+                                            onClick={(e) => { e.target.value = ''; }}
+                                            onChange={(e) => {
+                                                const result = handleFiles(e.target.files);
+                                                if (result?.duplicatesSkipped > 0) {
+                                                    showToast(
+                                                        `${result.duplicatesSkipped} duplicate file${result.duplicatesSkipped > 1 ? 's' : ''} skipped`,
+                                                        'info'
+                                                    );
+                                                }
+                                            }}
+                                        />
+
+                                        {isSettingsOpen && (
+                                            <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+                                        )}
+
+                                        {generatedLink ? (
+                                            <SuccessCard
+                                                shareLink={generatedLink}
+                                                isDownloadAble={isDownloadAble}
+                                                onReset={() => {
+                                                    setGeneratedLink('');
+                                                    setUploadedFiles([]);
+                                                    setRecipients([]);
+                                                    setMessage('');
+                                                    setSelfDestruct(false);
+                                                    setIsDownloadAble(false);
+                                                }}
+                                            />
+                                        ) : isEmailSuccess ? (
+                                            <SuccessCard
+                                                isEmail={true}
+                                                onReset={() => {
+                                                    setIsEmailSuccess(false);
+                                                    setUploadedFiles([]);
+                                                    setRecipients([]);
+                                                    setMessage('');
+                                                    setSelfDestruct(false);
+                                                    setIsDownloadAble(true);
+                                                }}
+                                            />
+                                        ) : isBackgroundImportSuccess ? (
+                                            <SuccessCard
+                                                isBackgroundImport={true}
+                                                onReset={() => {
+                                                    setIsBackgroundImportSuccess(false);
+                                                    setUploadedFiles([]);
+                                                    setRecipients([]);
+                                                    setMessage('');
+                                                    setSelfDestruct(false);
+                                                    setIsDownloadAble(true);
+                                                }}
+                                            />
+                                        ) : transferId ? (
+                                            <>
+                                                {isDownloadStarted ? (
+                                                    <DownloadStartedCard
+                                                        onBack={() => setIsDownloadStarted(false)}
+                                                        onOkay={() => setIsDownloadStarted(false)}
+                                                    />
+                                                ) : transferData?.isProtected && !isPasswordVerified ? (
+                                                    <PasswordProtectionCard
+                                                        onVerify={handleVerifyPassword}
+                                                        isVerifying={isVerifyingPassword}
+                                                        error={passwordError}
+                                                        expireDate={transferData?.transferDetails?.expireDate}
+                                                    />
+                                                ) : (
+                                                    <DownloadCard
+                                                        transferData={transferData}
+                                                        isPreparing={isPollingDownload}
+                                                        isFetchingTransfer={isFetchingTransfer}
+                                                        transferError={transferError}
+                                                        onPreview={() => setIsPreviewOpen(true)}
+                                                        onDownload={handleDownload}
+                                                        isDownloadAble={isRestrictedToDownload}
+                                                    />
+                                                )}
+                                            </>
+                                        ) : isOTPModalOpen ? (
+                                            <OTPVerificationModal
+                                                isOpen={isOTPModalOpen}
+                                                email={senderEmail}
+                                                onVerify={handleVerifyOTP}
+                                                onCancel={() => setIsOTPModalOpen(false)}
+                                                onResend={handleResendOTP}
+                                                isLoading={otpVerifying || otpSending}
+                                                error={otpError}
+                                            />
+                                        ) : isUploading ? (
+                                            <UploadingCard
+                                                uploadProgress={uploadProgress}
+                                                uploadSpeed={uploadSpeed}
+                                                uploadedBytes={uploadedBytes}
+                                                totalBytes={currentTransferTotalBytes}
+                                                formatBytes={formatBytes}
+                                                label={uploadedFiles[0]?.isRemote ? "Importing from cloud…" : undefined}
+                                                onCancel={async () => {
+                                                    const { serverCleanupOk } = await cancelUpload();
+                                                    if (serverCleanupOk) {
+                                                        showToast('Upload cancelled', 'success');
+                                                    } else {
+                                                        showToast('Upload stopped; could not confirm cleanup on the server', 'error');
+                                                    }
+                                                }}
+                                            />
+                                        ) : (
+                                            <div className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-3 py-2.5">
+                                                <h1 className="sr-only">Send Large Files Securely with SendByCloud</h1>
+                                                <TransferHeader
+                                                    transferType={transferType}
+                                                    hasFiles={hasFiles}
+                                                    totalSize={totalSize}
+                                                    formatBytes={formatBytes}
+                                                    storage={storage}
+                                                    isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
+                                                />
+
+                                                <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
+                                                    <DropZone
+                                                        transferType={transferType}
+                                                        setTransferType={setTransferType}
+                                                        hasFiles={hasFiles}
+                                                        fileInputRef={fileInputRef}
+                                                        folderInputRef={folderInputRef}
+                                                        handleFiles={handleFiles}
+                                                        storage={storage}
+                                                        senderEmail={senderEmail}
+                                                        recipients={recipients}
+                                                        expiresIn={expiresIn}
+                                                        password={password}
+                                                        selfDestruct={selfDestruct}
+                                                        onImportStart={handleImportStart}
+                                                        onImportProgress={handleImportProgress}
+                                                        onImportDone={handleImportDone}
+                                                        onImportCancelRef={handleImportCancelRef}
+                                                        googleDriveConnected={whoamiData?.user?.googleDriveConnected}
+                                                    />
+
+                                                    {hasFiles && (
+                                                        <FileList
+                                                            uploadedFiles={uploadedFiles}
+                                                            removeFile={removeFile}
+                                                            formatBytes={formatBytes}
+                                                            handleFiles={handleFiles}
+                                                            fileInputRef={fileInputRef}
+                                                            folderInputRef={folderInputRef}
+                                                            onPreview={() => setIsPreviewOpen(true)}
+                                                            transferType={transferType}
+                                                            setTransferType={setTransferType}
+                                                            addMenuOpen={addMenuOpen}
+                                                            setAddMenuOpen={setAddMenuOpen}
+                                                            addMenuRef={addMenuRef}
+                                                            isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
+                                                        />
+                                                    )}
+
+                                                    {selectedMethod !== null && (
+                                                        <MethodSelector
+                                                            selectedMethod={selectedMethod}
+                                                            setSelectedMethod={setSelectedMethod}
+                                                        />
+                                                    )}
+
+                                                    {selectedMethod === 'email' && (
+                                                        <EmailTransferForm
+                                                            recipients={recipients}
+                                                            setRecipients={setRecipients}
+                                                            removeRecipient={removeRecipient}
+                                                            recipientInput={recipientInput}
+                                                            setRecipientInput={setRecipientInput}
+                                                            recipientError={recipientError}
+                                                            setRecipientError={setRecipientError}
+                                                            senderError={senderError}
+                                                            setSenderError={setSenderError}
+                                                            handleRecipientKeyDown={handleRecipientKeyDown}
+                                                            handleRecipientBlur={handleRecipientBlur}
+                                                            senderEmail={senderEmail}
+                                                            setSenderEmail={setSenderEmail}
+                                                            message={message}
+                                                            setMessage={setMessage}
+                                                            password={password}
+                                                            setPassword={setPassword}
+                                                            price={price}
+                                                            setPrice={setPrice}
+                                                            isSellMode={isSellMode}
+                                                            setIsSellMode={setIsSellMode}
+                                                            isDownloadAble={isDownloadAble}
+                                                            setIsDownloadAble={setIsDownloadAble}
+                                                            expiresIn={expiresIn}
+                                                            setExpiresIn={setExpiresIn}
+                                                            transferType={transferType}
+                                                            isEmailPersisted={isEmailPersisted}
+                                                            onExpiryWarning={(days) => {
+                                                                setUpsellMode('delivery');
+                                                                setExpiryWarningDays(days);
+                                                            }}
+                                                            onViewOnlyUpsell={() => {
+                                                                setUpsellMode('viewOnly');
+                                                                setExpiryWarningDays(7);
+                                                            }}
+                                                        />
+                                                    )}
+
+                                                    {selectedMethod === 'link' && (
+                                                        <LinkTransferForm
+                                                            message={message}
+                                                            setMessage={setMessage}
+                                                            password={password}
+                                                            setPassword={setPassword}
+                                                            price={price}
+                                                            setPrice={setPrice}
+                                                            isSellMode={isSellMode}
+                                                            setIsSellMode={setIsSellMode}
+                                                            selfDestruct={selfDestruct}
+                                                            setSelfDestruct={setSelfDestruct}
+                                                            isDownloadAble={isDownloadAble}
+                                                            setIsDownloadAble={setIsDownloadAble}
+                                                            expiresIn={expiresIn}
+                                                            setExpiresIn={setExpiresIn}
+                                                            transferType={transferType}
+                                                            onExpiryWarning={(days) => {
+                                                                setUpsellMode('delivery');
+                                                                setExpiryWarningDays(days);
+                                                            }}
+                                                            onViewOnlyUpsell={() => {
+                                                                setUpsellMode('viewOnly');
+                                                                setExpiryWarningDays(7);
+                                                            }}
+                                                        />
+                                                    )}
+                                                </div>
+
+                                                {selectedMethod !== null && (
+                                                    <>
+                                                        {totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)) && (
+                                                            <div className="text-[11px] font-bold text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-xl mt-2 border border-red-100 dark:border-red-900/50 text-center">
+                                                                Not enough storage available for this transfer.
+                                                            </div>
+                                                        )}
+                                                        <TransferAction
+                                                            isUploading={isUploading}
+                                                            uploadProgress={uploadProgress}
+                                                            onTransfer={startTransferProcess}
+                                                            onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
+                                                            isSettingsOpen={isSettingsOpen}
+                                                            isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                                        />
+                                                    </>
+                                                )}
+                                            </div>
+                                        )}
+                                    </Suspense>
                                 )}
                             </div>
                             {!!expiryWarningDays && (
@@ -1168,38 +1196,28 @@ const Home = () => {
                                     <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
                                 </Suspense>
                             )}
-                        </motion.div>
+                        </div>
                     </main>
 
-
-
-                    {/* Chatbot-style Feedback Widget */}
-                    {!isPreviewOpen && (
+                    {/* Feedback FAB — deferred; CSS only (no framer on homepage chrome). */}
+                    {chromeReady && !isPreviewOpen && (
                         <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
-                            <AnimatePresence>
-                                {isFeedbackModalOpen && (
-                                    <motion.div
-                                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                                        className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
-                                    >
-                                        <Suspense fallback={null}>
-                                            <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
-                                        </Suspense>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                            {isFeedbackModalOpen && (
+                                <div className="mb-4 w-[340px] pointer-events-auto origin-bottom-right">
+                                    <Suspense fallback={null}>
+                                        <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
+                                    </Suspense>
+                                </div>
+                            )}
 
-                            <motion.button
+                            <button
+                                type="button"
                                 onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                                className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
+                                className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-transform hover:scale-105 active:scale-95 pointer-events-auto font-bold"
                             >
                                 {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
                                 <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
-                            </motion.button>
+                            </button>
                         </div>
                     )}
 
@@ -1229,17 +1247,15 @@ const Home = () => {
                         </Suspense>
                     )}
 
-
-                    <AnimatePresence>
-                        {toast && (
+                    {toast && (
+                        <Suspense fallback={null}>
                             <Toast
                                 message={toast.message}
                                 type={toast.type}
                                 onClose={() => setToast(null)}
                             />
-                        )}
-                    </AnimatePresence>
-                    
+                        </Suspense>
+                    )}
                 </div>
             )}
         </>
