@@ -22,7 +22,11 @@ export function partitionSeoTagsFromAppHtml(html) {
   pull(/<link[^>]*rel="canonical"[^>]*>/gi);
   body = body
     .replace(/<!--\$![\s\S]*?-->/g, '')
-    .replace(/<!--\/\$-->/g, '');
+    .replace(/<!--\/\$-->/g, '')
+    // React 19 streaming bootstrap left in body when using renderToReadableStream
+    .replace(/<script>\$RB=[\s\S]*?<\/script>/g, '')
+    .replace(/<script>requestAnimationFrame\(function\(\)\{\$RT=performance\.now\(\)\}\);?<\/script>/g, '')
+    .replace(/<\/div><script>\$RB=[\s\S]*$/g, '</div>');
 
   return { headParts, body };
 }

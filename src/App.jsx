@@ -90,18 +90,20 @@ export const AppContent = () => {
     const enable = () => {
       if (!cancelled) setPrivacyReady(true);
     };
+    // Keep PrivacyBanner chunk off the critical path until after metrics settle.
     const schedule = () => {
       if (typeof window.requestIdleCallback === 'function') {
-        idleId = window.requestIdleCallback(enable, { timeout: 4000 });
+        idleId = window.requestIdleCallback(enable, { timeout: 8000 });
       } else {
-        timeoutId = window.setTimeout(enable, 2000);
+        timeoutId = window.setTimeout(enable, 5000);
       }
     };
     if (document.readyState === 'complete') {
-      schedule();
+      timeoutId = window.setTimeout(schedule, 2500);
     } else {
-      window.addEventListener('load', schedule, { once: true });
-      timeoutId = window.setTimeout(schedule, 3000);
+      window.addEventListener('load', () => {
+        timeoutId = window.setTimeout(schedule, 2500);
+      }, { once: true });
     }
     return () => {
       cancelled = true;

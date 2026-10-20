@@ -898,7 +898,6 @@ const Home = () => {
                                 {/* First visit: only TermsCard — do not mount DropZone/framer under the overlay. */}
                                 {!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading ? (
                                     <div className="flex flex-col flex-1 min-h-[420px] overflow-hidden rounded-[inherit]">
-                                        <h1 className="sr-only">Send Large Files Securely with SendByCloud</h1>
                                         <TermsCard onAgree={handleAgreeTerms} />
                                     </div>
                                 ) : (

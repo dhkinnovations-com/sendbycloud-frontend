@@ -16,10 +16,6 @@ import {
     User,
     LayoutDashboard
 } from 'lucide-react';
-import {
-    motion,
-    AnimatePresence
-} from 'framer-motion';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
@@ -249,13 +245,8 @@ const Navbar = ({ onMenuToggle }) => {
                         )}
                     </button>
 
-                    <AnimatePresence>
-                        {isMenuOpen && (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.96, y: -6 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.96, y: -6 }}
-                                transition={{ duration: 0.2, ease: 'easeOut' }}
+                    {isMenuOpen && (
+                            <div
                                 className="absolute left-0 top-[calc(100%+8px)] z-[110] w-[min(17rem,calc(100vw-2rem))] overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.18)] dark:border-zinc-800 dark:bg-zinc-900"
                             >
                                 <div className="flex flex-col py-2">
@@ -315,9 +306,8 @@ const Navbar = ({ onMenuToggle }) => {
                                         </>
                                     )}
                                 </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
+                            </div>
+                    )}
                 </div>
 
                 <Link
@@ -325,8 +315,8 @@ const Navbar = ({ onMenuToggle }) => {
                     style={{ transition: 'transform 1.5s ease-in-out' }}
                     className="flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 md:h-12 logo-shadow-dynamic"
                 >
-                    <img src={logoBright} alt="Logo" className="h-[28px] w-auto object-contain transition-all dark:hidden" title="SendByCloud" />
-                    <img src={logoDark} alt="Logo" className="h-[28px] w-auto object-contain transition-all hidden dark:block" title="SendByCloud" />
+                    <img src={logoBright} alt="SendByCloud" className="h-[28px] w-auto object-contain transition-all dark:hidden" title="SendByCloud" width="104" height="28" />
+                    <img src={logoDark} alt="SendByCloud" className="h-[28px] w-auto object-contain transition-all hidden dark:block" title="SendByCloud" width="104" height="28" />
                 </Link>
 
                 {/* Right Side Actions */}
@@ -420,13 +410,8 @@ const Navbar = ({ onMenuToggle }) => {
                                 <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-300 ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
                             </div>
 
-                            <AnimatePresence>
-                                {isUserDropdownOpen && (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                                        transition={{ duration: 0.2 }}
+                            {isUserDropdownOpen && (
+                                    <div
                                         className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden z-[120]"
                                     >
                                         <div className="p-4 border-b border-gray-50 dark:border-zinc-800">
@@ -460,27 +445,20 @@ const Navbar = ({ onMenuToggle }) => {
                                                 <LogOut className="w-4 h-4 text-red-400 group-hover:translate-x-0.5 transition-transform" />
                                             </button>
                                         </div>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                                    </div>
+                            )}
                         </div>
                     )}
                 </div>
             </div>
 
-            <AnimatePresence>
-                {isMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.15 }}
+            {isMenuOpen && (
+                    <div
                         className="fixed inset-0 top-12 z-[90] bg-black/25 md:hidden"
                         onClick={handleToggle}
                         aria-hidden
                     />
-                )}
-            </AnimatePresence>
+            )}
         </nav>
     );
 };
