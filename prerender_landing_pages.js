@@ -172,6 +172,16 @@ async function prerender() {
 
       html = html.replace('<div id="root"></div>', `<div id="root">${cleanedBodyHtml}</div>`);
 
+      // Critical CSS is already inlined in index.html. Make the full Tailwind
+      // stylesheet non-blocking so FCP is not held on Soft 4G CSS download.
+      html = html.replace(
+        /<link rel="stylesheet"([^>]*href="[^"]+\.css"[^>]*)>/gi,
+        (match, attrs) => {
+          if (/media=/.test(attrs)) return match;
+          return `<link rel="stylesheet"${attrs} media="print" onload="this.media='all'"><noscript><link rel="stylesheet"${attrs}></noscript>`;
+        }
+      );
+
       assertNoObsoletePublicCopy(html, route.path);
       assertRouteShellCounts(html, route.path, route.expectations);
 

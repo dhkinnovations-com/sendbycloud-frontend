@@ -23,7 +23,7 @@ const TermsAgreementCard = ({ onAgree }) => {
                 </h1>
                 
                 <p className="text-[17px] text-[#4a4a4a] dark:text-zinc-400 leading-[1.5] mb-10 pb-4 max-w-[280px]">
-                    To continue, please agree to our <a href="#" className="underline decoration-1 underline-offset-2 hover:text-black dark:hover:text-white transition-colors">Terms of Service</a>, and acknowledge our <a href="#" className="underline decoration-1 underline-offset-2 hover:text-black dark:hover:text-white transition-colors">Privacy Policy</a>.
+                    To continue, please agree to our <a href="/terms" className="underline decoration-1 underline-offset-2 hover:text-black dark:hover:text-white transition-colors">Terms of Service</a>, and acknowledge our <a href="/privacy" className="underline decoration-1 underline-offset-2 hover:text-black dark:hover:text-white transition-colors">Privacy Policy</a>.
                 </p>
                 
                 <div className="mt-auto">

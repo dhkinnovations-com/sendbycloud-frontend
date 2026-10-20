@@ -225,16 +225,17 @@ const Navbar = ({ onMenuToggle }) => {
         : { to: '/login', label: 'Sign in' };
 
     return (
-        <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-12 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isTransparentNavbar
+        <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isTransparentNavbar
             ? 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900 md:bg-transparent md:border-none md:dark:bg-transparent md:dark:border-transparent'
             : 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900'
             }`}>
-            <div className="flex h-12 w-full items-center justify-between relative md:h-auto">
+            <div className="flex h-14 w-full items-center justify-between relative md:h-auto md:min-h-0">
                 {/* Mobile + tablet: hamburger + compact left dropdown */}
                 <div className="relative z-[100] flex shrink-0 md:hidden">
                     <button
+                        type="button"
                         onClick={handleToggle}
-                        className="flex items-center justify-center w-9 h-9 transition-transform active:scale-90"
+                        className="flex items-center justify-center min-w-12 min-h-12 w-12 h-12 transition-transform active:scale-90"
                         aria-label="Toggle menu"
                         aria-expanded={isMenuOpen}
                     >
@@ -313,7 +314,7 @@ const Navbar = ({ onMenuToggle }) => {
                 <Link
                     to="/"
                     style={{ transition: 'transform 1.5s ease-in-out' }}
-                    className="flex shrink-0 items-center justify-center hover:scale-[1.02] active:scale-95 z-10 absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 md:h-12 logo-shadow-dynamic"
+                    className="flex shrink-0 items-center justify-center min-h-12 min-w-[104px] hover:scale-[1.02] active:scale-95 z-10 absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0 md:h-12 logo-shadow-dynamic"
                 >
                     <img src={logoBright} alt="SendByCloud" className="h-[28px] w-auto object-contain transition-all dark:hidden" title="SendByCloud" width="104" height="28" />
                     <img src={logoDark} alt="SendByCloud" className="h-[28px] w-auto object-contain transition-all hidden dark:block" title="SendByCloud" width="104" height="28" />
@@ -327,7 +328,7 @@ const Navbar = ({ onMenuToggle }) => {
                             <Link
                                 key={item.path}
                                 to={item.path}
-                                className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive(item.path)
+                                className={`flex items-center min-h-11 h-11 px-4 lg:px-5.5 rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive(item.path)
                                     ? 'text-white bg-[var(--sbc-primary-600)] shadow-sm'
                                     : 'text-[#334155] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                     }`}
@@ -341,7 +342,7 @@ const Navbar = ({ onMenuToggle }) => {
                         <>
                             <Link
                                 to={mobileCornerAuth.to}
-                                className="flex md:hidden h-12 items-center text-[15px] font-bold leading-none text-zinc-900 dark:text-zinc-100 hover:opacity-70 transition-opacity"
+                                className="flex md:hidden min-h-12 h-12 min-w-[64px] items-center justify-center px-2 text-[15px] font-bold leading-none text-zinc-900 dark:text-zinc-100 hover:opacity-70 transition-opacity"
                             >
                                 {mobileCornerAuth.label}
                             </Link>
@@ -349,7 +350,7 @@ const Navbar = ({ onMenuToggle }) => {
                             <div className="hidden md:flex items-center h-12 bg-white dark:bg-zinc-900 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.08)] px-1.5 border border-gray-100 dark:border-zinc-800 gap-1">
                                 <Link
                                     to="/login"
-                                    className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/login')
+                                    className={`flex items-center min-h-11 h-11 px-4 lg:px-5.5 rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/login')
                                         ? 'text-white bg-[var(--sbc-primary-600)] shadow-md'
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                         }`}
@@ -358,7 +359,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 </Link>
                                 <Link
                                     to="/register"
-                                    className={`flex items-center h-9 px-3 lg:px-5.5 rounded-full text-[12px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/register') || (!isActive('/login') && !isActive('/register'))
+                                    className={`flex items-center min-h-11 h-11 px-4 lg:px-5.5 rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/register') || (!isActive('/login') && !isActive('/register'))
                                         ? 'text-white bg-[var(--sbc-primary-600)] shadow-md'
                                         : 'text-[#1e2a6a] dark:text-gray-300 hover:text-[#2e3d8e] dark:hover:text-white hover:bg-gray-50/50 dark:hover:bg-white/5'
                                         }`}
@@ -373,9 +374,9 @@ const Navbar = ({ onMenuToggle }) => {
                             onMouseEnter={() => setIsUserDropdownOpen(true)}
                             onMouseLeave={() => setIsUserDropdownOpen(false)}
                         >
-                            <div className="flex cursor-pointer items-center h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
+                            <div className="flex cursor-pointer items-center min-h-12 h-12 md:gap-2 md:rounded-full md:border md:border-gray-100 md:bg-white md:px-2.5 md:shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:md:border-zinc-800 dark:md:bg-zinc-900 group">
                                 <div
-                                    className="flex h-9 w-9 md:h-8 md:w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
+                                    className="flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
                                     style={{
                                         background: !profileImageUrl ? 'linear-gradient(to bottom right, #2C50CC, #4F70FF)' : undefined
                                     }}
@@ -454,7 +455,7 @@ const Navbar = ({ onMenuToggle }) => {
 
             {isMenuOpen && (
                     <div
-                        className="fixed inset-0 top-12 z-[90] bg-black/25 md:hidden"
+                        className="fixed inset-0 top-14 z-[90] bg-black/25 md:hidden"
                         onClick={handleToggle}
                         aria-hidden
                     />

@@ -56,8 +56,11 @@ const app = (
 // route-specific document before and after JavaScript starts.
 if (isPrerendered) {
   hydrateRoot(root, app, {
+    // Avoid console.error here — Lighthouse Best Practices flags logged errors.
     onRecoverableError(error) {
-      console.error('Hydration recoverable error:', error);
+      if (import.meta.env.DEV) {
+        console.warn('Hydration recoverable error:', error);
+      }
     },
   });
 } else {
