@@ -169,8 +169,15 @@ const VideosTab = () => {
     const [deleteVideo, { isLoading: isDeleting }] = useDeleteVideoMutation();
 
     useEffect(() => {
+        const stillEncoding = (f) =>
+            !f?.transcodeFailed &&
+            !f?.hlsReady &&
+            !f?.qualities?.some((q) => q.label === 'HLS_Master') &&
+            f?.transcoding !== false &&
+            f?.transcodeProgress !== 100 &&
+            f?.transcodeProgress != null;
         const hasTranscoding = (videosData?.data || []).some(
-            v => !v.files || v.files.length === 0 || v.files.some(f => !f.hlsReady)
+            (v) => !v.files || v.files.length === 0 || v.files.some(stillEncoding)
         );
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsPolling(hasTranscoding);
@@ -252,7 +259,15 @@ const VideosTab = () => {
             const hlsMaster = file?.qualities?.find((q) => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || file?.key;
             const sourceUrl = file?.streamUrl || buildStreamUrl(shortId, activeKey);
-            const isTranscoding = !file?.hlsReady && v.status !== 'destroyed' && v.status !== 'deleted' && v.status !== 'expired';
+            const isTranscoding = !file?.transcodeFailed
+                && !file?.hlsReady
+                && !file?.qualities?.some((q) => q.label === 'HLS_Master')
+                && file?.transcoding !== false
+                && file?.transcodeProgress != null
+                && file?.transcodeProgress !== 100
+                && v.status !== 'destroyed'
+                && v.status !== 'deleted'
+                && v.status !== 'expired';
             const avgProgress = file?.transcodeProgress || 0;
             return {
                 ...v,

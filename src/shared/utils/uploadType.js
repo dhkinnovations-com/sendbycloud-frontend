@@ -7,9 +7,14 @@ export const isVideosUploadType = (uploadType) => {
 /** True when this file is still waiting on HLS (Video-tab uploads only). */
 export const isAwaitingVideoTranscode = (file, uploadType) => {
     if (!file || !isVideosUploadType(uploadType)) return false;
+    if (file.transcodeFailed) return false;
     const hasHls =
         file.hlsReady ||
         file.qualities?.some((q) => q.label === 'HLS_Master');
     if (hasHls || file.transcodeProgress === 100) return false;
+    // transcoding===false with partial progress means the worker finished (failed) without HLS
+    if (file.transcoding === false && file.transcodeProgress > 0 && file.transcodeProgress < 100) {
+        return false;
+    }
     return file.transcodeProgress !== undefined && file.transcodeProgress !== null;
 };

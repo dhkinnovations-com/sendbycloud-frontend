@@ -212,6 +212,10 @@ const DropZone = ({
         { id: 'video', label: 'Video', icon: Video },
     ];
 
+    if (hasFiles && transferType !== 'gdrive-browser') {
+        return null;
+    }
+
     return (
         <>
             <AnimatePresence>
@@ -257,7 +261,7 @@ const DropZone = ({
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.25 }}
-                        className="overflow-visible relative mb-3"
+                        className="overflow-hidden relative mb-3"
                     >
                         <div className="relative min-h-[130px] flex flex-col">
                             {isFetchingDriveMetadata ? (

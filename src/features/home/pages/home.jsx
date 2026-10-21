@@ -1049,25 +1049,27 @@ const Home = () => {
                                                 />
 
                                                 <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
-                                                    <DropZone
-                                                        transferType={transferType}
-                                                        setTransferType={setTransferType}
-                                                        hasFiles={hasFiles}
-                                                        fileInputRef={fileInputRef}
-                                                        folderInputRef={folderInputRef}
-                                                        handleFiles={handleFiles}
-                                                        storage={storage}
-                                                        senderEmail={senderEmail}
-                                                        recipients={recipients}
-                                                        expiresIn={expiresIn}
-                                                        password={password}
-                                                        selfDestruct={selfDestruct}
-                                                        onImportStart={handleImportStart}
-                                                        onImportProgress={handleImportProgress}
-                                                        onImportDone={handleImportDone}
-                                                        onImportCancelRef={handleImportCancelRef}
-                                                        googleDriveConnected={whoamiData?.user?.googleDriveConnected}
-                                                    />
+                                                    {(!hasFiles || transferType === 'gdrive-browser') && (
+                                                        <DropZone
+                                                            transferType={transferType}
+                                                            setTransferType={setTransferType}
+                                                            hasFiles={hasFiles}
+                                                            fileInputRef={fileInputRef}
+                                                            folderInputRef={folderInputRef}
+                                                            handleFiles={handleFiles}
+                                                            storage={storage}
+                                                            senderEmail={senderEmail}
+                                                            recipients={recipients}
+                                                            expiresIn={expiresIn}
+                                                            password={password}
+                                                            selfDestruct={selfDestruct}
+                                                            onImportStart={handleImportStart}
+                                                            onImportProgress={handleImportProgress}
+                                                            onImportDone={handleImportDone}
+                                                            onImportCancelRef={handleImportCancelRef}
+                                                            googleDriveConnected={whoamiData?.user?.googleDriveConnected}
+                                                        />
+                                                    )}
 
                                                     {hasFiles && (
                                                         <FileList
