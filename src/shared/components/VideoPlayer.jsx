@@ -731,11 +731,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             hasRestoredRef.current = false;
 
             video0.src = src;
-            video0.onloadedmetadata = () => { 
+            try { video0.load(); } catch { }
+            const handleSafariReady = () => {
                 if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
                 setIsLoading(false); 
                 video0.play().catch(() => { }); 
             };
+            video0.onloadedmetadata = handleSafariReady;
+            video0.oncanplay = handleSafariReady;
             video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
         } else {
             const savedTime = playbackTimeCache.get(src) || -1;
@@ -743,11 +746,14 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             hasRestoredRef.current = false;
 
             video0.src = src;
-            video0.onloadedmetadata = () => { 
+            try { video0.load(); } catch { }
+            const handleReady = () => {
                 if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
                 setIsLoading(false); 
                 video0.play().catch(() => { }); 
             };
+            video0.onloadedmetadata = handleReady;
+            video0.oncanplay = handleReady;
             video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
         }
     }, [src, xhrSetup, destroyHlsSlot, retryCount]);

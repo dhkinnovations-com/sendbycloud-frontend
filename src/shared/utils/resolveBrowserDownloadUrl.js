@@ -40,11 +40,12 @@ export function absolutizeTransferApiUrl(url) {
     return url;
 }
 
-export function buildTransferStreamDownloadUrl({ transferId, objectKey, password }) {
+export function buildTransferStreamDownloadUrl({ transferId, objectKey, password, token }) {
     if (!transferId || !objectKey) return null;
     const params = new URLSearchParams();
     params.set('key', objectKey);
     if (password) params.set('password', password);
+    if (token) params.set('token', token);
     return `${BASE_URL}${home_url}/stream/${encodeURIComponent(transferId)}?${params.toString()}`;
 }
 

@@ -698,9 +698,10 @@ export const PreviewModal = ({
         } else if (isMarkdown(activeFile)) {
             activeMdData = url;
         } else if (isVideo(activeFile)) {
+            const streamToken = activeFile?.streamToken || activeFile?.token || null;
             const getStreamUrl = (key) =>
                 transferId
-                    ? buildTransferStreamDownloadUrl({ transferId, objectKey: key, password })
+                    ? buildTransferStreamDownloadUrl({ transferId, objectKey: key, password, token: streamToken })
                     : null;
             const getStreamImageUrl = (key, width = 1200) =>
                 transferId
