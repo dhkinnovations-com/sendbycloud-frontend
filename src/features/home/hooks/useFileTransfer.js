@@ -79,6 +79,40 @@ export const useFileTransfer = ({
         if (s) s.done = true;
     };
 
+    const completeWithRetry = async (payload, maxRetries = 3) => {
+        let lastErr = null;
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+            try {
+                return await completeMultipart(payload).unwrap();
+            } catch (err) {
+                lastErr = err;
+                console.warn(`[UPLOAD] completeMultipart attempt ${attempt + 1} failed:`, err);
+                if (isUploadCancelled()) throw new Error('UPLOAD_CANCELLED');
+                if (attempt < maxRetries - 1) {
+                    await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+                }
+            }
+        }
+        throw lastErr;
+    };
+
+    const finalizeWithRetry = async (payload, maxRetries = 3) => {
+        let lastErr = null;
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+            try {
+                return await finalizeTransfer(payload).unwrap();
+            } catch (err) {
+                lastErr = err;
+                console.warn(`[UPLOAD] finalizeTransfer attempt ${attempt + 1} failed:`, err);
+                if (isUploadCancelled()) throw new Error('UPLOAD_CANCELLED');
+                if (attempt < maxRetries - 1) {
+                    await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+                }
+            }
+        }
+        throw lastErr;
+    };
+
     const serverAbortInFlightSessions = useCallback(async () => {
         const errors = [];
         for (const s of activeMultipartSessionsRef.current) {
@@ -399,7 +433,7 @@ export const useFileTransfer = ({
                     const sortedParts = [...parts].sort((a, b) => a.PartNumber - b.PartNumber);
                     console.log(`[UPLOAD] Completing ${file.webkitRelativePath || file.name} with ${sortedParts.length} parts`);
                     Promise.all([
-                        completeMultipart({ uploadId, key, parts: sortedParts }).unwrap(),
+                        completeWithRetry({ uploadId, key, parts: sortedParts }),
                         audioPeaksPromise
                     ])
                         .then(([, audioPeaks]) => {
@@ -729,7 +763,7 @@ export const useFileTransfer = ({
 
             const bgSnap = transferBackgroundForSendRef?.current || {};
 
-            const finalizeResponse = await finalizeTransfer({
+            const finalizeResponse = await finalizeWithRetry({
                 body: {
                     transferId: txId,
                     senderEmail,
@@ -756,7 +790,7 @@ export const useFileTransfer = ({
                     selfDestruct,
                     isDownloadAble: isDownloadAble
                 }
-            }).unwrap();
+            });
 
             if (finalizeResponse.shortId) setNewTransferId(finalizeResponse.shortId);
             if (selectedMethod === 'link' && finalizeResponse.shareLink) {
