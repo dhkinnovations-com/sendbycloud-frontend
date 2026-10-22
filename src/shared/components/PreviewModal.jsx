@@ -698,10 +698,9 @@ export const PreviewModal = ({
         } else if (isMarkdown(activeFile)) {
             activeMdData = url;
         } else if (isVideo(activeFile)) {
-            const streamToken = activeFile?.streamToken || activeFile?.token || null;
             const getStreamUrl = (key) =>
                 transferId
-                    ? buildTransferStreamDownloadUrl({ transferId, objectKey: key, password, token: streamToken })
+                    ? buildTransferStreamDownloadUrl({ transferId, objectKey: key, password })
                     : null;
             const getStreamImageUrl = (key, width = 1200) =>
                 transferId
@@ -1930,7 +1929,7 @@ export const PreviewModal = ({
                                     />
                                 </div>
                             ) : activeVideoData ? (
-                                (isVideosTransfer && isAwaitingVideoTranscode(activeFile, uploadType) && isDownloadAble) ? (
+                                (isAwaitingVideoTranscode(activeFile, uploadType, isDownloadAble) && isDownloadAble) ? (
                                     <div className="w-full h-full flex flex-col items-center justify-center bg-[#1c1d21] text-white space-y-4">
                                         <Loader2 className="w-12 h-12 text-blue-500 animate-spin" />
                                         <h3 className="text-lg font-bold">Your video is processing</h3>

@@ -797,6 +797,8 @@ const UploadsTab = () => {
                         password={selectedUpload?.password}
                         isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
                         status={selectedUpload?.status}
+                        uploadType={selectedUpload?.uploadType}
+                        isDownloadAble={false}
                     />
                 </Suspense>
             )}

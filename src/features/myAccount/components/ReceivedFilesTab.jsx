@@ -545,6 +545,7 @@ const ReceivedFilesTab = () => {
                         password={selectedFile?.password}
                         isDownloadAble={selectedFile?.isDownloadAble || false}
                         status={selectedFile?.status}
+                        uploadType={selectedFile?.uploadType}
                     />
                 </Suspense>
             )}

@@ -332,9 +332,15 @@ const Home = () => {
                 transferData?.uploadType ||
                 '';
             const isVideosTransfer = String(uploadKind).toLowerCase() === 'videos';
-            const hasActiveTranscodes = isVideosTransfer && files.some(f =>
-                !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100 && f.transcodeProgress !== undefined
-            );
+            const isViewOnlyTransfer = transferData?.isDownloadAble === true || transferData?.transferDetails?.isDownloadAble === true;
+            const hasActiveTranscodes = files.some(f => {
+                const name = f?.name || f?.fileName || f?.key || f?.objectKey || '';
+                const isVid = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v)$/i.test(name) || (f?.qualities && f.qualities.length > 0);
+                if (!isVid) return false;
+                const hasHls = f.hlsReady || f.qualities?.some(q => q.label === 'HLS_Master');
+                if (hasHls || f.transcodeFailed) return false;
+                return (isVideosTransfer || isViewOnlyTransfer) || f.transcoding || (f.transcodeProgress != null && f.transcodeProgress !== 100);
+            });
             setIsPollingTransfer(hasActiveTranscodes);
         } else {
             setIsPollingTransfer(false);
