@@ -105,7 +105,17 @@ const PricingPage = () => {
       map[p.id] = p;
     });
     PRICING_FALLBACK.plans.forEach((p) => {
-      if (!map[p.id]) map[p.id] = p;
+      const existing = map[p.id];
+      if (!existing) {
+        map[p.id] = p;
+        return;
+      }
+      // Older API deployments may omit new Stripe price env vars; still show purchasable cycles.
+      map[p.id] = {
+        ...existing,
+        hasMonthlyPrice: Boolean(existing.hasMonthlyPrice || p.hasMonthlyPrice),
+        hasYearlyPrice: Boolean(existing.hasYearlyPrice || p.hasYearlyPrice),
+      };
     });
     return map;
   }, [plansRes]);
@@ -205,15 +215,6 @@ const PricingPage = () => {
       navigate(`/login?next=${encodeURIComponent("/pricing")}`);
       return;
     }
-    const hasStripe = billingCycle === "yearly" ? plan.hasYearlyPrice : plan.hasMonthlyPrice;
-    if (!hasStripe) {
-      setToast({
-        type: "error",
-        message: `${plan.name} (${billingCycle}) is not configured for checkout yet.`,
-      });
-      return;
-    }
-
     const origin = window.location.origin;
     setCheckoutPlanId(plan.id);
     try {
