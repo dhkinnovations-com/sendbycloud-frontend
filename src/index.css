@@ -38,6 +38,28 @@ body {
   }
 }
 
+/* ─── SBC pill buttons (Feedback modal, nav CTAs) ─────────────────────────
+   Overrides Tailwind rounded-* on action controls. Opt out: data-sbc-radius="keep"
+*/
+button:not([data-sbc-radius="keep"]),
+[role="button"]:not([data-sbc-radius="keep"]),
+input[type="submit"]:not([data-sbc-radius="keep"]),
+input[type="button"]:not([data-sbc-radius="keep"]),
+.sbc-btn {
+  border-radius: var(--sbc-btn-radius) !important;
+}
+
+a.sbc-btn,
+a.rounded-full,
+a[data-sbc-btn="true"],
+a.rounded-xl:not([data-sbc-radius="keep"]),
+a.rounded-lg:not([data-sbc-radius="keep"]),
+a.rounded-2xl:not([data-sbc-radius="keep"]),
+a.rounded-md:not([data-sbc-radius="keep"]),
+a.rounded-\[24px\]:not([data-sbc-radius="keep"]) {
+  border-radius: var(--sbc-btn-radius) !important;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -392,7 +414,7 @@ a[class*='--sbc-primary-600']:active:not([aria-disabled='true']),
 .sbc-auth-btn-google {
   width: 100%;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--sbc-btn-radius);
   background: var(--sbc-gbtn-bg);
   color: var(--sbc-gbtn-text);
   font-size: 14px;

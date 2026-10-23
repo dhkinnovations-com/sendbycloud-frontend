@@ -33,27 +33,28 @@ const ReferralsTab = lazy(() => import('./features/myAccount/components/Referral
 const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
 const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
 // Info Pages
-import Terms from './features/info/pages/Terms';
-import Privacy from './features/info/pages/Privacy';
-import About from './features/info/pages/About';
-import Contact from './features/info/pages/Contact';
-import CookiePolicy from './features/info/pages/SiteCookiesInfo';
-import AUP from './features/info/pages/AUP';
-import Downloads from './features/info/pages/Downloads';
-import SendLargeFiles from './features/info/pages/SendLargeFiles';
-import SecureFileSharing from './features/info/pages/SecureFileSharing';
-import SendLargeVideoFiles from './features/info/pages/SendLargeVideoFiles';
-import AudioFileSharing from './features/info/pages/AudioFileSharing';
-import VideoEditors from './features/info/pages/VideoEditors';
-import Photographers from './features/info/pages/Photographers';
-import Agencies from './features/info/pages/Agencies';
-import VideoFileSharing from './features/info/pages/VideoFileSharing';
-import PasswordProtectedFileSharing from './features/info/pages/PasswordProtectedFileSharing';
-import ExpireAndOneTimeDownload from './features/info/pages/ExpireAndOneTimeDownload';
-import BlogIndex from './features/info/pages/blog/BlogIndex';
-import BlogArticleRouter from './features/info/pages/blog/BlogArticleRouter';
-import AuthorSendByCloudTeam from './features/info/pages/blog/AuthorSendByCloudTeam';
-import PricingPage from './features/payments/pages/PricingPage';
+const Terms = lazy(() => import('./features/info/pages/Terms'));
+const Privacy = lazy(() => import('./features/info/pages/Privacy'));
+const About = lazy(() => import('./features/info/pages/About'));
+const Contact = lazy(() => import('./features/info/pages/Contact'));
+const CookiePolicy = lazy(() => import('./features/info/pages/SiteCookiesInfo'));
+const AUP = lazy(() => import('./features/info/pages/AUP'));
+const Downloads = lazy(() => import('./features/info/pages/Downloads'));
+const SendLargeFiles = lazy(() => import('./features/info/pages/SendLargeFiles'));
+const SecureFileSharing = lazy(() => import('./features/info/pages/SecureFileSharing'));
+const SendLargeVideoFiles = lazy(() => import('./features/info/pages/SendLargeVideoFiles'));
+const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileSharing'));
+const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
+const Photographers = lazy(() => import('./features/info/pages/Photographers'));
+const Agencies = lazy(() => import('./features/info/pages/Agencies'));
+const VideoFileSharing = lazy(() => import('./features/info/pages/VideoFileSharing'));
+const PasswordProtectedFileSharing = lazy(() => import('./features/info/pages/PasswordProtectedFileSharing'));
+const ExpireAndOneTimeDownload = lazy(() => import('./features/info/pages/ExpireAndOneTimeDownload'));
+const BlogIndex = lazy(() => import('./features/info/pages/blog/BlogIndex'));
+const BlogArticleRouter = lazy(() => import('./features/info/pages/blog/BlogArticleRouter'));
+const AuthorSendByCloudTeam = lazy(() => import('./features/info/pages/blog/AuthorSendByCloudTeam'));
+const Pricing = lazy(() => import('./features/pricing/pages/PricingPage'));
+const BillingTab = lazy(() => import('./features/myAccount/components/BillingTab'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 export const AppProviders = ({ children, helmetContext }) => (
@@ -159,6 +160,7 @@ export const AppContent = () => {
             <Route path="settings" element={<SettingsTab />} />
             <Route path="earnings" element={<EarningsTab />} />
             <Route path="referrals" element={<ReferralsTab />} />
+            <Route path="billing" element={<BillingTab />} />
             <Route path="stats/:id" element={<StatsPage />} />
           </Route>
           <Route path="/about" element={<About />} />
@@ -178,8 +180,8 @@ export const AppContent = () => {
           <Route path="/video-file-sharing" element={<VideoFileSharing />} />
           <Route path="/password-protected-file-sharing" element={<PasswordProtectedFileSharing />} />
           <Route path="/expire-and-one-time-download" element={<ExpireAndOneTimeDownload />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/plans" element={<PricingPage />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/plans" element={<Pricing />} />
           <Route path="/blog" element={<BlogIndex />} />
           <Route path="/blog/:slug" element={<BlogArticleRouter />} />
           <Route path="/authors/sendbycloud-team" element={<AuthorSendByCloudTeam />} />

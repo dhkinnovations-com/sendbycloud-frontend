@@ -101,7 +101,8 @@
   --sbc-once-fg: var(--sbc-warning);
 
   /* ---- Layout tokens (design system components) ---- */
-  --sbc-radius-btn: 10px;
+  --sbc-radius-btn: 9999px;
+  --sbc-btn-radius: 9999px;
 
   /* ---- App-only (not in static gallery; kept for auth marketing cards) ---- */
   --sbc-or: var(--sbc-gray-400);

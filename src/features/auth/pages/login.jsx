@@ -140,8 +140,6 @@ const Login = () => {
                     profilePicture: profileImage,
                 },
             }));
-
-            // If we have a Google profile image, save to backend DB so it persists across sessions
             if (profileImage) {
                 try {
                     await updateProfilePicture({
@@ -153,7 +151,10 @@ const Login = () => {
                 }
             }
 
-            navigate('/');
+            const next = searchParams.get('next');
+            const safeNext =
+                next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+            navigate(safeNext);
         } catch (err) {
             console.error('Login completion error:', err);
         }

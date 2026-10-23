@@ -21,6 +21,7 @@ const navItems = [
     { icon: VideoIcon, label: "Videos", path: "/my-account/videos" },
     { icon: ImageIcon, label: "Backgrounds", path: "/my-account/backgrounds" },
     { icon: Users, label: "Referrals", path: "/my-account/referrals" },
+    { icon: Wallet, label: "Billing", path: "/my-account/billing" },
     // { icon: Users, label: "Sub-users", path: "/my-account/sub-users" },
     { icon: Lock, label: "Security", path: "/my-account/password" },
     { icon: Bell, label: "Notifications", path: "/my-account/notifications" },
