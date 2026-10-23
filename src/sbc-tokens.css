@@ -101,7 +101,8 @@
   --sbc-once-fg: var(--sbc-warning);
 
   /* ---- Layout tokens (design system components) ---- */
-  --sbc-radius-btn: 10px;
+  /* Pill-shaped CTAs (Pricing, Send Feedback, primary actions) */
+  --sbc-radius-btn: 9999px;
 
   /* ---- App-only (not in static gallery; kept for auth marketing cards) ---- */
   --sbc-or: var(--sbc-gray-400);

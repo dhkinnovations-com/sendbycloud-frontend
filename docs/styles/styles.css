@@ -395,7 +395,7 @@ section.doc-section > .section-desc {
    --sbc-radius-btn; shadows always come from the primary scale.
    ========================================================================== */
 
-:root { --sbc-radius-btn: 10px; }
+:root { --sbc-radius-btn: 9999px; }
 
 .btn {
   appearance: none;

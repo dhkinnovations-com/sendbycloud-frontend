@@ -36,6 +36,12 @@ body {
   [role="button"] {
     cursor: pointer;
   }
+
+  /* Pill shape for all buttons unless explicitly opted out */
+  button:not([data-keep-radius]):not(.tab),
+  [role="button"]:not([data-keep-radius]):not(.tab) {
+    border-radius: var(--sbc-radius-btn);
+  }
 }
 
 ::-webkit-scrollbar {
@@ -392,7 +398,7 @@ a[class*='--sbc-primary-600']:active:not([aria-disabled='true']),
 .sbc-auth-btn-google {
   width: 100%;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--sbc-radius-btn);
   background: var(--sbc-gbtn-bg);
   color: var(--sbc-gbtn-text);
   font-size: 14px;
@@ -574,4 +580,16 @@ a[class*='--sbc-primary-600']:active:not([aria-disabled='true']),
 @keyframes sbc-dot-bounce {
   0%, 80%, 100% { transform: scaleY(0.5); opacity: 0.4; }
   40%           { transform: scaleY(1.2); opacity: 1; }
+}
+
+/*
+ * Pill buttons site-wide — wins over Tailwind rounded-lg / rounded-xl on <button>.
+ * Add data-keep-radius to preserve custom corners (e.g. square icon toolbars).
+ */
+button:not([data-keep-radius]):not(.tab),
+input[type="button"]:not([data-keep-radius]),
+input[type="submit"]:not([data-keep-radius]),
+input[type="reset"]:not([data-keep-radius]),
+a.btn:not([data-keep-radius]) {
+  border-radius: var(--sbc-radius-btn) !important;
 }
