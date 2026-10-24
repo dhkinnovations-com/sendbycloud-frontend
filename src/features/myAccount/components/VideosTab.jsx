@@ -23,6 +23,7 @@ import {
     useDeleteVideoMutation
 } from '../api/myVideos';
 import PreviewModal from '../../../shared/components/PreviewModal';
+import { formatTransferExpireInLabel } from '../../../shared/utils/formatTransferExpireIn';
 import { SbcIconButton } from '../../../shared/components/sbc';
 import {
     BASE_URL,
@@ -203,10 +204,7 @@ const VideosTab = () => {
             .catch((err) => console.error('Failed to copy video link:', err));
     };
 
-    const getExpireInLabel = (video) => {
-        const value = video?.expireIn || video?.expiresIn || video?.expire || '7d';
-        return String(value);
-    };
+    const getExpireInLabel = (video) => formatTransferExpireInLabel(video);
 
     const buildStreamUrl = (shortId, key) => {
         if (!shortId || !key) return '';

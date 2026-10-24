@@ -44,6 +44,7 @@ import {
 import { useCancelImportJobMutation } from '../../home/api/homeApi';
 import { BASE_URL } from '../../../app/constant';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import { formatTransferExpireInLabel } from '../../../shared/utils/formatTransferExpireIn';
 import googleDrivePng from '../../../assets/google-drive.png';
 
 const UploadsTab = () => {
@@ -154,10 +155,7 @@ const UploadsTab = () => {
         return shortId.includes(localSearch) || msg.includes(localSearch) || receiver.includes(localSearch) || hasFileName;
     });
 
-    const getExpireInLabel = (upload) => {
-        const value = upload?.expireIn || upload?.expiresIn || upload?.expire || '7d';
-        return String(value);
-    };
+    const getExpireInLabel = (upload) => formatTransferExpireInLabel(upload);
 
     const getUploadKind = (upload) => {
         const rawKind = String(upload?.uploadType || upload?.transferType || upload?.type || upload?.upload_type || '').toLowerCase();

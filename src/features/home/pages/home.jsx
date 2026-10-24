@@ -35,6 +35,10 @@ import { useWhoamiQuery } from '../../auth/api/auth';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
+import {
+    userQualifiesForExtendedLinkExpiry,
+    formatPlanPeriodEnd,
+} from '../../../shared/utils/planLinkExpiry';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
 
 // Components
@@ -313,6 +317,21 @@ const Home = () => {
     const { data: whoamiData } = useWhoamiQuery(undefined, {
         skip: !isAuthenticated
     });
+
+    const canPlanExpiry = useMemo(
+        () => userQualifiesForExtendedLinkExpiry(whoamiData?.user),
+        [whoamiData?.user]
+    );
+    const planPeriodEndLabel = useMemo(
+        () => formatPlanPeriodEnd(whoamiData?.user?.currentPeriodEnd),
+        [whoamiData?.user?.currentPeriodEnd]
+    );
+
+    useEffect(() => {
+        if (!canPlanExpiry && expiresIn === 'never') {
+            setExpiresIn('1');
+        }
+    }, [canPlanExpiry, expiresIn, setExpiresIn]);
 
     const isOwner = isAuthenticated && whoamiData?.user?.id && (
         whoamiData.user.id === transferData?.senderId ||
@@ -1053,6 +1072,8 @@ const Home = () => {
                                                         setUpsellMode('viewOnly');
                                                         setExpiryWarningDays(7);
                                                     }}
+                                                    canPlanExpiry={canPlanExpiry}
+                                                    planPeriodEndLabel={planPeriodEndLabel}
                                                 />
                                             )}
 
@@ -1081,6 +1102,8 @@ const Home = () => {
                                                         setUpsellMode('viewOnly');
                                                         setExpiryWarningDays(7);
                                                     }}
+                                                    canPlanExpiry={canPlanExpiry}
+                                                    planPeriodEndLabel={planPeriodEndLabel}
                                                 />
                                             )}
                                         </div>

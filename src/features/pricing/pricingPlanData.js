@@ -1,5 +1,8 @@
 /** Client fallback when /api/payments/plans is unavailable — keep in sync with backend catalog. */
 
+import { formatPlanMoney } from "../../shared/utils/formatMoney";
+import { currencyForPricingCountry } from "../../shared/utils/pricingCountry";
+
 /** Backend plan ids for Pro storage tiers (checkout uses these). */
 export const PRO_STORAGE_OPTIONS = [
   { planId: "plus", label: "100 GB", shortLabel: "100 GB" },
@@ -147,6 +150,56 @@ export const PRICING_FALLBACK = {
   ],
 };
 
+/** Mirror sbc-backend-v2/config/pricingAmounts.js */
+const OFFLINE_AMOUNTS = {
+  INR: {
+    lite: { monthly: 149, yearly: 1490 },
+    plus: { monthly: 499, yearly: 4990 },
+    pro: { monthly: 1099, yearly: 10990 },
+    max: { monthly: 1699, yearly: 16990 },
+    ultra: { monthly: 2499, yearly: 24990 },
+  },
+  PKR: {
+    lite: { monthly: 549, yearly: 5490 },
+    plus: { monthly: 1699, yearly: 16990 },
+    pro: { monthly: 3599, yearly: 35990 },
+    max: { monthly: 5599, yearly: 55990 },
+    ultra: { monthly: 8399, yearly: 83990 },
+  },
+};
+
+/** Localized fallback when the plans API is down (still shows INR/PKR by country). */
+export function getPricingFallbackForCountry(countryIso) {
+  const currency = currencyForPricingCountry(countryIso);
+  if (currency === "USD") return { ...PRICING_FALLBACK, country: countryIso || "US" };
+
+  const table = OFFLINE_AMOUNTS[currency];
+  const plans = PRICING_FALLBACK.plans.map((p) => {
+    const row = table[p.id];
+    if (!row) return p;
+    return {
+      ...p,
+      displayPrice: {
+        currency,
+        monthly: row.monthly,
+        yearly: row.yearly,
+        monthlyLabel: `${formatPlanMoney(currency, row.monthly)}/mo`,
+        yearlyLabel: `${formatPlanMoney(currency, row.yearly)}/yr`,
+        label: `${formatPlanMoney(currency, row.monthly)}/mo`,
+        note: p.displayPrice?.note,
+      },
+    };
+  });
+
+  return {
+    currency,
+    country: countryIso,
+    localCheckoutReady: false,
+    checkoutCurrency: "USD",
+    plans,
+  };
+}
+
 export const FREE_PLAN_COPY = {
   title: "Free",
   tagline: "Get online with generous free storage",
@@ -180,6 +233,7 @@ export const COMPARE_COLUMNS = [
   { id: "custom", label: "Custom" },
 ];
 
+/** @deprecated Use COMPARE_SECTIONS */
 export const COMPARE_ROWS = [
   { label: "Storage", free: "15 GB", lite: "15 GB", custom: "Custom", proKey: "storage" },
   { label: "Link expiry", free: "7 days", lite: "30 days", pro: "Custom", custom: "Custom" },
@@ -189,6 +243,78 @@ export const COMPARE_ROWS = [
   { label: "Payment on link", free: "—", lite: "—", pro: "Yes", custom: "Yes" },
   { label: "Feedback PDF", free: "—", lite: "—", proKey: "feedbackPdf", custom: "Yes" },
   { label: "No Google ads", free: "—", lite: "Yes", pro: "Yes", custom: "Yes" },
+];
+
+/** Grouped comparison table (pricing page mockup). */
+export const COMPARE_SECTIONS = [
+  {
+    title: "Storage & File Upload",
+    rows: [
+      { label: "Storage", free: "15 GB", lite: "15 GB", proKey: "storage", custom: "Custom" },
+      {
+        label: "Single file upload limit",
+        free: "5 GB",
+        lite: "30 GB",
+        pro: "150 GB",
+        custom: "500 GB+",
+      },
+      { label: "Download tracking", free: "yes", lite: "yes", pro: "yes", custom: "yes" },
+    ],
+  },
+  {
+    title: "Users & Admin Controls",
+    rows: [
+      { label: "Sub-users", free: "—", lite: "—", proKey: "subUsers", custom: "Custom" },
+      { label: "Custom backgrounds", free: "—", lite: "—", proKey: "backgrounds", custom: "Custom" },
+      { label: "Advanced delivery analytics", free: "—", lite: "—", pro: "yes", custom: "yes" },
+      { label: "Feedback PDF export", free: "—", lite: "—", proKey: "feedbackPdf", custom: "yes" },
+    ],
+  },
+  {
+    title: "Sharing & Security",
+    rows: [
+      { label: "Password protection", free: "yes", lite: "yes", pro: "yes", custom: "yes" },
+      { label: "Link expiry", free: "7 days", lite: "30 days", pro: "Custom", custom: "Custom" },
+      { label: "One-time download links", free: "—", lite: "—", pro: "yes", custom: "yes" },
+      { label: "Referral bonus storage", free: "yes", lite: "yes", pro: "yes", custom: "Custom" },
+    ],
+  },
+  {
+    title: "Support",
+    rows: [
+      { label: "Email support", free: "yes", lite: "yes", pro: "yes", custom: "yes" },
+      { label: "Priority support", free: "—", lite: "—", pro: "yes", custom: "yes" },
+      { label: "Dedicated support", free: "—", lite: "—", pro: "—", custom: "yes" },
+      { label: "Ad-free experience", free: "—", lite: "yes", pro: "yes", custom: "yes" },
+    ],
+  },
+];
+
+export const PRICING_FAQ = [
+  {
+    q: "Can I add a password to any file delivery?",
+    a: "Yes. Password protection is available on paid plans and helps you control who can open your delivery link.",
+  },
+  {
+    q: "How does the recipient enter the password?",
+    a: "Recipients see a secure prompt on the download page before they can access files or previews.",
+  },
+  {
+    q: "Can I change my Pro storage tier later?",
+    a: "Yes. Choose 100 GB, 300 GB, 500 GB, or 1 TB on the Pro card, then upgrade through checkout or billing settings.",
+  },
+  {
+    q: "What happens when my link expires?",
+    a: "Expired links stop serving downloads until you extend or resend. Free plans use 7-day links; Lite adds 30-day extension on the same storage quota.",
+  },
+  {
+    q: "Do you offer yearly billing?",
+    a: "Yes. Switch to Yearly to save about two months compared to paying monthly for the same plan.",
+  },
+  {
+    q: "How does Custom pricing work?",
+    a: "Contact sales for tailored storage, team seats, invoicing, and SLA options. We align Stripe or invoice billing to your workflow.",
+  },
 ];
 
 export const proCompareFromPlan = (plan) => {

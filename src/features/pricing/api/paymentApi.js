@@ -1,13 +1,18 @@
 import { baseApi } from "../../../app/baseApi";
 import { payments_url } from "../../../app/constant";
+import { getPricingCountryHint } from "../../../shared/utils/pricingCountry";
 
 const paymentApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getPlans: builder.query({
-      query: () => ({
-        url: `${payments_url}/plans`,
-        method: "GET",
-      }),
+      query: () => {
+        const country = getPricingCountryHint();
+        return {
+          url: `${payments_url}/plans`,
+          method: "GET",
+          params: country ? { country } : undefined,
+        };
+      },
       providesTags: ["Plans"],
     }),
     getSubscription: builder.query({
@@ -46,6 +51,35 @@ const paymentApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Subscription"],
     }),
+    getPaymentMethods: builder.query({
+      query: () => ({
+        url: `${payments_url}/payment-methods`,
+        method: "GET",
+      }),
+      providesTags: ["PaymentMethods"],
+    }),
+    createSetupIntent: builder.mutation({
+      query: () => ({
+        url: `${payments_url}/setup-intent`,
+        method: "POST",
+        body: {},
+      }),
+    }),
+    setDefaultPaymentMethod: builder.mutation({
+      query: (body) => ({
+        url: `${payments_url}/payment-methods/default`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["PaymentMethods"],
+    }),
+    detachPaymentMethod: builder.mutation({
+      query: (paymentMethodId) => ({
+        url: `${payments_url}/payment-methods/${paymentMethodId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["PaymentMethods"],
+    }),
   }),
 });
 
@@ -56,6 +90,10 @@ export const {
   useVerifyCheckoutSessionMutation,
   useCreatePortalSessionMutation,
   useGetPaymentHistoryQuery,
+  useGetPaymentMethodsQuery,
+  useCreateSetupIntentMutation,
+  useSetDefaultPaymentMethodMutation,
+  useDetachPaymentMethodMutation,
 } = paymentApi;
 
 export { paymentApi };

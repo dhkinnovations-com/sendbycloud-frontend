@@ -36,6 +36,7 @@ const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./features/auth/pages/ResetPassword'));
 const VerifyEmail = lazy(() => import('./features/auth/pages/VerifyEmail'));
+const TeamJoin = lazy(() => import('./features/auth/pages/TeamJoin'));
 // Account Pages
 const Account = lazy(() => import('./features/myAccount/pages/account'));
 const UploadsTab = lazy(() => import('./features/myAccount/components/UploadsTab'));
@@ -143,6 +144,7 @@ export const AppContent = () => {
           <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
           <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
           <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
+          <Route path="/team/join" element={<TeamJoin />} />
           <Route
             path="/my-account"
             element={

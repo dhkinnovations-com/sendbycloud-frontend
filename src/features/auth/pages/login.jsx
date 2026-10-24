@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft, Shield } from 'lucide-react';
 import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
 import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
@@ -17,14 +17,31 @@ import {
 } from '../api/auth';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
+import {
+    isTeamInviteNext,
+    resolvePostAuthNavigation,
+    sanitizeAuthNext,
+} from '../../../shared/utils/teamInviteFlow';
 
 // ─────────────────────────────────────────────────────────────────────────────
+
+const cleanEmailParam = (val) => {
+    if (!val) return '';
+    try {
+        return decodeURIComponent(val).trim().toLowerCase();
+    } catch {
+        return val.trim().toLowerCase();
+    }
+};
 
 const Login = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
     const [showPass, setShowPass]           = useState(false);
-    const [email, setEmail]                 = useState('');
+    const [email, setEmail]                 = useState(() =>
+        cleanEmailParam(searchParams.get('email') || searchParams.get('e') || '')
+    );
     const [password, setPassword]           = useState('');
     const [errorMsg, setErrorMsg]           = useState('');
     const [isSocialLoading, setIsSocialLoading] = useState(false);
@@ -38,6 +55,14 @@ const Login = () => {
     const [otp,       setOtp]       = useState('');
     const [otpVals,   setOtpVals]   = useState(Array(6).fill(''));
     const [timeLeft,  setTimeLeft]  = useState(0);
+
+    const nextAfterAuth = sanitizeAuthNext(searchParams.get('next') || '');
+    const isTeamInviteFlow = isTeamInviteNext(nextAfterAuth);
+
+    useEffect(() => {
+        const queryEmail = cleanEmailParam(searchParams.get('email') || searchParams.get('e') || '');
+        if (queryEmail) setEmail(queryEmail);
+    }, [searchParams]);
 
     // ── OTP countdown ──────────────────────────────────────────────────────
     useEffect(() => {
@@ -151,10 +176,18 @@ const Login = () => {
                 }
             }
 
-            const next = searchParams.get('next');
-            const safeNext =
-                next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-            navigate(safeNext);
+            const { path, teamMessage, teamError } = await resolvePostAuthNavigation(
+                searchParams,
+                dispatch
+            );
+            navigate(path, {
+                replace: true,
+                state: teamMessage
+                    ? { teamMessage }
+                    : teamError
+                      ? { teamError }
+                      : undefined,
+            });
         } catch (err) {
             console.error('Login completion error:', err);
         }
@@ -166,6 +199,15 @@ const Login = () => {
         try {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
+                const googleEmail = (result.user.email || '').trim().toLowerCase();
+                const invitedEmail = cleanEmailParam(searchParams.get('email') || '');
+                if (isTeamInviteFlow && invitedEmail && googleEmail !== invitedEmail) {
+                    setErrorMsg(
+                        `Sign in with the invited email (${invitedEmail}) or use email and password.`
+                    );
+                    setIsSocialLoading(false);
+                    return;
+                }
                 const idToken  = await result.user.getIdToken();
                 const photoURL = result.user.photoURL || result.user.providerData?.[0]?.photoURL || '';
                 const userData = await signInWithGoogle({
@@ -303,6 +345,19 @@ const Login = () => {
                     <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 6px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                         Welcome back
                     </h1>
+                    {isTeamInviteFlow && (
+                        <div style={{
+                            background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(43, 78, 204, 0.08))',
+                            border: '1.5px solid rgba(59, 130, 246, 0.35)',
+                            borderRadius: 12,
+                            padding: '12px 16px',
+                            marginBottom: 16,
+                        }}>
+                            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#1d4ed8' }}>
+                                Sign in with the email that received the team invitation. You&apos;ll join the team right after.
+                            </p>
+                        </div>
+                    )}
                     <p style={{ margin: '0 0 24px', fontSize: 14, color: 'var(--sbc-muted)', fontWeight: 400 }}>
                         Sign in to your SendByCloud account.
                     </p>

@@ -28,6 +28,12 @@ import { useValidateReferralMutation } from '../../myAccount/referals/api/refera
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 import { useEffect } from 'react';
+import {
+    extractInviteTokenFromNext,
+    isTeamInviteNext,
+    resolvePostAuthNavigation,
+    sanitizeAuthNext,
+} from '../../../shared/utils/teamInviteFlow';
 
 
 const Register = () => {
@@ -55,6 +61,10 @@ const Register = () => {
 
     const initialEmail = cleanEmail(searchParams.get('email') || searchParams.get('e') || searchParams.get('mail'));
     const initialName = cleanName(searchParams.get('name') || searchParams.get('n'));
+    const nextAfterAuth = sanitizeAuthNext(searchParams.get('next') || '');
+    const teamInviteFromNext = extractInviteTokenFromNext(nextAfterAuth);
+    const isTeamInviteFlow = Boolean(teamInviteFromNext) || isTeamInviteNext(nextAfterAuth);
+    const lockInviteEmail = Boolean(isTeamInviteFlow && initialEmail);
 
     const [showPass,  setShowPass]  = useState(false);
     const [name,      setName]      = useState(initialName);
@@ -143,6 +153,14 @@ const Register = () => {
         try {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
+                const googleEmail = (result.user.email || '').trim().toLowerCase();
+                if (lockInviteEmail && initialEmail && googleEmail !== initialEmail) {
+                    setErrorMsg(
+                        `Use the invited email (${initialEmail}) or sign up with email and password instead.`
+                    );
+                    setIsSocialLoading(false);
+                    return;
+                }
                 const idToken  = await result.user.getIdToken();
                 const userData = await signInWithGoogle({ idToken, cookieConsent, referralCode }).unwrap();
                 const profileImage = resolveProfileImageUrl(userData, result.user);
@@ -156,7 +174,18 @@ const Register = () => {
                     ...userData,
                     user: { ...(userData?.user || {}), profileImage: profileImage || userData?.user?.profileImage || '' },
                 }));
-                navigate('/');
+                const { path, teamMessage, teamError } = await resolvePostAuthNavigation(
+                    searchParams,
+                    dispatch
+                );
+                navigate(path, {
+                    replace: true,
+                    state: teamMessage
+                        ? { teamMessage }
+                        : teamError
+                          ? { teamError }
+                          : undefined,
+                });
             }
         } catch (err) {
             console.error('Google Sign-In Error:', err);
@@ -173,8 +202,9 @@ const Register = () => {
         setErrorMsg('');
         const cookieConsent = getCookie('sbc_cookie_consent') || '';
         const referralCode = searchParams.get('ref') || undefined;
+        const authNext = nextAfterAuth || undefined;
         try {
-            await register({ name, email, password, cookieConsent, referralCode }).unwrap();
+            await register({ name, email, password, cookieConsent, referralCode, authNext }).unwrap();
             setIsRegistrationSuccessful(true);
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Registration failed. Please try again.');
@@ -207,8 +237,9 @@ const Register = () => {
         setErrorMsg('');
         const cookieConsent = getCookie('sbc_cookie_consent') || '';
         const referralCode = searchParams.get('ref') || undefined;
+        const authNext = nextAfterAuth || undefined;
         try {
-            await register({ name, email, password, cookieConsent, referralCode }).unwrap();
+            await register({ name, email, password, cookieConsent, referralCode, authNext }).unwrap();
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Failed to resend verification link.');
         }
@@ -269,7 +300,14 @@ const Register = () => {
                         id="sbc-register-back-to-login-btn"
                         className="sbc-auth-btn-primary"
                         type="button"
-                        onClick={() => navigate('/login')}
+                        onClick={() => {
+                            const next = searchParams.get('next');
+                            navigate(
+                                next
+                                    ? `/login?next=${encodeURIComponent(next)}${email ? `&email=${encodeURIComponent(email)}` : ''}`
+                                    : '/login'
+                            );
+                        }}
                         style={{ marginBottom: 20 }}
                     >
                         Back to sign in
@@ -293,6 +331,19 @@ const Register = () => {
                     <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--sbc-strong)', margin: '0 0 6px', letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                         Create account
                     </h1>
+                    {isTeamInviteFlow && !referralCodeFromUrl && (
+                        <div style={{
+                            background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(43, 78, 204, 0.08))',
+                            border: '1.5px solid rgba(59, 130, 246, 0.35)',
+                            borderRadius: 12,
+                            padding: '12px 16px',
+                            marginBottom: 18,
+                        }}>
+                            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#1d4ed8' }}>
+                                You&apos;ve been invited to a SendByCloud team. Create an account with the same email that received the invite, then accept the invitation.
+                            </p>
+                        </div>
+                    )}
                     {referralCodeFromUrl && isReferralValid !== false && (
                         <div style={{
                             background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(43, 78, 204, 0.08))',
@@ -387,6 +438,8 @@ const Register = () => {
                                     type="email"
                                     value={email}
                                     onChange={e => setEmail(e.target.value.toLowerCase())}
+                                    readOnly={lockInviteEmail}
+                                    aria-readonly={lockInviteEmail}
                                     placeholder="john@co.com"
                                     required
                                 />

@@ -1,5 +1,6 @@
-// export const BASE_URL = "http://localhost:3000";
-export const BASE_URL = "https://backend.sendbycloud.com";
+export const BASE_URL = "https://backend.sendbycloud.com"
+
+// export const BASE_URL = "http://localhost:3001";
 
 export const auth_url = "/api/user";
 export const home_url = "/api/transfer";

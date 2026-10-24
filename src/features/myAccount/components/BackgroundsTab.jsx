@@ -1,7 +1,9 @@
 import {
     useEffect,
+    useMemo,
     useState
 } from 'react';
+import { Link } from 'react-router-dom';
 import {
     Image as ImageIcon,
     Plus,
@@ -32,6 +34,12 @@ import {
     useGetUserDefaultDurationQuery,
     useUpdateUserDefaultDurationMutation,
 } from '../../auth/api/auth';
+import { useGetSubscriptionQuery } from '../../pricing/api/paymentApi';
+import {
+    canAddBackground,
+    backgroundUsageLabel,
+    getBackgroundPlanLimits,
+} from '../../../shared/utils/backgroundPlanAccess';
 
 const BackgroundsTab = () => {
     const [isAdding, setIsAdding] = useState(false);
@@ -59,6 +67,24 @@ const BackgroundsTab = () => {
     const { data: bgsData, isLoading, refetch } = useAllBgQuery({ page: 1, limit: 50 });
     const backgrounds = bgsData?.data || [];
     const { data: userDefaultDurationData } = useGetUserDefaultDurationQuery();
+    const { data: subData } = useGetSubscriptionQuery();
+    const subscription = subData?.subscription;
+
+    const planLimits = useMemo(() => getBackgroundPlanLimits(subscription), [subscription]);
+    const canCreateBackground = useMemo(
+        () => canAddBackground(subscription, backgrounds.length),
+        [subscription, backgrounds.length]
+    );
+    const usageLabel = useMemo(
+        () => backgroundUsageLabel(subscription, backgrounds.length),
+        [subscription, backgrounds.length]
+    );
+
+    const openAddFlow = () => {
+        if (!canCreateBackground) return;
+        setIsAdding(true);
+        setNewBgLinkError('');
+    };
 
     const [generateUploadUrl] = useGenerateBgUploadUrlMutation();
     const [createBg, { isLoading: isCreating }] = useCreateBgMutation();
@@ -166,6 +192,14 @@ const BackgroundsTab = () => {
     };
 
     const handleCreate = async () => {
+        if (!canCreateBackground) {
+            alert(
+                planLimits.hasBackgroundFeature
+                    ? `Your plan allows up to ${planLimits.maxBackgrounds} background(s). Delete one or upgrade to add more.`
+                    : 'Custom backgrounds require an active Plus plan or higher. View pricing to upgrade.'
+            );
+            return;
+        }
         if (!newBgFile) {
             alert('Please select a media file to upload.');
             return;
@@ -259,7 +293,8 @@ const BackgroundsTab = () => {
             refetch(); // Ensure list is updated
         } catch (error) {
             console.error('Failed to create background', error);
-            alert("Failed to create background. " + (error.message || ""));
+            const apiMsg = error?.data?.msg || error?.message || '';
+            alert(apiMsg ? `Failed to create background. ${apiMsg}` : 'Failed to create background.');
         } finally {
             setIsUploading(false);
             setIsTrimmingVideo(false);
@@ -366,19 +401,27 @@ const BackgroundsTab = () => {
                             <p className="text-white/60 text-[13px] sm:text-[14px] font-medium mt-2 leading-relaxed">
                                 Transform your transfer pages into immersive brand experiences. Create a lasting impression with stunning full-screen images and high-definition video loops.
                             </p>
+                            <p className="text-white/45 text-[11px] font-semibold mt-2">{usageLabel.text}</p>
                         </div>
 
-                        {!isAdding && backgrounds.length < 1 && (
+                        {!isAdding && canCreateBackground && (
                             <button
-                                onClick={() => {
-                                    setIsAdding(true);
-                                    setNewBgLinkError('');
-                                }}
+                                type="button"
+                                onClick={openAddFlow}
                                 className="flex items-center justify-center gap-2 px-6 h-12 bg-white hover:bg-gray-100 text-zinc-950 text-[13px] font-bold rounded-xl transition-all shadow-[0_4px_20px_rgba(255,255,255,0.15)] hover:scale-[1.03] active:scale-95 self-start"
                             >
                                 <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
                                 Create New Background
                             </button>
+                        )}
+                        {!isAdding && !planLimits.hasBackgroundFeature && (
+                            <Link
+                                to="/pricing"
+                                className="flex items-center justify-center gap-2 px-6 h-12 bg-[var(--sbc-secondary-600)] hover:bg-[var(--sbc-secondary-700)] text-white text-[13px] font-bold rounded-xl transition-all self-start"
+                            >
+                                <Crown className="w-4 h-4" />
+                                Upgrade for backgrounds
+                            </Link>
                         )}
                     </div>
 
@@ -621,12 +664,32 @@ const BackgroundsTab = () => {
                 <div className="flex flex-col gap-6">
                     {/* Controls Row */}
                     {backgrounds.length > 0 && (
-                        <div className="flex items-center justify-between border-b border-gray-100 dark:border-white/5 pb-4">
-                            <h3 className="text-[15px] font-bold text-gray-800 dark:text-white uppercase tracking-wider pl-1">Your Active Media</h3>
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 dark:border-white/5 pb-4">
+                            <div>
+                                <h3 className="text-[15px] font-bold text-gray-800 dark:text-white uppercase tracking-wider pl-1">
+                                    Your Active Media
+                                </h3>
+                                <p className="text-[11px] text-gray-500 dark:text-zinc-500 pl-1 mt-1">{usageLabel.text}</p>
+                            </div>
                             <div className="flex items-center gap-2">
-                                <button className="p-2 text-gray-400 hover:text-gray-900 dark:hover:text-white rounded-lg transition-colors">
-                                    <Settings2 className="w-4 h-4" />
-                                </button>
+                                {canCreateBackground && (
+                                    <button
+                                        type="button"
+                                        onClick={openAddFlow}
+                                        className="px-4 h-9 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white text-[12px] font-bold rounded-full transition-colors flex items-center gap-1.5"
+                                    >
+                                        <Plus className="w-3.5 h-3.5" />
+                                        Add background
+                                    </button>
+                                )}
+                                {usageLabel.showUpgrade && (
+                                    <Link
+                                        to="/pricing"
+                                        className="px-4 h-9 border border-[var(--sbc-card-border)] text-[12px] font-bold rounded-full text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 flex items-center"
+                                    >
+                                        Upgrade
+                                    </Link>
+                                )}
                             </div>
                         </div>
                     )}
@@ -643,17 +706,26 @@ const BackgroundsTab = () => {
                             </div>
                             <h2 className="text-[16px] font-bold text-gray-850 dark:text-white mb-1">No custom backgrounds yet</h2>
                             <p className="text-gray-455 dark:text-zinc-400 text-[13px] font-medium max-w-sm text-center leading-relaxed">
-                                Upload beautiful images or videos to make your file transfers an extension of your brand identity.
+                                {planLimits.hasBackgroundFeature
+                                    ? 'Upload beautiful images or videos to make your file transfers an extension of your brand identity.'
+                                    : 'Custom backgrounds are included on Plus, Pro, and higher plans. The active background is applied automatically to new transfers.'}
                             </p>
-                            <button
-                                onClick={() => {
-                                    setIsAdding(true);
-                                    setNewBgLinkError('');
-                                }}
-                                className="mt-6 px-5 h-11 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-750 text-gray-850 dark:text-white text-[13px] font-bold rounded-xl transition-all shadow-sm flex items-center gap-2"
-                            >
-                                <UploadCloud className="w-4 h-4 text-blue-500" /> Start Uploading
-                            </button>
+                            {canCreateBackground ? (
+                                <button
+                                    type="button"
+                                    onClick={openAddFlow}
+                                    className="mt-6 px-5 h-11 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-750 text-gray-850 dark:text-white text-[13px] font-bold rounded-xl transition-all shadow-sm flex items-center gap-2"
+                                >
+                                    <UploadCloud className="w-4 h-4 text-blue-500" /> Start Uploading
+                                </button>
+                            ) : (
+                                <Link
+                                    to="/pricing"
+                                    className="mt-6 px-5 h-11 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white text-[13px] font-bold rounded-xl transition-all shadow-sm flex items-center gap-2"
+                                >
+                                    <Crown className="w-4 h-4" /> View plans
+                                </Link>
+                            )}
                         </div>
                     ) : (
                         <div className="flex flex-col gap-4">

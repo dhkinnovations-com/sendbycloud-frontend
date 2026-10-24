@@ -5,18 +5,55 @@ import {
 import { BASE_URL } from "./constant";
 import { logOut, setToken } from "../store/authSlice";
 
-//
+/** Parse JSON bodies; turn HTML error pages (404, nginx, SPA) into `{ status, msg }`. */
+export const readApiResponseBody = async (response) => {
+  const text = await response.text();
+  if (!text) return null;
+
+  const trimmed = text.trim();
+  const contentType = response.headers.get("content-type") || "";
+  const looksJson =
+    trimmed.startsWith("{") ||
+    trimmed.startsWith("[") ||
+    contentType.includes("application/json");
+
+  if (looksJson) {
+    try {
+      return JSON.parse(text);
+    } catch {
+      /* server sent malformed JSON */
+    }
+  }
+
+  const status = response.status;
+  if (status === 404) {
+    return {
+      status: false,
+      msg: "This API is not available on the server yet. Deploy the latest backend.",
+    };
+  }
+
+  if (trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html")) {
+    return {
+      status: false,
+      msg: `Server error (${status}). The API returned a web page instead of JSON.`,
+    };
+  }
+
+  return {
+    status: false,
+    msg: trimmed.length <= 280 ? trimmed : `Request failed (${status}).`,
+  };
+};
+
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
   credentials: "include",
+  responseHandler: readApiResponseBody,
   prepareHeaders: (headers, { getState, endpoint }) => {
     const token =
       getState().auth.token ||
       (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
-    const publicEndpoints = [
-      'login', 'register', 'sendOTP', 'verifyOTP'
-    ];
-
     let cleanToken = token;
     if (typeof cleanToken === 'string') {
         cleanToken = cleanToken.replace(/^["']|["']$/g, '');
@@ -25,7 +62,7 @@ const baseQuery = fetchBaseQuery({
         }
     }
 
-    if (cleanToken && cleanToken !== 'undefined' && cleanToken !== 'null' && !publicEndpoints.includes(endpoint)) {
+    if (cleanToken && cleanToken !== 'undefined' && cleanToken !== 'null') {
       headers.set("authorization", `Bearer ${cleanToken}`);
     }
     return headers;
@@ -98,7 +135,9 @@ export const baseApi = createApi({
     "ReferralInvites",
     "Subscription",
     "Payments",
-    "Plans"
+    "Plans",
+    "Team",
+    "PaymentMethods",
   ]
 });
 

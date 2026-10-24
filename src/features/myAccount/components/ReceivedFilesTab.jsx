@@ -22,6 +22,7 @@ import googleDrivePng from '../../../assets/google-drive.png';
 import PreviewModal from '../../../shared/components/PreviewModal';
 import { SbcAvatarRow, SbcIconButton } from '../../../shared/components/sbc';
 import { displayNameFromSender } from '../../../shared/utils/getInitials';
+import { formatTransferExpireInLabel } from '../../../shared/utils/formatTransferExpireIn';
  
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
@@ -376,7 +377,7 @@ const ReceivedFilesTab = () => {
 
                                     <div className="flex items-center gap-1.5 text-gray-700 dark:text-zinc-300 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Expire In">
                                         <Clock className="w-3.5 h-3.5 text-[#2e3d8e] dark:text-blue-400" />
-                                        <span>{file.expireIn || '7d'}</span>
+                                        <span>{formatTransferExpireInLabel(file)}</span>
                                     </div>
 
                                     <div className="flex items-center gap-1.5 text-gray-500 dark:text-zinc-400 bg-gray-50 dark:bg-zinc-800/50 px-2 py-1 rounded-md border border-gray-100/50 dark:border-zinc-800/50" title="Received On">

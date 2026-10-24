@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
+    "@stripe/react-stripe-js": "^7.0.0",
+    "@stripe/stripe-js": "^10.1.0",
     "@tailwindcss/vite": "^4.2.1",
     "client-zip": "^2.5.0",
     "fflate": "^0.8.3",

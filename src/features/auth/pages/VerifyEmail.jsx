@@ -1,18 +1,24 @@
 /* eslint-disable */
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Shield, Loader2, MailCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useVerifyEmailMutation } from '../api/auth';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../../store/authSlice';
 import { Helmet } from 'react-helmet-async';
+import { baseApi } from '../../../app/baseApi';
+import { resolvePostAuthNavigation, sanitizeAuthNext } from '../../../shared/utils/teamInviteFlow';
 
 const VerifyEmail = () => {
     const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
     const token = searchParams.get('token');
+    const nextAfterAuth = sanitizeAuthNext(searchParams.get('next') || '');
     const [verifyEmail, { isLoading: isApiLoading }] = useVerifyEmailMutation();
     const dispatch = useDispatch();
+    const [redirectPath, setRedirectPath] = useState('/my-account/uploads');
+    const [teamBanner, setTeamBanner] = useState('');
 
     const [isSuccess, setIsSuccess] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
@@ -32,6 +38,7 @@ const VerifyEmail = () => {
                 
                 // Log them in if a token was provided
                 if (response.token) {
+                    dispatch(baseApi.util.resetApiState());
                     dispatch(setCredentials({
                         token: response.token,
                         ...response.user
@@ -40,6 +47,16 @@ const VerifyEmail = () => {
                     window.localStorage.setItem("name", response.user.name);
                     window.localStorage.setItem("profileImage", response.user.profilePicture || "");
                     window.localStorage.setItem("isEmailVerified", response.user.isEmailVerified);
+
+                    const navParams = new URLSearchParams();
+                    if (nextAfterAuth) navParams.set('next', nextAfterAuth);
+                    const { path, teamMessage, teamError } = await resolvePostAuthNavigation(
+                        navParams,
+                        dispatch
+                    );
+                    setRedirectPath(path);
+                    if (teamMessage) setTeamBanner(teamMessage);
+                    if (teamError) setTeamBanner(teamError);
                 }
             } catch (err) {
                 setErrorMsg(err?.data?.message || err?.data?.msg || 'Failed to verify email. The link may be expired or invalid.');
@@ -131,15 +148,21 @@ const VerifyEmail = () => {
                                     <CheckCircle2 className="w-10 h-10 text-green-500" />
                                 </div>
                                 <h2 className="text-[28px] font-black text-[#0a0e2e] dark:text-white mb-3">Email Verified!</h2>
-                                <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium mb-8">
+                                <p className="text-[14px] text-gray-500 dark:text-zinc-400 font-medium mb-4">
                                     Your email address has been successfully verified. You are now logged in!
                                 </p>
-                                <Link
-                                    to="/my-account/uploads"
+                                {teamBanner && (
+                                    <p className="text-[13px] text-blue-600 dark:text-blue-400 font-semibold mb-6">
+                                        {teamBanner}
+                                    </p>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(redirectPath, { replace: true })}
                                     className="inline-flex items-center justify-center w-full h-14 rounded-xl bg-[var(--sbc-primary-600)] text-white font-black text-[15px] shadow-lg hover:bg-[var(--sbc-primary-700)] transition-all"
                                 >
-                                    Go to Dashboard
-                                </Link>
+                                    Continue
+                                </button>
                             </motion.div>
                         ) : null}
                     </AnimatePresence>

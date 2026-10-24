@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Check, ChevronDown, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, Minus } from "lucide-react";
 import Footer from "../../../shared/components/Footer";
 import {
   useGetPlansQuery,
@@ -13,7 +13,8 @@ import {
 } from "../api/paymentApi";
 import {
   PRICING_FALLBACK,
-  COMPARE_ROWS,
+  getPricingFallbackForCountry,
+  COMPARE_SECTIONS,
   COMPARE_COLUMNS,
   PRO_STORAGE_OPTIONS,
   PRO_PLAN_IDS,
@@ -21,17 +22,34 @@ import {
   LITE_PLAN_COPY,
   PRO_PLAN_COPY,
   CUSTOM_PLAN_COPY,
+  PRICING_FAQ,
   proCompareFromPlan,
 } from "../pricingPlanData";
 import Toast from "../../../shared/components/Toast";
+import { formatPlanMoney } from "../../../shared/utils/formatMoney";
+import { getPricingCountryHint } from "../../../shared/utils/pricingCountry";
+import { BASE_URL } from "../../../app/constant";
 
 const freeFeatures = [
-  "15 GB permanent storage",
-  "7-day transfer links",
+  "15 GB storage",
+  "7-day link expiry",
+  "Download tracking",
   "Referral program",
-  "Unlimited uploads within quota",
+  "Secure & password protected",
 ];
 
+const liteCardFeatures = (plan) => {
+  const fromApi = plan?.features?.linkExtensionDays;
+  return [
+    "15 GB storage",
+    fromApi ? `${fromApi}-day link extension` : "30-day link extension",
+    "100 MB per referral",
+    "Ad-free experience",
+    "Secure & password protected",
+  ];
+};
+
+/** Pro card + comparison — updates when storage tier (plan id) changes. */
 const featureBullets = (plan) => {
   const f = plan?.features || {};
   const bullets = [];
@@ -47,35 +65,40 @@ const featureBullets = (plan) => {
   if (f.customLink) bullets.push("Custom branded links");
   if (f.timecodeComments) bullets.push("Timecode comments");
   if (f.googleAds === false && plan?.id !== "free") bullets.push("Ad-free experience");
-  return bullets.slice(0, 8);
+  if (bullets.length < 6) bullets.push("Priority support");
+  return [...new Set(bullets)].slice(0, 8);
 };
 
 const FEATURE_LINE_COUNT = 8;
-/** Same row count on every plan card so heights stay matched when Pro storage changes. */
 const paddedFeatureLines = (bullets) => {
   const lines = [...bullets];
   while (lines.length < FEATURE_LINE_COUNT) lines.push(null);
   return lines.slice(0, FEATURE_LINE_COUNT);
 };
 
-const liteBullets = (plan) => {
-  const fromApi = featureBullets(plan);
-  if (fromApi.length) return fromApi;
-  return [
-    "15 GB storage (same as Free)",
-    "30-day link extension",
-    "Referral rewards",
-    "Ad-free experience",
-  ];
-};
-
-const customBullets = [
+const customFeatures = [
   "Custom storage quota",
+  "Team & sub-users",
+  "All pro features",
   "Dedicated support",
-  "Team & agency workflows",
-  "All pro features available",
-  "Invoicing & custom Stripe pricing",
+  "Invoicing & custom pricing",
 ];
+
+const CompareCell = ({ value }) => {
+  if (value === "yes") {
+    return (
+      <Check
+        className="w-4 h-4 text-[var(--sbc-primary-600)] dark:text-[var(--sbc-link)] mx-auto"
+        strokeWidth={2.5}
+        aria-label="Included"
+      />
+    );
+  }
+  if (value === "—" || value === "-" || !value) {
+    return <Minus className="w-4 h-4 text-[var(--sbc-muted)] mx-auto" aria-label="Not included" />;
+  }
+  return <span className="text-[var(--sbc-body)] text-sm">{value}</span>;
+};
 
 const PricingPage = () => {
   const navigate = useNavigate();
@@ -87,7 +110,9 @@ const PricingPage = () => {
   const [proPlanId, setProPlanId] = useState(PRO_STORAGE_OPTIONS[0].planId);
   const [checkoutPlanId, setCheckoutPlanId] = useState(null);
   const [toast, setToast] = useState(null);
+  const [openFaq, setOpenFaq] = useState(0);
 
+  const countryHint = getPricingCountryHint();
   const { data: plansRes, isLoading: plansLoading, isError: plansError } = useGetPlansQuery();
   const { data: subRes } = useGetSubscriptionQuery(undefined, {
     skip: !isAuthenticated && !token,
@@ -95,11 +120,21 @@ const PricingPage = () => {
   const [createCheckout, { isLoading: checkoutLoading }] = useCreateCheckoutSessionMutation();
   const [verifyCheckout, { isLoading: verifyLoading }] = useVerifyCheckoutSessionMutation();
 
-  const currency = plansRes?.currency || PRICING_FALLBACK.currency;
+  const offlinePlans = useMemo(
+    () => getPricingFallbackForCountry(countryHint),
+    [countryHint]
+  );
+  const activePlans = plansRes ?? (plansError ? offlinePlans : null);
+
+  const currency = activePlans?.currency || PRICING_FALLBACK.currency;
+  const pricingCountry = activePlans?.country || countryHint || null;
+  const localCheckoutReady = plansError ? false : activePlans?.localCheckoutReady !== false;
 
   const plansById = useMemo(() => {
-    let list = plansRes?.plans?.length ? plansRes.plans : plansRes?.catalog?.filter((p) => p.purchasable);
-    if (!list?.length) list = PRICING_FALLBACK.plans;
+    let list = activePlans?.plans?.length
+      ? activePlans.plans
+      : activePlans?.catalog?.filter((p) => p.purchasable);
+    if (!list?.length) list = offlinePlans.plans?.length ? offlinePlans.plans : PRICING_FALLBACK.plans;
     const map = {};
     list.forEach((p) => {
       map[p.id] = p;
@@ -110,15 +145,21 @@ const PricingPage = () => {
         map[p.id] = p;
         return;
       }
-      // Older API deployments may omit new Stripe price env vars; still show purchasable cycles.
+      const tierIsProStorage = PRO_PLAN_IDS.has(p.id);
       map[p.id] = {
+        ...p,
         ...existing,
+        userStorage: tierIsProStorage ? p.userStorage || existing.userStorage : existing.userStorage || p.userStorage,
+        displayPrice: existing.displayPrice ?? p.displayPrice,
+        features: tierIsProStorage
+          ? { ...(existing.features || {}), ...(p.features || {}) }
+          : { ...(p.features || {}), ...(existing.features || {}) },
         hasMonthlyPrice: Boolean(existing.hasMonthlyPrice || p.hasMonthlyPrice),
         hasYearlyPrice: Boolean(existing.hasYearlyPrice || p.hasYearlyPrice),
       };
     });
     return map;
-  }, [plansRes]);
+  }, [activePlans, offlinePlans]);
 
   const litePlan = plansById.lite;
   const customPlan = plansById.enterprise;
@@ -173,6 +214,7 @@ const PricingPage = () => {
 
   const priceParts = (plan) => {
     const dp = plan?.displayPrice || {};
+    const planCurrency = dp.currency || currency;
     if (!plan || plan.id === "enterprise") {
       return { main: null, strike: null, sub: "Contact sales", savePct: null };
     }
@@ -184,18 +226,20 @@ const PricingPage = () => {
       const savePct =
         strike && yearly < strike ? Math.round((1 - yearly / strike) * 100) : null;
       return {
-        main: dp.yearlyLabel?.replace(/\/yr$/i, "") || `$${yearly.toFixed(2)}`,
-        strike: strike != null ? `$${strike.toFixed(2)}` : null,
+        main: dp.yearlyLabel?.replace(/\/yr$/i, "") || formatPlanMoney(planCurrency, yearly),
+        strike: strike != null ? formatPlanMoney(planCurrency, strike) : null,
         sub: "per year",
         savePct,
         renewalNote:
           monthly != null
-            ? `Auto-renews at $${monthly.toFixed(2)}/mo. Billed every 12 months, excl. taxes.`
+            ? `Auto-renews at ${formatPlanMoney(planCurrency, monthly)}/mo. Billed every 12 months, excl. taxes.`
             : "Billed yearly, excl. taxes.",
       };
     }
 
-    const main = dp.monthlyLabel?.replace(/\/mo$/i, "") || (monthly != null ? `$${monthly.toFixed(2)}` : "—");
+    const main =
+      dp.monthlyLabel?.replace(/\/mo$/i, "") ||
+      (monthly != null ? formatPlanMoney(planCurrency, monthly) : "—");
     return {
       main,
       strike: null,
@@ -237,345 +281,346 @@ const PricingPage = () => {
   const litePrice = priceParts(litePlan);
   const proPrice = priceParts(selectedProPlan);
 
-  /** xl: subgrid rows = title, tagline, price, meta, spacer, CTA (aligned), storage row, features */
-  const plansGrid =
-    "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 xl:grid-rows-[auto_auto_auto_auto_minmax(0,1fr)_auto_minmax(4.75rem,4.75rem)_minmax(18rem,18rem)] gap-5 items-stretch";
-  const cardShell =
-    "grid h-full min-h-[36rem] rounded-2xl p-6 sm:p-7 border bg-white dark:bg-zinc-900 shadow-[0_12px_30px_rgba(26,43,107,0.06)] dark:shadow-none xl:min-h-0 xl:row-span-8 xl:grid-rows-subgrid gap-0";
-  const cardTagline = "text-sm text-[#6F7C99] dark:text-zinc-400 mt-2 min-h-[2.5rem] leading-snug";
-  const planMetaLine = "text-[11px] text-[#6F7C99] dark:text-zinc-500 mt-2 leading-relaxed min-h-[2.75rem]";
-  const ctaBtn =
-    "sbc-btn w-full py-3.5 font-bold text-sm transition-all disabled:opacity-55 rounded-full";
+  const resolveCompareValue = (row, columnId) => {
+    if (columnId === "pro") {
+      if (row.proKey) return proCompare[row.proKey];
+      return row.pro;
+    }
+    return row[columnId];
+  };
 
-  const featureList =
-    "mt-5 space-y-2.5 text-sm pt-3 border-t border-[#EEF2FA] dark:border-zinc-800 h-[18rem] min-h-[18rem] overflow-hidden";
-  const featureItem = "flex gap-2 text-slate-700 dark:text-zinc-300 min-h-[1.375rem]";
-  const checkIcon = "w-4 h-4 text-[#1A6B3A] shrink-0 mt-0.5";
+  const cardBase =
+    "flex flex-col rounded-2xl border border-[var(--sbc-card-border)] bg-[var(--sbc-card-bg)] p-6 sm:p-7 h-full shadow-[var(--sbc-elevation-2)]";
+  const cardPro = `${cardBase} border-[var(--sbc-secondary-600)] ring-1 ring-[var(--sbc-secondary-600)]/35 relative`;
+  const featureLi = "flex gap-2.5 text-sm text-[var(--sbc-body)] leading-snug";
+  const checkSmall =
+    "w-4 h-4 text-[var(--sbc-primary-600)] dark:text-[var(--sbc-link)] shrink-0 mt-0.5";
 
-  const FeatureList = ({ bullets }) => (
-    <ul className={featureList}>
-      {paddedFeatureLines(bullets).map((b, i) => (
-        <li key={`feat-${i}`} className={`${featureItem} ${b ? "" : "invisible"}`} aria-hidden={!b}>
-          <Check className={checkIcon} /> {b || "—"}
+  const FeatureList = ({ items, listKey, padRows = false }) => (
+    <ul className="mt-6 space-y-3 pt-5 border-t border-[var(--sbc-divider)] flex-1" key={listKey}>
+      {(padRows ? paddedFeatureLines(items) : items).map((b, i) => (
+        <li
+          key={padRows ? `${listKey}-feat-${i}` : b}
+          className={`${featureLi} ${padRows && !b ? "invisible" : ""}`}
+          aria-hidden={padRows && !b}
+        >
+          <Check className={checkSmall} strokeWidth={2.5} />
+          <span>{b || "—"}</span>
         </li>
       ))}
     </ul>
   );
 
-  const ProStorageDropdown = () => (
-    <div className="mt-3 h-[4.75rem] flex flex-col justify-start">
-      <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#6F7C99] dark:text-zinc-500">
-        Storage
-      </label>
-      <div className="relative mt-1.5 shrink-0">
-        <select
-          value={proPlanId}
-          onChange={(e) => setProPlanId(e.target.value)}
-          className="w-full appearance-none rounded-xl border border-[#DDE4F3] dark:border-zinc-600 bg-white dark:bg-zinc-800 py-3 pl-4 pr-10 text-sm font-bold text-[#1A2B6B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#F47920]/40"
-        >
-          {PRO_STORAGE_OPTIONS.map((opt) => {
-            const tier = plansById[opt.planId];
-            const tierPrice = priceParts(tier);
-            const amount =
-              billingCycle === "yearly"
-                ? tier?.displayPrice?.yearlyLabel || tierPrice.main
-                : tier?.displayPrice?.monthlyLabel || tierPrice.main;
-            return (
-              <option key={opt.planId} value={opt.planId}>
-                {opt.label}
-                {amount ? ` · ${amount}` : ""}
-              </option>
-            );
-          })}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#6F7C99]" />
-      </div>
+  const PlanPrice = ({ price, accentOrange }) => (
+    <div className="mt-5 min-h-[4.5rem]">
+      {price.main != null ? (
+        <>
+          <div className="flex flex-wrap items-baseline gap-2">
+            {price.strike && (
+              <span className="text-base text-[var(--sbc-muted)] line-through font-medium">{price.strike}</span>
+            )}
+            <span
+              className={`text-3xl sm:text-[2rem] font-bold tracking-tight ${
+                accentOrange ? "text-[var(--sbc-secondary-600)]" : "text-[var(--sbc-strong)]"
+              }`}
+            >
+              {price.main}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--sbc-muted)] mt-1 capitalize">{price.sub}</p>
+        </>
+      ) : (
+        <>
+          <p className="text-3xl font-bold text-[var(--sbc-strong)]">Custom</p>
+          <p className="text-xs text-[var(--sbc-muted)] mt-1">{price.sub}</p>
+        </>
+      )}
     </div>
   );
 
-  const PlanPriceBlock = ({ price, highlightOrange, fixedLayout = false }) => (
-    <div className={`mt-4 ${fixedLayout ? "h-[5.5rem]" : "min-h-[84px]"}`}>
-      {price.main != null ? (
-        <div className="flex flex-nowrap items-baseline gap-2 min-h-[2.75rem]">
-          <span
-            className={`text-lg text-[#6F7C99] dark:text-zinc-500 line-through font-semibold shrink-0 ${
-              price.strike ? "" : "invisible"
-            }`}
-            aria-hidden={!price.strike}
-          >
-            {price.strike || "$0.00"}
-          </span>
-          <span
-            className={`text-3xl sm:text-4xl font-black leading-none shrink-0 ${
-              highlightOrange ? "text-[#F47920]" : "text-[#1A2B6B] dark:text-white"
-            }`}
-          >
-            {price.main}
-          </span>
-          <span
-            className={`text-[10px] font-extrabold uppercase tracking-wide text-[#1A6B3A] bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0 ${
-              price.savePct != null && price.savePct > 0 ? "" : "invisible"
-            }`}
-            aria-hidden={!(price.savePct != null && price.savePct > 0)}
-          >
-            Save {price.savePct || 0}%
-          </span>
-        </div>
-      ) : (
-        <p className="text-3xl sm:text-4xl font-black text-[#1A2B6B] dark:text-white min-h-[2.75rem]">Custom</p>
-      )}
-      <p className="text-xs text-[#6F7C99] dark:text-zinc-500 mt-1 capitalize">{price.sub}</p>
-    </div>
-  );
+  const btnBase = "sbc-btn w-full py-3 text-sm font-bold transition-all disabled:opacity-55 rounded-full";
+  const btnOutline = `${btnBase} border-2 border-[var(--sbc-primary-600)] text-[var(--sbc-primary-600)] bg-transparent hover:bg-[var(--sbc-primary-tint)] dark:border-[var(--sbc-primary-border)] dark:text-[var(--sbc-link)] text-center`;
+  const btnPrimary = `${btnBase} bg-[var(--sbc-primary-600)] text-white`;
+  const btnAccent = `${btnBase} bg-[var(--sbc-secondary-600)] text-white shadow-[0_8px_24px_rgba(241,102,34,0.28)]`;
 
   return (
-    <div className="min-h-screen bg-[#F4F6FB] dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[#2e3d8e]/30 overflow-x-hidden">
+    <div className="min-h-screen bg-[var(--sbc-bg)] text-[var(--sbc-strong)] font-sans selection:bg-[rgba(var(--sbc-primary-600-rgb),0.25)] overflow-x-hidden">
       <Helmet>
         <title>Pricing — SendByCloud</title>
         <meta
           name="description"
-          content="SendByCloud plans: Free, Lite, Pro with flexible storage (100 GB to 1 TB), and Custom for teams."
+          content="Simple plans for every kind of work. Free, Lite, Pro with flexible storage, and Custom for teams."
         />
       </Helmet>
 
-      <div className="fixed top-0 left-1/2 w-[900px] h-[600px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(30,79,200,0.08)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(244,121,32,0.06)_0%,transparent_70%)] pointer-events-none z-0" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,rgba(var(--sbc-primary-600-rgb),0.12),transparent)]" />
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {(verifyLoading || checkoutLoading) && (
-        <div className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center backdrop-blur-sm">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl px-8 py-6 flex items-center gap-3 shadow-2xl border border-slate-200 dark:border-zinc-700">
-            <Loader2 className="w-6 h-6 animate-spin text-[#1E4FC8]" />
-            <span className="font-semibold text-[#1A2B6B] dark:text-white">
+        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center backdrop-blur-sm">
+          <div className="bg-[var(--sbc-card-bg)] rounded-2xl px-8 py-6 flex items-center gap-3 border border-[var(--sbc-card-border)]">
+            <Loader2 className="w-6 h-6 animate-spin text-[var(--sbc-primary-600)]" />
+            <span className="font-semibold text-[var(--sbc-strong)]">
               {verifyLoading ? "Confirming subscription…" : "Opening secure checkout…"}
             </span>
           </div>
         </div>
       )}
 
-      <main className="relative z-10 pt-[100px] pb-8 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto">
-        <section className="rounded-[26px] bg-gradient-to-br from-[#1A2B6B] via-[#1E4FC8] to-[#1A2B6B] text-white p-8 sm:p-12 shadow-[0_18px_45px_rgba(26,43,107,0.25)] relative overflow-hidden mb-8">
-          <div className="absolute w-[280px] h-[280px] rounded-full bg-[#F47920]/20 -right-20 -top-24" />
-          <div className="absolute w-[190px] h-[190px] rounded-full bg-white/10 right-32 -bottom-20" />
-          <div className="relative z-10 flex flex-wrap items-start justify-between gap-6">
-            <div className="max-w-2xl">
-              <span className="inline-block text-xs font-extrabold uppercase tracking-[0.12em] bg-white/15 border border-white/20 px-3 py-1.5 rounded-full mb-4">
-                Plans & pricing
-              </span>
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.05]">
-                Free, Lite, Pro &{" "}
-                <em className="not-italic text-[#FFA04D]">Custom</em>
-              </h1>
-              <p className="mt-4 text-lg text-white/85 leading-relaxed max-w-xl">
-                Start with 15 GB free. Extend links with Lite, scale Pro storage from 100 GB to 1 TB, or talk to us for a
-                tailored Custom plan.
-              </p>
-            </div>
-            {currentPlanId && currentPlanId !== "free" && (
-              <div className="bg-white/10 backdrop-blur border border-white/20 rounded-2xl px-5 py-4 text-sm">
-                <p className="text-white/70 text-xs uppercase font-bold tracking-wider">Your plan</p>
-                <p className="font-bold text-lg text-[#FFA04D] mt-1">
-                  {isOnProTier
-                    ? `Pro · ${selectedProPlan?.userStorage || ""}`
-                    : subRes?.subscription?.planName || currentPlanId}
-                </p>
-                <Link to="/my-account/billing" className="text-white underline underline-offset-2 text-sm mt-2 inline-block">
-                  Manage billing →
-                </Link>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {plansError && (
-          <p className="text-center text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl py-3 px-4 mb-6">
-            Showing standard plan list — live checkout loads when the API is connected.
+      <main className="relative z-10 pt-[100px] pb-4 px-4 sm:px-6 lg:px-8 max-w-[1200px] mx-auto">
+        <header className="text-center max-w-3xl mx-auto mb-10">
+          <h1 className="text-3xl sm:text-4xl md:text-[2.75rem] font-bold tracking-tight leading-[1.15] text-[var(--sbc-strong)]">
+            Simple plans for{" "}
+            <span className="text-[var(--sbc-primary-600)] dark:text-[var(--sbc-link)]">every kind of work.</span>
+          </h1>
+          <p className="mt-4 text-base sm:text-lg text-[var(--sbc-body)] leading-relaxed">
+            Send large files, share securely, track downloads, and collaborate with confidence — pick the plan that
+            matches how you deliver work.
           </p>
-        )}
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
-          <div>
-            <h2 className="text-2xl font-black text-[#1A2B6B] dark:text-white">Choose a plan</h2>
-            <p className="text-sm text-[#6F7C99] dark:text-zinc-400 mt-1">
-              Pro includes a storage selector — features update with your choice.
-            </p>
-          </div>
-          <div className="inline-flex p-1 rounded-full bg-white dark:bg-zinc-900 border border-[#DDE4F3] dark:border-zinc-700 shadow-sm">
+          {currentPlanId && currentPlanId !== "free" && (
+            <div className="mt-6 inline-flex flex-col items-center rounded-xl border border-[var(--sbc-card-border)] bg-[var(--sbc-primary-tint)] px-5 py-3 text-sm">
+              <span className="text-[var(--sbc-muted)] text-xs uppercase tracking-wider font-semibold">Your plan</span>
+              <span className="font-bold text-[var(--sbc-secondary-600)] mt-0.5">
+                {isOnProTier
+                  ? `Pro · ${selectedProPlan?.userStorage || ""}`
+                  : subRes?.subscription?.planName || currentPlanId}
+              </span>
+              <Link to="/my-account/billing" className="text-[var(--sbc-link)] text-xs mt-1 hover:underline">
+                Manage billing →
+              </Link>
+            </div>
+          )}
+        </header>
+
+        <div className="flex justify-center mb-10">
+          <div className="inline-flex p-1 rounded-full bg-[var(--sbc-seg-bg)] border border-[var(--sbc-card-border)]">
             {["monthly", "yearly"].map((cycle) => (
               <button
                 key={cycle}
                 type="button"
                 onClick={() => setBillingCycle(cycle)}
-                className={`px-5 py-2.5 rounded-full text-sm font-bold capitalize transition-all ${
+                className={`sbc-btn px-5 sm:px-6 py-2.5 text-sm font-semibold capitalize transition-all ${
                   billingCycle === cycle
-                    ? "bg-[#1A2B6B] text-white shadow-md dark:bg-blue-600"
-                    : "text-[#6F7C99] dark:text-zinc-400 hover:text-[#1A2B6B] dark:hover:text-white"
+                    ? "bg-[var(--sbc-primary-600)] text-white shadow-[var(--sbc-elevation-1)]"
+                    : "text-[var(--sbc-muted)] hover:text-[var(--sbc-strong)] bg-transparent"
                 }`}
               >
                 {cycle}
-                {cycle === "yearly" && <span className="ml-1 text-[10px] opacity-80">save ~17%</span>}
+                {cycle === "yearly" && (
+                  <span className="ml-1.5 text-[10px] font-bold opacity-90">Save up to 17%</span>
+                )}
               </button>
             ))}
           </div>
         </div>
 
+        {plansError && (
+          <p className="text-center text-sm text-amber-400/90 bg-amber-950/30 border border-amber-800/50 rounded-xl py-3 px-4 mb-6">
+            Could not reach the pricing API at {BASE_URL}. Start the backend in{" "}
+            <code className="text-amber-200/90">sbc-backend-v2</code> (
+            <code className="text-amber-200/90">npm run server</code>, PORT 3001), then refresh.
+            Showing {currency} preview from your region until the API connects.
+          </p>
+        )}
+
         {plansLoading ? (
           <div className="flex justify-center py-24">
-            <Loader2 className="w-10 h-10 animate-spin text-[#1E4FC8]" />
+            <Loader2 className="w-10 h-10 animate-spin text-[var(--sbc-primary-600)]" />
           </div>
         ) : (
           <>
-            <div className={plansGrid}>
-              {/* Free */}
-              <div className={`${cardShell} border-[#DDE4F3] dark:border-zinc-700`}>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6F7C99] dark:text-zinc-500">
-                  {FREE_PLAN_COPY.title}
-                </p>
-                <p className={cardTagline}>{FREE_PLAN_COPY.tagline}</p>
-                <PlanPriceBlock price={{ main: "$0", sub: "forever" }} />
-                <p className={`${planMetaLine} font-semibold text-[#1E4FC8] dark:text-blue-400`}>
-                  {FREE_PLAN_COPY.storage} · {FREE_PLAN_COPY.linkExpiry}
-                </p>
-                <div className="hidden xl:block min-h-0" aria-hidden />
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-stretch mb-16">
+              <div className={cardBase}>
+                <p className="text-xs font-bold uppercase tracking-widest text-[var(--sbc-muted)]">{FREE_PLAN_COPY.title}</p>
+                <PlanPrice price={{ main: "$0", sub: "forever" }} />
                 <Link
                   to={isAuthenticated ? "/my-account/uploads" : "/register"}
-                  className={`${ctaBtn} block text-center border-2 border-[#1A2B6B] dark:border-blue-500 text-[#1A2B6B] dark:text-blue-400 hover:bg-[#1A2B6B]/5 dark:hover:bg-blue-500/10 transition-colors`}
+                  className={`${btnOutline} mt-6 block`}
                 >
-                  {isAuthenticated ? "Current dashboard" : "Sign up free"}
+                  {isAuthenticated ? "Go to dashboard" : "Sign up free"}
                 </Link>
-                <div aria-hidden className="hidden xl:block xl:h-[4.75rem]" />
-                <FeatureList bullets={freeFeatures} />
+                <FeatureList items={freeFeatures} />
               </div>
 
-              {/* Lite */}
-              <div className={`${cardShell} border-[#DDE4F3] dark:border-zinc-700`}>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6F7C99] dark:text-zinc-500">
-                  {LITE_PLAN_COPY.title}
-                </p>
-                <p className={cardTagline}>{LITE_PLAN_COPY.tagline}</p>
-                <PlanPriceBlock price={litePrice} />
-                <p className={planMetaLine}>{litePrice.renewalNote}</p>
-                <div className="hidden xl:block min-h-0" aria-hidden />
+              <div className={cardBase}>
+                <p className="text-xs font-bold uppercase tracking-widest text-[var(--sbc-muted)]">{LITE_PLAN_COPY.title}</p>
+                <PlanPrice price={litePrice} />
                 <button
                   type="button"
                   disabled={currentPlanId === "lite" || checkoutPlanId === "lite"}
                   onClick={() => handleSubscribe(litePlan)}
-                  className={`${ctaBtn} bg-[#1A2B6B] hover:bg-[#102052] text-white dark:bg-blue-600 dark:hover:bg-blue-700`}
+                  className={`${btnPrimary} mt-6`}
                 >
                   {currentPlanId === "lite" ? "Current plan" : checkoutPlanId === "lite" ? "Please wait…" : "Get Lite"}
                 </button>
-                <div aria-hidden className="hidden xl:block xl:h-[4.75rem]" />
-                <FeatureList bullets={liteBullets(litePlan)} />
+                <FeatureList items={liteCardFeatures(litePlan)} />
               </div>
 
-              {/* Pro */}
-              <div
-                className={`${cardShell} relative border-[#F47920] bg-gradient-to-b from-[#FFF4EB] to-white dark:from-orange-950/30 dark:to-zinc-900 ring-2 ring-[#F47920]/25`}
-              >
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#F47920] text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-md">
+              <div className={cardPro}>
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[var(--sbc-secondary-600)] text-white text-[10px] font-black uppercase tracking-wide px-3 py-1 rounded-full sbc-btn">
                   {PRO_PLAN_COPY.badge}
                 </span>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6F7C99] dark:text-zinc-500">
-                  {PRO_PLAN_COPY.title}
-                </p>
-                <p className={cardTagline}>{PRO_PLAN_COPY.tagline}</p>
-                <PlanPriceBlock price={proPrice} highlightOrange fixedLayout />
-                <p className={planMetaLine}>{proPrice.renewalNote}</p>
-                <div className="hidden xl:block min-h-0" aria-hidden />
+                <p className="text-xs font-bold uppercase tracking-widest text-[var(--sbc-muted)]">{PRO_PLAN_COPY.title}</p>
+                <PlanPrice price={proPrice} accentOrange />
                 <button
                   type="button"
                   disabled={currentPlanId === proPlanId || checkoutPlanId === proPlanId}
                   onClick={() => handleSubscribe(selectedProPlan)}
-                  className={`${ctaBtn} bg-[#F47920] hover:bg-[#e06a10] text-white shadow-[0_8px_24px_rgba(244,121,32,0.35)]`}
+                  className={`${btnAccent} mt-6`}
                 >
                   {currentPlanId === proPlanId
                     ? "Current plan"
                     : checkoutPlanId === proPlanId
                       ? "Please wait…"
-                      : `Get Pro · ${PRO_STORAGE_OPTIONS.find((o) => o.planId === proPlanId)?.label}`}
+                      : "Get Pro"}
                 </button>
-                <ProStorageDropdown />
-                <FeatureList bullets={featureBullets(selectedProPlan)} />
+                <div className="mt-3">
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[var(--sbc-muted)] mb-1.5">
+                    Storage
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={proPlanId}
+                      onChange={(e) => setProPlanId(e.target.value)}
+                      className="w-full appearance-none rounded-xl border border-[var(--sbc-fborder)] bg-[var(--sbc-fbg)] py-2.5 pl-3 pr-9 text-sm font-semibold text-[var(--sbc-strong)] focus:outline-none focus:ring-2 focus:ring-[var(--sbc-secondary-600)]/45"
+                    >
+                      {PRO_STORAGE_OPTIONS.map((opt) => {
+                        const tier = plansById[opt.planId];
+                        const tierPrice = priceParts(tier);
+                        const amount =
+                          billingCycle === "yearly"
+                            ? tier?.displayPrice?.yearlyLabel || tierPrice.main
+                            : tier?.displayPrice?.monthlyLabel || tierPrice.main;
+                        return (
+                          <option key={opt.planId} value={opt.planId}>
+                            {opt.label}
+                            {amount ? ` · ${amount}` : ""}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--sbc-muted)]" />
+                  </div>
+                </div>
+                <FeatureList
+                  listKey={proPlanId}
+                  padRows
+                  items={featureBullets(selectedProPlan)}
+                />
               </div>
 
-              {/* Custom */}
-              <div className={`${cardShell} border-[#DDE4F3] dark:border-zinc-700`}>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6F7C99] dark:text-zinc-500">
-                  {CUSTOM_PLAN_COPY.title}
-                </p>
-                <p className={cardTagline}>{CUSTOM_PLAN_COPY.tagline}</p>
-                <PlanPriceBlock price={priceParts(customPlan)} />
-                <p className={`${planMetaLine} font-semibold text-[#1E4FC8] dark:text-blue-400`}>
-                  Volume · SSO · SLA
-                </p>
-                <div className="hidden xl:block min-h-0" aria-hidden />
-                <button
-                  type="button"
-                  onClick={() => handleSubscribe(customPlan)}
-                  className={`${ctaBtn} bg-[#1A2B6B] hover:bg-[#102052] text-white dark:bg-blue-600 dark:hover:bg-blue-700`}
-                >
+              <div className={cardBase}>
+                <p className="text-xs font-bold uppercase tracking-widest text-[var(--sbc-muted)]">{CUSTOM_PLAN_COPY.title}</p>
+                <PlanPrice price={priceParts(customPlan)} />
+                <button type="button" onClick={() => handleSubscribe(customPlan)} className={`${btnOutline} mt-6`}>
                   {currentPlanId === "enterprise" ? "Current plan" : "Contact sales"}
                 </button>
-                <div aria-hidden className="hidden xl:block xl:h-[4.75rem]" />
-                <FeatureList bullets={customBullets} />
+                <FeatureList items={customFeatures} />
               </div>
             </div>
 
-            <section className="mt-16 mb-12">
-              <h2 className="text-2xl font-black text-[#1A2B6B] dark:text-white mb-2">Feature comparison</h2>
-              <p className="text-sm text-[#6F7C99] dark:text-zinc-400 mb-6">
-                Pro column reflects selected storage ({selectedProPlan?.userStorage}).
+            <section className="mb-16">
+              <h2 className="text-2xl sm:text-3xl font-bold text-[var(--sbc-strong)] mb-2">Compare plans in detail</h2>
+              <p className="text-sm text-[var(--sbc-body)] mb-8">
+                Pro column reflects your selected storage ({selectedProPlan?.userStorage}).
               </p>
-              <div className="overflow-x-auto rounded-[22px] border border-[#DDE4F3] dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_16px_44px_rgba(26,43,107,0.08)] dark:shadow-none">
-                <table className="w-full min-w-[720px] text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-[#EEF3FF] dark:bg-zinc-800/80">
-                      <th className="text-left p-4 font-black text-[#1A2B6B] dark:text-white sticky left-0 bg-[#EEF3FF] dark:bg-zinc-800 z-10">
-                        Feature
-                      </th>
-                      {COMPARE_COLUMNS.map((col) => (
-                        <th key={col.id} className="p-3 font-bold text-[#1A2B6B] dark:text-zinc-300">
-                          {col.label}
+
+              <div className="rounded-2xl border border-[var(--sbc-card-border)] overflow-hidden bg-[var(--sbc-card-bg)]">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-sm border-collapse">
+                    <thead>
+                      <tr className="border-b border-[var(--sbc-divider)] bg-[var(--sbc-fbg)]">
+                        <th className="text-left p-4 font-semibold text-[var(--sbc-muted)] w-[28%] sticky left-0 bg-[var(--sbc-fbg)] z-10">
+                          Feature
                         </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {COMPARE_ROWS.map((row, i) => (
-                      <tr key={row.label} className={i % 2 === 0 ? "bg-[#FBFCFF] dark:bg-zinc-900/50" : ""}>
-                        <td className="p-4 font-bold text-[#1A2B6B] dark:text-white sticky left-0 bg-inherit border-t border-[#DDE4F3] dark:border-zinc-800">
-                          {row.label}
-                        </td>
-                        <td className="p-3 text-center border-t border-[#DDE4F3] dark:border-zinc-800 text-slate-600 dark:text-zinc-400">
-                          {row.free}
-                        </td>
-                        <td className="p-3 text-center border-t border-[#DDE4F3] dark:border-zinc-800 text-slate-600 dark:text-zinc-400">
-                          {row.lite}
-                        </td>
-                        <td className="p-3 text-center border-t border-[#DDE4F3] dark:border-zinc-800 text-slate-700 dark:text-zinc-300 font-medium">
-                          {row.proKey ? (
-                            proCompare[row.proKey]
-                          ) : row.pro === "Yes" ? (
-                            <Check className="w-4 h-4 text-[#1A6B3A] mx-auto" />
-                          ) : row.pro === "—" ? (
-                            <X className="w-4 h-4 text-[#8B1A1A]/60 dark:text-red-400/60 mx-auto" />
-                          ) : (
-                            row.pro
-                          )}
-                        </td>
-                        <td className="p-3 text-center border-t border-[#DDE4F3] dark:border-zinc-800 text-slate-600 dark:text-zinc-400">
-                          {row.custom === "Yes" ? (
-                            <Check className="w-4 h-4 text-[#1A6B3A] mx-auto" />
-                          ) : row.custom === "—" ? (
-                            <X className="w-4 h-4 text-[#8B1A1A]/60 dark:text-red-400/60 mx-auto" />
-                          ) : (
-                            row.custom
-                          )}
-                        </td>
+                        {COMPARE_COLUMNS.map((col) => (
+                          <th
+                            key={col.id}
+                            className={`p-4 font-bold text-[var(--sbc-strong)] text-center ${
+                              col.id === "pro"
+                                ? "bg-[var(--sbc-accent-tint)] border-x border-[var(--sbc-secondary-600)]/35"
+                                : ""
+                            }`}
+                          >
+                            {col.label}
+                          </th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {COMPARE_SECTIONS.map((section) => (
+                        <React.Fragment key={section.title}>
+                          <tr className="bg-[var(--sbc-primary-tint)]">
+                            <td
+                              colSpan={5}
+                              className="px-4 py-3 text-xs font-bold uppercase tracking-wider text-[var(--sbc-primary-600)] dark:text-[var(--sbc-link)] sticky left-0"
+                            >
+                              {section.title}
+                            </td>
+                          </tr>
+                          {section.rows.map((row) => (
+                            <tr
+                              key={`${section.title}-${row.label}`}
+                              className="border-t border-[var(--sbc-divider)] hover:bg-[var(--sbc-primary-tint)]/40"
+                            >
+                              <td className="p-4 text-[var(--sbc-body)] font-medium sticky left-0 bg-[var(--sbc-card-bg)] z-[1]">
+                                {row.label}
+                              </td>
+                              {COMPARE_COLUMNS.map((col) => (
+                                <td
+                                  key={col.id}
+                                  className={`p-4 text-center ${
+                                    col.id === "pro"
+                                      ? "border-x border-[var(--sbc-secondary-600)]/20 bg-[var(--sbc-accent-tint)]/50"
+                                      : ""
+                                  }`}
+                                >
+                                  <CompareCell value={resolveCompareValue(row, col.id)} />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </React.Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <section className="mb-16 max-w-3xl mx-auto">
+              <h2 className="text-2xl sm:text-3xl font-bold text-[var(--sbc-strong)] text-center mb-8">
+                Frequently asked questions
+              </h2>
+              <div className="space-y-2">
+                {PRICING_FAQ.map((item, index) => {
+                  const isOpen = openFaq === index;
+                  return (
+                    <div
+                      key={item.q}
+                      className="rounded-xl border border-[var(--sbc-card-border)] bg-[var(--sbc-card-bg)] overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaq(isOpen ? -1 : index)}
+                        className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-semibold text-[var(--sbc-strong)] hover:bg-[var(--sbc-primary-tint)] transition-colors"
+                        aria-expanded={isOpen}
+                      >
+                        <span className="text-sm sm:text-base pr-2">{item.q}</span>
+                        <ChevronDown
+                          className={`w-5 h-5 shrink-0 text-[var(--sbc-muted)] transition-transform ${isOpen ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="px-5 pb-4 text-sm text-[var(--sbc-body)] leading-relaxed border-t border-[var(--sbc-divider)] pt-3">
+                          {item.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </section>
 
@@ -586,8 +631,13 @@ const PricingPage = () => {
       <Footer
         topNotice={
           <>
-            Prices in {currency}. Subscriptions renew until cancelled in{" "}
-            <Link to="/my-account/billing" className="text-[#1E4FC8] dark:text-blue-400 underline underline-offset-2">
+            Prices in {currency}
+            {pricingCountry ? ` (${pricingCountry})` : ""}.
+            {!localCheckoutReady && activePlans?.checkoutCurrency
+              ? ` Checkout is temporarily in ${activePlans.checkoutCurrency} until local billing is enabled.`
+              : ""}{" "}
+            Subscriptions renew until cancelled in{" "}
+            <Link to="/my-account/billing" className="text-[var(--sbc-link)] underline underline-offset-2">
               billing settings
             </Link>
             . Taxes may apply.

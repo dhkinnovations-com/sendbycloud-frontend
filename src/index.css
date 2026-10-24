@@ -410,6 +410,24 @@ a[class*='--sbc-primary-600']:active:not([aria-disabled='true']),
   background-color: var(--sbc-primary-800) !important;
 }
 
+button[class*='--sbc-secondary-600'],
+a[class*='--sbc-secondary-600'],
+[role='button'][class*='--sbc-secondary-600'] {
+  border-radius: var(--sbc-radius-btn);
+}
+
+button[class*='--sbc-secondary-600']:hover:not(:disabled),
+a[class*='--sbc-secondary-600']:hover:not([aria-disabled='true']),
+[role='button'][class*='--sbc-secondary-600']:hover:not(:disabled) {
+  background-color: var(--sbc-secondary-700) !important;
+}
+
+button[class*='--sbc-secondary-600']:active:not(:disabled),
+a[class*='--sbc-secondary-600']:active:not([aria-disabled='true']),
+[role='button'][class*='--sbc-secondary-600']:active:not(:disabled) {
+  background-color: var(--sbc-secondary-800) !important;
+}
+
 /* Google button */
 .sbc-auth-btn-google {
   width: 100%;

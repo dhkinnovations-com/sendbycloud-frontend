@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../../../store/authSlice';
+import TransferExpirySelector from './TransferExpirySelector';
 
 const LinkTransferForm = ({
     message,
@@ -22,7 +23,9 @@ const LinkTransferForm = ({
     isSellMode,
     setIsSellMode,
     onExpiryWarning,
-    onViewOnlyUpsell
+    onViewOnlyUpsell,
+    canPlanExpiry = false,
+    planPeriodEndLabel = null,
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -115,37 +118,15 @@ const LinkTransferForm = ({
                     </div>
                 </motion.div>
 
-                <div className="mt-1">
-                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">⏰ Expires in</p>
-                    <div className="relative flex items-center bg-gray-100 dark:bg-zinc-800 rounded-xl p-[3px] gap-[2px]">
-                        {[{ v: '1', l: '1d' }, { v: '3', l: '3d' }, { v: '7', l: '7d' }/*, { v: 'never', l: '∞' }*/].map(({ v, l }) => (
-                            <button
-                                key={v}
-                                onClick={() => {
-                                    setExpiresIn(v);
-                                    if ((v === '3' || v === '7') && !isAuthenticated) {
-                                        if (onExpiryWarning) {
-                                            onExpiryWarning(v);
-                                        } else {
-                                            alert("Please sign in to get more days expiry.");
-                                        }
-                                    }
-                                }}
-                                className="relative flex-1 text-center text-[10px] font-bold py-1 rounded-lg z-10 transition-colors duration-200 cursor-pointer"
-                                style={{ color: expiresIn === v ? '#fff' : '#9ca3af' }}
-                            >
-                                {expiresIn === v && (
-                                    <motion.span
-                                        layoutId="expiry-pill-link"
-                                        className="absolute inset-0 rounded-lg bg-[var(--sbc-primary-600)] shadow-[0_2px_8px_rgba(43,58,140,0.4)]"
-                                        transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                                    />
-                                )}
-                                <span className="relative z-10">{l}</span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <TransferExpirySelector
+                    expiresIn={expiresIn}
+                    setExpiresIn={setExpiresIn}
+                    isAuthenticated={isAuthenticated}
+                    canPlanExpiry={canPlanExpiry}
+                    planPeriodEndLabel={planPeriodEndLabel}
+                    onExpiryWarning={onExpiryWarning}
+                    layoutId="expiry-pill-link"
+                />
 
                 <div>
                     <p className="text-[10px] text-gray-500 mb-1.5 mt-1">
