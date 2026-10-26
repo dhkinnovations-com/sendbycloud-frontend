@@ -192,7 +192,9 @@ const Home = () => {
         setIsBackgroundImportSuccess,
         handleTransfer,
         cancelUpload,
-        storage
+        storage,
+        storageScope,
+        setStorageScope,
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -777,6 +779,8 @@ const Home = () => {
         };
     }, [handleFiles, resetDragState]);
 
+    const transferCardClassName = `w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`;
+
     return (
         <>
         
@@ -848,7 +852,7 @@ const Home = () => {
                             transition={{ duration: 0.4, ease: "easeOut" }}
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
-                            <div className={`w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`}>
+                            <div className={transferCardClassName}>
                                 <input
                                     ref={fileInputRef}
                                     type="file"
@@ -987,6 +991,9 @@ const Home = () => {
                                             formatBytes={formatBytes}
                                             storage={storage}
                                             isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
+                                            storageScope={storageScope}
+                                            setStorageScope={setStorageScope}
+                                            canChooseStorageScope={Boolean(storage?.raw?.canChooseStorageScope)}
                                         />
 
                                         <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">

@@ -47,6 +47,7 @@ export const useFileTransfer = ({
     remainingBytes,
     refetchStorage,
     transferBackgroundForSendRef,
+    storageScope = 'personal',
 }) => {
     const dispatch = useDispatch();
     const [isUploading, setIsUploading] = useState(false);
@@ -749,7 +750,8 @@ export const useFileTransfer = ({
                     backgroundType: bgSnap.backgroundType || '',
                     backgroundLink: bgSnap.backgroundLink || '',
                     importedFrom,
-                    senderTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+                    senderTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    storageScope: storageScope === 'team' ? 'team' : 'personal',
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',

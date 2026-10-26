@@ -34,12 +34,65 @@ export const UploadProvider = ({ children }) => {
     const [isSellMode, setIsSellMode] = useState(false);
     const isEmailPersisted = !!user?.email;
 
+    const [storageScope, setStorageScopeState] = useState('personal');
+
+    const storageScopeStorageKey = useCallback((userId) => {
+        if (userId) return `sbc_storage_scope_${userId}`;
+        return 'sbc_storage_scope';
+    }, []);
+
+    const setStorageScope = useCallback((scope) => {
+        const next = scope === 'team' ? 'team' : 'personal';
+        setStorageScopeState(next);
+        if (typeof window !== 'undefined') {
+            const userId = user?.id || user?._id;
+            window.localStorage.setItem(storageScopeStorageKey(userId), next);
+        }
+    }, [user, storageScopeStorageKey]);
+
+    const appliedScopeUserRef = useRef(null);
+
     // Dynamic Storage Logic
     const { data: storageData, refetch: refetchStorage } = useUserStorageQuery(undefined, {
         skip: !user
     });
 
     const { data: globalSettings } = useSettingsApiQuery();
+
+    useEffect(() => {
+        const userId = user?.id || user?._id;
+        if (!userId) {
+            appliedScopeUserRef.current = null;
+            setStorageScopeState('personal');
+            return;
+        }
+        if (!storageData) return;
+
+        if (appliedScopeUserRef.current === String(userId)) return;
+        appliedScopeUserRef.current = String(userId);
+
+        const canChoose = Boolean(storageData.canChooseStorageScope);
+        const isMember = Boolean(storageData.isTeamMember);
+
+        if (!canChoose) {
+            setStorageScopeState('personal');
+            return;
+        }
+
+        let saved = null;
+        if (typeof window !== 'undefined') {
+            saved = window.localStorage.getItem(storageScopeStorageKey(userId));
+            if (saved !== 'team' && saved !== 'personal') {
+                saved = window.localStorage.getItem('sbc_storage_scope');
+            }
+        }
+
+        if (saved === 'team' || saved === 'personal') {
+            setStorageScopeState(saved);
+        } else {
+            setStorageScopeState(isMember ? 'team' : 'personal');
+        }
+    }, [user, storageData, storageScopeStorageKey]);
 
     const parseStorageString = (str) => {
         if (!str) return 0;
@@ -50,10 +103,21 @@ export const UploadProvider = ({ children }) => {
         return num;
     };
 
+    const effectiveStorageScope = storageScope;
+
     // Priority: user-specific storage > global settings > authenticated default (30GB) > guest default (7GB)
     const defaultStorageLimit = user ? (globalSettings?.settings?.storage || '30GB') : (globalSettings?.settings?.guestStorage || '7GB');
-    const totalAssignedBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
-    const usedBytes = storageData?.storage || 0;
+    const fallbackTotalBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
+
+    const personalTotalBytes = storageData?.personalQuotaBytes ?? fallbackTotalBytes;
+    const personalUsedBytes = storageData?.personalStorageUsed ?? storageData?.storage ?? 0;
+    const teamTotalBytes = storageData?.teamQuotaBytes ?? fallbackTotalBytes;
+    const teamUsedBytes = storageData?.teamPoolUsedBytes ?? storageData?.storage ?? 0;
+
+    const totalAssignedBytes =
+        user && effectiveStorageScope === 'team' ? teamTotalBytes : personalTotalBytes;
+    const usedBytes =
+        user && effectiveStorageScope === 'team' ? teamUsedBytes : personalUsedBytes;
     const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);
 
     /** Synced by BackgroundBlobs from the hero layer actually shown — read at finalize so /send matches that URL. */
@@ -124,6 +188,7 @@ export const UploadProvider = ({ children }) => {
         remainingBytes,
         refetchStorage,
         transferBackgroundForSendRef,
+        storageScope: effectiveStorageScope,
     });
 
     const prevUserRef = useRef(user);
@@ -335,8 +400,11 @@ export const UploadProvider = ({ children }) => {
                     total: totalAssignedBytes,
                     used: usedBytes,
                     remaining: remainingBytes,
-                    raw: storageData
-                }
+                    raw: storageData,
+                    scope: effectiveStorageScope,
+                },
+                storageScope: effectiveStorageScope,
+                setStorageScope,
             }}
         >
             {children}

@@ -48,7 +48,8 @@ export const readApiResponseBody = async (response) => {
 
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
-  credentials: "include",
+  // Bearer auth in headers; same-origin /api avoids Safari blocking cross-site credentialed fetches
+  credentials: BASE_URL ? "include" : "same-origin",
   responseHandler: readApiResponseBody,
   prepareHeaders: (headers, { getState, endpoint }) => {
     const token =

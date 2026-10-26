@@ -22,6 +22,7 @@ import {
     resolvePostAuthNavigation,
     sanitizeAuthNext,
 } from '../../../shared/utils/teamInviteFlow';
+import { apiErrorMessage } from '../../../shared/utils/apiErrorMessage';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -110,7 +111,7 @@ const Login = () => {
             setErrorMsg('');
             await login({ email, password }).unwrap();
         } catch (err) {
-            setErrorMsg(err?.data?.message || err?.error || 'Failed to resend verification code.');
+            setErrorMsg(apiErrorMessage(err, 'Failed to resend verification code.'));
         }
     };
 
@@ -226,7 +227,7 @@ const Login = () => {
         } catch (err) {
             console.error('Google Sign-In Error:', err);
             if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-                setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
+                setErrorMsg(apiErrorMessage(err, err?.message || 'Google Sign-In failed.'));
             }
         } finally {
             setIsSocialLoading(false);
@@ -244,7 +245,7 @@ const Login = () => {
             }
             completeLogin(userData);
         } catch (err) {
-            setErrorMsg(err?.data?.msg || err?.data?.message || err?.error || 'Login failed. Please check your credentials.');
+            setErrorMsg(apiErrorMessage(err, 'Login failed. Please check your credentials.'));
         }
     };
 

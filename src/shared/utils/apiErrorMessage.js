@@ -1,10 +1,15 @@
-import { BASE_URL } from "../../app/constant";
+import { apiBaseLabel } from "../../app/constant";
 
 /** RTK Query / fetchBaseQuery error → user-facing string */
 export function apiErrorMessage(err, fallback) {
   if (err?.data?.msg) return err.data.msg;
-  if (err?.status === "FETCH_ERROR" || err?.status === "PARSING_ERROR") {
-    return `Cannot reach the API at ${BASE_URL}. Start sbc-backend-v2 (npm run server, PORT=3001) and refresh.`;
+  const rawFetchErr = typeof err?.error === "string" ? err.error : "";
+  const isNetworkFail =
+    err?.status === "FETCH_ERROR" ||
+    err?.status === "PARSING_ERROR" ||
+    /load failed|failed to fetch|network error/i.test(rawFetchErr);
+  if (isNetworkFail) {
+    return `Cannot reach the server (${apiBaseLabel()}). Check your connection, disable VPN/ad blockers, or try another browser. Safari often fails on cross-origin API calls — redeploy the latest frontend so requests use /api on this domain.`;
   }
   if (err?.status === 404) {
     return (
