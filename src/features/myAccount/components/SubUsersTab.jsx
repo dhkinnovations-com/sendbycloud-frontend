@@ -115,8 +115,24 @@ const SubUsersTab = () => {
                 },
             ];
         }
+        if (team.role === 'owner' && team.owner) {
+            return [
+                {
+                    id: team.owner.id || 'owner',
+                    name: team.owner.name || 'You',
+                    email: team.owner.email || '',
+                    role: 'owner',
+                    status: 'active',
+                    storageUsed: team.owner.storageUsed ?? team.personalStorageUsed ?? 0,
+                    isOwner: true,
+                },
+            ];
+        }
         return [];
     }, [team]);
+
+    const isOwner = team?.role === 'owner';
+    const canInvite = Boolean(team?.canManage);
 
     const filteredMembers = useMemo(() => {
         const list = team?.members || [];
@@ -191,87 +207,101 @@ const SubUsersTab = () => {
             )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                 <div>
-                    <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-3">
-                        <Users className="w-8 h-8 text-blue-500" />
+                    <h1 className="text-2xl font-black text-[#2b3a8c] dark:text-white tracking-tight flex items-center gap-3">
+                        <Users className="w-8 h-8 text-[#2b3a8c] dark:text-blue-500" />
                         Team
                     </h1>
-                    <p className="text-zinc-500 text-sm font-medium mt-1">
+                    <p className="text-slate-500 dark:text-zinc-500 text-sm font-medium mt-1">
                         {team?.role === 'member'
                             ? `Shared storage with ${team.owner?.name || team.owner?.email}`
                             : 'Invite members and share one storage pool.'}
                     </p>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {team?.role === 'member' && (
                         <button
                             type="button"
                             onClick={handleLeave}
                             disabled={leaving}
-                            className="px-5 py-3 rounded-2xl border border-white/10 text-zinc-300 text-sm font-bold flex items-center gap-2 hover:bg-white/5"
+                            className="px-5 py-3 rounded-2xl border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 text-sm font-bold flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-white/5"
                         >
                             <LogOut className="w-4 h-4" />
                             Leave team
                         </button>
                     )}
-                    {team?.canManage && (
+                    {canInvite && (
                         <button
                             type="button"
                             onClick={() => setShowInviteModal(true)}
-                            className="bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95 border-t border-white/10"
+                            className="bg-[#2b3a8c] hover:bg-[#243074] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95"
                         >
                             <UserPlus className="w-4 h-4" />
                             Invite member
                         </button>
                     )}
+                    {isOwner && !canInvite && (
+                        <Link
+                            to="/pricing"
+                            className="bg-[#F47920] hover:bg-[#e06a10] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-md"
+                        >
+                            <UserPlus className="w-4 h-4" />
+                            Upgrade to invite
+                        </Link>
+                    )}
                 </div>
             </div>
 
-            {!team?.canManage && team?.role === 'owner' && (
-                <div className="mb-8 p-6 rounded-2xl border border-amber-500/20 bg-amber-500/5">
-                    <p className="text-amber-200/90 text-sm font-medium">
-                        Team seats are available on Pro plans above 100 GB (300 GB, 500 GB, 1 TB).
+            {isOwner && !canInvite && (
+                <div className="mb-8 p-6 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10">
+                    <p className="text-amber-900 dark:text-amber-100 text-sm font-semibold leading-relaxed">
+                        Adding people requires a <strong>Pro plan (300 GB or higher)</strong>. Free, Lite, and Plus
+                        (100 GB) accounts don&apos;t include team seats yet.
+                    </p>
+                    <p className="text-amber-800/80 dark:text-amber-200/80 text-xs mt-2">
+                        After you upgrade, use <strong>Invite member</strong> here to email colleagues. They join via
+                        link and share your storage pool.
                     </p>
                     <Link
                         to="/pricing"
-                        className="inline-block mt-3 text-sm font-bold text-[var(--sbc-primary-600)] hover:underline"
+                        className="inline-flex items-center gap-2 mt-4 text-sm font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline"
                     >
-                        View pricing
+                        View plans with team seats
                     </Link>
                 </div>
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                <div className="bg-[#141520] border border-white/5 rounded-2xl p-5 flex items-center gap-4">
+                <div className="bg-slate-50 dark:bg-[#141520] border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4">
                     <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
                         <HardDrive className="w-6 h-6 text-blue-500" />
                     </div>
                     <div>
-                        <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">Shared pool</p>
-                        <p className="text-xl font-black text-white">
+                        <p className="text-[11px] font-black text-slate-500 dark:text-zinc-500 uppercase tracking-widest">Shared pool</p>
+                        <p className="text-xl font-black text-slate-900 dark:text-white">
                             {formatBytes(team?.poolUsedBytes || 0)}
-                            <span className="text-zinc-500 text-sm font-bold"> / {team?.userStorage || '—'}</span>
+                            <span className="text-slate-500 dark:text-zinc-500 text-sm font-bold"> / {team?.userStorage || '—'}</span>
                         </p>
                     </div>
                 </div>
-                {team?.canManage && (
+                {canInvite && (
                     <>
-                        <div className="bg-[#141520] border border-white/5 rounded-2xl p-5 flex items-center gap-4">
+                        <div className="bg-slate-50 dark:bg-[#141520] border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4">
                             <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center">
                                 <UserCheck className="w-6 h-6 text-green-500" />
                             </div>
                             <div>
-                                <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">Seats</p>
-                                <p className="text-xl font-black text-white">{seatLabel}</p>
+                                <p className="text-[11px] font-black text-slate-500 dark:text-zinc-500 uppercase tracking-widest">Seats</p>
+                                <p className="text-xl font-black text-slate-900 dark:text-white">{seatLabel}</p>
                             </div>
                         </div>
-                        <div className="bg-[#141520] border border-white/5 rounded-2xl p-5 flex items-center gap-4">
+                        <div className="bg-slate-50 dark:bg-[#141520] border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4">
                             <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center">
                                 <Clock className="w-6 h-6 text-amber-500" />
                             </div>
                             <div>
-                                <p className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">Pending</p>
-                                <p className="text-xl font-black text-white">{team?.pendingCount ?? 0}</p>
+                                <p className="text-[11px] font-black text-slate-500 dark:text-zinc-500 uppercase tracking-widest">Pending</p>
+                                <p className="text-xl font-black text-slate-900 dark:text-white">{team?.pendingCount ?? 0}</p>
                             </div>
                         </div>
                     </>
@@ -279,8 +309,8 @@ const SubUsersTab = () => {
             </div>
 
             <div className="mb-10">
-                <h2 className="text-sm font-black text-zinc-400 uppercase tracking-widest mb-4">Storage by person</h2>
-                <div className="bg-[#0a0b10] border border-white/5 rounded-2xl overflow-hidden">
+                <h2 className="text-sm font-black text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-4">Storage by person</h2>
+                <div className="bg-slate-50 dark:bg-[#0a0b10] border border-slate-200 dark:border-white/5 rounded-2xl overflow-hidden">
                     <table className="w-full text-left">
                         <thead>
                             <tr className="border-b border-white/5 bg-white/[0.02]">
@@ -290,40 +320,47 @@ const SubUsersTab = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
-                            {usageRows.map((row) => {
+                            {usageRows.length === 0 ? (
+                                <tr>
+                                    <td colSpan={3} className="px-6 py-10 text-center text-sm text-slate-500 dark:text-zinc-500">
+                                        No usage data yet.
+                                    </td>
+                                </tr>
+                            ) : (
+                            usageRows.map((row) => {
                                 const pct =
                                     team?.quotaBytes > 0
                                         ? Math.min(100, ((row.storageUsed || 0) / team.quotaBytes) * 100)
                                         : 0;
                                 return (
-                                    <tr key={row.id} className="hover:bg-white/[0.02]">
+                                    <tr key={row.id} className="hover:bg-slate-100/80 dark:hover:bg-white/[0.02]">
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#2e3d8e] to-indigo-600 flex items-center justify-center text-white text-xs font-black">
                                                     {initials(row.name, row.email)}
                                                 </div>
                                                 <div>
-                                                    <p className="text-sm font-bold text-white">{row.name}</p>
+                                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{row.name}</p>
                                                     {row.email && (
-                                                        <p className="text-xs text-zinc-500">{row.email}</p>
+                                                        <p className="text-xs text-slate-500 dark:text-zinc-500">{row.email}</p>
                                                     )}
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-zinc-400 capitalize">{row.role}</td>
+                                        <td className="px-6 py-4 text-sm text-slate-600 dark:text-zinc-400 capitalize">{row.role}</td>
                                         <td className="px-6 py-4 text-right">
-                                            <p className="text-sm font-bold text-white">{formatBytes(row.storageUsed || 0)}</p>
-                                            <p className="text-[11px] text-zinc-600">{pct.toFixed(1)}% of pool</p>
+                                            <p className="text-sm font-bold text-slate-900 dark:text-white">{formatBytes(row.storageUsed || 0)}</p>
+                                            <p className="text-[11px] text-slate-400 dark:text-zinc-600">{pct.toFixed(1)}% of pool</p>
                                         </td>
                                     </tr>
                                 );
-                            })}
+                            }))}
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            {team?.canManage && (
+            {canInvite && (
                 <>
                     <div className="relative mb-4 max-w-md">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
@@ -397,7 +434,19 @@ const SubUsersTab = () => {
                             </tbody>
                         </table>
                         {filteredMembers.length === 0 && (
-                            <p className="py-12 text-center text-zinc-500 text-sm">No members yet. Invite someone to share your storage.</p>
+                            <div className="py-12 px-6 text-center">
+                                <p className="text-slate-500 dark:text-zinc-500 text-sm mb-4">
+                                    No team members yet. Send an invite by email — they&apos;ll join with a link.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowInviteModal(true)}
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2b3a8c] text-white text-sm font-bold hover:bg-[#243074]"
+                                >
+                                    <UserPlus className="w-4 h-4" />
+                                    Invite your first member
+                                </button>
+                            </div>
                         )}
                     </div>
                 </>
