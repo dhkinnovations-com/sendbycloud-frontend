@@ -1,11 +1,5 @@
-/**
- * API base URL for fetch/RTK Query.
- * Default: same-origin `/api` (Vite dev proxy + Vercel rewrite) — avoids Safari cross-origin "Load failed".
- * Override at build time: VITE_API_BASE_URL=https://backend.sendbycloud.com
- */
-const envApiBase = import.meta.env.VITE_API_BASE_URL?.trim?.() || "";
-
-export const BASE_URL = envApiBase ? envApiBase.replace(/\/+$/, "") : "";
+export const BASE_URL = "https://backend.sendbycloud.com";
+// export const API_BASE_URL = "https://localhost:3000";
 
 export const auth_url = "/api/user";
 export const home_url = "/api/transfer";
