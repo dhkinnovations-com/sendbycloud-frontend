@@ -55,13 +55,13 @@ const SendLargeFiles = () => {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/send-large-files">
-        <title>Send Large Files Online Securely | SendByCloud</title>
-        <meta name="description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
-        <meta property="og:title" content="Send Large Files Online Securely | SendByCloud" />
-        <meta property="og:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
+        <title>Send Large Files Online Free – Up to 30 GB | SendByCloud</title>
+        <meta name="description" content="Send large files online for free. Share up to 7 GB without signing up or up to 30 GB with a registered free account. Create a secure link for easy sharing." />
+        <meta property="og:title" content="Send Large Files Online Free – Up to 30 GB | SendByCloud" />
+        <meta property="og:description" content="Send large files online for free. Share up to 7 GB without signing up or up to 30 GB with a registered free account. Create a secure link for easy sharing." />
         <meta property="og:url" content="https://www.sendbycloud.com/send-large-files" />
-        <meta name="twitter:title" content="Send Large Files Online Securely | SendByCloud" />
-        <meta name="twitter:description" content="Send large files and videos online with secure share links. Add password protection, expiry and download controls with SendByCloud." />
+        <meta name="twitter:title" content="Send Large Files Online Free – Up to 30 GB | SendByCloud" />
+        <meta name="twitter:description" content="Send large files online for free. Share up to 7 GB without signing up or up to 30 GB with a registered free account. Create a secure link for easy sharing." />
         <meta property="og:image" content="https://www.sendbycloud.com/assets/social/sendbycloud-blog-social-1200x630-light.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -147,7 +147,7 @@ const SendLargeFiles = () => {
               Send Large Files Online <em className="italic text-[#2e3d8e] font-semibold pr-2">with Confidence</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-              Send and share large files securely with SendByCloud. Guest free transfers support up to 7GB with a 3-day expiry. Registered free transfers support up to 30GB with a 7-day expiry.
+              Send large files online without email attachment limits. Share up to 7 GB for free as a guest, with a 3-day expiry, or up to 30 GB with a registered free account and a 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">

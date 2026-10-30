@@ -71,14 +71,14 @@ const SendLargeVideoFiles = () => {
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/send-large-video-files">
         <title>Send Large Video Files Online | SendByCloud</title>
-        <meta name="description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta name="description" content="Send large video files online with secure links and browser previews. Recipients can preview supported videos before downloading the original file." />
         <link rel="canonical" href="https://www.sendbycloud.com/send-large-video-files" />
         <meta name="robots" content="index, follow" />
         <meta property="og:title" content="Send Large Video Files Online | SendByCloud" />
-        <meta property="og:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta property="og:description" content="Send large video files online with secure links and browser previews. Recipients can preview supported videos before downloading the original file." />
         <meta property="og:url" content="https://www.sendbycloud.com/send-large-video-files" />
         <meta name="twitter:title" content="Send Large Video Files Online | SendByCloud" />
-        <meta name="twitter:description" content="Send large videos through professional delivery links. Let recipients preview before downloading, add access controls and track delivery activity." />
+        <meta name="twitter:description" content="Send large video files online with secure links and browser previews. Recipients can preview supported videos before downloading the original file." />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",

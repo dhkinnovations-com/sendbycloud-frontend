@@ -292,7 +292,10 @@ const SecureFileSharing = () => {
               </motion.div>
             </div>
             <motion.p variants={itemVariants} className="text-center text-sm text-slate-500 dark:text-[#8b92b3] mt-6">
-              Learn more about our <Link to="/send-large-files" onClick={() => { window.plausible && window.plausible('secure_page_internal_link'); }} className="text-[#2e3d8e] dark:text-blue-400 hover:underline">secure file-sharing controls</Link>.
+              Explore{' '}
+              <Link to="/password-protected-file-sharing" onClick={() => { window.plausible && window.plausible('secure_page_internal_link'); }} className="text-[#2e3d8e] dark:text-blue-400 hover:underline">password-protected file sharing</Link>
+              {' '}and{' '}
+              <Link to="/expire-and-one-time-download" onClick={() => { window.plausible && window.plausible('secure_page_internal_link'); }} className="text-[#2e3d8e] dark:text-blue-400 hover:underline">expiring or one-time-download links</Link>.
             </motion.p>
           </motion.div>
         </section>
