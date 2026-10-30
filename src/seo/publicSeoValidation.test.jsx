@@ -22,7 +22,17 @@ const HYDRATION_ROUTES = [
   {
     path: '/send-large-files',
     file: 'send-large-files.html',
-    expected: { footer: 1, h1: 1, main: 1, canonical: 1, breadcrumbList: 1, faqPage: 1 },
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1, breadcrumbList: 1, faqPage: 1, description: 1, title: 1 },
+  },
+  {
+    path: '/send-large-video-files',
+    file: 'send-large-video-files.html',
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1, description: 1, title: 1 },
+  },
+  {
+    path: '/secure-file-sharing',
+    file: 'secure-file-sharing.html',
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1, description: 1, title: 1 },
   },
   {
     path: '/',
@@ -44,6 +54,7 @@ function countInDocument(doc, key) {
   const html = doc.documentElement.outerHTML;
   return {
     title: doc.querySelectorAll('title').length,
+    description: doc.querySelectorAll('meta[name="description"]').length,
     canonical: doc.querySelectorAll('link[rel="canonical"]').length,
     h1: doc.querySelectorAll('h1').length,
     footer: doc.querySelectorAll('footer').length,

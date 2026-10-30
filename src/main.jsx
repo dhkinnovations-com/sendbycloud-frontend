@@ -7,6 +7,7 @@ import { store, persistor } from './store/store'
 import './index.css'
 import { AppContent, AppProviders } from './App.jsx'
 import { ensureBlogDocumentTitle, getBlogSeoForPathname } from './features/info/pages/blog/blogMetadata.js'
+import { stripPrerenderedDuplicateMetadata } from './shared/utils/stripPrerenderedDuplicateMetadata.js'
 
 const prerenderedBlogMeta = getBlogSeoForPathname(window.location.pathname)
 if (prerenderedBlogMeta) {
@@ -55,6 +56,7 @@ const app = (
 // that markup instead of replacing it, so crawlers and visitors see the same
 // route-specific document before and after JavaScript starts.
 if (isPrerendered) {
+  stripPrerenderedDuplicateMetadata();
   hydrateRoot(root, app, {
     // Avoid console.error here — Lighthouse Best Practices flags logged errors.
     onRecoverableError(error) {

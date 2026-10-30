@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { privacyData } from './privacyData';
 import Footer from '../../../shared/components/Footer';
+import { renderAutoLinkedText } from '../../../shared/utils/policyLinkText';
 
 const containerVariants = {
     hidden: { opacity: 0 },
@@ -27,49 +28,7 @@ const Privacy = () => {
         window.scrollTo(0, 0);
     }, []);
 
-    // Parser for definitions, emails, and URLs
-    const renderFormattedText = (text) => {
-        if (!text) return '';
-
-        // 1. Format definition terms (smart quotes “Term” followed by means/has)
-        const defRegex = /^(“[^”]+”)( means| has the meaning)/;
-        let formattedText = text;
-        let termPrefix = null;
-
-        if (defRegex.test(text)) {
-            const match = text.match(defRegex);
-            const term = match[1]; // “Term”
-            formattedText = text.substring(term.length);
-            termPrefix = <strong className="text-slate-900 dark:text-white font-semibold">{term}</strong>;
-        }
-
-        // 2. Format links and emails
-        const regex = /((?:https?:\/\/[^\s]+)|(?:[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+))/g;
-        const parts = formattedText.split(regex);
-
-        return (
-            <>
-                {termPrefix}
-                {parts.map((part, i) => {
-                    if (!part) return null;
-                    if (part.includes('@') && !part.startsWith('http')) {
-                        return (
-                            <a key={i} href={`mailto:${part}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
-                                {part}
-                            </a>
-                        );
-                    } else if (part.startsWith('http')) {
-                        return (
-                            <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
-                                {part}
-                            </a>
-                        );
-                    }
-                    return part;
-                })}
-            </>
-        );
-    };
+    const renderFormattedText = renderAutoLinkedText;
 
     // Parser for paragraphs to detect notices, warnings, lists, and subheadings
     const renderParagraph = (paragraph) => {

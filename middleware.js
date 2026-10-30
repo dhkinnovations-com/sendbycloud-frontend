@@ -49,6 +49,62 @@ const KNOWN_BLOG_ARTICLE_SLUGS = new Set([
   'how-to-send-large-videos-without-losing-quality',
 ]);
 
+const KNOWN_MULTI_SEGMENT_PATHS = new Set([
+  '/authors/sendbycloud-team',
+  '/blog/how-to-send-files-too-large-for-email',
+  '/blog/how-to-send-large-videos-without-losing-quality',
+]);
+
+function normalizePathname(pathname) {
+  if (pathname !== '/' && pathname.endsWith('/')) {
+    return pathname.replace(/\/+$/, '') || '/';
+  }
+  return pathname;
+}
+
+function hasStaticFileExtension(pathname) {
+  const last = pathname.split('/').pop() || '';
+  return /\.[a-z0-9]{1,12}$/i.test(last);
+}
+
+function isRootLevelTransferPath(pathname) {
+  const norm = normalizePathname(pathname);
+  const match = norm.match(/^\/([A-Za-z0-9_-]{4,16})$/);
+  if (!match) return false;
+  return !STATIC_SLUGS.has(match[1].toLowerCase());
+}
+
+function isKnownHtmlDocumentPath(pathname) {
+  const norm = normalizePathname(pathname);
+  if (norm === '/') return true;
+  if (KNOWN_MULTI_SEGMENT_PATHS.has(norm)) return true;
+  if (norm === '/my-account' || norm.startsWith('/my-account/')) return true;
+  if (norm.startsWith('/transfer/')) return true;
+  if (norm.startsWith('/blog/')) {
+    const slug = norm.slice('/blog/'.length);
+    return KNOWN_BLOG_ARTICLE_SLUGS.has(slug);
+  }
+  const topSegment = norm.slice(1).split('/')[0]?.toLowerCase();
+  return Boolean(topSegment && STATIC_SLUGS.has(topSegment));
+}
+
+async function serveNotFoundHtml(request) {
+  const notFoundUrl = new URL('/not-found/index.html', request.url);
+  const notFoundRes = await fetch(notFoundUrl.toString(), {
+    headers: { Accept: 'text/html', [SKIP_HEADER]: '1' },
+  });
+  if (!notFoundRes.ok) {
+    return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
+  }
+  return new Response(await notFoundRes.text(), {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, must-revalidate',
+    },
+  });
+}
+
 const escapeMeta = (value) =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -204,6 +260,21 @@ export default async function middleware(request) {
     return;
   }
 
+  if (!hasStaticFileExtension(pathname) && !pathname.startsWith('/.well-known')) {
+    const normalizedPath = normalizePathname(pathname);
+    if (pathname !== normalizedPath) {
+      const redirectUrl = new URL(normalizedPath, request.url);
+      redirectUrl.search = url.search;
+      return Response.redirect(redirectUrl.toString(), 301);
+    }
+
+    const isTransfer =
+      isRootLevelTransferPath(pathname) || normalizePathname(pathname).startsWith('/transfer/');
+    if (!isKnownHtmlDocumentPath(pathname) && !isTransfer) {
+      return serveNotFoundHtml(request);
+    }
+  }
+
   // Cloudflare-style /page.md twins (no Accept header required).
   const mdHtmlPath = resolveMarkdownDocumentPath(pathname);
   if (mdHtmlPath && !shouldSkipMarkdownPath(mdHtmlPath)) {
@@ -339,5 +410,7 @@ export const config = {
     '/:slug([A-Za-z0-9_-]{4,16}).md',
     '/transfer/:slug([A-Za-z0-9_-]{4,16})',
     '/transfer/:slug([A-Za-z0-9_-]{4,16}).md',
+    '/:slug([A-Za-z0-9_-]{17,})',
+    '/:first([a-zA-Z0-9-]+)/:rest*',
   ],
 };

@@ -61,6 +61,10 @@ const routes = [
   { path: '/', expectations: { footer: 0, clientRenderFallback: 0 } },
   { path: '/about', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
   { path: '/contact', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
+  { path: '/terms', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
+  { path: '/privacy', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
+  { path: '/acceptable-use', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
+  { path: '/404-not-found', expectations: { footer: 0, h1: 1, title: 0, clientRenderFallback: 0 } },
   {
     path: '/send-large-files',
     expectations: {
@@ -184,8 +188,16 @@ async function prerender() {
       let relativeRoutePath;
       if (route.path === '/') {
         relativeRoutePath = 'index.html';
-      } else if (route.path === '/about' || route.path === '/contact') {
+      } else if (
+        route.path === '/about' ||
+        route.path === '/contact' ||
+        route.path === '/terms' ||
+        route.path === '/privacy' ||
+        route.path === '/acceptable-use'
+      ) {
         relativeRoutePath = `${route.path.slice(1)}/index.html`;
+      } else if (route.path === '/404-not-found') {
+        relativeRoutePath = 'not-found/index.html';
       } else {
         relativeRoutePath = `${route.path.slice(1)}.html`;
       }

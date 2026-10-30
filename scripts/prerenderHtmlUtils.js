@@ -3,7 +3,11 @@ export function markManagedHeadTags(html) {
   return String(html ?? '')
     .replace(/<title(?![^>]*data-rh)/gi, '<title data-rh="true"')
     .replace(/<meta(?![^>]*data-rh)/gi, '<meta data-rh="true"')
-    .replace(/<link(?![^>]*data-rh)/gi, '<link data-rh="true"');
+    .replace(/<link(?![^>]*data-rh)/gi, '<link data-rh="true"')
+    .replace(
+      /<script(?![^>]*data-rh)([^>]*type="application\/ld\+json")/gi,
+      '<script data-rh="true"$1'
+    );
 }
 
 export function partitionSeoTagsFromAppHtml(html) {
@@ -20,6 +24,7 @@ export function partitionSeoTagsFromAppHtml(html) {
   pull(/<title[^>]*>[\s\S]*?<\/title>/gi);
   pull(/<meta[^>]*>/gi);
   pull(/<link[^>]*rel="canonical"[^>]*>/gi);
+  pull(/<script[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi);
   body = body
     .replace(/<!--\$![\s\S]*?-->/g, '')
     .replace(/<!--\/\$-->/g, '')

@@ -223,6 +223,7 @@ export const AppContent = () => {
           <Route path="/blog" element={<BlogIndex />} />
           <Route path="/blog/:slug" element={<BlogArticleRouter />} />
           <Route path="/authors/sendbycloud-team" element={<AuthorSendByCloudTeam />} />
+          <Route path="/404-not-found" element={<NotFound />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

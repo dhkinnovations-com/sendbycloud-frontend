@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { termsData } from './termsData';
 import Footer from '../../../shared/components/Footer';
+import { hrefForAutoLinkedToken, renderAutoLinkedText } from '../../../shared/utils/policyLinkText';
 
 const containerVariants = {
     hidden: { opacity: 0 },
@@ -27,49 +28,7 @@ const Terms = () => {
         window.scrollTo(0, 0);
     }, []);
 
-    // Parser for definitions, emails, and URLs
-    const renderFormattedText = (text) => {
-        if (!text) return '';
-
-        // 1. Format definition terms (smart quotes “Term” followed by means/has)
-        const defRegex = /^(“[^”]+”)( means| has the meaning)/;
-        let formattedText = text;
-        let termPrefix = null;
-
-        if (defRegex.test(text)) {
-            const match = text.match(defRegex);
-            const term = match[1]; // “Term”
-            formattedText = text.substring(term.length);
-            termPrefix = <strong className="text-slate-900 dark:text-white font-semibold">{term}</strong>;
-        }
-
-        // 2. Format links and emails
-        const regex = /((?:https?:\/\/[^\s]+)|(?:[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9._-]+))/g;
-        const parts = formattedText.split(regex);
-
-        return (
-            <>
-                {termPrefix}
-                {parts.map((part, i) => {
-                    if (!part) return null;
-                    if (part.includes('@') && !part.startsWith('http')) {
-                        return (
-                            <a key={i} href={`mailto:${part}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
-                                {part}
-                            </a>
-                        );
-                    } else if (part.startsWith('http')) {
-                        return (
-                            <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
-                                {part}
-                            </a>
-                        );
-                    }
-                    return part;
-                })}
-            </>
-        );
-    };
+    const renderFormattedText = renderAutoLinkedText;
 
     // Parser for paragraphs to detect notices, warnings, lists, and subheadings
     const renderParagraph = (paragraph) => {
@@ -162,11 +121,11 @@ const Terms = () => {
                                 </td>
                                 <td className="py-[0.85rem] text-slate-605 dark:text-[#8b92b3] text-[14px] align-top">
                                     {pair.value.includes('@') && !pair.value.startsWith('http') ? (
-                                        <a href={`mailto:${pair.value}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
+                                        <a href={`mailto:${hrefForAutoLinkedToken(pair.value)}`} className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                             {pair.value}
                                         </a>
                                     ) : pair.value.startsWith('http') ? (
-                                        <a href={pair.value} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
+                                        <a href={hrefForAutoLinkedToken(pair.value)} target="_blank" rel="noopener noreferrer" className="text-[#2e3d8e] dark:text-blue-400 hover:underline font-semibold">
                                             {pair.value}
                                         </a>
                                     ) : (

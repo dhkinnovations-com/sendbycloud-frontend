@@ -1,13 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { useLayoutEffect } from 'react';
+import { stripPrerenderedDuplicateMetadata } from '../utils/stripPrerenderedDuplicateMetadata';
 
 /**
- * Ensures route-level metadata remains mounted after hydration.
- * Replaces react-helmet-async with React 19's native document metadata hoisting
- * to avoid hydration mismatches. Cleans up server tags once hydrated.
+ * Route-level metadata for prerendered pages. React 19 hoists document metadata from
+ * children; strip SSR tags once before paint to avoid duplicate head entries after hydration.
  */
 const PrerenderAwareHelmet = ({ children }) => {
-  // React 19 natively hoists and deduplicates document metadata.
-  // We no longer need manual cleanup of server tags.
+  useLayoutEffect(() => {
+    stripPrerenderedDuplicateMetadata();
+  }, []);
 
   return <>{children}</>;
 };
