@@ -21,7 +21,6 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
-import { getBlogSeoForPathname } from '../../features/info/pages/blog/blogMetadata';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
@@ -115,14 +114,11 @@ const Navbar = ({ onMenuToggle }) => {
     }, [profileImageUrl]);
 
     useEffect(() => {
-        const blogSeo = getBlogSeoForPathname(location.pathname);
-        if (blogSeo) {
+        if (!isUploading) {
             return undefined;
         }
 
-        const originalTitle = 'SendByCloud';
         const originalFavicon = '/fevicon-white.png';
-
         let faviconLink = document.querySelector('link[rel="icon"]') || document.querySelector('link[rel*="icon"]');
         if (!faviconLink) {
             faviconLink = document.createElement('link');
@@ -130,26 +126,18 @@ const Navbar = ({ onMenuToggle }) => {
             document.head.appendChild(faviconLink);
         }
 
-        if (isUploading) {
-            const roundedProgress = Math.round(uploadProgress || 0);
-            document.title = `SendByCloud · ${roundedProgress}%`;
-            if (faviconLink.getAttribute('href') !== originalFavicon) {
-                faviconLink.href = originalFavicon;
-            }
-        } else {
-            document.title = originalTitle;
-            if (faviconLink.getAttribute('href') !== originalFavicon) {
-                faviconLink.href = originalFavicon;
-            }
+        const roundedProgress = Math.round(uploadProgress || 0);
+        document.title = `SendByCloud · ${roundedProgress}%`;
+        if (faviconLink.getAttribute('href') !== originalFavicon) {
+            faviconLink.href = originalFavicon;
         }
 
         return () => {
-            document.title = originalTitle;
             if (faviconLink) {
                 faviconLink.href = originalFavicon;
             }
         };
-    }, [isUploading, uploadProgress, location.pathname]);
+    }, [isUploading, uploadProgress]);
 
     const navItems = hasTokenInLocalStorage 
         ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')] 
