@@ -195,6 +195,8 @@ const Home = () => {
         storage,
         storageScope,
         setStorageScope,
+        targetWorkspaceId,
+        setTargetWorkspaceId,
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -992,7 +994,6 @@ const Home = () => {
                                             storage={storage}
                                             isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
                                             storageScope={storageScope}
-                                            setStorageScope={setStorageScope}
                                             canChooseStorageScope={Boolean(storage?.raw?.canChooseStorageScope)}
                                         />
 

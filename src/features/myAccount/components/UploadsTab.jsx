@@ -22,7 +22,9 @@ import {
     X,
     Check,
     AlertCircle,
-    KeyRound
+    KeyRound,
+    User,
+    Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PreviewModal from '../../../shared/components/PreviewModal';
@@ -46,6 +48,7 @@ import { BASE_URL } from '../../../app/constant';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { formatTransferExpireInLabel } from '../../../shared/utils/formatTransferExpireIn';
 import googleDrivePng from '../../../assets/google-drive.png';
+import { useUpload } from '../../../shared/context/UploadContext';
 
 const UploadsTab = () => {
     const navigate = useNavigate();
@@ -69,15 +72,24 @@ const UploadsTab = () => {
     const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
     const [selectedUploadForPassword, setSelectedUploadForPassword] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
-    // eslint-disable-next-line no-unused-vars
-    const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
-        search: appliedSearch,
-        page,
-        limit
-    }, {
-        pollingInterval: isPolling ? 3000 : 0
-    });
+    const uploadCtx = useUpload();
     const { data: storageData } = useUserStorageQuery();
+    const canChooseStorageScope = Boolean(storageData?.canChooseStorageScope);
+    const listScope =
+        canChooseStorageScope && uploadCtx?.storageScope === 'team' ? 'team' : 'personal';
+    const setStorageScope = uploadCtx?.setStorageScope;
+
+    const { data: uploadsData, isLoading, isError } = useAllUploadsQuery(
+        {
+            search: appliedSearch,
+            page,
+            limit,
+            scope: listScope,
+        },
+        {
+            pollingInterval: isPolling ? 3000 : 0,
+        }
+    );
     const { data: globalSettings } = useSettingsApiQuery();
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
     const [cancelImportJob] = useCancelImportJobMutation();
@@ -110,6 +122,10 @@ const UploadsTab = () => {
         }, 500);
         return () => clearTimeout(timer);
     }, [searchQuery]);
+
+    useEffect(() => {
+        setPage(1);
+    }, [listScope]);
 
     const dummyPaidLinks = [
         // {
@@ -262,17 +278,19 @@ const UploadsTab = () => {
         return num;
     };
 
-    const settings = globalSettings?.settings || {};
-    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined)
-        ? (settings.transferStorage + settings.previewStorage)
-        : Math.max(storageData?.storage || settings.storageUsed || 0, 0);
-    const storageUsed = calculatedStorage;
+    const isTeamList = listScope === 'team';
+    const personalLimitBytes = storageData?.personalQuotaBytes ?? parseStorageString(storageData?.userStorage || '15 GB');
+    const teamLimitBytes = storageData?.teamQuotaBytes ?? parseStorageString(storageData?.userStorage || '15 GB');
+    const personalUsed = storageData?.personalStorageUsed ?? 0;
+    const teamUsed = storageData?.teamPoolUsedBytes ?? 0;
 
-    const tier = settings.tier || 'free';
-    const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
-    const storageLimitBytes = parseStorageString(storageString);
-    // Cap usage display
-    const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
+    const storageLimitBytes = isTeamList ? teamLimitBytes : personalLimitBytes;
+    const storageUsedRaw = isTeamList ? teamUsed : personalUsed;
+    const cappedStorageUsed = Math.min(storageUsedRaw, storageLimitBytes || storageUsedRaw);
+    const storageString =
+        storageLimitBytes > 0
+            ? formatBytes(storageLimitBytes)
+            : storageData?.userStorage || '15 GB';
     const usagePercent = storageLimitBytes > 0 ? (cappedStorageUsed / storageLimitBytes) * 100 : 0;
 
     let gradientFrom = "from-[#2b3a8c] dark:from-blue-600";
@@ -294,6 +312,53 @@ const UploadsTab = () => {
             {/* Header Section */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-4 w-full">
+                    {canChooseStorageScope && typeof setStorageScope === 'function' && (
+                        <div className="flex gap-1 p-0.5 bg-gray-100/70 dark:bg-zinc-800/80 rounded-lg border border-gray-100/60 dark:border-zinc-700/50 w-fit">
+                            <button
+                                type="button"
+                                onClick={() => setStorageScope('personal')}
+                                className={`relative flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-semibold transition-colors ${
+                                    listScope === 'personal'
+                                        ? 'text-blue-700 dark:text-blue-400'
+                                        : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200'
+                                }`}
+                            >
+                                {listScope === 'personal' && (
+                                    <motion.div
+                                        layoutId="uploadsStorageScopeTab"
+                                        className="absolute inset-0 bg-white dark:bg-zinc-700 rounded-md shadow-sm border border-gray-100 dark:border-zinc-600"
+                                        transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
+                                    />
+                                )}
+                                <span className="relative z-10 flex items-center gap-1.5">
+                                    <User className="w-3.5 h-3.5" strokeWidth={2.25} />
+                                    Personal
+                                </span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setStorageScope('team')}
+                                className={`relative flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-[12px] font-semibold transition-colors ${
+                                    listScope === 'team'
+                                        ? 'text-blue-700 dark:text-blue-400'
+                                        : 'text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200'
+                                }`}
+                            >
+                                {listScope === 'team' && (
+                                    <motion.div
+                                        layoutId="uploadsStorageScopeTab"
+                                        className="absolute inset-0 bg-white dark:bg-zinc-700 rounded-md shadow-sm border border-gray-100 dark:border-zinc-600"
+                                        transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
+                                    />
+                                )}
+                                <span className="relative z-10 flex items-center gap-1.5">
+                                    <Users className="w-3.5 h-3.5" strokeWidth={2.25} />
+                                    Team
+                                </span>
+                            </button>
+                        </div>
+                    )}
+
                     <div className="flex flex-col xl:flex-row xl:items-center gap-4 xl:gap-6">
                         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">My Uploads</h1>
                         <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
@@ -314,7 +379,9 @@ const UploadsTab = () => {
                             </div>
                         </div>
                     </div>
-                    <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
+                    <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">
+                        Manage files you have sent safely and securely.
+                    </p>
 
                     {/* <div className="flex bg-gray-50/80 dark:bg-zinc-800/80 p-1 rounded-xl w-fit border border-gray-100 dark:border-zinc-800/50 mt-2">
                         {[
@@ -518,6 +585,11 @@ const UploadsTab = () => {
                                                 <span className="text-[8px] md:text-[9px] uppercase font-bold tracking-[0.05em] text-[#DC2626] md:text-red-600 dark:text-red-400 bg-[rgba(239,68,68,0.08)] md:bg-red-50 dark:bg-red-500/10 px-1.5 py-0.5 rounded md:border md:border-red-100 dark:border-red-500/20">Destroyed</span>
                                             ) : (
                                                 <span className="text-[8px] md:text-[9px] uppercase font-bold tracking-[0.05em] text-[#16A34A] md:text-emerald-600 dark:text-emerald-400 bg-[rgba(34,197,94,0.1)] md:bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded md:border md:border-emerald-100 dark:border-emerald-500/20">Active</span>
+                                            )}
+                                            {upload.scope === 'team' && (
+                                                <span className="text-[8px] md:text-[9px] font-semibold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-100 dark:border-blue-500/20">
+                                                    Team
+                                                </span>
                                             )}
                                             {upload.importedFrom === 'Google Drive' && (
                                                 <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black bg-zinc-50 dark:bg-zinc-800/80 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 transition-all hover:bg-zinc-100 dark:hover:bg-zinc-700" title="Imported from Google Drive">

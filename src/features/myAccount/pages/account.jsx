@@ -15,6 +15,7 @@ import {
     Wallet,
     Bell
 } from "lucide-react";
+import { useBillingAccess } from "../hooks/useBillingAccess";
 
 const navItems = [
     { icon: CloudUpload, label: "My Uploads", path: "/my-account/uploads" },
@@ -34,6 +35,14 @@ const Account = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [hoveredIdx, setHoveredIdx] = useState(null);
+    const { teamOnlyNoBilling, isLoading: billingAccessLoading } = useBillingAccess();
+
+    const visibleNavItems = navItems.filter(
+        (item) =>
+            item.path !== "/my-account/billing" ||
+            billingAccessLoading ||
+            !teamOnlyNoBilling
+    );
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
@@ -42,7 +51,17 @@ const Account = () => {
         }
     }, [navigate]);
 
-    const activeIdx = navItems.findIndex(
+    useEffect(() => {
+        if (
+            !billingAccessLoading &&
+            teamOnlyNoBilling &&
+            location.pathname.endsWith("/billing")
+        ) {
+            navigate("/my-account/sub-users", { replace: true });
+        }
+    }, [billingAccessLoading, teamOnlyNoBilling, location.pathname, navigate]);
+
+    const activeIdx = visibleNavItems.findIndex(
         (t, i) => location.pathname === t.path || (location.pathname === "/my-account" && i === 0)
     );
 
@@ -60,7 +79,7 @@ const Account = () => {
 
                     {/* Desktop Navigation */}
                     <nav className="hidden lg:flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800 p-1 rounded-2xl shadow-inner dark:shadow-none">
-                        {navItems.map((item, idx) => {
+                        {visibleNavItems.map((item, idx) => {
                             const isActive = idx === (activeIdx >= 0 ? activeIdx : 0);
                             return (
                                 <Link
@@ -100,7 +119,7 @@ const Account = () => {
                     {/* Mobile Navigation - Horizontal Scrollable Tabs */}
                     <div className="lg:hidden flex-1 overflow-x-auto no-scrollbar py-2 -mx-2">
                         <div className="flex items-center gap-2 px-2 min-w-max">
-                            {navItems.map((item, idx) => {
+                            {visibleNavItems.map((item, idx) => {
                                 const isActive = idx === (activeIdx >= 0 ? activeIdx : 0);
                                 return (
                                     <Link
@@ -126,7 +145,7 @@ const Account = () => {
                 <div className="max-w-7xl mx-auto flex gap-4 lg:gap-8">
 
                     {/* The Page Container */}
-                    <div className="flex-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 shadow-[0_8px_40px_rgba(0,0,0,0.03)] dark:shadow-none rounded-[24px] lg:rounded-[32px] overflow-hidden min-h-[600px] transition-colors duration-300">
+                    <div className="flex-1 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 shadow-[0_8px_40px_rgba(0,0,0,0.03)] dark:shadow-none rounded-[24px] lg:rounded-[32px] overflow-hidden min-h-0 transition-colors duration-300">
                         <div className="p-4 sm:p-6 lg:p-10 h-full text-slate-900 dark:text-white">
                             <Outlet />
                         </div>

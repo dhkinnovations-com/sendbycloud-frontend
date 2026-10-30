@@ -80,6 +80,21 @@ const paymentApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["PaymentMethods"],
     }),
+    getCredits: builder.query({
+      query: () => ({
+        url: `${payments_url}/credits`,
+        method: "GET",
+      }),
+      providesTags: ["Subscription"],
+    }),
+    downgradeSubscription: builder.mutation({
+      query: (body) => ({
+        url: `${payments_url}/downgrade`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Subscription", "User", "Plans"],
+    }),
   }),
 });
 
@@ -94,6 +109,8 @@ export const {
   useCreateSetupIntentMutation,
   useSetDefaultPaymentMethodMutation,
   useDetachPaymentMethodMutation,
+  useGetCreditsQuery,
+  useDowngradeSubscriptionMutation,
 } = paymentApi;
 
 export { paymentApi };

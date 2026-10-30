@@ -9,7 +9,10 @@ export function apiErrorMessage(err, fallback) {
     err?.status === "PARSING_ERROR" ||
     /load failed|failed to fetch|network error/i.test(rawFetchErr);
   if (isNetworkFail) {
-    return `Cannot reach the server (${apiBaseLabel()}). Check your connection, disable VPN/ad blockers, or try another browser. Safari often fails on cross-origin API calls — redeploy the latest frontend so requests use /api on this domain.`;
+    const sslHint = /ssl|ERR_SSL/i.test(rawFetchErr)
+      ? " The API URL may be using https:// on a server that only speaks http:// — use an empty BASE_URL (Vite /api proxy) or VITE_API_BASE_URL=http://localhost:3001."
+      : "";
+    return `Cannot reach the server (${apiBaseLabel()}). Is the backend running (npm run server on port 3001)?${sslHint}`;
   }
   if (err?.status === 404) {
     return (

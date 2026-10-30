@@ -48,6 +48,7 @@ export const useFileTransfer = ({
     refetchStorage,
     transferBackgroundForSendRef,
     storageScope = 'personal',
+    targetWorkspaceId = null,
 }) => {
     const dispatch = useDispatch();
     const [isUploading, setIsUploading] = useState(false);
@@ -752,6 +753,7 @@ export const useFileTransfer = ({
                     importedFrom,
                     senderTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                     storageScope: storageScope === 'team' ? 'team' : 'personal',
+                    workspaceId: storageScope === 'team' ? (targetWorkspaceId || undefined) : undefined,
                 },
                 params: {
                     getShareableLink: selectedMethod === 'link',

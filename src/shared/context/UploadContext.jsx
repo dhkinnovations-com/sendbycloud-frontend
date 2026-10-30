@@ -1,3 +1,4 @@
+/* eslint-disable */
 import {
     createContext,
     useContext,
@@ -35,6 +36,7 @@ export const UploadProvider = ({ children }) => {
     const isEmailPersisted = !!user?.email;
 
     const [storageScope, setStorageScopeState] = useState('personal');
+    const [targetWorkspaceId, setTargetWorkspaceId] = useState(null);
 
     const storageScopeStorageKey = useCallback((userId) => {
         if (userId) return `sbc_storage_scope_${userId}`;
@@ -189,6 +191,7 @@ export const UploadProvider = ({ children }) => {
         refetchStorage,
         transferBackgroundForSendRef,
         storageScope: effectiveStorageScope,
+        targetWorkspaceId,
     });
 
     const prevUserRef = useRef(user);
@@ -405,6 +408,8 @@ export const UploadProvider = ({ children }) => {
                 },
                 storageScope: effectiveStorageScope,
                 setStorageScope,
+                targetWorkspaceId,
+                setTargetWorkspaceId,
             }}
         >
             {children}

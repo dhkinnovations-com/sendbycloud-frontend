@@ -4,23 +4,20 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import {
-    Users,
     UserPlus,
     Mail,
-    Shield,
     X,
     Check,
-    Clock,
     Search,
-    ShieldCheck,
-    UserCheck,
     Trash2,
-    HardDrive,
     Loader2,
     LogOut,
+    UsersRound,
+    HardDrive,
 } from 'lucide-react';
 import Toast from '../../../shared/components/Toast';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import { useUserStorageQuery } from '../../auth/api/auth';
 import {
     useGetTeamOverviewQuery,
     useInviteTeamMemberMutation,
@@ -34,6 +31,35 @@ const initials = (name, email) => {
     const parts = base.split(/\s+/);
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
     return base.slice(0, 2).toUpperCase();
+};
+
+const ProgressBar = ({ value, color = '#2b3a8c' }) => (
+    <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+        <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="h-full rounded-full"
+            style={{ background: color }}
+        />
+    </div>
+);
+
+const memberStatusBadge = (status) => {
+    const s = String(status || 'pending').toLowerCase();
+    if (s === 'active') {
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Active
+            </span>
+        );
+    }
+    return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900/40">
+            Pending
+        </span>
+    );
 };
 
 const SubUsersTab = () => {
@@ -51,7 +77,10 @@ const SubUsersTab = () => {
     const { data, isLoading, isError, error, refetch } = useGetTeamOverviewQuery(undefined, {
         skip: !isAuthenticated,
     });
+    const { data: storageData } = useUserStorageQuery(undefined, { skip: !isAuthenticated });
+
     const team = data?.team;
+    const userCanManageTeam = Boolean(data?.userCanManageTeam);
 
     const [inviteMember, { isLoading: inviting }] = useInviteTeamMemberMutation();
     const [removeMember, { isLoading: removing }] = useRemoveTeamMemberMutation();
@@ -73,6 +102,7 @@ const SubUsersTab = () => {
             setToast({ type: 'success', message: res.msg || 'Invitation sent' });
             setInviteEmail('');
             setShowInviteModal(false);
+            refetch();
         } catch (err) {
             setToast({ type: 'error', message: err?.data?.msg || 'Invite failed' });
         }
@@ -83,6 +113,7 @@ const SubUsersTab = () => {
         try {
             await removeMember(memberId).unwrap();
             setToast({ type: 'success', message: 'Member removed' });
+            refetch();
         } catch (err) {
             setToast({ type: 'error', message: err?.data?.msg || 'Remove failed' });
         }
@@ -131,26 +162,105 @@ const SubUsersTab = () => {
         return [];
     }, [team]);
 
+    const isMember = team?.role === 'member';
     const isOwner = team?.role === 'owner';
-    const canInvite = Boolean(team?.canManage);
+    const canInvite = Boolean(
+        team?.canManage && (isOwner || team?.role === 'admin') && !isMember
+    );
+    const hasTeamWorkspace = Boolean(team);
 
-    const filteredMembers = useMemo(() => {
-        const list = team?.members || [];
-        const q = searchQuery.toLowerCase();
-        if (!q) return list;
-        return list.filter(
-            (m) =>
-                m.email?.toLowerCase().includes(q) ||
-                m.name?.toLowerCase().includes(q)
+    const quotaBytes =
+        team?.quotaBytes ||
+        storageData?.teamQuotaBytes ||
+        storageData?.personalQuotaBytes ||
+        0;
+    const usedBytes = team?.poolUsedBytes ?? 0;
+    const poolPct = quotaBytes > 0 ? Math.min(100, (usedBytes / quotaBytes) * 100) : 0;
+    const quotaLabel =
+        team?.userStorage ||
+        team?.formattedQuota ||
+        storageData?.userStorage ||
+        data?.userStorage ||
+        '—';
+
+    const teamTableRows = useMemo(() => {
+        if (!team) return [];
+        const breakdown = team.usageBreakdown?.length ? team.usageBreakdown : usageRows;
+        const storageByEmail = new Map();
+        breakdown.forEach((r) => {
+            if (r.email) storageByEmail.set(String(r.email).toLowerCase(), r.storageUsed || 0);
+        });
+
+        const rows = [];
+        const ownerEmail = team.owner?.email?.toLowerCase() || '';
+
+        if (team.owner) {
+            rows.push({
+                key: 'owner',
+                memberId: null,
+                name: team.owner.name || 'Owner',
+                email: team.owner.email || '',
+                role: 'owner',
+                status: 'active',
+                storageUsed: storageByEmail.get(ownerEmail) ?? team.owner.storageUsed ?? 0,
+                isOwner: true,
+            });
+        }
+
+        const seenEmails = new Set(ownerEmail ? [ownerEmail] : []);
+        (team.members || []).forEach((m) => {
+            const em = (m.email || '').toLowerCase();
+            seenEmails.add(em);
+            rows.push({
+                key: m.id,
+                memberId: m.id,
+                name: m.name || m.email?.split('@')[0] || 'Member',
+                email: m.email || '',
+                role: m.role || 'member',
+                status: m.status || 'pending',
+                storageUsed: m.storageUsed ?? storageByEmail.get(em) ?? 0,
+                isOwner: false,
+            });
+        });
+
+        breakdown.forEach((r) => {
+            if (r.isOwner) return;
+            const em = (r.email || '').toLowerCase();
+            if (em && seenEmails.has(em)) return;
+            if (!em && r.id !== 'self') return;
+            rows.push({
+                key: r.id || em || `row-${rows.length}`,
+                memberId: null,
+                name: r.name || 'Member',
+                email: r.email || '',
+                role: r.role || 'member',
+                status: r.status || 'active',
+                storageUsed: r.storageUsed || 0,
+                isOwner: false,
+            });
+            if (em) seenEmails.add(em);
+        });
+
+        return rows;
+    }, [team, usageRows]);
+
+    const filteredTableRows = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return teamTableRows;
+        return teamTableRows.filter(
+            (r) =>
+                r.name?.toLowerCase().includes(q) ||
+                r.email?.toLowerCase().includes(q)
         );
-    }, [team?.members, searchQuery]);
+    }, [teamTableRows, searchQuery]);
 
     const seatLabel = useMemo(() => {
         if (!team?.canManage) return null;
-        const max = team.maxMembers;
+        const max = team.maxMembers ?? team.maxSeats;
         const used = team.seatCount ?? 0;
         if (max == null) return `${used} members`;
-        return `${used}/${max} seats`;
+        if (max === -1) return `${used} members · Unlimited`;
+        return `${used} / ${max} seats`;
     }, [team]);
 
     if (inviteToken) {
@@ -192,7 +302,7 @@ const SubUsersTab = () => {
                 <button
                     type="button"
                     onClick={() => refetch()}
-                    className="px-5 py-2.5 rounded-xl bg-white/10 text-white text-sm font-bold"
+                    className="px-5 py-2.5 rounded-xl bg-[#2b3a8c] text-white text-sm font-bold"
                 >
                     Try again
                 </button>
@@ -200,31 +310,87 @@ const SubUsersTab = () => {
         );
     }
 
+    if (!hasTeamWorkspace) {
+        return (
+            <div className="w-full max-w-2xl mx-auto">
+                {toast && (
+                    <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+                )}
+                <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-800/30 p-10 sm:p-12 text-center shadow-sm dark:shadow-none">
+                    <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-[#2b3a8c]/10 dark:bg-blue-500/10 flex items-center justify-center">
+                        <UsersRound className="w-8 h-8 text-[#2b3a8c] dark:text-blue-400" />
+                    </div>
+                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">No team yet</h1>
+                    <p className="mt-3 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                        You&apos;re not sharing a workspace with anyone. If a colleague sends you an invite, open the
+                        link from your email to join their pool.
+                    </p>
+                    {userCanManageTeam ? (
+                        <p className="mt-4 text-sm text-slate-600 dark:text-zinc-400">
+                            Your plan includes team seats — refresh this page or{' '}
+                            <button
+                                type="button"
+                                onClick={() => refetch()}
+                                className="font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline"
+                            >
+                                try again
+                            </button>{' '}
+                            to set up your workspace.
+                        </p>
+                    ) : (
+                        <p className="mt-4 text-sm text-slate-500 dark:text-zinc-500">
+                            To invite people and share one storage pool, choose{' '}
+                            <Link to="/pricing" className="font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline">
+                                Pro (300 GB or higher)
+                            </Link>{' '}
+                            on the pricing page.
+                        </p>
+                    )}
+                    <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+                        {userCanManageTeam && (
+                            <Link
+                                to="/my-account/billing"
+                                className="px-6 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-sm font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-white/5"
+                            >
+                                View billing
+                            </Link>
+                        )}
+                        <Link
+                            to="/pricing"
+                            className="px-6 py-3 rounded-xl bg-[#2b3a8c] hover:bg-[#243074] text-white text-sm font-bold"
+                        >
+                            View plans
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="w-full flex flex-col h-full overflow-hidden">
+        <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8">
             {toast && (
                 <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
             )}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
                 <div>
-                    <h1 className="text-2xl font-black text-[#2b3a8c] dark:text-white tracking-tight flex items-center gap-3">
-                        <Users className="w-8 h-8 text-[#2b3a8c] dark:text-blue-500" />
+                    <h1 className="text-2xl sm:text-3xl font-black text-[#2b3a8c] dark:text-white tracking-tight">
                         Team
                     </h1>
-                    <p className="text-slate-500 dark:text-zinc-500 text-sm font-medium mt-1">
-                        {team?.role === 'member'
-                            ? `Shared storage with ${team.owner?.name || team.owner?.email}`
-                            : 'Invite members and share one storage pool.'}
+                    <p className="text-sm text-gray-600 dark:text-zinc-400 mt-1 max-w-xl">
+                        {isMember
+                            ? `You’re on ${team.owner?.name || team.owner?.email || 'this team'}’s shared pool. Billing and invites are managed by the owner.`
+                            : 'Invite colleagues and share one storage pool across your workspace.'}
                     </p>
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                    {team?.role === 'member' && (
+                <div className="flex flex-wrap gap-2 shrink-0">
+                    {isMember && (
                         <button
                             type="button"
                             onClick={handleLeave}
                             disabled={leaving}
-                            className="px-5 py-3 rounded-2xl border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 text-sm font-bold flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-white/5"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 disabled:opacity-60"
                         >
                             <LogOut className="w-4 h-4" />
                             Leave team
@@ -234,223 +400,206 @@ const SubUsersTab = () => {
                         <button
                             type="button"
                             onClick={() => setShowInviteModal(true)}
-                            className="bg-[#2b3a8c] hover:bg-[#243074] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 active:scale-95"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2b3a8c] hover:bg-[#243074] text-white text-sm font-bold disabled:opacity-60"
                         >
                             <UserPlus className="w-4 h-4" />
                             Invite member
                         </button>
                     )}
-                    {isOwner && !canInvite && (
-                        <Link
-                            to="/pricing"
-                            className="bg-[#F47920] hover:bg-[#e06a10] text-white px-6 py-3 rounded-2xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-md"
-                        >
-                            <UserPlus className="w-4 h-4" />
-                            Upgrade to invite
-                        </Link>
-                    )}
                 </div>
             </div>
 
-            {isOwner && !canInvite && (
-                <div className="mb-8 p-6 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10">
-                    <p className="text-amber-900 dark:text-amber-100 text-sm font-semibold leading-relaxed">
-                        Adding people requires a <strong>Pro plan (300 GB or higher)</strong>. Free, Lite, and Plus
-                        (100 GB) accounts don&apos;t include team seats yet.
-                    </p>
-                    <p className="text-amber-800/80 dark:text-amber-200/80 text-xs mt-2">
-                        After you upgrade, use <strong>Invite member</strong> here to email colleagues. They join via
-                        link and share your storage pool.
-                    </p>
-                    <Link
-                        to="/pricing"
-                        className="inline-flex items-center gap-2 mt-4 text-sm font-bold text-[#2b3a8c] dark:text-blue-400 hover:underline"
-                    >
-                        View plans with team seats
-                    </Link>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                <div className="bg-slate-50 dark:bg-[#141520] border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4">
-                    <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center">
-                        <HardDrive className="w-6 h-6 text-blue-500" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+                <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 mb-5">
+                        <div>
+                            <h2 className="text-lg font-black text-gray-900 dark:text-white">Shared pool</h2>
+                            <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">
+                                {quotaLabel} total for everyone on this team
+                            </p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-[#2b3a8c]/10 dark:bg-blue-500/10">
+                            <HardDrive className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
+                        </div>
                     </div>
-                    <div>
-                        <p className="text-[11px] font-black text-slate-500 dark:text-zinc-500 uppercase tracking-widest">Shared pool</p>
-                        <p className="text-xl font-black text-slate-900 dark:text-white">
-                            {formatBytes(team?.poolUsedBytes || 0)}
-                            <span className="text-slate-500 dark:text-zinc-500 text-sm font-bold"> / {team?.userStorage || '—'}</span>
+                    <div className="space-y-2">
+                        <div className="flex justify-between text-xs font-semibold text-gray-600 dark:text-zinc-400">
+                            <span className="flex items-center gap-1.5">
+                                <HardDrive className="w-3.5 h-3.5 text-[#2b3a8c]" />
+                                Pool usage
+                            </span>
+                            <span className="text-gray-900 dark:text-white tabular-nums">
+                                {formatBytes(usedBytes)}{' '}
+                                <span className="text-gray-400 dark:text-zinc-500 font-medium">/ {quotaLabel}</span>
+                            </span>
+                        </div>
+                        <ProgressBar
+                            value={poolPct}
+                            color={poolPct > 90 ? '#F47920' : '#2b3a8c'}
+                        />
+                        <p className="text-[11px] text-gray-400 dark:text-zinc-500">
+                            {poolPct.toFixed(1)}% of shared quota
                         </p>
                     </div>
-                </div>
-                {canInvite && (
-                    <>
-                        <div className="bg-slate-50 dark:bg-[#141520] border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4">
-                            <div className="w-12 h-12 bg-green-500/10 rounded-xl flex items-center justify-center">
-                                <UserCheck className="w-6 h-6 text-green-500" />
-                            </div>
-                            <div>
-                                <p className="text-[11px] font-black text-slate-500 dark:text-zinc-500 uppercase tracking-widest">Seats</p>
-                                <p className="text-xl font-black text-slate-900 dark:text-white">{seatLabel}</p>
-                            </div>
+                </section>
+
+                <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm flex flex-col">
+                    <div className="flex items-start justify-between gap-3 mb-5">
+                        <div>
+                            <h2 className="text-lg font-black text-gray-900 dark:text-white">People</h2>
+                            <p className="text-sm text-gray-500 dark:text-zinc-400 mt-1">
+                                {teamTableRows.length} on this workspace
+                            </p>
                         </div>
-                        <div className="bg-slate-50 dark:bg-[#141520] border border-slate-200 dark:border-white/5 rounded-2xl p-5 flex items-center gap-4">
-                            <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center">
-                                <Clock className="w-6 h-6 text-amber-500" />
-                            </div>
-                            <div>
-                                <p className="text-[11px] font-black text-slate-500 dark:text-zinc-500 uppercase tracking-widest">Pending</p>
-                                <p className="text-xl font-black text-slate-900 dark:text-white">{team?.pendingCount ?? 0}</p>
-                            </div>
+                        <div className="p-2.5 rounded-xl bg-[#2b3a8c]/10 dark:bg-blue-500/10">
+                            <UsersRound className="w-5 h-5 text-[#2b3a8c] dark:text-blue-400" />
                         </div>
-                    </>
-                )}
+                    </div>
+                    <div className="mt-auto space-y-3">
+                        {seatLabel && (
+                            <p className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+                                {seatLabel}
+                            </p>
+                        )}
+                        {!seatLabel && (
+                            <p className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+                                {teamTableRows.length} members
+                            </p>
+                        )}
+                        {(team?.pendingCount ?? 0) > 0 && (
+                            <p className="text-xs text-amber-600 dark:text-amber-400 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 px-3 py-2 font-medium">
+                                {team.pendingCount} invitation{team.pendingCount === 1 ? '' : 's'} pending
+                            </p>
+                        )}
+                        {isMember && (
+                            <p className="text-xs text-gray-500 dark:text-zinc-400">
+                                Storage you upload counts toward this shared pool.
+                            </p>
+                        )}
+                    </div>
+                </section>
             </div>
 
-            <div className="mb-10">
-                <h2 className="text-sm font-black text-slate-500 dark:text-zinc-400 uppercase tracking-widest mb-4">Storage by person</h2>
-                <div className="bg-slate-50 dark:bg-[#0a0b10] border border-slate-200 dark:border-white/5 rounded-2xl overflow-hidden">
-                    <table className="w-full text-left">
+            <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
+                <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 className="text-base font-black text-gray-900 dark:text-white">Team members</h2>
+                    {teamTableRows.length > 3 && (
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                            <input
+                                type="text"
+                                placeholder="Search by name or email…"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 text-sm font-medium text-gray-900 dark:text-white placeholder:text-gray-400 outline-none focus:border-[#2b3a8c] focus:ring-2 focus:ring-[#2b3a8c]/10"
+                            />
+                        </div>
+                    )}
+                </div>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left">
                         <thead>
-                            <tr className="border-b border-white/5 bg-white/[0.02]">
-                                <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase">Person</th>
-                                <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase">Role</th>
-                                <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase text-right">Used</th>
+                            <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/50">
+                                <th className="px-5 sm:px-6 py-3.5 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                                    Member
+                                </th>
+                                <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                                    Role
+                                </th>
+                                <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-slate-500">
+                                    Status
+                                </th>
+                                <th className="px-4 py-3.5 text-[11px] font-black uppercase tracking-wider text-slate-500 text-right">
+                                    Storage
+                                </th>
+                                {canInvite && (
+                                    <th className="px-5 sm:px-6 py-3.5 text-[11px] font-black uppercase tracking-wider text-slate-500 text-right w-16">
+                                        {' '}
+                                    </th>
+                                )}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
-                            {usageRows.length === 0 ? (
+                        <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+                            {filteredTableRows.length === 0 ? (
                                 <tr>
-                                    <td colSpan={3} className="px-6 py-10 text-center text-sm text-slate-500 dark:text-zinc-500">
-                                        No usage data yet.
+                                    <td
+                                        colSpan={canInvite ? 5 : 4}
+                                        className="px-6 py-12 text-center text-sm text-slate-500 dark:text-zinc-500"
+                                    >
+                                        No one matches your search.
                                     </td>
                                 </tr>
                             ) : (
-                            usageRows.map((row) => {
-                                const pct =
-                                    team?.quotaBytes > 0
-                                        ? Math.min(100, ((row.storageUsed || 0) / team.quotaBytes) * 100)
-                                        : 0;
-                                return (
-                                    <tr key={row.id} className="hover:bg-slate-100/80 dark:hover:bg-white/[0.02]">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#2e3d8e] to-indigo-600 flex items-center justify-center text-white text-xs font-black">
+                                filteredTableRows.map((row) => (
+                                    <tr
+                                        key={row.key}
+                                        className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/30 transition-colors"
+                                    >
+                                        <td className="px-5 sm:px-6 py-4">
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#2C50CC] to-[#4F70FF] flex items-center justify-center text-xs font-bold text-white shrink-0">
                                                     {initials(row.name, row.email)}
                                                 </div>
-                                                <div>
-                                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{row.name}</p>
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                                        {row.name}
+                                                    </p>
                                                     {row.email && (
-                                                        <p className="text-xs text-slate-500 dark:text-zinc-500">{row.email}</p>
+                                                        <p className="text-xs text-gray-500 dark:text-zinc-500 truncate">
+                                                            {row.email}
+                                                        </p>
                                                     )}
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-4 text-sm text-slate-600 dark:text-zinc-400 capitalize">{row.role}</td>
-                                        <td className="px-6 py-4 text-right">
-                                            <p className="text-sm font-bold text-slate-900 dark:text-white">{formatBytes(row.storageUsed || 0)}</p>
-                                            <p className="text-[11px] text-slate-400 dark:text-zinc-600">{pct.toFixed(1)}% of pool</p>
+                                        <td className="px-4 py-4">
+                                            <span className="text-[11px] font-bold px-2 py-1 rounded-md bg-[#2b3a8c]/10 text-[#2b3a8c] dark:text-blue-400 capitalize">
+                                                {row.role}
+                                            </span>
                                         </td>
+                                        <td className="px-4 py-4">{memberStatusBadge(row.status)}</td>
+                                        <td className="px-4 py-4 text-sm font-black text-gray-900 dark:text-white text-right tabular-nums">
+                                            {formatBytes(row.storageUsed || 0)}
+                                        </td>
+                                        {canInvite && (
+                                            <td className="px-5 sm:px-6 py-4 text-right">
+                                                {!row.isOwner && row.memberId && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={removing}
+                                                        onClick={() => handleRemove(row.memberId)}
+                                                        className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-500/10"
+                                                        aria-label="Remove member"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                )}
+                                            </td>
+                                        )}
                                     </tr>
-                                );
-                            }))}
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>
-            </div>
 
-            {canInvite && (
-                <>
-                    <div className="relative mb-4 max-w-md">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
-                        <input
-                            type="text"
-                            placeholder="Search members…"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full h-12 bg-[#141520] border border-white/5 rounded-xl pl-12 pr-4 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50"
-                        />
+                {canInvite && (team?.members?.length ?? 0) === 0 && (
+                    <div className="px-6 py-8 text-center border-t border-slate-100 dark:border-zinc-800">
+                        <p className="text-sm text-slate-500 dark:text-zinc-500 mb-3">
+                            No members yet — invite someone to share your {quotaLabel} pool.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setShowInviteModal(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2b3a8c] text-white text-sm font-bold hover:bg-[#243074]"
+                        >
+                            <UserPlus className="w-4 h-4" />
+                            Send invite
+                        </button>
                     </div>
-
-                    <div className="bg-[#0a0b10] border border-white/5 rounded-3xl overflow-hidden">
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="bg-white/5 border-b border-white/5">
-                                    <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase">Member</th>
-                                    <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase">Role</th>
-                                    <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase">Status</th>
-                                    <th className="px-6 py-4 text-[11px] font-black text-zinc-500 uppercase text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/5">
-                                {filteredMembers.map((member) => (
-                                    <tr key={member.id} className="hover:bg-white/[0.02] group">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2e3d8e] to-indigo-600 flex items-center justify-center text-white text-xs font-black">
-                                                    {initials(member.name, member.email)}
-                                                </div>
-                                                <div>
-                                                    <p className="text-sm font-bold text-white">{member.name}</p>
-                                                    <p className="text-xs text-zinc-500">{member.email}</p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-sm text-zinc-300 capitalize flex items-center gap-2">
-                                                {member.role === 'admin' ? (
-                                                    <ShieldCheck className="w-4 h-4 text-blue-500" />
-                                                ) : (
-                                                    <Shield className="w-4 h-4 text-zinc-600" />
-                                                )}
-                                                {member.role}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span
-                                                className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black uppercase ${
-                                                    member.status === 'active'
-                                                        ? 'bg-green-500/10 text-green-500 border border-green-500/20'
-                                                        : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
-                                                }`}
-                                            >
-                                                {member.status}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <button
-                                                type="button"
-                                                disabled={removing}
-                                                onClick={() => handleRemove(member.id)}
-                                                className="p-2 hover:bg-red-500/10 rounded-lg text-zinc-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                aria-label="Remove member"
-                                            >
-                                                <Trash2 className="w-5 h-5" />
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                        {filteredMembers.length === 0 && (
-                            <div className="py-12 px-6 text-center">
-                                <p className="text-slate-500 dark:text-zinc-500 text-sm mb-4">
-                                    No team members yet. Send an invite by email — they&apos;ll join with a link.
-                                </p>
-                                <button
-                                    type="button"
-                                    onClick={() => setShowInviteModal(true)}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2b3a8c] text-white text-sm font-bold hover:bg-[#243074]"
-                                >
-                                    <UserPlus className="w-4 h-4" />
-                                    Invite your first member
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </>
-            )}
+                )}
+            </section>
 
             <AnimatePresence>
                 {showInviteModal && (
@@ -459,40 +608,44 @@ const SubUsersTab = () => {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
                             onClick={() => setShowInviteModal(false)}
                         />
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 12 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                            className="relative w-full max-w-lg bg-[#0a0b10] border border-white/10 rounded-[32px] shadow-2xl p-8"
+                            className="relative w-full max-w-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 rounded-3xl p-8"
                         >
                             <div className="flex items-center justify-between mb-6">
-                                <h3 className="text-xl font-black text-white">Invite team member</h3>
-                                <button type="button" onClick={() => setShowInviteModal(false)} className="text-zinc-500 hover:text-white">
+                                <h3 className="text-xl font-black text-slate-900 dark:text-white">Invite team member</h3>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowInviteModal(false)}
+                                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                                >
                                     <X className="w-6 h-6" />
                                 </button>
                             </div>
-                            <label className="text-[11px] font-black text-zinc-500 uppercase tracking-widest">Email</label>
+                            <label className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Email</label>
                             <div className="relative mt-2 mb-6">
-                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-600" />
+                                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                                 <input
                                     type="email"
                                     value={inviteEmail}
                                     onChange={(e) => setInviteEmail(e.target.value)}
                                     placeholder="colleague@company.com"
-                                    className="w-full h-12 bg-white/5 border border-white/10 rounded-xl pl-12 pr-4 text-sm text-white focus:outline-none focus:border-blue-500/50"
+                                    className="w-full h-12 bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-white/10 rounded-xl pl-12 pr-4 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#2b3a8c]/30"
                                 />
                             </div>
-                            <p className="text-xs text-zinc-500 mb-8 leading-relaxed">
-                                Members can upload and use shared storage. Only you (the account owner) can invite or remove people.
+                            <p className="text-xs text-slate-500 dark:text-zinc-400 mb-8 leading-relaxed">
+                                They&apos;ll share your team storage pool. You can remove members anytime.
                             </p>
                             <div className="flex gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setShowInviteModal(false)}
-                                    className="flex-1 h-12 rounded-2xl border border-white/10 text-white font-bold text-sm"
+                                    className="flex-1 h-12 rounded-xl border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white font-bold text-sm"
                                 >
                                     Cancel
                                 </button>
@@ -500,7 +653,7 @@ const SubUsersTab = () => {
                                     type="button"
                                     disabled={inviting}
                                     onClick={handleInvite}
-                                    className="flex-[2] h-12 rounded-2xl bg-[var(--sbc-primary-600)] text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                                    className="flex-[2] h-12 rounded-xl bg-[#2b3a8c] text-white font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60"
                                 >
                                     {inviting ? 'Sending…' : 'Send invitation'}
                                     <Check className="w-4 h-4" />

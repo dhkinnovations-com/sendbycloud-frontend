@@ -4,9 +4,9 @@ import { upload_url } from "../../../app/constant";
 const myUploadApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         allUploads: builder.query({
-            query: ({ search = '', page = 1, limit = 10 } = {}) => ({
+            query: ({ search = '', page = 1, limit = 10, scope = 'personal' } = {}) => ({
                 url: `${upload_url}/all`,
-                params: { search, page, limit }
+                params: { search, page, limit, scope },
             }),
             providesTags: ["Uploads"],
         }),

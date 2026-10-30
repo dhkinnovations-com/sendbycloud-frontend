@@ -1,5 +1,5 @@
-export const BASE_URL = "https://backend.sendbycloud.com";
-// export const API_BASE_URL = "https://localhost:3000";
+// export const BASE_URL = "http://localhost:3001";
+export const BASE_URL = "https://sbcbackend.sendbycloud.com";
 
 export const auth_url = "/api/user";
 export const home_url = "/api/transfer";
@@ -18,11 +18,10 @@ export const GOOGLE_API_KEY = "AIzaSyCG3gSEL-_cQJfaFIoZlWGJ-yDDOEKSgmY";
 export const GOOGLE_APP_ID = "21964688456-u9brp6uf9dg2apofpc783hrabmu4ipa0.apps.googleusercontent.com";
 export const STRIPE_PUBLISHABLE_KEY = "pk_test_51UABnf61OREw6CSGqo0zkjsViToV9mqEF8iqAiQP6KysCZzaGZ6Dffp7EyvffFYwTd6f3HUYdbZG7RuwB6PooFHu00l0aBeF7s";
 
-/** Human-readable API target for error messages */
 export const apiBaseLabel = () => {
   if (BASE_URL) return BASE_URL;
   if (typeof window !== "undefined" && window.location?.origin) {
-    return `${window.location.origin}/api`;
+    return `${window.location.origin}/api → http://localhost:3001`;
   }
-  return "/api (same origin)";
+  return "/api (Vite proxy)";
 };

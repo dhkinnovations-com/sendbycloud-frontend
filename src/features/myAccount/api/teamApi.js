@@ -44,6 +44,18 @@ const teamApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Team", "User", "Subscription"],
     }),
+    getWorkspaces: builder.query({
+      query: () => ({ url: `${team_url}/workspaces` }),
+      providesTags: ["Team"],
+    }),
+    createWorkspace: builder.mutation({
+      query: (body) => ({
+        url: `${team_url}/workspaces`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Team"],
+    }),
   }),
 });
 
@@ -54,6 +66,8 @@ export const {
   useAcceptTeamInviteMutation,
   useRemoveTeamMemberMutation,
   useLeaveTeamMutation,
+  useGetWorkspacesQuery,
+  useCreateWorkspaceMutation,
 } = teamApi;
 
 export default teamApi;
