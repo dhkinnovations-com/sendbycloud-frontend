@@ -1,8 +1,6 @@
 import {
     useState,
     useEffect,
-    lazy,
-    Suspense,
 } from 'react';
 import {
     Search,
@@ -29,11 +27,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
 
-const PreviewModal = lazy(() =>
-    import('../../../shared/components/PreviewModal').then((m) => ({
-        default: m.default ?? m.PreviewModal,
-    }))
-);
+import { PreviewModal } from '../../../shared/components/PreviewModal';
 import LinkCopiedModal from '../../../shared/components/LinkCopiedModal';
 import ChangeTransferPasswordModal from '../../../shared/components/ChangeTransferPasswordModal';
 import { SbcIconButton } from '../../../shared/components/sbc';
@@ -51,6 +45,7 @@ import { useCancelImportJobMutation } from '../../home/api/homeApi';
 import { BASE_URL } from '../../../app/constant';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
+import UploadsTabSkeleton, { StorageQuotaSkeleton } from './UploadsTabSkeleton';
 
 const UploadsTab = () => {
     const navigate = useNavigate();
@@ -71,7 +66,7 @@ const UploadsTab = () => {
     const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
     const [selectedUploadForPassword, setSelectedUploadForPassword] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
-    const { data: uploadsData, isLoading, isError } = useAllUploadsQuery({
+    const { data: uploadsData, isLoading, isFetching, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
         limit
@@ -79,7 +74,11 @@ const UploadsTab = () => {
         pollingInterval: isPolling ? 3000 : 0
     });
     const { data: storageData } = useUserStorageQuery();
-    const { data: globalSettings } = useSettingsApiQuery();
+    const {
+        data: globalSettings,
+        isLoading: isSettingsLoading,
+        isFetching: isSettingsFetching,
+    } = useSettingsApiQuery();
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
     const [cancelImportJob] = useCancelImportJobMutation();
     const [cancelingJobIds, setCancelingJobIds] = useState(new Set());
@@ -267,13 +266,21 @@ const UploadsTab = () => {
     };
 
     const settings = globalSettings?.settings || {};
-    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined)
-        ? (settings.transferStorage + settings.previewStorage)
-        : Math.max(storageData?.storage || settings.storageUsed || 0, 0);
-    const storageUsed = calculatedStorage;
+    const hasStorageBreakdown =
+        typeof settings.transferStorage === 'number' &&
+        typeof settings.previewStorage === 'number';
+    const storageUsed = hasStorageBreakdown
+        ? settings.transferStorage + settings.previewStorage
+        : Math.max(
+            settings.storageUsed ?? storageData?.storage ?? 0,
+            0
+        );
 
     const tier = settings.tier || 'free';
-    const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
+    const storageString =
+        storageData?.userStorage ||
+        settings.storage ||
+        (tier === 'premium' ? '30 GB' : '7 GB');
     const storageLimitBytes = parseStorageString(storageString);
     // Cap usage display
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
@@ -293,6 +300,15 @@ const UploadsTab = () => {
         shadowColor = "shadow-[0_0_12px_rgba(234,88,12,0.6)] dark:shadow-[0_0_12px_rgba(251,146,60,0.6)]";
     }
 
+    const isInitialLoad = isLoading || (isFetching && !uploadsData);
+
+    // Wait for settings (authoritative usage breakdown) so we never flash 1.5 GB → 0 B
+    // from /storage arriving before /settings or mixing two different totals.
+    const isStoragePending =
+        isSettingsLoading ||
+        (!globalSettings?.settings && isSettingsFetching) ||
+        !globalSettings?.settings;
+
     return (
         <div className="w-full flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out">
             {/* Header Section */}
@@ -300,23 +316,27 @@ const UploadsTab = () => {
                 <div className="flex flex-col gap-4 w-full">
                     <div className="flex flex-col xl:flex-row xl:items-center gap-4 xl:gap-6">
                         <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">My Uploads</h1>
-                        <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
-                            <div className="flex items-center gap-2.5 text-[14px] md:text-[16px]">
-                                <div className="w-9 h-9 rounded-xl bg-blue-50/50 dark:bg-blue-900/20 flex items-center justify-center transition-all group-hover/storage:rotate-3 border border-transparent group-hover/storage:border-blue-500/10">
-                                    <HardDrive className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
+                        {isStoragePending ? (
+                            <StorageQuotaSkeleton />
+                        ) : (
+                            <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl sm:rounded-full px-5 py-3 sm:px-6 shadow-sm shrink-0 group/storage">
+                                <div className="flex items-center gap-2.5 text-[14px] md:text-[16px]">
+                                    <div className="w-9 h-9 rounded-xl bg-blue-50/50 dark:bg-blue-900/20 flex items-center justify-center transition-all group-hover/storage:rotate-3 border border-transparent group-hover/storage:border-blue-500/10">
+                                        <HardDrive className="w-5 h-5 text-[#2e3d8e] dark:text-blue-400 group-hover/storage:scale-110 transition-transform" />
+                                    </div>
+                                    <span className="font-extrabold text-[#2e3d8e] dark:text-white tracking-tight">
+                                        {formatBytes(cappedStorageUsed)}
+                                    </span>
+                                    <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageString}</span>
                                 </div>
-                                <span className="font-extrabold text-[#2e3d8e] dark:text-white tracking-tight">
-                                    {formatBytes(cappedStorageUsed)}
-                                </span>
-                                <span className="text-gray-400 dark:text-zinc-500 font-bold">/ {storageString}</span>
+                                <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
+                                    <div
+                                        className={`bg-gradient-to-r ${gradientFrom} ${gradientTo} h-full rounded-full ${shadowColor} transition-all duration-1000`}
+                                        style={{ width: `${usagePercent}%` }}
+                                    />
+                                </div>
                             </div>
-                            <div className="w-full sm:w-32 md:w-40 h-2 sm:h-3 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden shadow-inner border border-gray-200/50 dark:border-zinc-700/50">
-                                <div
-                                    className={`bg-gradient-to-r ${gradientFrom} ${gradientTo} h-full rounded-full ${shadowColor} transition-all duration-1000`}
-                                    style={{ width: `${usagePercent}%` }}
-                                />
-                            </div>
-                        </div>
+                        )}
                     </div>
                     <p className="text-[15px] text-gray-500 dark:text-zinc-400 font-medium tracking-wide">Manage files you have sent safely and securely.</p>
 
@@ -429,11 +449,8 @@ const UploadsTab = () => {
 
 
 
-                {isLoading ? (
-                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4">
-                        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                        <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading your transfers...</p>
-                    </div>
+                {isInitialLoad ? (
+                    <UploadsTabSkeleton rows={limit} />
                 ) : uploads.length === 0 ? (
                     <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
                         <div className="w-20 h-20 rounded-full bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
@@ -787,21 +804,17 @@ const UploadsTab = () => {
                     )}
                 </div>
             )}
-            {isPreviewOpen && (
-                <Suspense fallback={null}>
-                    <PreviewModal
-                        isOpen={isPreviewOpen}
-                        onClose={() => setIsPreviewOpen(false)}
-                        files={specificUploadData?.data?.files || selectedUpload?.files || []}
-                        transferId={selectedUpload?.shortId}
-                        password={selectedUpload?.password}
-                        isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
-                        status={selectedUpload?.status}
-                        uploadType={selectedUpload?.uploadType}
-                        isDownloadAble={false}
-                    />
-                </Suspense>
-            )}
+            <PreviewModal
+                isOpen={isPreviewOpen}
+                onClose={() => setIsPreviewOpen(false)}
+                files={specificUploadData?.data?.files || selectedUpload?.files || []}
+                transferId={selectedUpload?.shortId}
+                password={selectedUpload?.password}
+                isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
+                status={selectedUpload?.status}
+                uploadType={selectedUpload?.uploadType}
+                isDownloadAble={false}
+            />
 
             <LinkCopiedModal
                 isOpen={isCopyModalOpen}

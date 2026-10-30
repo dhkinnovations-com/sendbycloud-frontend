@@ -100,6 +100,20 @@ body {
   }
 }
 
+@keyframes sbc-skeleton-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-sbc-skeleton-shimmer {
+  animation: sbc-skeleton-shimmer 1.65s ease-in-out infinite;
+}
+
 body.video-overlay-open .global-navbar {
   display: none !important;
 }

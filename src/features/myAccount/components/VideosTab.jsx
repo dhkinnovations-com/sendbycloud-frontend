@@ -2,8 +2,6 @@ import {
     useState,
     useRef,
     useEffect,
-    lazy,
-    Suspense,
 } from 'react';
 import {
     Search,
@@ -26,11 +24,7 @@ import {
 } from '../api/myVideos';
 import { SbcIconButton } from '../../../shared/components/sbc';
 
-const PreviewModal = lazy(() =>
-    import('../../../shared/components/PreviewModal').then((m) => ({
-        default: m.default ?? m.PreviewModal,
-    }))
-);
+import { PreviewModal } from '../../../shared/components/PreviewModal';
 import {
     BASE_URL,
     home_url
@@ -317,12 +311,7 @@ const VideosTab = () => {
 
             {/* Cards Container */}
             <div className="grid grid-cols-1 gap-4">
-                {isLoading ? (
-                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4">
-                        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                        <p className="text-gray-500 dark:text-zinc-400 font-bold">Loading your videos...</p>
-                    </div>
-                ) : displayVideos.length === 0 ? (
+                {isLoading ? null : displayVideos.length === 0 ? (
                     <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
                         <div className="w-20 h-20 rounded-full bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
                             <Video className="w-10 h-10 text-gray-300 dark:text-zinc-600" />
@@ -611,18 +600,16 @@ const VideosTab = () => {
                 });
 
                 return (
-                    <Suspense fallback={null}>
-                        <PreviewModal
-                            isOpen={true}
-                            onClose={() => setSelectedVideoIndex(null)}
-                            files={files}
-                            transferId={video.shortId || video.id}
-                            isDownloadAble={false} // The owner can always download their own files
-                            password={video.password}
-                            isDriveTransfer={video.importedFrom === 'Google Drive'}
-                            status={video?.status}
-                        />
-                    </Suspense>
+                    <PreviewModal
+                        isOpen={true}
+                        onClose={() => setSelectedVideoIndex(null)}
+                        files={files}
+                        transferId={video.shortId || video.id}
+                        isDownloadAble={false} // The owner can always download their own files
+                        password={video.password}
+                        isDriveTransfer={video.importedFrom === 'Google Drive'}
+                        status={video?.status}
+                    />
                 );
             })()}
 

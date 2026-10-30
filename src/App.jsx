@@ -20,18 +20,18 @@ const Register = lazy(() => import('./features/auth/pages/register'));
 const ForgotPassword = lazy(() => import('./features/auth/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./features/auth/pages/ResetPassword'));
 const VerifyEmail = lazy(() => import('./features/auth/pages/VerifyEmail'));
-// Account Pages
-const Account = lazy(() => import('./features/myAccount/pages/account'));
-const UploadsTab = lazy(() => import('./features/myAccount/components/UploadsTab'));
-const ReceivedFilesTab = lazy(() => import('./features/myAccount/components/ReceivedFilesTab'));
-const VideosTab = lazy(() => import('./features/myAccount/components/VideosTab'));
-const BackgroundsTab = lazy(() => import('./features/myAccount/components/BackgroundsTab'));
-const SubUsersTab = lazy(() => import('./features/myAccount/components/SubUsersTab'));
-const PasswordTab = lazy(() => import('./features/myAccount/components/PasswordTab'));
-const SettingsTab = lazy(() => import('./features/myAccount/components/SettingsTab'));
-const EarningsTab = lazy(() => import('./features/myAccount/components/EarningsTab'));
-const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
-const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
+// Account — eager so tab switches never wait on chunks or fallbacks
+import Account from './features/myAccount/pages/account';
+import UploadsTab from './features/myAccount/components/UploadsTab';
+import ReceivedFilesTab from './features/myAccount/components/ReceivedFilesTab';
+import VideosTab from './features/myAccount/components/VideosTab';
+import BackgroundsTab from './features/myAccount/components/BackgroundsTab';
+import SubUsersTab from './features/myAccount/components/SubUsersTab';
+import PasswordTab from './features/myAccount/components/PasswordTab';
+import SettingsTab from './features/myAccount/components/SettingsTab';
+import EarningsTab from './features/myAccount/components/EarningsTab';
+import StatsPage from './features/myAccount/components/StatsPage';
+import NotificationSettings from './features/myAccount/components/NotificationSettings';
 // Info / marketing pages — code-split so auth and shell routes stay light
 const Terms = lazy(() => import('./features/info/pages/Terms'));
 const Privacy = lazy(() => import('./features/info/pages/Privacy'));

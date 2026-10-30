@@ -12,6 +12,7 @@ import {
 import { useLazyGetGoogleDriveUrlQuery } from '../../auth/api/auth';
 import GoogleDriveBrowser from './GoogleDriveBrowser';
 import googleDrivePng from '../../../assets/google-drive.png';
+import { BASE_URL } from '../../../app/constant';
 
 const DropZone = ({
     transferType,
@@ -60,7 +61,6 @@ const DropZone = ({
 
                 if (file.mimeType === 'application/vnd.google-apps.folder') {
                     try {
-                        const { BASE_URL } = await import('../../../app/constant');
                         const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}&t=${Date.now()}`;
                         console.log('Fetching folder metadata from:', url);
                         const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
@@ -122,8 +122,6 @@ const DropZone = ({
 
         setIsSubmitting(true);
         try {
-            const { BASE_URL } = await import('../../../app/constant');
-
             const isGoogleFolder = urlString.includes('/folders/');
             let fileName = isGoogleFolder ? 'Google Drive Folder' : 'Google Drive Link';
             let fileSize = 0;

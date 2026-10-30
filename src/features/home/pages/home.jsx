@@ -4,13 +4,15 @@ import {
     useEffect,
     useMemo,
     useCallback,
-    lazy,
-    Suspense,
 } from 'react';
 import {
     useParams,
     useSearchParams
 } from 'react-router-dom';
+import {
+    motion,
+    AnimatePresence,
+} from 'framer-motion';
 import {
     X,
     MessageSquare
@@ -33,36 +35,29 @@ import { useWhoamiQuery } from '../../auth/api/auth';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
+import { PreviewModal } from '../../../shared/components/PreviewModal';
 
-const PreviewModal = lazy(() =>
-    import('../../../shared/components/PreviewModal').then((m) => ({
-        default: m.PreviewModal ?? m.default,
-    }))
-);
-// Heavy / non-critical UI — keep out of the initial parse/eval that drives desktop TBT.
-const BackgroundBlobs = lazy(() => import('../components/BackgroundBlobs'));
-const SettingsModal = lazy(() => import('../components/SettingsModal'));
-const OTPVerificationModal = lazy(() => import('../components/OTPVerificationModal'));
-const FeedbackModal = lazy(() => import('../components/FeedbackModal'));
-const GuestUpsellModal = lazy(() => import('../components/GuestUpsellModal'));
-const DesktopAppPromoModal = lazy(() => import('../components/DesktopAppPromoModal'));
-const NotFound = lazy(() => import('../../../shared/pages/NotFound'));
-const DropZone = lazy(() => import('../components/DropZone'));
-const FileList = lazy(() => import('../components/FileList'));
-const MethodSelector = lazy(() => import('../components/MethodSelector'));
-const EmailTransferForm = lazy(() => import('../components/EmailTransferForm'));
-const LinkTransferForm = lazy(() => import('../components/LinkTransferForm'));
-const TransferAction = lazy(() => import('../components/TransferAction'));
-const UploadingCard = lazy(() => import('../components/UploadingCard'));
-const DownloadCard = lazy(() => import('../components/DownloadCard'));
-const DownloadStartedCard = lazy(() => import('../components/DownloadStartedCard'));
-const PasswordProtectionCard = lazy(() => import('../components/PasswordProtectionCard'));
-const SuccessCard = lazy(() => import('../components/SuccessCard'));
-const TransferHeader = lazy(() => import('../components/TransferHeader'));
-const Toast = lazy(() => import('../../../shared/components/Toast'));
-
-// First-visit LCP: terms gate only (no DropZone / framer under the overlay).
+import SettingsModal from '../components/SettingsModal';
+import DownloadCard from '../components/DownloadCard';
+import DownloadStartedCard from '../components/DownloadStartedCard';
+import PasswordProtectionCard from '../components/PasswordProtectionCard';
+import SuccessCard from '../components/SuccessCard';
+import TransferHeader from '../components/TransferHeader';
+import DropZone from '../components/DropZone';
+import FileList from '../components/FileList';
+import MethodSelector from '../components/MethodSelector';
+import EmailTransferForm from '../components/EmailTransferForm';
+import LinkTransferForm from '../components/LinkTransferForm';
+import TransferAction from '../components/TransferAction';
+import BackgroundBlobs from '../components/BackgroundBlobs';
+import UploadingCard from '../components/UploadingCard';
+import OTPVerificationModal from '../components/OTPVerificationModal';
+import FeedbackModal from '../components/FeedbackModal';
+import GuestUpsellModal from '../components/GuestUpsellModal';
+import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
+import Toast from '../../../shared/components/Toast';
+import NotFound from '../../../shared/pages/NotFound';
 
 
 // Utilities
@@ -201,6 +196,7 @@ const Home = () => {
     const [recipientInput, setRecipientInput] = useState('');
     const [recipientError, setRecipientError] = useState(false);
     const [senderError, setSenderError] = useState(false);
+    const [isMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
     const [isDownloadStarted, setIsDownloadStarted] = useState(false);
     const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
@@ -222,61 +218,6 @@ const Home = () => {
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
     const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
-    // Defer background media (video/API) so it does not block first interaction / inflate TBT.
-    const [bgReady, setBgReady] = useState(false);
-    // Feedback FAB is desktop-only chrome — mount after idle so it stays off the critical path.
-    const [chromeReady, setChromeReady] = useState(false);
-
-    useEffect(() => {
-        let cancelled = false;
-        let idleId;
-        let timeoutId;
-        const enable = () => {
-            if (!cancelled) {
-                setBgReady(true);
-                setChromeReady(true);
-            }
-        };
-        const schedule = () => {
-            if (typeof window.requestIdleCallback === 'function') {
-                idleId = window.requestIdleCallback(enable, { timeout: 4000 });
-            } else {
-                timeoutId = window.setTimeout(enable, 2000);
-            }
-        };
-        if (typeof window !== 'undefined' && document.readyState === 'complete') {
-            schedule();
-        } else if (typeof window !== 'undefined') {
-            window.addEventListener('load', schedule, { once: true });
-            timeoutId = window.setTimeout(schedule, 3000);
-        }
-        return () => {
-            cancelled = true;
-            if (idleId != null && typeof window.cancelIdleCallback === 'function') {
-                window.cancelIdleCallback(idleId);
-            }
-            if (timeoutId != null) window.clearTimeout(timeoutId);
-            if (typeof window !== 'undefined') {
-                window.removeEventListener('load', schedule);
-            }
-        };
-    }, []);
-
-    // Warm the upload shell after first paint so agreeing to terms does not wait on a cold chunk.
-    useEffect(() => {
-        if (typeof window === 'undefined') return undefined;
-        let idleId;
-        const prefetch = () => {
-            import('../components/DropZone');
-            import('../components/TransferHeader');
-        };
-        if (typeof window.requestIdleCallback === 'function') {
-            idleId = window.requestIdleCallback(prefetch, { timeout: 5000 });
-            return () => window.cancelIdleCallback(idleId);
-        }
-        const t = window.setTimeout(prefetch, 2500);
-        return () => window.clearTimeout(t);
-    }, []);
 
     // Import handlers for DropZone
     const handleImportStart = () => { };
@@ -825,21 +766,26 @@ const Home = () => {
         };
     }, [handleFiles, resetDragState]);
 
+    const transferCardClassName = `w-full relative bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`;
+
+    const showTermsOverlay =
+        !hasAgreed &&
+        !generatedLink &&
+        !isEmailSuccess &&
+        !isBackgroundImportSuccess &&
+        !transferId &&
+        !isOTPModalOpen &&
+        !isUploading;
+
     return (
         <>
         
             {(transferId && transferId.length !== 8) || transferError?.status === 404 ? (
-                <Suspense fallback={null}>
-                    <NotFound />
-                </Suspense>
+                <NotFound />
             ) : (
                 <div className="relative w-full min-h-screen font-sans text-gray-900 overflow-x-hidden bg-gradient-to-br from-[#f0f4f9] to-[#d6e4f9]">
 
-                    {bgReady && (
-                        <Suspense fallback={null}>
-                            <BackgroundBlobs transferDetails={transferData?.transferDetails} />
-                        </Suspense>
-                    )}
+                    <BackgroundBlobs transferDetails={transferData?.transferDetails} />
                     <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/">
                         <title>SendByCloud – Secure File Sharing &amp; Large File Transfer Platform</title>
                         <meta name="description" content="Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files." />
@@ -896,22 +842,13 @@ const Home = () => {
                     )}
 
                     <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none py-8 md:py-0">
-                        {/* Plain div (no framer): keeps LCP stable and cuts main-thread animation work. */}
-                        <div
+                        <motion.div
+                            initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.4, ease: 'easeOut' }}
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
-                            <div className={`w-full bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`}>
-                                {/* First visit: only TermsCard — do not mount DropZone/framer under the overlay. */}
-                                {!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading ? (
-                                    <div className="flex flex-col flex-1 min-h-[420px] overflow-hidden rounded-[inherit]">
-                                        <TermsCard onAgree={handleAgreeTerms} />
-                                    </div>
-                                ) : (
-                                    <Suspense fallback={
-                                        <div className="flex flex-1 min-h-[280px] items-center justify-center" aria-busy="true">
-                                            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[var(--sbc-primary-600)] border-t-transparent" />
-                                        </div>
-                                    }>
+                            <div className={transferCardClassName}>
                                         <input
                                             ref={fileInputRef}
                                             type="file"
@@ -948,9 +885,7 @@ const Home = () => {
                                             }}
                                         />
 
-                                        {isSettingsOpen && (
-                                            <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
-                                        )}
+                                        <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
                                         {generatedLink ? (
                                             <SuccessCard
@@ -1042,7 +977,7 @@ const Home = () => {
                                                     }
                                                 }}
                                             />
-                                        ) : (
+                                        ) : showTermsOverlay ? null : (
                                             <div className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-3 py-2.5">
                                                 <h1 className="sr-only">Send Large Files Securely with SendByCloud</h1>
                                                 <TransferHeader
@@ -1190,79 +1125,79 @@ const Home = () => {
                                                 )}
                                             </div>
                                         )}
-                                    </Suspense>
+
+                                {showTermsOverlay && (
+                                    <div className="absolute inset-0 z-50 bg-white/95 dark:bg-[#12141a]/95 backdrop-blur-md rounded-[inherit] flex flex-col overflow-hidden">
+                                        <TermsCard onAgree={handleAgreeTerms} />
+                                    </div>
                                 )}
                             </div>
-                            {!!expiryWarningDays && (
-                                <Suspense fallback={null}>
-                                    <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
-                                </Suspense>
+                            <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
+                            {transferId && (
+                                <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
                             )}
-                            {transferId && isDesktopPromoOpen && (
-                                <Suspense fallback={null}>
-                                    <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
-                                </Suspense>
-                            )}
-                        </div>
+                        </motion.div>
                     </main>
 
-                    {/* Feedback FAB — deferred; CSS only (no framer on homepage chrome). */}
-                    {chromeReady && !isPreviewOpen && (
+                    {!isPreviewOpen && (
                         <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
-                            {isFeedbackModalOpen && (
-                                <div className="mb-4 w-[340px] pointer-events-auto origin-bottom-right">
-                                    <Suspense fallback={null}>
+                            <AnimatePresence>
+                                {isFeedbackModalOpen && (
+                                    <motion.div
+                                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                                        className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
+                                    >
                                         <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
-                                    </Suspense>
-                                </div>
-                            )}
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
 
-                            <button
+                            <motion.button
                                 type="button"
                                 onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
-                                className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-transform hover:scale-105 active:scale-95 pointer-events-auto font-bold"
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                                className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
                             >
                                 {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
                                 <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
-                            </button>
+                            </motion.button>
                         </div>
                     )}
 
-                    {isPreviewOpen && (
-                        <Suspense fallback={null}>
-                            <PreviewModal
-                                isOpen={isPreviewOpen}
-                                onClose={() => setIsPreviewOpen(false)}
-                                files={transferId && transferData ? (transferData.files?.length > 0 ? transferData.files : transferData.transferDetails?.files || []) : uploadedFiles}
-                                transferId={transferId}
-                                totalSizeOverride={transferId && transferData ? (transferData.transferDetails?.totalSize || transferData.totalSize) : null}
-                                onPreview={handlePreview}
-                                onDownload={transferId ? handleDownload : null}
-                                isDownloadAble={transferId && isRestrictedToDownload}
-                                password={verifiedPassword}
-                                isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
-                                onRemoveFile={transferId ? null : removeFile}
-                                status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}
-                                uploadType={
-                                    transferId && transferData
-                                        ? (transferData.transferDetails?.uploadType || transferData.uploadType || '')
-                                        : transferType === 'video'
-                                            ? 'Videos'
-                                            : 'File'
-                                }
-                            />
-                        </Suspense>
-                    )}
+                    <PreviewModal
+                        isOpen={isPreviewOpen}
+                        onClose={() => setIsPreviewOpen(false)}
+                        files={transferId && transferData ? (transferData.files?.length > 0 ? transferData.files : transferData.transferDetails?.files || []) : uploadedFiles}
+                        transferId={transferId}
+                        totalSizeOverride={transferId && transferData ? (transferData.transferDetails?.totalSize || transferData.totalSize) : null}
+                        onPreview={handlePreview}
+                        onDownload={transferId ? handleDownload : null}
+                        isDownloadAble={transferId && isRestrictedToDownload}
+                        password={verifiedPassword}
+                        isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
+                        onRemoveFile={transferId ? null : removeFile}
+                        status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}
+                        uploadType={
+                            transferId && transferData
+                                ? (transferData.transferDetails?.uploadType || transferData.uploadType || '')
+                                : transferType === 'video'
+                                    ? 'Videos'
+                                    : 'File'
+                        }
+                    />
 
-                    {toast && (
-                        <Suspense fallback={null}>
+                    <AnimatePresence>
+                        {toast && (
                             <Toast
                                 message={toast.message}
                                 type={toast.type}
                                 onClose={() => setToast(null)}
                             />
-                        </Suspense>
-                    )}
+                        )}
+                    </AnimatePresence>
                 </div>
             )}
         </>
