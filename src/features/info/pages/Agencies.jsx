@@ -71,14 +71,14 @@ const Agencies = () => {
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
       <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/file-sharing-for-agencies">
         <title>File Sharing for Agencies | SendByCloud</title>
-        <meta name="description" content="Deliver file projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
+        <meta name="description" content="Share agency project files with clients through one link, with previews for supported files, access controls and visible delivery activity." />
         <link rel="canonical" href="https://www.sendbycloud.com/file-sharing-for-agencies" />
         <meta name="robots" content="index, follow" />
         <meta property="og:title" content="File Sharing for Agencies | SendByCloud" />
-        <meta property="og:description" content="Deliver file projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
+        <meta property="og:description" content="Share agency project files with clients through one link, with previews for supported files, access controls and visible delivery activity." />
         <meta property="og:url" content="https://www.sendbycloud.com/file-sharing-for-agencies" />
         <meta name="twitter:title" content="File Sharing for Agencies | SendByCloud" />
-        <meta name="twitter:description" content="Deliver file projects to clients with browser preview, secure delivery controls, multiple-file links and visible recipient activity." />
+        <meta name="twitter:description" content="Share agency project files with clients through one link, with previews for supported files, access controls and visible delivery activity." />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
@@ -94,7 +94,7 @@ const Agencies = () => {
                 "@type": "ListItem",
                 "position": 2,
                 "name": "Agencies",
-                "item": "https://www.sendbycloud.com/file-sharing-for-file-editors"
+                "item": "https://www.sendbycloud.com/file-sharing-for-agencies"
               }
             ]
           })}
@@ -106,10 +106,10 @@ const Agencies = () => {
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "Can clients preview the file before downloading?",
+                "name": "Can clients preview files before downloading?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Supported file can be viewed through the browser delivery experience once preview processing is ready."
+                  "text": "Yes. Clients can preview supported files in the browser once their previews are ready."
                 }
               },
               {
@@ -125,7 +125,7 @@ const Agencies = () => {
                 "name": "Can I include audio, artwork and documents?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Supported audio, images, PDFs and compatible documents can be included alongside the file files."
+                  "text": "Supported audio, images, PDFs and compatible documents can be included in the same delivery."
                 }
               },
               {
@@ -155,14 +155,14 @@ const Agencies = () => {
               Professional File Sharing <em className="italic text-[#2e3d8e] font-semibold pr-2">for Agencies</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-              Deliver edits, exports and supporting project files through one professional link. Let clients preview supported file in the browser and keep delivery activity visible.
+              Deliver edits, exports and supporting project files through one professional link. Let clients preview supported files in the browser and keep delivery activity visible.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a href="/" onClick={() => window.plausible && window.plausible('agencies_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
-                <span className="relative z-10 flex items-center gap-2">Deliver a File Project</span>
+                <span className="relative z-10 flex items-center gap-2">Deliver Project Files</span>
               </a>
               <Link to="/register" className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-[#2e3d8e] dark:hover:border-blue-500 text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
-                Explore the Workflow
+                Create an Account
               </Link>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-8 text-sm text-slate-500 dark:text-[#8b92b3] flex flex-wrap justify-center gap-4">
@@ -197,9 +197,9 @@ const Agencies = () => {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
               <motion.div variants={itemVariants}>
-                <h2 className="text-3xl font-bold mb-4">Let Clients Preview Supported File</h2>
+                <h2 className="text-3xl font-bold mb-4">Let Clients Preview Supported Files</h2>
                 <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
-                  Supported file is processed for browser playback so the recipient can watch from the delivery page before downloading. This helps the client identify the correct file and understand the delivery before starting a large download.
+                  Clients can preview supported files from the delivery page before downloading. This helps them identify the correct files and check the delivery before starting a large download.
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
@@ -214,7 +214,7 @@ const Agencies = () => {
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h2 className="text-3xl font-bold mb-4">Know When the Delivery Moves Forward</h2>
                 <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
-                  View and download activity helps editors understand whether a delivery has been opened or retrieved. It provides useful delivery visibility without representing client approval or acceptance.
+                  View and download activity helps agencies understand whether a delivery has been opened or retrieved. It provides useful delivery visibility without representing client approval or acceptance.
                 </p>
               </motion.div>
             </div>
@@ -230,7 +230,7 @@ const Agencies = () => {
             <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
               {[
                 { icon: <File className="w-6 h-6" />, title: "Upload the project delivery", desc: "Add final files and supporting files." },
-                { icon: <PlayCircle className="w-6 h-6" />, title: "Wait for preview readiness", desc: "Supported file is prepared for browser playback." },
+                { icon: <PlayCircle className="w-6 h-6" />, title: "Wait for preview readiness", desc: "Check that previews are ready for the supported files you want clients to view." },
                 { icon: <Eye className="w-6 h-6" />, title: "Check before sharing", desc: "Preview supported files and confirm the correct delivery." },
                 { icon: <Lock className="w-6 h-6" />, title: "Protect and send", desc: "Choose appropriate password, expiry or download settings and share the link." },
                 { icon: <Activity className="w-6 h-6" />, title: "Follow the activity", desc: "See genuine recipient view and download events." }
@@ -298,12 +298,12 @@ const Agencies = () => {
         <section className="py-20 md:py-28 px-5 bg-slate-100/50 dark:bg-zinc-900/30">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
             <motion.div variants={itemVariants} className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">File Editor Delivery FAQs</h2>
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Agency File Delivery FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
               <FAQItem 
-                question="Can clients preview the file before downloading?" 
-                answer="Yes. Supported file can be viewed through the browser delivery experience once preview processing is ready." 
+                question="Can clients preview files before downloading?" 
+                answer="Yes. Clients can preview supported files in the browser once their previews are ready." 
               />
               <FAQItem 
                 question="Can I include multiple exports in one delivery?" 
@@ -311,7 +311,7 @@ const Agencies = () => {
               />
               <FAQItem 
                 question="Can I include audio, artwork and documents?" 
-                answer="Supported audio, images, PDFs and compatible documents can be included alongside the file files." 
+                answer="Supported audio, images, PDFs and compatible documents can be included in the same delivery." 
               />
               <FAQItem 
                 question="Can I track when a client views or downloads a file?" 
@@ -325,14 +325,14 @@ const Agencies = () => {
         <section className="py-24 md:py-32 px-5 text-center">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
             <motion.h2 variants={itemVariants} className="text-[clamp(32px,5vw,48px)] font-bold tracking-tight leading-[1.05] mb-6">
-              Give Every File Project a Professional Delivery
+              Give Every Client Project a Professional Delivery
             </motion.h2>
             <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
-              Upload, preview, protect and deliver your file project through one clean client-facing link.
+              Deliver your project files through one clean client-facing link, with previews for supported files and access controls.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a href="/" onClick={() => window.plausible && window.plausible('agencies_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">
-                <span className="relative z-10">Deliver a File Project</span>
+                <span className="relative z-10">Deliver Project Files</span>
               </a>
             </motion.div>
           </motion.div>
