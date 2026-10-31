@@ -106,7 +106,7 @@ const ExpireAndOneTimeDownload = () => {
                 "name": "What is an expiring delivery link?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "An expiring delivery link is a transfer that automatically becomes unavailable after a specific time period, such as 3 or 7 days, ensuring files aren't left accessible online indefinitely."
+                  "text": "An expiring delivery link becomes unavailable after its expiry period. This limits access through that link; it does not remove copies recipients have already downloaded."
                 }
               },
               {
@@ -114,7 +114,7 @@ const ExpireAndOneTimeDownload = () => {
                 "name": "How does a one-time download work?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "When one-time download is enabled, the delivery link will immediately expire as soon as the files have been downloaded once by the recipient."
+                  "text": "A one-time download limits the delivery to one successful download. After the permitted download event is completed, the link should no longer provide another download under that setting."
                 }
               },
               {
@@ -122,7 +122,7 @@ const ExpireAndOneTimeDownload = () => {
                 "name": "Can I use expiry and one-time download together?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes, you can configure a link to expire after a certain number of days, but also enforce a one-time download constraint so it expires even sooner if the file is downloaded."
+                  "text": "Yes. When both settings are enabled, the expiry period and the one-time download restriction apply to the same delivery."
                 }
               },
               {
@@ -130,7 +130,7 @@ const ExpireAndOneTimeDownload = () => {
                 "name": "What happens when a link expires?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Once a link expires or the one-time download limit is reached, recipients trying to access the link will see a message indicating the transfer is no longer available, and the files are securely deleted."
+                  "text": "After the link expires, recipients can no longer access the delivery through that link. Expiry does not remove copies they have already downloaded."
                 }
               }
             ]
@@ -152,7 +152,7 @@ const ExpireAndOneTimeDownload = () => {
               Expiring Links & <em className="italic text-[#2e3d8e] font-semibold pr-2">One-Time Downloads</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-              Control exactly how long your files are available. Set automatic expiry dates or limit access to a single download to ensure your files don't stay online forever. Guest free transfer: up to 7GB with 3-day expiry. Registered free transfer: up to 30GB with 7-day expiry.
+              Set an expiry period for your delivery link or use the one-time download setting for a limited-download handoff. Guest free transfer: up to 7GB with 3-day expiry. Registered free transfer: up to 30GB with 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a href="/" onClick={() => window.plausible && window.plausible('expiry_page_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
@@ -171,9 +171,9 @@ const ExpireAndOneTimeDownload = () => {
         <section className="py-20 md:py-28 px-5 bg-white dark:bg-zinc-900/50">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto text-center">
             <motion.div variants={itemVariants} className="mb-12">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1] mb-4">Don't Leave Files Online Indefinitely</h2>
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1] mb-4">Keep Delivery Access Time-Limited</h2>
               <p className="text-[17px] text-slate-600 dark:text-[#8b92b3] max-w-[750px] mx-auto">
-                Once a client has downloaded your work, there is often no need for the file to remain accessible on the internet. Expiring links and one-time downloads give you peace of mind by automatically restricting access when the transfer's purpose is complete.
+                A delivery link may only need to stay available for a review window or project handoff. Expiry and download settings help limit access through that link.
               </p>
             </motion.div>
           </motion.div>
@@ -186,7 +186,7 @@ const ExpireAndOneTimeDownload = () => {
               <motion.div variants={itemVariants}>
                 <h3 className="text-3xl font-bold mb-4 flex items-center gap-3"><Clock className="w-8 h-8 text-[#2e3d8e] dark:text-blue-400" /> Expiring Links</h3>
                 <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-6">
-                  Set a clear deadline for file access. Link expiry creates urgency for your recipients to review and download the assets, while ensuring your data is automatically cleaned up and removed from active access after the time limit (up to 7 days for registered users) passes.
+                  Set a clear deadline for access through the delivery link. Choose an available expiry period and tell recipients when they need to review or download the files.
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900">
@@ -201,7 +201,7 @@ const ExpireAndOneTimeDownload = () => {
               <motion.div variants={itemVariants} className="order-1 md:order-2">
                 <h3 className="text-3xl font-bold mb-4 flex items-center gap-3"><Download className="w-8 h-8 text-[#2e3d8e] dark:text-blue-400" /> One-Time Downloads</h3>
                 <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
-                  For highly sensitive files or exclusive assets, limit the link to a single successful download. Once the recipient downloads the files, the link instantly self-destructs and becomes invalid for any subsequent attempts, effectively preventing unauthorized link forwarding.
+                  Use the one-time download setting when your delivery calls for a limited-download handoff. This setting does not prevent someone from forwarding the link or sharing a copy they have already downloaded.
                 </p>
               </motion.div>
             </div>
@@ -217,7 +217,7 @@ const ExpireAndOneTimeDownload = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {[
                 { icon: <Calendar className="w-6 h-6" />, title: "Time-Limited Promotions", desc: "Share early-access tracks, press kits, or exclusive campaign assets that should only be available for a few days." },
-                { icon: <AlertCircle className="w-6 h-6" />, title: "Confidential Documents", desc: "Send contracts, legal documents, or financial records using a one-time download to prevent link sharing." },
+                { icon: <AlertCircle className="w-6 h-6" />, title: "Confidential Documents", desc: "Use available password, expiry and download settings when a document handoff needs more controlled access." },
                 { icon: <Activity className="w-6 h-6" />, title: "Creating Urgency", desc: "Use expiring links to encourage clients to review and approve creative work promptly." }
               ].map((feature, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-white dark:bg-zinc-900 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
@@ -238,11 +238,11 @@ const ExpireAndOneTimeDownload = () => {
             <div className="bg-white dark:bg-zinc-900 rounded-2xl p-8 md:p-12 border border-slate-200 dark:border-white/10 text-center">
               <h3 className="text-2xl font-bold mb-4">Clear Recipient Experience & Activity Tracking</h3>
               <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] max-w-[700px] mx-auto mb-8">
-                Recipients see exactly when a link is scheduled to expire or if it's limited to a single download, so there are no surprises. Meanwhile, you can track exactly when they viewed and downloaded the files before the link expired.
+                Tell recipients the expiry period and any download limit before sharing. Use the recorded delivery activity to follow views and downloads.
               </p>
               <div className="flex flex-wrap justify-center gap-4 text-sm font-semibold">
-                <span className="px-4 py-2 bg-slate-100 dark:bg-zinc-800 rounded-lg">Browser Previews Included</span>
-                <span className="px-4 py-2 bg-slate-100 dark:bg-zinc-800 rounded-lg">Real-Time Access Logs</span>
+                <span className="px-4 py-2 bg-slate-100 dark:bg-zinc-800 rounded-lg">Previews for Supported Files</span>
+                <span className="px-4 py-2 bg-slate-100 dark:bg-zinc-800 rounded-lg">Delivery Activity</span>
                 <span className="px-4 py-2 bg-slate-100 dark:bg-zinc-800 rounded-lg">Combine with Passwords</span>
               </div>
             </div>
@@ -258,19 +258,19 @@ const ExpireAndOneTimeDownload = () => {
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
               <FAQItem 
                 question="What is an expiring delivery link?" 
-                answer="An expiring delivery link is a transfer that automatically becomes unavailable after a specific time period, such as 3 or 7 days, ensuring files aren't left accessible online indefinitely." 
+                answer="An expiring delivery link becomes unavailable after its expiry period. This limits access through that link; it does not remove copies recipients have already downloaded." 
               />
               <FAQItem 
                 question="How does a one-time download work?" 
-                answer="When one-time download is enabled, the delivery link will immediately expire as soon as the files have been downloaded once by the recipient." 
+                answer="A one-time download limits the delivery to one successful download. After the permitted download event is completed, the link should no longer provide another download under that setting." 
               />
               <FAQItem 
                 question="Can I use expiry and one-time download together?" 
-                answer="Yes, you can configure a link to expire after a certain number of days, but also enforce a one-time download constraint so it expires even sooner if the file is downloaded." 
+                answer="Yes. When both settings are enabled, the expiry period and the one-time download restriction apply to the same delivery." 
               />
               <FAQItem 
                 question="What happens when a link expires?" 
-                answer="Once a link expires or the one-time download limit is reached, recipients trying to access the link will see a message indicating the transfer is no longer available, and the files are securely deleted." 
+                answer="After the link expires, recipients can no longer access the delivery through that link. Expiry does not remove copies they have already downloaded." 
               />
             </motion.div>
           </motion.div>
@@ -283,7 +283,7 @@ const ExpireAndOneTimeDownload = () => {
               Create a Controlled Delivery
             </motion.h2>
             <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
-              Ensure your files don't stay online forever. Set expiry limits or restrict downloads to a single use.
+              Choose expiry and download settings that fit your next delivery.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a href="/" onClick={() => window.plausible && window.plausible('expiry_page_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">

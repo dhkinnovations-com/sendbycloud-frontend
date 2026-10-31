@@ -58,7 +58,7 @@ function setupSsrDom() {
 }
 
 const routes = [
-  { path: '/', expectations: { footer: 0, clientRenderFallback: 0 } },
+  { path: '/', expectations: { footer: 0, clientRenderFallback: 0, suspenseHiddenShell: 0, routeLoadingFallback: 0 } },
   { path: '/about', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
   { path: '/contact', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
   { path: '/terms', expectations: { footer: 1, title: 1, canonical: 1, description: 1, h1: 1, main: 1, clientRenderFallback: 0 } },
@@ -76,6 +76,8 @@ const routes = [
       breadcrumbList: 1,
       faqPage: 1,
       clientRenderFallback: 0,
+      suspenseHiddenShell: 0,
+      routeLoadingFallback: 0,
     },
   },
   { path: '/secure-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },

@@ -1,7 +1,7 @@
 import './instrument.js'
 import * as Sentry from '@sentry/react'
 import { StrictMode } from 'react'
-import { createRoot, hydrateRoot } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Provider } from 'react-redux'
 import { PersistGate } from 'redux-persist/integration/react'
@@ -10,6 +10,7 @@ import './index.css'
 import { AppContent, AppProviders } from './App.jsx'
 import { ensureBlogDocumentTitle, getBlogSeoForPathname } from './features/info/pages/blog/blogMetadata.js'
 import { stripPrerenderedDuplicateMetadata } from './shared/utils/stripPrerenderedDuplicateMetadata.js'
+import { removeStaleSuspenseStreamingShells } from './shared/utils/removeStaleSuspenseStreamingShells.js'
 
 const prerenderedBlogMeta = getBlogSeoForPathname(window.location.pathname)
 if (prerenderedBlogMeta) {
@@ -54,32 +55,30 @@ const app = (
   </StrictMode>
 );
 
-// SEO routes are emitted as complete HTML during the production build. Hydrate
-// that markup instead of replacing it, so crawlers and visitors see the same
-// route-specific document before and after JavaScript starts.
+// SEO routes ship complete HTML from the production build. Crawlers keep that
+// response; the client mounts a single React tree on prerendered pages.
+const clientRootOptions = {
+  onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
+    if (import.meta.env.DEV) {
+      console.warn('Uncaught error', error, errorInfo?.componentStack);
+    }
+  }),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler((error, errorInfo) => {
+    if (import.meta.env.DEV) {
+      console.warn('Hydration recoverable error:', error, errorInfo?.componentStack);
+    }
+  }),
+};
+
 if (isPrerendered) {
   stripPrerenderedDuplicateMetadata();
-  hydrateRoot(root, app, {
-    onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
-      if (import.meta.env.DEV) {
-        console.warn('Uncaught error', error, errorInfo?.componentStack);
-      }
-    }),
-    onCaughtError: Sentry.reactErrorHandler(),
-    onRecoverableError: Sentry.reactErrorHandler((error, errorInfo) => {
-      if (import.meta.env.DEV) {
-        console.warn('Hydration recoverable error:', error, errorInfo?.componentStack);
-      }
-    }),
+  // Prerender HTML is normalized flat markup; hydrateRoot against Suspense streaming
+  // output can leave a duplicate route tree in the DOM. Mount once for a single tree.
+  createRoot(root, clientRootOptions).render(app);
+  queueMicrotask(() => {
+    removeStaleSuspenseStreamingShells();
   });
 } else {
-  createRoot(root, {
-    onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
-      if (import.meta.env.DEV) {
-        console.warn('Uncaught error', error, errorInfo?.componentStack);
-      }
-    }),
-    onCaughtError: Sentry.reactErrorHandler(),
-    onRecoverableError: Sentry.reactErrorHandler(),
-  }).render(app);
+  createRoot(root, clientRootOptions).render(app);
 }

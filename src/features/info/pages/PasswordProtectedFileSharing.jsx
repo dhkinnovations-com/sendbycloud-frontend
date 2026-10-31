@@ -103,10 +103,10 @@ const PasswordProtectedFileSharing = () => {
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "Can I add a password to any file delivery?",
+                "name": "Can I password-protect a delivery link?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes, you can apply a custom password to your delivery links to ensure only authorized recipients can view or download the files."
+                  "text": "You can add a password to supported delivery links. Recipients need the correct password to access a protected delivery."
                 }
               },
               {
@@ -114,7 +114,7 @@ const PasswordProtectedFileSharing = () => {
                 "name": "How does the recipient enter the password?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "When a recipient opens the protected delivery link, they are prompted to enter the password before any file names, previews, or download options are revealed."
+                  "text": "They open the protected delivery link and enter the password provided by the sender to access the delivery."
                 }
               },
               {
@@ -152,7 +152,7 @@ const PasswordProtectedFileSharing = () => {
               Password Protected <em className="italic text-[#2e3d8e] font-semibold pr-2">File Sharing</em>
             </motion.h1>
             <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-              Keep your sensitive files safe. Add custom passwords to your delivery links so only authorized recipients can view and download your work. Guest free transfer: up to 7GB with 3-day expiry. Registered free transfer: up to 30GB with 7-day expiry.
+              Add a password to your delivery link so recipients need the correct password to access your work. Guest free transfer: up to 7GB with 3-day expiry. Registered free transfer: up to 30GB with 7-day expiry.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a href="/" onClick={() => window.plausible && window.plausible('password_page_primary_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
@@ -160,7 +160,7 @@ const PasswordProtectedFileSharing = () => {
               </a>
             </motion.div>
             <motion.div variants={itemVariants} className="mt-8 text-sm text-slate-500 dark:text-[#8b92b3] flex flex-wrap justify-center gap-4">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> End-to-end access control</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Password-protected links</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Hidden file contents</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Activity tracking</span>
             </motion.div>
@@ -173,7 +173,7 @@ const PasswordProtectedFileSharing = () => {
             <motion.div variants={itemVariants} className="mb-12">
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1] mb-4">Protect Your Sensitive Deliveries</h2>
               <p className="text-[17px] text-slate-600 dark:text-[#8b92b3] max-w-[750px] mx-auto">
-                When sharing confidential client documents, unreleased creative work, or personal data, a public link isn't enough. Password protection ensures your files remain hidden from unauthorized viewers, giving you confidence when delivering important assets online.
+                When sharing client documents or unreleased creative work, a password adds an access check to the delivery link. Share the link and password only with your intended recipients.
               </p>
             </motion.div>
           </motion.div>
@@ -186,7 +186,7 @@ const PasswordProtectedFileSharing = () => {
               <motion.div variants={itemVariants}>
                 <h3 className="text-3xl font-bold mb-4">How Recipients Unlock the Delivery</h3>
                 <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-6">
-                  When a recipient clicks your delivery link, they won't see file names, previews, or download options. Instead, they are presented with a secure prompt to enter the password. Only after successful authentication is the delivery content revealed.
+                  When a recipient opens a password-protected delivery link, they are prompted to enter the password before accessing the delivery.
                 </p>
               </motion.div>
               <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative">
@@ -199,9 +199,9 @@ const PasswordProtectedFileSharing = () => {
                 <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Secure file preview after successful password authentication" lazy className="w-full h-full" />
               </motion.div>
               <motion.div variants={itemVariants} className="order-1 md:order-2">
-                <h3 className="text-3xl font-bold mb-4">Full Preview After Access</h3>
+                <h3 className="text-3xl font-bold mb-4">Preview Supported Files After Access</h3>
                 <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
-                  Once authorized, recipients experience the full professional delivery interface. They can preview supported images, documents, and media directly in their browser before deciding to download the files.
+                  After entering the correct password, recipients can preview supported files in their browser. Downloads depend on the sender&apos;s delivery settings.
                 </p>
               </motion.div>
             </div>
@@ -212,14 +212,14 @@ const PasswordProtectedFileSharing = () => {
         <section className="py-20 md:py-28 px-5 bg-white dark:bg-zinc-900/50">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
             <div className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Combine Controls for Maximum Security</h2>
-              <p className="text-[17px] text-slate-600 dark:text-[#8b92b3] max-w-[700px] mx-auto mt-4">Passwords are just the beginning. Layer additional security measures for complete control.</p>
+              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Combine Delivery Controls</h2>
+              <p className="text-[17px] text-slate-600 dark:text-[#8b92b3] max-w-[700px] mx-auto mt-4">Use the available expiry and download settings to match the delivery to your project.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {[
-                { icon: <Clock className="w-6 h-6" />, title: "Link Expiry", desc: "Set the link to expire automatically after a set period, ensuring files aren't available indefinitely." },
-                { icon: <Download className="w-6 h-6" />, title: "One-Time Download", desc: "Restrict access so the files can only be downloaded once, preventing unauthorized sharing." },
-                { icon: <Activity className="w-6 h-6" />, title: "Activity Tracking", desc: "Monitor exactly when your protected link was accessed and downloaded by the recipient." }
+                { icon: <Clock className="w-6 h-6" />, title: "Link Expiry", desc: "Set an expiry period to limit how long recipients can access the delivery link." },
+                { icon: <Download className="w-6 h-6" />, title: "One-Time Download", desc: "Use the one-time download setting for a limited-download handoff. It does not prevent recipients from sharing copies they have already downloaded." },
+                { icon: <Activity className="w-6 h-6" />, title: "Activity Tracking", desc: "See recorded view and download activity for the protected delivery." }
               ].map((feature, idx) => (
                 <motion.div key={idx} variants={itemVariants} className="bg-slate-50 dark:bg-zinc-950 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
                   <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
@@ -258,12 +258,12 @@ const PasswordProtectedFileSharing = () => {
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
               <FAQItem 
-                question="Can I add a password to any file delivery?" 
-                answer="Yes, you can apply a custom password to your delivery links to ensure only authorized recipients can view or download the files." 
+                question="Can I password-protect a delivery link?" 
+                answer="You can add a password to supported delivery links. Recipients need the correct password to access a protected delivery." 
               />
               <FAQItem 
                 question="How does the recipient enter the password?" 
-                answer="When a recipient opens the protected delivery link, they are prompted to enter the password before any file names, previews, or download options are revealed." 
+                answer="They open the protected delivery link and enter the password provided by the sender to access the delivery." 
               />
               <FAQItem 
                 question="Can I combine password protection with other controls?" 
@@ -284,7 +284,7 @@ const PasswordProtectedFileSharing = () => {
               Create a Controlled Delivery
             </motion.h2>
             <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
-              Share your files securely with password protection, expiry limits, and real-time activity tracking.
+              Share your files with password protection, expiry settings and visible delivery activity.
             </motion.p>
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <a href="/" onClick={() => window.plausible && window.plausible('password_page_footer_cta')} className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all">

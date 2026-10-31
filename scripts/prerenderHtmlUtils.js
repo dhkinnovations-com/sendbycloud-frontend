@@ -10,6 +10,63 @@ export function markManagedHeadTags(html) {
     );
 }
 
+/** Find index of closing </div> for the div that opens at openTagEnd (content start). */
+function findMatchingCloseDiv(html, contentStart) {
+  let depth = 1;
+  let i = contentStart;
+  while (i < html.length) {
+    const nextOpen = html.indexOf('<div', i);
+    const nextClose = html.indexOf('</div>', i);
+    if (nextClose === -1) {
+      return -1;
+    }
+    if (nextOpen !== -1 && nextOpen < nextClose) {
+      depth += 1;
+      i = nextOpen + 4;
+    } else {
+      depth -= 1;
+      if (depth === 0) {
+        return nextClose;
+      }
+      i = nextClose + 6;
+    }
+  }
+  return -1;
+}
+
+/**
+ * React 19 Suspense streaming leaves a visible fallback plus `<div hidden id="S:N">`
+ * resolved content. For static prerender HTML, unwrap the hidden shell and drop the
+ * loading fallback so crawlers and hydrateRoot see one flat route body.
+ */
+export function normalizeSuspenseStreamingHtml(html) {
+  let body = String(html ?? '');
+
+  body = body.replace(
+    /<div\b[^>]*\baria-busy="true"[^>]*\baria-label="Loading"[^>]*>[\s\S]*?<\/div>/gi,
+    ''
+  );
+
+  let guard = 0;
+  while (guard++ < 24) {
+    const openMatch = body.match(/<div\b[^>]*\bhidden\b[^>]*\bid="S:\d+"[^>]*>/i);
+    if (!openMatch || openMatch.index == null) {
+      break;
+    }
+    const startIdx = openMatch.index;
+    const openTag = openMatch[0];
+    const contentStart = startIdx + openTag.length;
+    const closeIdx = findMatchingCloseDiv(body, contentStart);
+    if (closeIdx === -1) {
+      break;
+    }
+    const inner = body.slice(contentStart, closeIdx);
+    body = body.slice(0, startIdx) + inner + body.slice(closeIdx + 6);
+  }
+
+  return body;
+}
+
 export function partitionSeoTagsFromAppHtml(html) {
   const headParts = [];
   let body = String(html ?? '');
@@ -32,6 +89,8 @@ export function partitionSeoTagsFromAppHtml(html) {
     .replace(/<script>\$RB=[\s\S]*?<\/script>/g, '')
     .replace(/<script>requestAnimationFrame\(function\(\)\{\$RT=performance\.now\(\)\}\);?<\/script>/g, '')
     .replace(/<\/div><script>\$RB=[\s\S]*$/g, '</div>');
+
+  body = normalizeSuspenseStreamingHtml(body);
 
   return { headParts, body };
 }
@@ -71,6 +130,8 @@ export function assertRouteShellCounts(html, route, expected) {
     breadcrumbList: countMatches(html, /"@type"\s*:\s*"BreadcrumbList"/g),
     faqPage: countMatches(html, /"@type"\s*:\s*"FAQPage"/g),
     clientRenderFallback: countMatches(html, /Switched to client rendering/gi),
+    suspenseHiddenShell: countMatches(html, /<div hidden id="S:\d+"/g),
+    routeLoadingFallback: countMatches(html, /aria-busy="true"[^>]*aria-label="Loading"/g),
   };
 
   for (const [key, wanted] of Object.entries(expected)) {

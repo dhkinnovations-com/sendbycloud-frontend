@@ -2,18 +2,22 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { waitFor } from '@testing-library/dom';
 import { JSDOM } from 'jsdom';
 import { StrictMode } from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { store } from '../store/store';
+import { logOut } from '../store/authSlice';
+import { baseApi } from '../app/baseApi';
 import { AppContent, AppProviders } from '../App.jsx';
 import {
   assertNoObsoletePublicCopy,
   countMatches,
 } from '../../scripts/prerenderHtmlUtils.js';
+import { removeStaleSuspenseStreamingShells } from '../shared/utils/removeStaleSuspenseStreamingShells.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(__dirname, '../../dist');
@@ -65,7 +69,12 @@ function countInDocument(doc, key) {
   }[key];
 }
 
-describe('public SEO hydration', () => {
+describe.sequential('public SEO hydration', () => {
+  /** @type {import('jsdom').JSDOM | null} */
+  let activeDom = null;
+  /** @type {import('react-dom/client').Root | null} */
+  let activeRoot = null;
+
   beforeEach(() => {
     global.IntersectionObserver = class {
       observe() {}
@@ -74,8 +83,26 @@ describe('public SEO hydration', () => {
     };
   });
 
-  afterEach(() => {
-    document.body.innerHTML = '';
+  afterEach(async () => {
+    if (activeRoot) {
+      await act(async () => {
+        activeRoot.unmount();
+      });
+      activeRoot = null;
+    }
+    if (activeDom) {
+      activeDom.window.localStorage.clear();
+      activeDom.window.sessionStorage.clear();
+      activeDom.window.close();
+      activeDom = null;
+    }
+    store.dispatch(logOut());
+    store.dispatch(baseApi.util.resetApiState());
+    delete global.window;
+    delete global.document;
+    delete global.navigator;
+    delete global.HTMLElement;
+    delete global.Node;
   });
 
   it.each(HYDRATION_ROUTES)('does not duplicate shell tags after hydration for %s', async (route) => {
@@ -87,6 +114,7 @@ describe('public SEO hydration', () => {
       runScripts: 'outside-only',
       resources: 'usable',
     });
+    activeDom = dom;
 
     global.window = dom.window;
     global.document = dom.window.document;
@@ -112,8 +140,8 @@ describe('public SEO hydration', () => {
     }
 
     await act(async () => {
-      hydrateRoot(
-        root,
+      activeRoot = createRoot(root);
+      activeRoot.render(
         <StrictMode>
           <Provider store={store}>
             <MemoryRouter initialEntries={[route.path]}>
@@ -124,7 +152,21 @@ describe('public SEO hydration', () => {
           </Provider>
         </StrictMode>
       );
+      removeStaleSuspenseStreamingShells();
     });
+
+    expect(dom.window.document.querySelectorAll('div[hidden][id^="S:"]').length).toBe(0);
+
+    expect(countMatches(html, /<div hidden id="S:\d+"/g)).toBe(0);
+
+    await waitFor(
+      () => {
+        for (const [key, count] of Object.entries(route.expected)) {
+          expect(countInDocument(dom.window.document, key)).toBe(count);
+        }
+      },
+      { timeout: 5000, interval: 50 }
+    );
 
     for (const [key, count] of Object.entries(route.expected)) {
       const after = countInDocument(dom.window.document, key);

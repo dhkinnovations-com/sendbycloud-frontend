@@ -167,6 +167,7 @@ export const AppContent = () => {
 
 
   const isDevSubdomain = typeof window !== 'undefined' && ['test.', 'prarthna.', 'nuts.', 'backend.'].some(sub => window.location.hostname.includes(sub));
+  const isSsrPrerender = typeof globalThis !== 'undefined' && globalThis.__SEND_BY_CLOUD_SSR__;
 
   return (
     <div className="w-full min-h-screen relative font-sans transition-colors duration-300 dark:bg-zinc-950 bg-white">
@@ -176,7 +177,7 @@ export const AppContent = () => {
         </Helmet>
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
-      <Suspense fallback={<RouteFallback />}>
+      <Suspense fallback={isSsrPrerender ? null : <RouteFallback />}>
         <BlogRouteSeo />
         <SentryRoutes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
