@@ -2,6 +2,9 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import * as Sentry from '@sentry/react';
+
+const SentryRoutes = Sentry.withSentryReactRouterV6Routing(Routes);
 import { useDispatch, useSelector } from 'react-redux';
 import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
@@ -175,7 +178,7 @@ export const AppContent = () => {
       <Navbar onMenuToggle={setIsNavOpen} />
       <Suspense fallback={<RouteFallback />}>
         <BlogRouteSeo />
-        <Routes>
+        <SentryRoutes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
@@ -226,7 +229,7 @@ export const AppContent = () => {
           <Route path="/404-not-found" element={<NotFound />} />
           <Route path="/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="*" element={<NotFound />} />
-        </Routes>
+        </SentryRoutes>
       </Suspense>
       {privacyReady && (
         <Suspense fallback={null}>

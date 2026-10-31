@@ -1,3 +1,5 @@
+import './instrument.js'
+import * as Sentry from '@sentry/react'
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -58,13 +60,26 @@ const app = (
 if (isPrerendered) {
   stripPrerenderedDuplicateMetadata();
   hydrateRoot(root, app, {
-    // Avoid console.error here — Lighthouse Best Practices flags logged errors.
-    onRecoverableError(error) {
+    onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
       if (import.meta.env.DEV) {
-        console.warn('Hydration recoverable error:', error);
+        console.warn('Uncaught error', error, errorInfo?.componentStack);
       }
-    },
+    }),
+    onCaughtError: Sentry.reactErrorHandler(),
+    onRecoverableError: Sentry.reactErrorHandler((error, errorInfo) => {
+      if (import.meta.env.DEV) {
+        console.warn('Hydration recoverable error:', error, errorInfo?.componentStack);
+      }
+    }),
   });
 } else {
-  createRoot(root).render(app);
+  createRoot(root, {
+    onUncaughtError: Sentry.reactErrorHandler((error, errorInfo) => {
+      if (import.meta.env.DEV) {
+        console.warn('Uncaught error', error, errorInfo?.componentStack);
+      }
+    }),
+    onCaughtError: Sentry.reactErrorHandler(),
+    onRecoverableError: Sentry.reactErrorHandler(),
+  }).render(app);
 }

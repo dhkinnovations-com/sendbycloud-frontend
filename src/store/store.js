@@ -1,4 +1,5 @@
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
+import * as Sentry from "@sentry/react";
 import { baseApi } from "../app/baseApi";
 import authReducer from "./authSlice";
 import { persistReducer, persistStore, createTransform } from "redux-persist";
@@ -62,12 +63,16 @@ const persistConfig = {
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
 
+const sentryReduxEnhancer = Sentry.createReduxEnhancer();
+
 export const store = configureStore({
   reducer: persistedReducer,
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: false,
     }).concat(baseApi.middleware),
+  enhancers: (getDefaultEnhancers) =>
+    getDefaultEnhancers().concat(sentryReduxEnhancer),
 });
 
 export const persistor = persistStore(store);
