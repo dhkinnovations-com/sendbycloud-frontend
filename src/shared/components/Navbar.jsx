@@ -222,6 +222,15 @@ const Navbar = ({ onMenuToggle }) => {
             : 'text-white/90 hover:text-white hover:bg-white/10'
         }`;
 
+    const authPillClass = (path, { ctaWhenIdle = false } = {}) => {
+        const selected =
+            isActive(path) || (ctaWhenIdle && !isLoginPage && !isRegisterPage && path === '/register');
+        return `flex items-center h-9 px-4 lg:px-5 rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${selected
+            ? 'text-white bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)]'
+            : 'text-white/90 hover:text-white hover:bg-white/10'
+            }`;
+    };
+
     return (
         <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isTransparentNavbar
             ? 'bg-white dark:bg-zinc-950 border-b border-gray-100 dark:border-zinc-900 md:bg-transparent md:border-none md:dark:bg-transparent md:dark:border-transparent'
@@ -338,18 +347,12 @@ const Navbar = ({ onMenuToggle }) => {
                             </Link>
 
                             <div className={`hidden md:flex ${pillTrack} gap-0.5`}>
-                                <Link
-                                    to="/login"
-                                    className={`flex items-center h-9 px-4 lg:px-5 rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive('/login')
-                                        ? 'text-white bg-[var(--sbc-primary-600)]'
-                                        : 'text-white/90 hover:text-white hover:bg-white/10'
-                                        }`}
-                                >
+                                <Link to="/login" className={authPillClass('/login')}>
                                     Sign in
                                 </Link>
                                 <Link
                                     to="/register"
-                                    className="flex items-center h-9 px-4 lg:px-[1.35rem] rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap text-white bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] transition-colors duration-200"
+                                    className={`${authPillClass('/register', { ctaWhenIdle: true })} lg:px-[1.35rem]`}
                                 >
                                     Sign up
                                 </Link>
