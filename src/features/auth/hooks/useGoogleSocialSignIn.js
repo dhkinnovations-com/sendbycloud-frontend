@@ -1,0 +1,135 @@
+import { useCallback } from 'react';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import {
+    GoogleAuthProvider,
+    signInWithCredential,
+    signInWithPopup,
+} from 'firebase/auth';
+import { auth, googleProvider } from '../../../../firebase';
+import { baseApi } from '../../../app/baseApi';
+import { setCredentials } from '../../../store/authSlice';
+import {
+    useSignInWithGoogleMutation,
+    useUpdateProfilePictureMutation,
+} from '../api/auth';
+import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
+
+/**
+ * Shared Google sign-in: Firebase (popup or One Tap credential) → backend signupwithgoogle.
+ */
+export function useGoogleSocialSignIn() {
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const [signInWithGoogle] = useSignInWithGoogleMutation();
+    const [updateProfilePicture] = useUpdateProfilePictureMutation();
+
+    const completeSession = useCallback(
+        async (userData, firebaseUser = null) => {
+            const token = userData?.token || userData?.user?.token;
+            if (token) window.localStorage.setItem('token', token);
+
+            const name =
+                userData?.user?.name ||
+                userData?.name ||
+                firebaseUser?.displayName ||
+                '';
+            if (name) window.localStorage.setItem('name', name);
+
+            const profileImage = resolveProfileImageUrl(userData, firebaseUser);
+            if (profileImage) {
+                window.localStorage.setItem('profileImage', profileImage);
+                window.localStorage.setItem('profilePicture', profileImage);
+            }
+
+            dispatch(baseApi.util.resetApiState());
+            dispatch(
+                setCredentials({
+                    token,
+                    user: {
+                        ...(userData?.user || userData || {}),
+                        name,
+                        profileImage,
+                        profilePicture: profileImage,
+                    },
+                }),
+            );
+
+            if (profileImage) {
+                try {
+                    await updateProfilePicture({
+                        profilePicture: profileImage,
+                        publicUrl: profileImage,
+                    }).unwrap();
+                } catch {
+                    // Non-blocking
+                }
+            }
+
+            navigate('/');
+        },
+        [dispatch, navigate, updateProfilePicture],
+    );
+
+    const finalizeFirebaseUser = useCallback(
+        async (firebaseUser, extraBody = {}) => {
+            const idToken = await firebaseUser.getIdToken();
+            const photoURL =
+                firebaseUser.photoURL ||
+                firebaseUser.providerData?.[0]?.photoURL ||
+                '';
+
+            const userData = await signInWithGoogle({
+                idToken,
+                photoURL,
+                profilePicture: photoURL,
+                profileImage: photoURL,
+                ...extraBody,
+            }).unwrap();
+
+            if (userData.isTwoFactorRequired) {
+                const email = firebaseUser.email || '';
+                if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+                    navigate('/login', {
+                        replace: true,
+                        state: {
+                            email,
+                            twoFactorRequired: true,
+                        },
+                    });
+                }
+                return { twoFactor: true, email };
+            }
+
+            await completeSession(userData, firebaseUser);
+            return { success: true };
+        },
+        [completeSession, navigate, signInWithGoogle],
+    );
+
+    const signInWithGoogleCredential = useCallback(
+        async (googleJwt, extraBody = {}) => {
+            const credential = GoogleAuthProvider.credential(googleJwt);
+            const result = await signInWithCredential(auth, credential);
+            if (!result.user) {
+                throw new Error('Google sign-in returned no user');
+            }
+            return finalizeFirebaseUser(result.user, extraBody);
+        },
+        [finalizeFirebaseUser],
+    );
+
+    const signInWithGooglePopup = useCallback(async () => {
+        const result = await signInWithPopup(auth, googleProvider);
+        if (!result.user) {
+            return null;
+        }
+        return finalizeFirebaseUser(result.user);
+    }, [finalizeFirebaseUser]);
+
+    return {
+        completeSession,
+        signInWithGoogleCredential,
+        signInWithGooglePopup,
+    };
+}

@@ -1,28 +1,23 @@
 /* eslint-disable */
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft, Shield } from 'lucide-react';
-import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { setCredentials } from '../../../store/authSlice';
-import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
-import { signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../../../../firebase';
 import {
     useLoginMutation,
-    useSignInWithGoogleMutation,
     useVerify2faLoginMutation,
-    useUpdateProfilePictureMutation
 } from '../api/auth';
+import { useGoogleSocialSignIn } from '../hooks/useGoogleSocialSignIn';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 const Login = () => {
-    const dispatch = useDispatch();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { completeSession, signInWithGooglePopup } = useGoogleSocialSignIn();
     const [showPass, setShowPass]           = useState(false);
     const [email, setEmail]                 = useState('');
     const [password, setPassword]           = useState('');
@@ -30,14 +25,20 @@ const Login = () => {
     const [isSocialLoading, setIsSocialLoading] = useState(false);
 
     const [login,          { isLoading: isLoginLoading }]  = useLoginMutation();
-    const [signInWithGoogle, { isLoading: isGoogleLoading }] = useSignInWithGoogleMutation();
     const [verify2fa,      { isLoading: isVerifyLoading }] = useVerify2faLoginMutation();
-    const [updateProfilePicture] = useUpdateProfilePictureMutation();
 
     const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
     const [otp,       setOtp]       = useState('');
     const [otpVals,   setOtpVals]   = useState(Array(6).fill(''));
     const [timeLeft,  setTimeLeft]  = useState(0);
+
+    useEffect(() => {
+        if (location.state?.twoFactorRequired && location.state?.email) {
+            setEmail(location.state.email);
+            setIsTwoFactorRequired(true);
+            navigate('.', { replace: true, state: {} });
+        }
+    }, [location.state, navigate]);
 
     // ── OTP countdown ──────────────────────────────────────────────────────
     useEffect(() => {
@@ -89,96 +90,14 @@ const Login = () => {
         }
     };
 
-    const resolveProfileImageUrl = (result, firebaseUser = null) => (
-        firebaseUser?.photoURL ||
-        firebaseUser?.providerData?.[0]?.photoURL ||
-        result?.user?.profilePicture ||
-        result?.user?.profileImage ||
-        result?.user?.avatar ||
-        result?.user?.photoURL ||
-        result?.user?.picture ||
-        result?.user?.image ||
-        result?.user?.imageUrl ||
-        result?.user?.user?.profilePicture ||
-        result?.user?.user?.profileImage ||
-        result?.user?.user?.avatar ||
-        result?.user?.user?.photoURL ||
-        result?.user?.user?.picture ||
-        result?.user?.user?.image ||
-        result?.user?.user?.imageUrl ||
-        result?.profilePicture ||
-        result?.profileImage ||
-        result?.avatar ||
-        result?.photoURL ||
-        result?.picture ||
-        result?.image ||
-        result?.imageUrl ||
-        ''
-    );
-
-    const completeLogin = async (userData, firebaseUser = null) => {
-        try {
-            const token = userData?.token || userData?.user?.token;
-            if (token) window.localStorage.setItem('token', token);
-
-            const name = userData?.user?.name || userData?.name || firebaseUser?.displayName || '';
-            if (name) window.localStorage.setItem('name', name);
-
-            const profileImage = resolveProfileImageUrl(userData, firebaseUser);
-            if (profileImage) {
-                window.localStorage.setItem('profileImage', profileImage);
-                window.localStorage.setItem('profilePicture', profileImage);
-            }
-
-            dispatch(baseApi.util.resetApiState());
-            dispatch(setCredentials({
-                token,
-                user: {
-                    ...(userData?.user || userData || {}),
-                    name,
-                    profileImage,
-                    profilePicture: profileImage,
-                },
-            }));
-
-            // If we have a Google profile image, save to backend DB so it persists across sessions
-            if (profileImage) {
-                try {
-                    await updateProfilePicture({
-                        profilePicture: profileImage,
-                        publicUrl: profileImage,
-                    }).unwrap();
-                } catch {
-                    // Non-blocking
-                }
-            }
-
-            navigate('/');
-        } catch (err) {
-            console.error('Login completion error:', err);
-        }
-    };
-
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
         try {
-            const result = await signInWithPopup(auth, googleProvider);
-            if (result.user) {
-                const idToken  = await result.user.getIdToken();
-                const photoURL = result.user.photoURL || result.user.providerData?.[0]?.photoURL || '';
-                const userData = await signInWithGoogle({
-                    idToken,
-                    photoURL,
-                    profilePicture: photoURL,
-                    profileImage: photoURL,
-                }).unwrap();
-                if (userData.isTwoFactorRequired) {
-                    setEmail(result.user.email);
-                    setIsTwoFactorRequired(true);
-                    return;
-                }
-                await completeLogin(userData, result.user);
+            const result = await signInWithGooglePopup();
+            if (result?.twoFactor && result.email) {
+                setEmail(result.email);
+                setIsTwoFactorRequired(true);
             }
         } catch (err) {
             console.error('Google Sign-In Error:', err);
@@ -199,7 +118,7 @@ const Login = () => {
                 setIsTwoFactorRequired(true);
                 return;
             }
-            completeLogin(userData);
+            completeSession(userData);
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.data?.message || err?.error || 'Login failed. Please check your credentials.');
         }
@@ -215,7 +134,7 @@ const Login = () => {
         }
         try {
             const userData = await verify2fa({ email, otp: finalOtp }).unwrap();
-            completeLogin(userData);
+            completeSession(userData);
         } catch (err) {
             if (err?.data?.msg?.includes('not enabled')) {
                 setIsTwoFactorRequired(false);
@@ -312,11 +231,11 @@ const Login = () => {
                         className="sbc-auth-btn-google"
                         type="button"
                         onClick={handleGoogleSignIn}
-                        disabled={isSocialLoading || isGoogleLoading}
+                        disabled={isSocialLoading}
                         style={{ marginBottom: 20 }}
                     >
                         <GoogleIcon />
-                        {(isSocialLoading || isGoogleLoading) ? 'Connecting…' : 'Continue with Google'}
+                        {isSocialLoading ? 'Connecting…' : 'Continue with Google'}
                     </button>
 
                     {errorMsg && errorBox}
