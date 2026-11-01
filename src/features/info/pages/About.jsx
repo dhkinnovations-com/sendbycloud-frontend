@@ -88,7 +88,7 @@ const About = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-start">
               <motion.div variants={containerVariants} className="flex flex-col gap-6">
                 <motion.p variants={itemVariants} className="text-[15.5px] text-slate-600 dark:text-[#8b92b3] leading-[1.9]">
-                  Founded in 2025, we were built on a single belief: file delivery could be so much more than moving files from one place to another. We set out to create an experience where sending your work feels as considered and intentional as the work itself.
+                  Launched in 2026, we were built on a single belief: file delivery could be so much more than moving files from one place to another. We set out to create an experience where sending your work feels as considered and intentional as the work itself.
                 </motion.p>
                 <motion.p variants={itemVariants} className="text-[15.5px] text-slate-600 dark:text-[#8b92b3] leading-[1.9]">
                   From the very first version to where we are today, our guiding principle has stayed constant: make powerful cloud infrastructure feel human, accessible, and professional — for anyone who relies on us to move their work forward.
@@ -103,8 +103,8 @@ const About = () => {
 
                 <motion.div variants={containerVariants} className="flex flex-col">
                   <motion.div variants={itemVariants} className="flex gap-5 items-baseline py-4 border-t border-b border-slate-200 dark:border-white/10">
-                    <span className="text-[11px] font-semibold text-[#2e3d8e] dark:text-blue-400 min-w-[38px] tabular-nums tracking-wider uppercase">2025</span>
-                    <span className="text-[13.5px] text-slate-600 dark:text-[#8b92b3] leading-[1.65]">Built by a small team who believed file delivery deserved its own dedicated platform, created with one purpose — to make file delivery better.</span>
+                    <span className="text-[11px] font-semibold text-[#2e3d8e] dark:text-blue-400 min-w-[38px] tabular-nums tracking-wider uppercase">2026</span>
+                    <span className="text-[13.5px] text-slate-600 dark:text-[#8b92b3] leading-[1.65]">SendByCloud launched as a dedicated file delivery platform — built to make sending and receiving work feel professional.</span>
                   </motion.div>
                   <motion.div variants={itemVariants} className="flex gap-5 items-baseline py-4 border-b border-slate-200 dark:border-white/10">
                     <span className="text-[11px] font-semibold text-[#2e3d8e] dark:text-blue-400 min-w-[38px] tabular-nums tracking-wider uppercase">Now</span>
@@ -175,7 +175,7 @@ const About = () => {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Preview &amp; Stream</p>
-                <p className="text-[15px] text-slate-600 dark:text-[#8b92b3] leading-[1.6]">Preview files before downloading. Watch videos directly in the browser.</p>
+                <p className="text-[15px] text-slate-600 dark:text-[#8b92b3] leading-[1.6]">Preview supported files before downloading. Watch supported videos directly in the browser.</p>
               </motion.div>
 
               {/* Pillar 3 */}
@@ -185,6 +185,7 @@ const About = () => {
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Collaborate</p>
                 <p className="text-[15px] text-slate-600 dark:text-[#8b92b3] leading-[1.6]">Timestamped video comments and feedback in one thread.</p>
+                <span className="inline-block mt-3 px-2.5 py-1 text-[11px] font-medium text-orange-500 bg-orange-50 dark:text-[#ff6b2b] dark:bg-[rgba(255,107,43,0.12)] rounded-full">Coming soon</span>
               </motion.div>
 
               {/* Pillar 4 */}
@@ -193,7 +194,7 @@ const About = () => {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
                 </div>
                 <p className="text-[19px] font-bold text-slate-900 dark:text-white mb-2">Track</p>
-                <p className="text-[15px] text-slate-600 dark:text-[#8b92b3] leading-[1.6]">Know when your files are viewed, downloaded, and commented on, the moment it happens.</p>
+                <p className="text-[15px] text-slate-600 dark:text-[#8b92b3] leading-[1.6]">See recorded view and download activity for your deliveries.</p>
               </motion.div>
 
               {/* Pillar 5 */}

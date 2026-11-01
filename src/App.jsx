@@ -13,6 +13,7 @@ import ProtectedRoute from './shared/components/ProtectedRoute';
 import PublicRoute from './shared/components/PublicRoute';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
+import FeedbackFloatingButton from './shared/components/FeedbackFloatingButton';
 
 // Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
 // Suspense fallback={null} produced a blank dark viewport on first mobile visit.
@@ -237,6 +238,7 @@ export const AppContent = () => {
           <PrivacyBanner />
         </Suspense>
       )}
+      <FeedbackFloatingButton />
     </div>
   );
 };

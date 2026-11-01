@@ -13,10 +13,7 @@ import {
     motion,
     AnimatePresence,
 } from 'framer-motion';
-import {
-    X,
-    MessageSquare
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 
 // Hooks
@@ -52,7 +49,6 @@ import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
-import FeedbackModal from '../components/FeedbackModal';
 import GuestUpsellModal from '../components/GuestUpsellModal';
 import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
@@ -204,7 +200,6 @@ const Home = () => {
     const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
-    const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
     // Sync read so first paint (and SSR) can show the terms gate without waiting on useEffect.
     // Default false on the server so prerendered HTML includes the LCP terms card for first visits.
     const [hasAgreed, setHasAgreed] = useState(() => {
@@ -1138,34 +1133,6 @@ const Home = () => {
                             )}
                         </motion.div>
                     </main>
-
-                    {!isPreviewOpen && (
-                        <div className="hidden sm:flex fixed bottom-6 right-6 z-[200] flex-col items-end pointer-events-none">
-                            <AnimatePresence>
-                                {isFeedbackModalOpen && (
-                                    <motion.div
-                                        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                                        className="mb-4 w-[340px] pointer-events-auto origin-bottom-right"
-                                    >
-                                        <FeedbackModal isOpen={true} onClose={() => setIsFeedbackModalOpen(false)} />
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-
-                            <motion.button
-                                type="button"
-                                onClick={() => setIsFeedbackModalOpen(!isFeedbackModalOpen)}
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                                className="h-12 px-5 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-full flex items-center justify-center gap-2 shadow-2xl transition-colors pointer-events-auto font-bold"
-                            >
-                                {isFeedbackModalOpen ? <X className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
-                                <span>{isFeedbackModalOpen ? 'Close' : 'Feedback'}</span>
-                            </motion.button>
-                        </div>
-                    )}
 
                     <PreviewModal
                         isOpen={isPreviewOpen}

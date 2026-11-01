@@ -23,9 +23,6 @@ if (dsn) {
         matchRoutes,
       }),
       Sentry.replayIntegration(),
-      Sentry.feedbackIntegration({
-        colorScheme: 'system',
-      }),
     ],
     tracesSampleRate: isProd ? 0.2 : 1.0,
     tracePropagationTargets: [
