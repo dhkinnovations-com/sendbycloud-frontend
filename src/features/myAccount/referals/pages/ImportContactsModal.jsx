@@ -1,7 +1,20 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, CheckCircle2, ShieldCheck, Upload, AlertCircle } from 'lucide-react';
-import { GoogleIcon } from '../../../auth/components/AuthLayout';
+import { X, FileText, CheckCircle2, AlertCircle, Download } from 'lucide-react';
+
+const SAMPLE_CSV = `Name,Email,Group
+Jane Doe,jane@example.com,Client
+John Smith,john@example.com,Client`;
+
+const downloadSampleCSV = () => {
+    const blob = new Blob([SAMPLE_CSV], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'sendbycloud-contacts-sample.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
+};
 
 export const parseContactsCSV = (text) => {
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -20,7 +33,7 @@ export const parseContactsCSV = (text) => {
         
         let name = '';
         let email = '';
-        let group = 'New Contact';
+        let group = 'Client';
 
         // Check which part looks like an email
         const emailIndex = parts.findIndex(p => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p));
@@ -40,7 +53,7 @@ export const parseContactsCSV = (text) => {
                 id: `csv-${Date.now()}-${idx}-${Math.random().toString(36).substr(2, 4)}`,
                 name: name || email.split('@')[0],
                 email,
-                group: group || 'New Contact',
+                group: group || 'Client',
                 lastActivity: 'Imported',
             });
         }
@@ -49,19 +62,37 @@ export const parseContactsCSV = (text) => {
 };
 
 const ImportContactsModal = ({ isOpen, onClose, onImport, target = 'contacts' }) => {
-    const [step, setStep] = useState(1); // 1: Choose method, 2: Upload CSV / Review, 3: Google auth simulation, 4: Done
-    const [isDragging, setIsDragging] = useState(false);
+    const [step, setStep] = useState(1); // 1: Upload CSV, 2: Review, 3: Done
     const [parsedData, setParsedData] = useState([]);
     const [errorMsg, setErrorMsg] = useState('');
-    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef(null);
 
     const resetState = () => {
         setStep(1);
-        setIsDragging(false);
         setParsedData([]);
         setErrorMsg('');
-        setIsGoogleLoading(false);
+        setIsDragging(false);
+    };
+
+    const onDragOver = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(true);
+    };
+
+    const onDragLeave = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+    };
+
+    const onDrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleFileProcess(file);
     };
 
     const handleClose = () => {
@@ -95,27 +126,10 @@ const ImportContactsModal = ({ isOpen, onClose, onImport, target = 'contacts' })
         reader.readAsText(file);
     };
 
-    const handleGoogleConnect = () => {
-        setIsGoogleLoading(true);
-        setErrorMsg('');
-        // Simulating Google People / Contacts fetch
-        setTimeout(() => {
-            setIsGoogleLoading(false);
-            const mockGoogleContacts = [
-                { id: `g-1-${Date.now()}`, name: 'Alex Johnson', email: 'alex.j@gmail.test', group: 'Client', lastActivity: 'Imported' },
-                { id: `g-2-${Date.now()}`, name: 'Chloe Bennett', email: 'chloe.b@design.test', group: 'Team', lastActivity: 'Imported' },
-                { id: `g-3-${Date.now()}`, name: 'Marcus Vance', email: 'marcus@vance.test', group: 'Vendor', lastActivity: 'Imported' },
-                { id: `g-4-${Date.now()}`, name: 'Elena Rostova', email: 'elena@creative.test', group: 'Personal', lastActivity: 'Imported' },
-            ];
-            setParsedData(mockGoogleContacts);
-            setStep(2);
-        }, 1000);
-    };
-
     const handleConfirmImport = () => {
         if (!parsedData.length) return;
         onImport(parsedData);
-        setStep(4);
+        setStep(3);
         setTimeout(() => {
             handleClose();
         }, 1200);
@@ -146,7 +160,7 @@ const ImportContactsModal = ({ isOpen, onClose, onImport, target = 'contacts' })
                         <div className="flex items-start justify-between gap-4 mb-2">
                             <div>
                                 <span className="text-[12px] font-semibold text-gray-400">
-                                    Step {step} of 4
+                                    Step {step} of 3
                                 </span>
                                 <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white mt-1">
                                     {target === 'referrals' ? 'Import contacts for referrals' : 'Import contacts'}
@@ -161,7 +175,7 @@ const ImportContactsModal = ({ isOpen, onClose, onImport, target = 'contacts' })
                         </div>
 
                         <p className="text-sm text-gray-400 leading-relaxed mb-6">
-                            Add people from a CSV file or Google Contacts. Nothing will be sent until you review and confirm.
+                            Add people from a CSV file. Nothing will be sent until you review and confirm.
                         </p>
 
                         {errorMsg && (
@@ -174,71 +188,53 @@ const ImportContactsModal = ({ isOpen, onClose, onImport, target = 'contacts' })
                         {/* Step 1: Choose source */}
                         {step === 1 && (
                             <div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                                    {/* Upload CSV Tile */}
-                                    <div
-                                        onClick={() => fileInputRef.current?.click()}
-                                        className="bg-[#181a20] hover:bg-[#1f222a] border border-white/10 hover:border-blue-500/40 rounded-2xl p-5 flex flex-col items-center text-center justify-between transition-all cursor-pointer group"
-                                    >
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept=".csv,text/csv"
-                                            className="hidden"
-                                            onChange={(e) => {
-                                                if (e.target.files?.[0]) handleFileProcess(e.target.files[0]);
-                                            }}
+                                <input
+                                    id="sbc-import-contacts-csv"
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept=".csv,text/csv"
+                                    className="sr-only"
+                                    onChange={(e) => {
+                                        if (e.target.files?.[0]) handleFileProcess(e.target.files[0]);
+                                        e.target.value = '';
+                                    }}
+                                />
+
+                                <div
+                                    onDragOver={onDragOver}
+                                    onDragLeave={onDragLeave}
+                                    onDrop={onDrop}
+                                    className={`w-full rounded-xl border border-dashed px-6 py-10 sm:py-12 transition-colors ${
+                                        isDragging
+                                            ? 'border-blue-500/60 bg-blue-500/[0.06]'
+                                            : 'border-gray-600/70 bg-[#12151c]'
+                                    }`}
+                                >
+                                    <div className="flex flex-col items-center text-center max-w-sm mx-auto">
+                                        <FileText
+                                            className={`w-9 h-9 mb-4 stroke-[1.25] ${
+                                                isDragging ? 'text-blue-400' : 'text-gray-500'
+                                            }`}
+                                            aria-hidden
                                         />
-                                        <div className="w-14 h-14 rounded-2xl bg-white/5 group-hover:bg-blue-600/20 flex items-center justify-center text-gray-300 group-hover:text-blue-400 transition-colors mb-4">
-                                            <FileText className="w-7 h-7" />
-                                        </div>
-                                        <h4 className="font-bold text-base text-white mb-1.5">Upload CSV</h4>
-                                        <p className="text-xs text-gray-400 mb-5 leading-normal">
-                                            Choose a .csv file from your device.
+                                        <p className="text-base font-semibold text-white tracking-tight">
+                                            Drag and drop your CSV file here
                                         </p>
-                                        <button
-                                            type="button"
-                                            className="w-full py-2.5 rounded-xl bg-blue-600 group-hover:bg-blue-500 text-white font-bold text-xs transition-colors"
+                                        <p className="mt-3 mb-5 text-sm text-gray-500">or</p>
+                                        <label
+                                            htmlFor="sbc-import-contacts-csv"
+                                            className="inline-flex w-full max-w-[320px] cursor-pointer items-center justify-center rounded-full bg-[#2563eb] px-6 py-3 text-sm font-bold text-white shadow-md shadow-blue-600/20 transition-colors hover:bg-[#1d4ed8]"
                                         >
                                             Choose CSV file
-                                        </button>
-                                    </div>
-
-                                    {/* Google Contacts Tile */}
-                                    <div
-                                        onClick={handleGoogleConnect}
-                                        className="bg-[#181a20] hover:bg-[#1f222a] border border-white/10 hover:border-blue-500/40 rounded-2xl p-5 flex flex-col items-center text-center justify-between transition-all cursor-pointer group"
-                                    >
-                                        <div className="w-14 h-14 rounded-2xl bg-white/5 group-hover:bg-blue-600/20 flex items-center justify-center mb-4">
-                                            <div className="scale-125">
-                                                <GoogleIcon />
-                                            </div>
-                                        </div>
-                                        <h4 className="font-bold text-base text-white mb-1.5">Google Contacts</h4>
-                                        <p className="text-xs text-gray-400 mb-5 leading-normal">
-                                            Connect Google and choose the people you want to invite.
-                                        </p>
+                                        </label>
                                         <button
                                             type="button"
-                                            disabled={isGoogleLoading}
-                                            className="w-full py-2.5 rounded-xl bg-blue-600 group-hover:bg-blue-500 text-white font-bold text-xs transition-colors disabled:opacity-60"
+                                            onClick={downloadSampleCSV}
+                                            className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-[#3b82f6] hover:text-[#60a5fa] underline underline-offset-[3px]"
                                         >
-                                            {isGoogleLoading ? 'Connecting…' : 'Continue with Google'}
+                                            <Download className="w-4 h-4 shrink-0" aria-hidden />
+                                            Download sample CSV
                                         </button>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-white/5">
-                                    <button
-                                        type="button"
-                                        onClick={handleClose}
-                                        className="text-xs font-semibold text-blue-400 hover:text-blue-300 cursor-pointer self-start sm:self-auto"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <div className="flex items-center gap-2 text-xs text-gray-400 font-medium">
-                                        <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                                        <span>You'll review imported contacts before invitations are sent.</span>
                                     </div>
                                 </div>
                             </div>
@@ -293,8 +289,8 @@ const ImportContactsModal = ({ isOpen, onClose, onImport, target = 'contacts' })
                             </div>
                         )}
 
-                        {/* Step 4: Success confirmation */}
-                        {step === 4 && (
+                        {/* Step 3: Success confirmation */}
+                        {step === 3 && (
                             <div className="py-8 flex flex-col items-center justify-center text-center">
                                 <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
                                     <CheckCircle2 className="w-9 h-9" />
