@@ -26,6 +26,7 @@ const LinkTransferForm = ({
     onViewOnlyUpsell,
     canPlanExpiry = false,
     planPeriodEndLabel = null,
+    infinityHint = null,
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -124,6 +125,7 @@ const LinkTransferForm = ({
                     isAuthenticated={isAuthenticated}
                     canPlanExpiry={canPlanExpiry}
                     planPeriodEndLabel={planPeriodEndLabel}
+                    infinityHint={infinityHint}
                     onExpiryWarning={onExpiryWarning}
                     layoutId="expiry-pill-link"
                 />

@@ -37,6 +37,27 @@ const teamApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["Team", "User"],
     }),
+    suspendTeamMember: builder.mutation({
+      query: (memberId) => ({
+        url: `${team_url}/members/${memberId}/suspend`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Team", "User"],
+    }),
+    unsuspendTeamMember: builder.mutation({
+      query: (memberId) => ({
+        url: `${team_url}/members/${memberId}/unsuspend`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Team", "User"],
+    }),
+    resendTeamMemberInvite: builder.mutation({
+      query: (memberId) => ({
+        url: `${team_url}/members/${memberId}/resend-invite`,
+        method: "POST",
+      }),
+      invalidatesTags: ["Team"],
+    }),
     leaveTeam: builder.mutation({
       query: () => ({
         url: `${team_url}/leave`,
@@ -65,6 +86,9 @@ export const {
   useInviteTeamMemberMutation,
   useAcceptTeamInviteMutation,
   useRemoveTeamMemberMutation,
+  useSuspendTeamMemberMutation,
+  useUnsuspendTeamMemberMutation,
+  useResendTeamMemberInviteMutation,
   useLeaveTeamMutation,
   useGetWorkspacesQuery,
   useCreateWorkspaceMutation,

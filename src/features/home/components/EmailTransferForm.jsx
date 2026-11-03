@@ -38,6 +38,7 @@ const EmailTransferForm = ({
     onViewOnlyUpsell,
     canPlanExpiry = false,
     planPeriodEndLabel = null,
+    infinityHint = null,
 }) => {
     const [showPassword, setShowPassword] = useState(false);
     const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -250,6 +251,7 @@ const EmailTransferForm = ({
                     isAuthenticated={isAuthenticated}
                     canPlanExpiry={canPlanExpiry}
                     planPeriodEndLabel={planPeriodEndLabel}
+                    infinityHint={infinityHint}
                     onExpiryWarning={onExpiryWarning}
                     layoutId="expiry-pill-email"
                 />

@@ -37,6 +37,7 @@ import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import {
     userQualifiesForExtendedLinkExpiry,
+    buildExtendedLinkExpiryHint,
     formatPlanPeriodEnd,
 } from '../../../shared/utils/planLinkExpiry';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
@@ -329,6 +330,10 @@ const Home = () => {
     const planPeriodEndLabel = useMemo(
         () => formatPlanPeriodEnd(whoamiData?.user?.currentPeriodEnd),
         [whoamiData?.user?.currentPeriodEnd]
+    );
+    const linkExpiryInfinityHint = useMemo(
+        () => buildExtendedLinkExpiryHint(whoamiData?.user),
+        [whoamiData?.user]
     );
 
     useEffect(() => {
@@ -1082,6 +1087,7 @@ const Home = () => {
                                                     }}
                                                     canPlanExpiry={canPlanExpiry}
                                                     planPeriodEndLabel={planPeriodEndLabel}
+                                                    infinityHint={linkExpiryInfinityHint}
                                                 />
                                             )}
 
@@ -1112,6 +1118,7 @@ const Home = () => {
                                                     }}
                                                     canPlanExpiry={canPlanExpiry}
                                                     planPeriodEndLabel={planPeriodEndLabel}
+                                                    infinityHint={linkExpiryInfinityHint}
                                                 />
                                             )}
                                         </div>

@@ -9,6 +9,7 @@ const TransferExpirySelector = ({
   isAuthenticated,
   canPlanExpiry,
   planPeriodEndLabel,
+  infinityHint: infinityHintProp,
   onExpiryWarning,
   layoutId,
 }) => {
@@ -28,9 +29,10 @@ const TransferExpirySelector = ({
   };
 
   const infinityHint =
-    planPeriodEndLabel != null
+    infinityHintProp ??
+    (planPeriodEndLabel != null
       ? `Link active until your plan renews (${planPeriodEndLabel})`
-      : "Link active until your current billing period ends";
+      : "Link active until your current billing period ends");
 
   return (
     <div className="mt-1">

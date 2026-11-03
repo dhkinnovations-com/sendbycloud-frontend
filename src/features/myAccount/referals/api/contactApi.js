@@ -14,7 +14,32 @@ const contactApi = baseApi.injectEndpoints({
                     limit: params.limit || 50,
                 },
             }),
-            providesTags: ["Contacts"],
+            providesTags: ["Contacts", "ContactTags"],
+        }),
+
+        getContactTags: builder.query({
+            query: () => ({
+                url: `${contacts_url}/tags`,
+                method: "GET",
+            }),
+            providesTags: ["ContactTags"],
+        }),
+
+        createContactTag: builder.mutation({
+            query: (body) => ({
+                url: `${contacts_url}/tags`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["ContactTags", "Contacts"],
+        }),
+
+        deleteContactTag: builder.mutation({
+            query: (tagId) => ({
+                url: `${contacts_url}/tags/${tagId}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["ContactTags", "Contacts"],
         }),
 
         addContact: builder.mutation({
@@ -56,6 +81,9 @@ const contactApi = baseApi.injectEndpoints({
 
 export const {
     useGetContactsQuery,
+    useGetContactTagsQuery,
+    useCreateContactTagMutation,
+    useDeleteContactTagMutation,
     useAddContactMutation,
     useUpdateContactMutation,
     useDeleteContactMutation,

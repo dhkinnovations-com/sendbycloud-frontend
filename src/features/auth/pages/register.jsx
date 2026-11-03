@@ -64,7 +64,8 @@ const Register = () => {
     const nextAfterAuth = sanitizeAuthNext(searchParams.get('next') || '');
     const teamInviteFromNext = extractInviteTokenFromNext(nextAfterAuth);
     const isTeamInviteFlow = Boolean(teamInviteFromNext) || isTeamInviteNext(nextAfterAuth);
-    const lockInviteEmail = Boolean(isTeamInviteFlow && initialEmail);
+    const hasInviteContext = isTeamInviteFlow || Boolean(referralCodeFromUrl);
+    const lockInviteEmail = Boolean(hasInviteContext && initialEmail);
 
     const [showPass,  setShowPass]  = useState(false);
     const [name,      setName]      = useState(initialName);
@@ -154,9 +155,10 @@ const Register = () => {
             const result = await signInWithPopup(auth, googleProvider);
             if (result.user) {
                 const googleEmail = (result.user.email || '').trim().toLowerCase();
-                if (lockInviteEmail && initialEmail && googleEmail !== initialEmail) {
+                const lockedEmail = lockInviteEmail ? (email || initialEmail).trim().toLowerCase() : '';
+                if (lockedEmail && googleEmail !== lockedEmail) {
                     setErrorMsg(
-                        `Use the invited email (${initialEmail}) or sign up with email and password instead.`
+                        `Use the invited email (${lockedEmail}) or sign up with email and password instead.`
                     );
                     setIsSocialLoading(false);
                     return;
@@ -437,12 +439,26 @@ const Register = () => {
                                     className="sbc-auth-input no-icon"
                                     type="email"
                                     value={email}
-                                    onChange={e => setEmail(e.target.value.toLowerCase())}
+                                    onChange={(e) => {
+                                        if (lockInviteEmail) return;
+                                        setEmail(e.target.value.toLowerCase());
+                                    }}
                                     readOnly={lockInviteEmail}
                                     aria-readonly={lockInviteEmail}
+                                    autoComplete={lockInviteEmail ? 'email' : 'username'}
                                     placeholder="john@co.com"
                                     required
+                                    style={lockInviteEmail ? {
+                                        cursor: 'not-allowed',
+                                        opacity: 0.85,
+                                        background: 'var(--sbc-fbg)',
+                                    } : undefined}
                                 />
+                                {lockInviteEmail && (
+                                    <p style={{ margin: '6px 0 0', fontSize: 11.5, fontWeight: 600, color: 'var(--sbc-muted)' }}>
+                                        This email is fixed to the address that received your invitation.
+                                    </p>
+                                )}
                             </div>
                         </div>
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -14,6 +15,10 @@ import {
     LogOut,
     UsersRound,
     HardDrive,
+    MoreVertical,
+    Ban,
+    RotateCcw,
+    Send,
 } from 'lucide-react';
 import Toast from '../../../shared/components/Toast';
 import { formatBytes } from '../../../shared/utils/formatBytes';
@@ -22,9 +27,14 @@ import {
     useGetTeamOverviewQuery,
     useInviteTeamMemberMutation,
     useRemoveTeamMemberMutation,
+    useSuspendTeamMemberMutation,
+    useUnsuspendTeamMemberMutation,
+    useResendTeamMemberInviteMutation,
     useLeaveTeamMutation,
 } from '../api/teamApi';
 import { teamJoinPath } from '../../../shared/utils/teamInviteFlow';
+
+const MEMBER_ACTIONS_MENU_WIDTH = 192;
 
 const initials = (name, email) => {
     const base = (name || email || '?').trim();
@@ -52,6 +62,14 @@ const memberStatusBadge = (status) => {
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/50">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Active
+            </span>
+        );
+    }
+    if (s === 'suspended') {
+        return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/30 dark:text-red-400 dark:border-red-900/40">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                Suspended
             </span>
         );
     }
@@ -84,12 +102,64 @@ const SubUsersTab = () => {
 
     const [inviteMember, { isLoading: inviting }] = useInviteTeamMemberMutation();
     const [removeMember, { isLoading: removing }] = useRemoveTeamMemberMutation();
+    const [suspendMember, { isLoading: suspending }] = useSuspendTeamMemberMutation();
+    const [unsuspendMember, { isLoading: unsuspending }] = useUnsuspendTeamMemberMutation();
+    const [resendInvite, { isLoading: resending }] = useResendTeamMemberInviteMutation();
     const [leaveTeam, { isLoading: leaving }] = useLeaveTeamMutation();
 
     const [toast, setToast] = useState(null);
     const [showInviteModal, setShowInviteModal] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [inviteEmail, setInviteEmail] = useState('');
+    const [memberActionsMenu, setMemberActionsMenu] = useState(null);
+    const [actionMemberId, setActionMemberId] = useState(null);
+
+    useEffect(() => {
+        if (!memberActionsMenu) return undefined;
+        const close = () => setMemberActionsMenu(null);
+        const onPointerDown = (e) => {
+            const menuEl = document.getElementById('team-member-actions-menu');
+            if (menuEl?.contains(e.target)) return;
+            if (e.target.closest('[data-team-member-actions-trigger]')) return;
+            close();
+        };
+        window.addEventListener('resize', close);
+        window.addEventListener('scroll', close, true);
+        document.addEventListener('mousedown', onPointerDown);
+        return () => {
+            window.removeEventListener('resize', close);
+            window.removeEventListener('scroll', close, true);
+            document.removeEventListener('mousedown', onPointerDown);
+        };
+    }, [memberActionsMenu]);
+
+    const memberActionBusy = removing || suspending || unsuspending || resending;
+
+    const toggleMemberActionsMenu = (event, row) => {
+        event.stopPropagation();
+        if (memberActionsMenu?.rowKey === row.key) {
+            setMemberActionsMenu(null);
+            return;
+        }
+        const rect = event.currentTarget.getBoundingClientRect();
+        const margin = 8;
+        let left = rect.right - MEMBER_ACTIONS_MENU_WIDTH;
+        left = Math.max(margin, Math.min(left, window.innerWidth - MEMBER_ACTIONS_MENU_WIDTH - margin));
+        let top = rect.bottom + 6;
+        const menuHeightEstimate = 160;
+        if (top + menuHeightEstimate > window.innerHeight - margin) {
+            top = Math.max(margin, rect.top - menuHeightEstimate - 6);
+        }
+        setMemberActionsMenu({
+            rowKey: row.key,
+            memberId: row.memberId,
+            status: row.status,
+            top,
+            left,
+        });
+    };
+
+    const closeMemberActionsMenu = () => setMemberActionsMenu(null);
 
     const handleInvite = async () => {
         const email = inviteEmail.trim();
@@ -109,13 +179,60 @@ const SubUsersTab = () => {
     };
 
     const handleRemove = async (memberId) => {
-        if (!window.confirm('Remove this member from your team?')) return;
+        if (!window.confirm('Remove this member from your team? They will lose access to the shared pool.')) return;
+        setActionMemberId(memberId);
+        closeMemberActionsMenu();
         try {
             await removeMember(memberId).unwrap();
             setToast({ type: 'success', message: 'Member removed' });
             refetch();
         } catch (err) {
             setToast({ type: 'error', message: err?.data?.msg || 'Remove failed' });
+        } finally {
+            setActionMemberId(null);
+        }
+    };
+
+    const handleSuspend = async (memberId) => {
+        if (!window.confirm('Suspend this member? They will lose team access until you restore them.')) return;
+        setActionMemberId(memberId);
+        closeMemberActionsMenu();
+        try {
+            await suspendMember(memberId).unwrap();
+            setToast({ type: 'success', message: 'Member suspended' });
+            refetch();
+        } catch (err) {
+            setToast({ type: 'error', message: err?.data?.msg || 'Suspend failed' });
+        } finally {
+            setActionMemberId(null);
+        }
+    };
+
+    const handleUnsuspend = async (memberId) => {
+        setActionMemberId(memberId);
+        closeMemberActionsMenu();
+        try {
+            await unsuspendMember(memberId).unwrap();
+            setToast({ type: 'success', message: 'Member restored' });
+            refetch();
+        } catch (err) {
+            setToast({ type: 'error', message: err?.data?.msg || 'Restore failed' });
+        } finally {
+            setActionMemberId(null);
+        }
+    };
+
+    const handleResendInvite = async (memberId) => {
+        setActionMemberId(memberId);
+        closeMemberActionsMenu();
+        try {
+            const res = await resendInvite(memberId).unwrap();
+            setToast({ type: 'success', message: res.msg || 'Invitation resent' });
+            refetch();
+        } catch (err) {
+            setToast({ type: 'error', message: err?.data?.msg || 'Resend failed' });
+        } finally {
+            setActionMemberId(null);
         }
     };
 
@@ -480,7 +597,7 @@ const SubUsersTab = () => {
                 </section>
             </div>
 
-            <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden">
+            <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
                 <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h2 className="text-base font-black text-gray-900 dark:text-white">Team members</h2>
                     {teamTableRows.length > 3 && (
@@ -497,7 +614,7 @@ const SubUsersTab = () => {
                     )}
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto overflow-y-visible">
                     <table className="w-full min-w-[640px] text-left">
                         <thead>
                             <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/50">
@@ -534,7 +651,7 @@ const SubUsersTab = () => {
                                 filteredTableRows.map((row) => (
                                     <tr
                                         key={row.key}
-                                        className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/30 transition-colors"
+                                        className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/30 transition-colors relative"
                                     >
                                         <td className="px-5 sm:px-6 py-4">
                                             <div className="flex items-center gap-3 min-w-0">
@@ -563,16 +680,22 @@ const SubUsersTab = () => {
                                             {formatBytes(row.storageUsed || 0)}
                                         </td>
                                         {canInvite && (
-                                            <td className="px-5 sm:px-6 py-4 text-right">
+                                            <td className="px-5 sm:px-6 py-4 text-right relative overflow-visible">
                                                 {!row.isOwner && row.memberId && (
                                                     <button
                                                         type="button"
-                                                        disabled={removing}
-                                                        onClick={() => handleRemove(row.memberId)}
-                                                        className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-500/10"
-                                                        aria-label="Remove member"
+                                                        data-team-member-actions-trigger
+                                                        disabled={memberActionBusy && actionMemberId === row.memberId}
+                                                        onClick={(e) => toggleMemberActionsMenu(e, row)}
+                                                        className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800"
+                                                        aria-label="Member actions"
+                                                        aria-expanded={memberActionsMenu?.rowKey === row.key}
                                                     >
-                                                        <Trash2 className="w-4 h-4" />
+                                                        {memberActionBusy && actionMemberId === row.memberId ? (
+                                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                                        ) : (
+                                                            <MoreVertical className="w-4 h-4" />
+                                                        )}
                                                     </button>
                                                 )}
                                             </td>
@@ -600,6 +723,73 @@ const SubUsersTab = () => {
                     </div>
                 )}
             </section>
+
+            {memberActionsMenu &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    (() => {
+                        const memberStatus = String(memberActionsMenu.status || 'pending').toLowerCase();
+                        const isPendingInvite = memberStatus === 'pending';
+                        const { memberId, top, left } = memberActionsMenu;
+                        return (
+                            <div
+                                id="team-member-actions-menu"
+                                role="menu"
+                                className="fixed z-[2000] w-48 rounded-xl border border-slate-200 dark:border-zinc-600 bg-white dark:bg-zinc-900 shadow-2xl py-1.5 text-left"
+                                style={{ top, left, width: MEMBER_ACTIONS_MENU_WIDTH }}
+                                onMouseDown={(e) => e.stopPropagation()}
+                            >
+                                {isPendingInvite ? (
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => handleResendInvite(memberId)}
+                                        className="w-full px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2"
+                                    >
+                                        <Send className="w-3.5 h-3.5 text-[#2b3a8c] dark:text-blue-400" />
+                                        Send invite
+                                    </button>
+                                ) : (
+                                    <>
+                                        {memberStatus === 'active' && (
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={() => handleSuspend(memberId)}
+                                                className="w-full px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2"
+                                            >
+                                                <Ban className="w-3.5 h-3.5 text-amber-600" />
+                                                Suspend
+                                            </button>
+                                        )}
+                                        {memberStatus === 'suspended' && (
+                                            <button
+                                                type="button"
+                                                role="menuitem"
+                                                onClick={() => handleUnsuspend(memberId)}
+                                                className="w-full px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-2"
+                                            >
+                                                <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                                                Restore access
+                                            </button>
+                                        )}
+                                        <div className="my-1 border-t border-slate-100 dark:border-zinc-800" />
+                                        <button
+                                            type="button"
+                                            role="menuitem"
+                                            onClick={() => handleRemove(memberId)}
+                                            className="w-full px-3 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            Delete from team
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        );
+                    })(),
+                    document.body
+                )}
 
             <AnimatePresence>
                 {showInviteModal && (

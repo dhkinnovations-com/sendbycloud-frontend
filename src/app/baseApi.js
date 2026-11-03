@@ -132,6 +132,7 @@ export const baseApi = createApi({
     "Received",
     "Bg",
     "Contacts",
+    "ContactTags",
     "Referrals",
     "ReferralInvites",
     "Subscription",

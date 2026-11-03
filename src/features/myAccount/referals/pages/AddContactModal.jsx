@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, User, Mail, Tag, AlertCircle, Loader2 } from 'lucide-react';
 
-const AddContactModal = ({ isOpen, onClose, onAdd, initialData = null, isLoading = false }) => {
+const AddContactModal = ({ isOpen, onClose, onAdd, initialData = null, isLoading = false, tags = [] }) => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [group, setGroup] = useState('CLIENT');
@@ -132,11 +132,11 @@ const AddContactModal = ({ isOpen, onClose, onAdd, initialData = null, isLoading
                                         onChange={(e) => setGroup(e.target.value)}
                                         className="w-full pl-10 pr-4 py-2.5 bg-[#181a20] border border-white/10 focus:border-blue-500 rounded-xl text-sm text-white outline-none cursor-pointer"
                                     >
-                                        <option value="CLIENT">Client</option>
-                                        <option value="TEAM">Team</option>
-                                        <option value="VENDOR">Vendor</option>
-                                        <option value="PERSONAL">Personal</option>
-                                        <option value="NEW CONTACT">New Contact</option>
+                                        {(tags.length ? tags : [{ slug: 'CLIENT', name: 'Client' }]).map((tag) => (
+                                            <option key={tag.slug} value={tag.slug}>
+                                                {tag.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
                             </div>
