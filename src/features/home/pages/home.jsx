@@ -17,7 +17,7 @@ import { X } from 'lucide-react';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 
 // Hooks
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL } from '../../../app/constant';
 import {
@@ -29,6 +29,8 @@ import {
     useVerifyOTPMutation
 } from '../api/OTP';
 import { useWhoamiQuery } from '../../auth/api/auth';
+import { syncProfileImageToClient } from '../../auth/utils/syncProfileImageToClient';
+import { updateCurrentUser } from '../../../store/authSlice';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
@@ -54,6 +56,54 @@ import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
 import NotFound from '../../../shared/pages/NotFound';
+
+const desktopPromoDismissKey = (transferId) => `sbc_desktop_promo_dismiss_${transferId}`;
+
+const getTransferFiles = (transferData) => {
+    if (!transferData) return [];
+    return transferData.files?.length
+        ? transferData.files
+        : transferData.transferDetails?.files || [];
+};
+
+/** True when recipient download view has transfer payload and can show DownloadCard. */
+const isTransferDownloadViewReady = ({
+    transferId,
+    transferData,
+    isFetchingTransfer,
+    transferError,
+    isPasswordVerified,
+    isPollingTransfer,
+    isPollingDownload,
+    isDownloadStarted,
+}) => {
+    if (!transferId || isFetchingTransfer || !transferData) return false;
+    if (isDownloadStarted || isPollingDownload) return false;
+    if (transferData.isProtected && !isPasswordVerified) return false;
+    if (isPollingTransfer) return false;
+
+    const status = transferData.transferDetails?.status || transferData.status;
+    if (status === 'destroyed' || transferError?.status === 410) return false;
+
+    return getTransferFiles(transferData).length > 0;
+};
+
+const isDesktopAppAutoCatchActive = async () => {
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 600);
+        const res = await fetch('http://127.0.0.1:19999/status', {
+            method: 'GET',
+            signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) return false;
+        const data = await res.json();
+        return Boolean(data?.autoCatchEnabled);
+    } catch {
+        return false;
+    }
+};
 
 
 // Utilities
@@ -307,6 +357,7 @@ const Home = () => {
         }
     };
 
+    const dispatch = useDispatch();
     const isAuthenticated = useSelector(selectIsAuthenticated);
     const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
     const [otpSending, setOtpSending] = useState(false);
@@ -335,14 +386,10 @@ const Home = () => {
 
     useEffect(() => {
         if (whoamiData?.user) {
-            const userPic = whoamiData.user.profilePicture || whoamiData.user.profileImage || whoamiData.user.photoURL;
-            if (userPic) {
-                localStorage.setItem('profileImage', userPic);
-                localStorage.setItem('profilePicture', userPic);
-            }
+            syncProfileImageToClient(whoamiData.user, { dispatch, updateCurrentUser });
             localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
         }
-    }, [whoamiData]);
+    }, [whoamiData, dispatch]);
 
     const [sendOTP] = useSendOTPMutation();
     const [verifyOTP] = useVerifyOTPMutation();
@@ -430,18 +477,78 @@ const Home = () => {
     useEffect(() => {
         if (transferId && !isDownloadingRef.current) {
             getDownloadDetails({ id: transferId });
-
-            // Show desktop promo after a short delay when landing on download page (desktop only)
-            const timer = setTimeout(() => {
-                if (window.innerWidth >= 768) {
-                    setIsDesktopPromoOpen(true);
-                }
-            }, 3000);
-            return () => clearTimeout(timer);
-        } else if (!transferId) {
-            setIsDesktopPromoOpen(false);
         }
     }, [transferId, getDownloadDetails]);
+
+    const handleCloseDesktopPromo = useCallback(() => {
+        if (transferId && typeof window !== 'undefined') {
+            try {
+                window.sessionStorage.setItem(desktopPromoDismissKey(transferId), '1');
+            } catch {
+                /* ignore */
+            }
+        }
+        setIsDesktopPromoOpen(false);
+    }, [transferId]);
+
+    useEffect(() => {
+        if (!transferId) {
+            setIsDesktopPromoOpen(false);
+            return undefined;
+        }
+
+        if (typeof window !== 'undefined') {
+            try {
+                if (window.sessionStorage.getItem(desktopPromoDismissKey(transferId)) === '1') {
+                    setIsDesktopPromoOpen(false);
+                    return undefined;
+                }
+            } catch {
+                /* ignore */
+            }
+        }
+
+        const ready = isTransferDownloadViewReady({
+            transferId,
+            transferData,
+            isFetchingTransfer,
+            transferError,
+            isPasswordVerified,
+            isPollingTransfer,
+            isPollingDownload,
+            isDownloadStarted,
+        });
+
+        if (!ready) {
+            setIsDesktopPromoOpen(false);
+            return undefined;
+        }
+
+        let cancelled = false;
+        const timer = window.setTimeout(async () => {
+            if (cancelled || typeof window === 'undefined') return;
+            if (window.innerWidth < 768) return;
+
+            const hasDesktopAutoCatch = await isDesktopAppAutoCatchActive();
+            if (cancelled || hasDesktopAutoCatch) return;
+
+            setIsDesktopPromoOpen(true);
+        }, 500);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [
+        transferId,
+        transferData,
+        isFetchingTransfer,
+        transferError,
+        isPasswordVerified,
+        isPollingTransfer,
+        isPollingDownload,
+        isDownloadStarted,
+    ]);
 
     const {
         startDownload
@@ -1129,7 +1236,7 @@ const Home = () => {
                             </div>
                             <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
                             {transferId && (
-                                <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
+                                <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={handleCloseDesktopPromo} />
                             )}
                         </motion.div>
                     </main>

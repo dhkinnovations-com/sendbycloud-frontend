@@ -26,6 +26,7 @@ import {
     useDisconnectGoogleDriveMutation
 } from '../../auth/api/auth';
 import { useProfileImage } from '../../auth/hooks/useProfileImage';
+import { syncProfileImageToClient } from '../../auth/utils/syncProfileImageToClient';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
 import Toast from '../../../shared/components/Toast';
@@ -374,14 +375,11 @@ const SettingsTab = () => {
                     /* noop */
                 }
             }
-            if (profileUrl && typeof window !== 'undefined') {
-                window.localStorage.setItem('profileImage', profileUrl);
-            }
             if (profileUrl) {
-                dispatch(updateCurrentUser({
-                    profileImage: profileUrl,
-                    profilePicture: profileUrl,
-                }));
+                syncProfileImageToClient(
+                    { profilePicture: profileUrl, profileImage: profileUrl },
+                    { dispatch, updateCurrentUser },
+                );
             }
             showToast('Profile picture updated successfully!', 'success');
         } catch (err) {

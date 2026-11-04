@@ -179,7 +179,7 @@ export const AppContent = () => {
         </Helmet>
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
-      <GoogleOneTap privacyReady={privacyReady} />
+      <GoogleOneTap />
       <Suspense fallback={isSsrPrerender ? null : <RouteFallback />}>
         <BlogRouteSeo />
         <SentryRoutes>

@@ -1,7 +1,9 @@
 /* eslint-disable */
 import {
     useState,
-    useEffect
+    useEffect,
+    useRef,
+    useCallback,
 } from 'react';
 import { useUpload } from '../context/UploadContext';
 import {
@@ -19,8 +21,10 @@ import {
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
-import { selectCurrentUser, logOut } from '../../store/authSlice';
+import { selectCurrentUser, logOut, updateCurrentUser } from '../../store/authSlice';
 import { persistor } from '../../store/store';
+import { useWhoamiQuery } from '../../features/auth/api/auth';
+import { syncProfileImageToClient } from '../../features/auth/utils/syncProfileImageToClient';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
@@ -38,8 +42,33 @@ const Navbar = ({ onMenuToggle }) => {
     const { isUploading, uploadProgress } = useUpload() || {};
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
+    const userMenuCloseTimerRef = useRef(null);
     const [isImageLoaded, setIsImageLoaded] = useState(false);
     const [imageError, setImageError] = useState(false);
+
+    const openUserMenu = useCallback(() => {
+        if (userMenuCloseTimerRef.current) {
+            clearTimeout(userMenuCloseTimerRef.current);
+            userMenuCloseTimerRef.current = null;
+        }
+        setIsUserDropdownOpen(true);
+    }, []);
+
+    const scheduleCloseUserMenu = useCallback(() => {
+        if (userMenuCloseTimerRef.current) {
+            clearTimeout(userMenuCloseTimerRef.current);
+        }
+        userMenuCloseTimerRef.current = setTimeout(() => {
+            setIsUserDropdownOpen(false);
+            userMenuCloseTimerRef.current = null;
+        }, 220);
+    }, []);
+
+    useEffect(() => () => {
+        if (userMenuCloseTimerRef.current) {
+            clearTimeout(userMenuCloseTimerRef.current);
+        }
+    }, []);
 
     const location = useLocation();
     const dispatch = useDispatch();
@@ -89,7 +118,10 @@ const Navbar = ({ onMenuToggle }) => {
             if (!raw) continue;
             try {
                 const parsed = JSON.parse(raw);
-                const authState = parsed?.auth ?? parsed;
+                let authState = parsed?.auth ?? parsed;
+                if (typeof authState === 'string') {
+                    authState = JSON.parse(authState);
+                }
                 if (authState && typeof authState === 'object') return authState;
             } catch {
             }
@@ -99,16 +131,24 @@ const Navbar = ({ onMenuToggle }) => {
 
     const token = useSelector((state) => state.auth.token);
     const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
+    const { data: whoamiData } = useWhoamiQuery(undefined, { skip: !isAuthenticated });
     const persistedAuth = getPersistedAuthState();
     const hasTokenInLocalStorage = isAuthenticated;
     const profileImageUrl = getProfileImageUrl();
     const displayName = nameFromLocalStorageKey || currentUser?.name || currentUser?.user?.name || 'User';
 
     useEffect(() => {
+        if (whoamiData?.user) {
+            syncProfileImageToClient(whoamiData.user, { dispatch, updateCurrentUser });
+        }
+    }, [whoamiData, dispatch]);
+
+    useEffect(() => {
         if (profileImageUrl && typeof window !== 'undefined') {
             const currentStored = window.localStorage.getItem('profileImage');
             if (currentStored !== profileImageUrl) {
                 window.localStorage.setItem('profileImage', profileImageUrl);
+                window.localStorage.setItem('profilePicture', profileImageUrl);
             }
         }
     }, [profileImageUrl]);
@@ -360,9 +400,9 @@ const Navbar = ({ onMenuToggle }) => {
                         </>
                     ) : (
                         <div
-                            className="relative flex items-center h-12"
-                            onMouseEnter={() => setIsUserDropdownOpen(true)}
-                            onMouseLeave={() => setIsUserDropdownOpen(false)}
+                            className="relative flex items-center min-h-12"
+                            onMouseEnter={openUserMenu}
+                            onMouseLeave={scheduleCloseUserMenu}
                         >
                             <div className={`flex cursor-pointer items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:border md:border-white/[0.08] md:bg-[#131316] md:px-2.5 md:shadow-[0_4px_24px_rgba(0,0,0,0.35)] group`}>
                                 <div
@@ -398,13 +438,16 @@ const Navbar = ({ onMenuToggle }) => {
                                 <span className="hidden md:block text-[12px] lg:text-[14px] font-bold leading-none text-white/90 max-w-[100px] lg:max-w-[120px] truncate whitespace-nowrap">
                                     {displayName}
                                 </span>
-                                <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-300 ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-500 ease-out ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
                             </div>
 
                             {isUserDropdownOpen && (
                                     <div
-                                        className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden z-[120]"
+                                        className="absolute right-0 top-full z-[120] hidden w-56 pt-2 md:block"
+                                        onMouseEnter={openUserMenu}
+                                        onMouseLeave={scheduleCloseUserMenu}
                                     >
+                                        <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-gray-100 dark:border-zinc-800 overflow-hidden transition-[opacity,transform] duration-200 ease-out">
                                         <div className="p-4 border-b border-gray-50 dark:border-zinc-800">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
                                             <p className="text-[14px] font-bold text-gray-900 dark:text-white truncate">
@@ -435,6 +478,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 <span>Sign out</span>
                                                 <LogOut className="w-4 h-4 text-red-400 group-hover:translate-x-0.5 transition-transform" />
                                             </button>
+                                        </div>
                                         </div>
                                     </div>
                             )}

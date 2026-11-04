@@ -29,14 +29,20 @@ export function useGoogleSocialSignIn() {
             const token = userData?.token || userData?.user?.token;
             if (token) window.localStorage.setItem('token', token);
 
+            const apiUser = userData?.user || userData || {};
             const name =
-                userData?.user?.name ||
+                apiUser?.name ||
                 userData?.name ||
                 firebaseUser?.displayName ||
                 '';
             if (name) window.localStorage.setItem('name', name);
 
-            const profileImage = resolveProfileImageUrl(userData, firebaseUser);
+            const profileImage =
+                resolveProfileImageUrl(userData, firebaseUser) ||
+                apiUser?.profilePicture ||
+                apiUser?.profileImage ||
+                '';
+
             if (profileImage) {
                 window.localStorage.setItem('profileImage', profileImage);
                 window.localStorage.setItem('profilePicture', profileImage);
@@ -47,22 +53,28 @@ export function useGoogleSocialSignIn() {
                 setCredentials({
                     token,
                     user: {
-                        ...(userData?.user || userData || {}),
+                        ...apiUser,
                         name,
-                        profileImage,
-                        profilePicture: profileImage,
+                        ...(profileImage
+                            ? { profileImage, profilePicture: profileImage }
+                            : {}),
                     },
                 }),
             );
 
-            if (profileImage) {
+            // Only sync OAuth avatars to the backend — custom uploads are saved via upload-profile-image.
+            const isOAuthAvatar =
+                profileImage &&
+                !profileImage.includes('/view-profile-image/') &&
+                Boolean(firebaseUser);
+            if (isOAuthAvatar) {
                 try {
                     await updateProfilePicture({
                         profilePicture: profileImage,
                         publicUrl: profileImage,
                     }).unwrap();
                 } catch {
-                    // Non-blocking
+                    // Non-blocking; endpoint may be unavailable
                 }
             }
 
