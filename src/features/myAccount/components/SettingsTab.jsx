@@ -31,6 +31,49 @@ import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
 import Toast from '../../../shared/components/Toast';
 
+const buildUploadSparkline = (values, width = 200, height = 24) => {
+    const series = Array.isArray(values) && values.length === 10 ? values : Array(10).fill(0);
+    const max = Math.max(...series, 1);
+    const coords = series.map((value, index) => {
+        const x = (index / (series.length - 1)) * width;
+        const y = height - 4 - (value / max) * (height - 8);
+        return { x, y };
+    });
+    return {
+        points: coords.map(({ x, y }) => `${x},${y}`).join(' '),
+        endX: coords[coords.length - 1]?.x ?? width,
+        endY: coords[coords.length - 1]?.y ?? height / 2,
+    };
+};
+
+const formatDurationShort = (totalSeconds) => {
+    const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+    if (seconds === 0) return '—';
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    if (hours > 0) {
+        return `${hours}h ${minutes > 0 ? `${minutes}m` : ''}`.trim();
+    }
+    if (minutes > 0) {
+        return secs > 0 ? `${minutes}m ${secs}s` : `${minutes}m`;
+    }
+    return `${secs}s`;
+};
+
+const parseStorageQuotaToBytes = (storageLabel, tier = 'free') => {
+    const fallbackGb = tier === 'premium' || tier === 'pro' || tier === 'enterprise' ? 30 : 7;
+    if (!storageLabel || typeof storageLabel !== 'string') {
+        return fallbackGb * 1024 ** 3;
+    }
+    const normalized = storageLabel.trim().toLowerCase();
+    const num = parseFloat(normalized) || fallbackGb;
+    if (normalized.includes('tb')) return num * 1024 ** 4;
+    if (normalized.includes('mb')) return num * 1024 ** 2;
+    if (normalized.includes('kb')) return num * 1024;
+    return num * 1024 ** 3;
+};
+
 const pickProfileUrlFromUploadResponse = (res) => {
     if (!res || typeof res !== 'object') return '';
     const nested = res.user || res.data?.user || res.data;
@@ -241,6 +284,12 @@ const SettingsTab = () => {
 
     useEffect(() => {
         if (user) {
+            syncProfileImageToClient(user, { dispatch, updateCurrentUser });
+        }
+    }, [user, dispatch]);
+
+    useEffect(() => {
+        if (user) {
             const nameParts = (user.name || '').split(' ');
             setFormData({
                 firstName: nameParts[0] || '',
@@ -289,8 +338,8 @@ const SettingsTab = () => {
     const nameFromStorage = localStorage.getItem('name');
     const emailFromStorage = localStorage.getItem('senderEmail');
 
-    const displayName = nameFromStorage || currentUser?.name || 'User';
-    const displayEmail = currentUser?.email || emailFromStorage || 'Not Available';
+    const displayName = nameFromStorage || user?.name || currentUser?.name || 'User';
+    const displayEmail = user?.email || currentUser?.email || emailFromStorage || 'Not Available';
 
     const profileImageFromUser =
         currentUser?.profilePicture ||
@@ -318,10 +367,13 @@ const SettingsTab = () => {
 
     const settings = settingsData?.settings || {};
     const tier = settings.tier || 'free';
-    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined) 
-        ? (settings.transferStorage + settings.previewStorage) 
-        : Math.max(storageData?.storage || settings.storageUsed || 0, 0);
-    const storageUsed = calculatedStorage;
+    const transferUsageBytes = Number(settings.transferStorage) || 0;
+    const previewUsageBytes = Number(settings.previewStorage) || 0;
+    const storageUsed = Math.max(
+        transferUsageBytes + previewUsageBytes,
+        Number(settings.storageUsed) || 0,
+        Number(storageData?.storage) || 0,
+    );
     const totalTransfers = settings.totalTransfers || 0;
     const activeTransfers = settings.activeTransfers || 0;
     const totalVideos = settings.totalVideos || 0;
@@ -338,23 +390,14 @@ const SettingsTab = () => {
     };
 
     const storageString = storageData?.userStorage || settings.storage || (tier === 'premium' ? '30 GB' : '7 GB');
-    let storageLimitBytes = 7 * 1024 ** 3;
-    if (storageString) {
-        const num = parseFloat(storageString) || (tier === 'premium' ? 30 : 7);
-        if (storageString.toLowerCase().includes('gb')) {
-            storageLimitBytes = num * 1024 ** 3;
-        } else if (storageString.toLowerCase().includes('mb')) {
-            storageLimitBytes = num * 1024 ** 2;
-        } else if (storageString.toLowerCase().includes('tb')) {
-            storageLimitBytes = num * 1024 ** 4;
-        } else {
-            storageLimitBytes = num * 1024 ** 3;
-        }
-    }
+    const storageLimitBytes = parseStorageQuotaToBytes(storageString, tier);
     const cappedStorageUsed = Math.min(storageUsed, storageLimitBytes);
     const storageProgress = Math.min((cappedStorageUsed / Math.max(storageLimitBytes, 1)) * 100, 100);
 
     const chartTrend = uploadChartData?.trend || '+0 this week';
+    const bytesTransferredThisWeek = Number(uploadChartData?.bytesThisWeek) || 0;
+    const avgTransferSeconds = Number(settings.avgTransferSeconds) || 0;
+    const uploadSparkline = buildUploadSparkline(uploadChartData?.uploadChart);
 
     const handleFileChange = async (e) => {
         const file = e.target.files?.[0];
@@ -436,7 +479,7 @@ const SettingsTab = () => {
                         <p className="text-sm text-slate-500 dark:text-white/40 mt-1 font-medium break-all sm:break-normal">{displayEmail}</p>
                     </div>
                 </div>
-                <div className="flex items-center gap-6 text-left sm:text-right mt-2 sm:mt-0 ml-[80px] sm:ml-0">
+                <div className="flex items-center gap-6 text-left sm:text-right w-full sm:w-auto sm:ml-auto">
                     <div>
                         <p className="text-sm font-semibold text-slate-600 dark:text-white/60">
                             {new Date(user.createdAt || Date.now()).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
@@ -473,10 +516,10 @@ const SettingsTab = () => {
                                 </linearGradient>
                             </defs>
                             <polyline
-                                points="0,20 20,15 40,18 60,8 80,13 100,6 120,10 140,4 160,8 180,3 200,6"
+                                points={uploadSparkline.points}
                                 fill="none" stroke="rgba(46,61,142,.45)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
                             />
-                            <circle cx="200" cy="6" r="2" fill="#2e3d8e" />
+                            <circle cx={uploadSparkline.endX} cy={uploadSparkline.endY} r="2" fill="#2e3d8e" />
                         </svg>
 
                         <div className="grid grid-cols-2 gap-2 mt-1">
@@ -486,7 +529,7 @@ const SettingsTab = () => {
                                      <Archive className="w-3.5 h-3.5 text-blue-500" />
                                  </div>
                                  <div className="flex flex-col">
-                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">138.0 MB</p>
+                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(bytesTransferredThisWeek)}</p>
                                      <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-0.5 line-clamp-1">Transferred This Week</p>
                                  </div>
                              </div>
@@ -497,7 +540,7 @@ const SettingsTab = () => {
                                      <Clock className="w-3.5 h-3.5 text-blue-500" />
                                  </div>
                                  <div className="flex flex-col">
-                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">3m 24s</p>
+                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatDurationShort(avgTransferSeconds)}</p>
                                      <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-0.5 line-clamp-1">Avg. Transfer Time</p>
                                  </div>
                              </div>
@@ -613,11 +656,11 @@ const SettingsTab = () => {
                             
                             <div className="flex gap-6">
                                 <div className="flex flex-col">
-                                    <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(settings.transferStorage || 0)}</p>
+                                    <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(transferUsageBytes)}</p>
                                     <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Transfer Usage</p>
                                 </div>
                                 <div className="flex flex-col">
-                                    <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(settings.previewStorage || 0)}</p>
+                                    <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(previewUsageBytes)}</p>
                                     <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Preview Storage</p>
                                 </div>
                             </div>

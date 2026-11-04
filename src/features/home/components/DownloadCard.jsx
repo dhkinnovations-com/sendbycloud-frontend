@@ -1,13 +1,20 @@
 /* eslint-disable */
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { DownloadCloud, Flag, Loader2, Check, Wind, Trash2, RefreshCw, FileText, MessageSquare, ArrowDown, X, Eye, Download } from 'lucide-react';
+import { Flag, Loader2, RefreshCw, X, Eye, DownloadCloud, Layers } from 'lucide-react';
 import { SbcIconButton } from '../../../shared/components/sbc';
 import { useNavigate, useParams } from 'react-router-dom';
 import { formatBytes } from '../../../shared/utils/formatTransfer';
 import { displayNameFromSender } from '../../../shared/utils/getInitials';
-import { SbcAvatarRow, SbcButton } from '../../../shared/components/sbc';
+import { SbcButton } from '../../../shared/components/sbc';
 import ReportModal from './ReportModal';
+
+/** Brand blue on light; white copy on dark — icons stay brand blue in both modes */
+const brandAccentText = 'text-[var(--sbc-primary-600)] dark:text-white';
+const brandAccentBorder = 'border-[var(--sbc-primary-600)]/40 dark:border-white/30';
+const brandHeroIcon = 'text-[var(--sbc-primary-600)] dark:text-[#4F70FF]';
+/** Blue on light; white on dark (stats bar, preview, report icons) */
+const subtleIcon = 'text-[var(--sbc-primary-600)] dark:text-white';
 
 const pickSingleItemDownloadKey = (file) => {
     if (!file) return null;
@@ -32,21 +39,12 @@ const DownloadCard = ({
     const navigate = useNavigate();
     const { id: transferId } = useParams();
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-    console.log("transfer data", transferData);
-    const [zipStatus, setZipStatus] = useState(transferData?.zipStatus || transferData?.transferDetails?.zipStatus || null);
-    const [zipUrl, setZipUrl] = useState(transferData?.zipUrl || transferData?.transferDetails?.zipUrl || null);
-
-    useEffect(() => {
-        const currentUrl = transferData?.zipUrl || transferData?.transferDetails?.zipUrl;
-        if (currentUrl) setZipUrl(currentUrl);
-    }, [transferData]);
 
     if (isFetchingTransfer) {
         return (
             <div className="flex flex-col items-center justify-center p-12 space-y-4 h-full bg-white dark:bg-[#0a0b10] rounded-[inherit] relative overflow-hidden">
-                <div className="absolute inset-0 bg-[var(--sbc-primary-600)]/5 blur-[80px]" />
-                <Loader2 className="w-10 h-10 text-blue-500 animate-spin relative z-10" />
-                <p className="text-sm font-semibold text-gray-400 dark:text-zinc-400 animate-pulse relative z-10">Retrieving secure transfer...</p>
+                <Loader2 className="w-9 h-9 text-[var(--sbc-primary-600)] animate-spin relative z-10" />
+                <p className="text-sm font-medium text-slate-400 dark:text-zinc-500 relative z-10">Retrieving secure transfer...</p>
             </div>
         );
     }
@@ -54,25 +52,11 @@ const DownloadCard = ({
     const { files = [], transferDetails = {} } = transferData || {};
     const finalFiles = files.length > 0 ? files : (transferDetails.files || []);
     const totalSize = transferData?.totalSize || transferDetails?.totalSize || 0;
-    const expireIn = transferDetails?.expireIn || transferData?.expireIn || '7d';
-    const message = transferDetails?.message || transferData?.message || '';
+    const message = (transferDetails?.message || transferData?.message || '').trim();
     const senderEmail = transferDetails?.senderEmail || transferData?.senderEmail;
     const senderName = transferDetails?.senderName || transferData?.senderName;
     const senderDisplayName = displayNameFromSender(senderName, senderEmail);
     const showSenderIdentity = Boolean(senderEmail || senderName);
-    const uploadType = (
-        transferDetails?.uploadType ||
-        transferData?.uploadType ||
-        ''
-    ).toString();
-    const normalizedUploadType = uploadType.toLowerCase();
-    const downloadLabel = normalizedUploadType === 'videos'
-        ? 'videos'
-        : normalizedUploadType === 'folder'
-            ? 'folder'
-            : 'file';
-    const hasFolder = normalizedUploadType === 'folder';
-    const isSingleVideo = normalizedUploadType === 'videos' || (finalFiles.length === 1 && finalFiles[0]?.qualities?.length > 0);
 
     const isDestroyed =
         transferDetails?.status === 'destroyed' ||
@@ -107,18 +91,18 @@ const DownloadCard = ({
         );
     }
 
-    const singleVideo = isSingleVideo ? finalFiles[0] : null;
     const isSingleItem = finalFiles.length === 1;
     const singleItemKey = isSingleItem ? pickSingleItemDownloadKey(finalFiles[0]) : null;
+    const fileCountLabel = `${finalFiles.length} ${finalFiles.length === 1 ? 'file' : 'files'}`;
+    const headline = finalFiles.length === 1 ? 'Your file is ready' : 'Your files are ready';
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
-            className="flex flex-col h-full bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-hidden flex-1 text-center shadow-sm pb-6 border-transparent dark:border-white/5"
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="flex flex-col h-full bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-hidden flex-1 text-center pb-6"
         >
-
             <SbcIconButton
                 dismiss
                 className="absolute top-4 right-4 z-20"
@@ -126,88 +110,90 @@ const DownloadCard = ({
                 onClick={() => navigate('/')}
             />
 
-            <div className="flex flex-col items-center justify-center pt-8 pb-3 px-6">
-                <div className="w-[72px] h-[72px] bg-[#f8fafc] dark:bg-[#131927] rounded-full flex items-center justify-center mb-5">
-                    <svg className="w-[36px] h-[36px] text-[#38bdf8]" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242M12 12v9m0 0l-4-4m4 4l4-4" />
-                    </svg>
-                </div>
+            <div className="flex flex-col items-center pt-10 pb-2 px-6">
+                <DownloadCloud
+                    className={`w-10 h-10 mb-5 ${brandHeroIcon}`}
+                    strokeWidth={1.75}
+                />
 
-                <div className="space-y-2">
-                    <h2 className="text-[22px] font-bold text-gray-900 dark:text-white tracking-tight">
-                        Ready to Download
-                    </h2>
-                    <p className="text-[14.5px] text-[#6b7280] dark:text-[#9ca3af] font-medium leading-[1.4] w-full max-w-[220px] mx-auto">
-                        Your file is ready. Download now<br />before it expires.
-                    </p>
-                </div>
+                <h2 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
+                    {headline}
+                </h2>
+                <p className={`mt-2 text-[15px] font-semibold leading-snug max-w-[280px] ${brandAccentText}`}>
+                    {finalFiles.length === 1
+                        ? 'Download now before it expires.'
+                        : 'Download now before they expire.'}
+                </p>
             </div>
 
-            <div className="flex flex-col flex-1 px-5 mt-3">
+            <div className="flex flex-col flex-1 px-6 gap-4 mt-2">
                 {showSenderIdentity && (
-                    <div className="w-full flex justify-center mb-4">
-                        <SbcAvatarRow
-                            name={senderDisplayName}
-                            email={senderEmail}
-                            subtitle="Sent this transfer"
-                        />
+                    <div className="flex justify-center">
+                        <span className={`inline-flex items-center rounded-full border px-4 py-1.5 text-[13px] font-bold ${brandAccentBorder} ${brandAccentText}`}>
+                            From {senderDisplayName}
+                        </span>
                     </div>
                 )}
 
-                <div className="w-full flex items-center bg-white dark:bg-[#18181b] rounded-[16px] border border-[#f1f4f9] dark:border-white/5 p-3.5 mb-4 shadow-sm">
-                    <div className="flex flex-col text-left flex-1 border-r border-[#f1f4f9] dark:border-white/5 pr-4 pl-2 items-center justify-center">
-                        <span className="text-[11px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Items</span>
-                        <span className="text-[15px] font-bold text-gray-900 dark:text-white">
-                            {finalFiles.length} {finalFiles.length === 1 ? 'file' : 'files'}
+                {message && (
+                    <div className="w-full rounded-2xl border border-slate-100 dark:border-white/[0.06] bg-slate-50/80 dark:bg-white/[0.03] px-4 py-3.5 text-left">
+                        <p className={`text-[13px] font-medium leading-relaxed whitespace-pre-wrap break-words ${brandAccentText}`}>
+                            {message}
+                        </p>
+                    </div>
+                )}
+
+                <div className="w-full flex items-stretch rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-transparent overflow-hidden min-h-[52px]">
+                    <div className="flex items-center justify-center px-4 border-r border-slate-200/90 dark:border-white/[0.08] shrink-0">
+                        <Layers className={`w-5 h-5 ${subtleIcon}`} strokeWidth={2} />
+                    </div>
+                    <div className="flex flex-1 items-center justify-center border-r border-slate-200/90 dark:border-white/[0.08] px-3">
+                        <span className="text-[15px] font-bold text-slate-900 dark:text-white tabular-nums">
+                            {fileCountLabel}
                         </span>
                     </div>
-                    <div className="flex flex-col text-left flex-1 pl-5 items-center justify-center">
-                        <span className="text-[11px] font-bold text-[#9ca3af] uppercase tracking-wider mb-1">Size</span>
-                        <span className="text-[15px] font-bold text-gray-900 dark:text-white">
+                    <div className="flex flex-1 items-center justify-center px-3">
+                        <span className="text-[15px] font-bold text-slate-900 dark:text-white tabular-nums">
                             {formatBytes(totalSize)}
                         </span>
                     </div>
                 </div>
 
-                {transferData?.transferDetails.message && (
-                    <div className="w-full mb-3 rounded-[12px] border border-[#f1f4f9] dark:border-white/5 bg-[#fcfdfe] dark:bg-zinc-800/50 px-3.5 py-2 text-left max-h-[52px] overflow-y-auto custom-scrollbar">
-                        <span className="text-[12px] text-[#6b7280] dark:text-zinc-400 break-all block whitespace-pre-wrap leading-[1.4]">
-                            {transferData?.transferDetails.message}
-                        </span>
+                <div className="mt-auto flex flex-col gap-3 pt-1">
+                    <SbcButton
+                        type="button"
+                        size="lg"
+                        fullWidth
+                        className="!h-[54px] !text-[16px] !rounded-[var(--sbc-radius-btn)]"
+                        onClick={() => {
+                            if (isSingleItem && singleItemKey) onDownload(singleItemKey);
+                            else onDownload();
+                        }}
+                        disabled={isPreparing || isDownloadAble || isDestroyed}
+                        loading={isPreparing}
+                    >
+                        {isDestroyed ? 'Destroyed' : isDownloadAble ? 'Restricted Content' : 'Download'}
+                    </SbcButton>
+
+                    <div className="w-full flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={onPreview}
+                            className={`flex-1 h-[54px] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-white/5 ${brandAccentText}`}
+                        >
+                            <Eye className={`w-5 h-5 ${subtleIcon}`} strokeWidth={2} />
+                            Preview
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsReportModalOpen(true)}
+                            className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[14px] text-gray-500 hover:text-gray-700 dark:text-white transition-colors border border-[#e5e7eb] dark:border-white/5 shrink-0"
+                            title="Report transfer"
+                        >
+                            <Flag className={`w-[18px] h-[18px] ${subtleIcon}`} strokeWidth={2} />
+                        </button>
                     </div>
-                )}
-
-                <SbcButton
-                    type="button"
-                    size="lg"
-                    fullWidth
-                    className="mb-3 !h-[54px] !text-[16px] !rounded-[var(--sbc-radius-btn)]"
-                    onClick={() => {
-                        if (isSingleItem && singleItemKey) onDownload(singleItemKey);
-                        else onDownload();
-                    }}
-                    disabled={isPreparing || isDownloadAble || isDestroyed}
-                    loading={isPreparing}
-                >
-                    {isDestroyed ? 'Destroyed' : isDownloadAble ? 'Restricted Content' : 'Download'}
-                </SbcButton>
-
-                <div className="w-full flex items-center gap-3">
-                    <button
-                        onClick={() => setIsReportModalOpen(true)}
-                        className="w-[54px] h-[54px] flex items-center justify-center bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 rounded-[14px] text-gray-500 hover:text-gray-700 transition-colors border border-[#e5e7eb] dark:border-white/5 shrink-0 shadow-sm"
-                        title="Report transfer"
-                    >
-                        <Flag className="w-[18px] h-[18px]" strokeWidth={2} />
-                    </button>
-
-                    <button
-                        onClick={onPreview}
-                        className="flex-1 h-[54px] bg-white dark:bg-[#18181b] hover:bg-gray-50 dark:hover:bg-zinc-800 text-[#374151] dark:text-zinc-200 rounded-[14px] font-bold text-[14px] transition-colors flex items-center justify-center gap-2 border border-[#e5e7eb] dark:border-white/5 shadow-sm"
-                    >
-                        <Eye className="w-5 h-5 text-gray-400" />
-                        Preview
-                    </button>
                 </div>
             </div>
 
