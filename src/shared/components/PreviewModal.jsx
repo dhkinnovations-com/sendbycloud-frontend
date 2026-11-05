@@ -640,6 +640,10 @@ export const PreviewModal = ({
             return getStreamUrl(fileKey);
         }
 
+        if (isPdf(file) && transferId && fileKey) {
+            return getStreamUrl(fileKey);
+        }
+
         const finalUrl = file.url ||
             file.hlsStreamUrl ||
             file.streamUrl ||

@@ -13,7 +13,6 @@ import {
     motion,
     AnimatePresence,
 } from 'framer-motion';
-import { X } from 'lucide-react';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 
 // Hooks
@@ -32,6 +31,7 @@ import { useWhoamiQuery } from '../../auth/api/auth';
 import { syncProfileImageToClient } from '../../auth/utils/syncProfileImageToClient';
 import { updateCurrentUser } from '../../../store/authSlice';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
+import { resolveStreamTransferId } from '../../../shared/utils/resolveBrowserDownloadUrl';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
@@ -308,6 +308,11 @@ const Home = () => {
             skip: !transferId || isDownloadingRef.current,
             pollingInterval: isPollingTransfer ? 3000 : 0
         }
+    );
+
+    const streamTransferId = useMemo(
+        () => resolveStreamTransferId(transferId, transferData?.transferDetails || transferData),
+        [transferId, transferData]
     );
 
     useEffect(() => {
@@ -1245,7 +1250,7 @@ const Home = () => {
                         isOpen={isPreviewOpen}
                         onClose={() => setIsPreviewOpen(false)}
                         files={transferId && transferData ? (transferData.files?.length > 0 ? transferData.files : transferData.transferDetails?.files || []) : uploadedFiles}
-                        transferId={transferId}
+                        transferId={streamTransferId || transferId}
                         totalSizeOverride={transferId && transferData ? (transferData.transferDetails?.totalSize || transferData.totalSize) : null}
                         onPreview={handlePreview}
                         onDownload={transferId ? handleDownload : null}

@@ -5,7 +5,6 @@ export function shouldUseBlobDownload(fileSize) {
     return Number(fileSize) <= BLOB_DOWNLOAD_MAX_BYTES;
 }
 
-/** Resolve stream/download API URL to presigned storage URL (headers only). */
 export async function resolveStreamPresignedUrl(url) {
     if (!url) return null;
 
@@ -25,7 +24,7 @@ export async function resolveStreamPresignedUrl(url) {
                 if (location) return location;
             }
         } catch {
-            /* try next */
+            continue;
         }
     }
 
@@ -56,7 +55,7 @@ async function fetchViaManualRedirect(url, credentials) {
     throw new Error(`Download failed (${first.status})`);
 }
 
-/** Small files / previews only — never use for large prod downloads. */
+
 export async function fetchTransferFileBlob(url) {
     if (!url || url.startsWith('blob:')) return null;
 
@@ -73,6 +72,19 @@ export async function fetchTransferFileBlob(url) {
         try {
             const blob = await fetchViaManualRedirect(url, credentials);
             if (blob) return blob;
+        } catch {
+            /* continue */
+        }
+    }
+
+    for (const credentials of ['include', 'omit']) {
+        try {
+            const res = await fetch(url, {
+                credentials,
+                mode: 'cors',
+                redirect: 'follow',
+            });
+            if (res.ok) return res.blob();
         } catch {
             /* continue */
         }

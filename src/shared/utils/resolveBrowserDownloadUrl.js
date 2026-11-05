@@ -32,6 +32,16 @@ export function isUnreliableDirectDownloadUrl(url) {
     }
 }
 
+/** Prefer shortId for stream/preview APIs (works even when the URL bar uses Mongo _id). */
+export function resolveStreamTransferId(routeId, transferDetails) {
+    return (
+        transferDetails?.shortId ||
+        transferDetails?.transferDetails?.shortId ||
+        routeId ||
+        ''
+    );
+}
+
 /** API paths must always hit transfer.sendbycloud.com, not the www SPA origin. */
 export function absolutizeTransferApiUrl(url) {
     if (!url || typeof url !== 'string') return url;

@@ -9,12 +9,27 @@ import { displayNameFromSender } from '../../../shared/utils/getInitials';
 import { SbcButton } from '../../../shared/components/sbc';
 import ReportModal from './ReportModal';
 
-/** Brand blue on light; white copy on dark — icons stay brand blue in both modes */
+
 const brandAccentText = 'text-[var(--sbc-primary-600)] dark:text-white';
 const brandAccentBorder = 'border-[var(--sbc-primary-600)]/40 dark:border-white/30';
 const brandHeroIcon = 'text-[var(--sbc-primary-600)] dark:text-[#4F70FF]';
-/** Blue on light; white on dark (stats bar, preview, report icons) */
 const subtleIcon = 'text-[var(--sbc-primary-600)] dark:text-white';
+
+const resolveTransferView = (transferData) => {
+    if (!transferData) {
+        return { finalFiles: [], totalSize: 0, transferDetails: {}, message: '' };
+    }
+    const transferDetails = transferData.transferDetails || {};
+    const topFiles = Array.isArray(transferData.files) ? transferData.files : [];
+    const nestedFiles = Array.isArray(transferDetails.files) ? transferDetails.files : [];
+    const finalFiles = topFiles.length > 0 ? topFiles : nestedFiles;
+    const totalSize =
+        Number(transferData.totalSize) ||
+        Number(transferDetails.totalSize) ||
+        finalFiles.reduce((sum, file) => sum + (Number(file?.size) || 0), 0);
+    const message = String(transferDetails.message || transferData.message || '').trim();
+    return { finalFiles, totalSize, transferDetails, message };
+};
 
 const pickSingleItemDownloadKey = (file) => {
     if (!file) return null;
@@ -49,10 +64,7 @@ const DownloadCard = ({
         );
     }
 
-    const { files = [], transferDetails = {} } = transferData || {};
-    const finalFiles = files.length > 0 ? files : (transferDetails.files || []);
-    const totalSize = transferData?.totalSize || transferDetails?.totalSize || 0;
-    const message = (transferDetails?.message || transferData?.message || '').trim();
+    const { finalFiles, totalSize, transferDetails, message } = resolveTransferView(transferData);
     const senderEmail = transferDetails?.senderEmail || transferData?.senderEmail;
     const senderName = transferDetails?.senderName || transferData?.senderName;
     const senderDisplayName = displayNameFromSender(senderName, senderEmail);
@@ -85,6 +97,50 @@ const DownloadCard = ({
                     >
                         <RefreshCw className="w-[15px] h-[15px]" strokeWidth={2.5} />
                         New Transfer
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    const transferLoadFailed =
+        Boolean(transferError) ||
+        !transferData ||
+        transferData.status === false ||
+        finalFiles.length === 0;
+
+    if (transferLoadFailed) {
+        const errMsg =
+            transferError?.data?.msg ||
+            transferData?.msg ||
+            'We could not load this transfer. Check the link or try again in a moment.';
+        return (
+            <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-900 rounded-[inherit] relative overflow-hidden flex-1 items-center justify-center font-['Inter',sans-serif] px-6 py-10">
+                <SbcIconButton
+                    dismiss
+                    className="absolute top-4 right-4 z-20"
+                    ariaLabel="Close"
+                    onClick={() => navigate('/')}
+                />
+                <div className="flex flex-col items-center gap-4 w-full max-w-[280px]">
+                    <div className="w-[68px] h-[68px] bg-slate-100 dark:bg-white/5 rounded-full border border-slate-200 dark:border-white/10 flex items-center justify-center">
+                        <DownloadCloud className={`w-8 h-8 ${brandHeroIcon}`} strokeWidth={1.75} />
+                    </div>
+                    <div className="space-y-2">
+                        <p className="text-[20px] font-bold text-slate-900 dark:text-white tracking-tight text-center m-0">
+                            Transfer unavailable
+                        </p>
+                        <p className="text-[12px] text-slate-500 dark:text-zinc-400 text-center leading-relaxed m-0">
+                            {errMsg}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => window.location.reload()}
+                        className="w-full h-[42px] mt-2 bg-[#F8FAFC] dark:bg-zinc-800 hover:bg-[#F1F5F9] dark:hover:bg-zinc-700 text-[#0F172A] dark:text-white border-[1.5px] border-[#E2E8F0] dark:border-zinc-700 rounded-full text-[13px] font-bold cursor-pointer flex items-center justify-center gap-[7px] transition-colors"
+                    >
+                        <RefreshCw className="w-[15px] h-[15px]" strokeWidth={2.5} />
+                        Retry
                     </button>
                 </div>
             </div>

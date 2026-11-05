@@ -192,26 +192,40 @@ export const DocxViewer = ({ url }) => {
 export const PdfViewer = ({ url, isDocumentFullscreen }) => {
     const [pdfUrl, setPdfUrl] = useState(url);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
+        let objectUrl = null;
         
         const resolveUrl = async () => {
-            if (!url) return;
+            if (!url) {
+                if (isMounted) {
+                    setLoadError(true);
+                    setLoading(false);
+                }
+                return;
+            }
             if (url.startsWith('blob:')) {
                 setPdfUrl(url);
+                setLoadError(false);
                 setLoading(false);
                 return;
             }
             
             try {
+                setLoadError(false);
                 const blob = await fetchTransferFileBlob(url);
                 if (isMounted && blob) {
                     const pdfBlob = new Blob([blob], { type: 'application/pdf' });
-                    setPdfUrl(URL.createObjectURL(pdfBlob));
+                    objectUrl = URL.createObjectURL(pdfBlob);
+                    setPdfUrl(objectUrl);
+                } else if (isMounted) {
+                    setLoadError(true);
                 }
             } catch (err) {
                 console.warn('Failed to load PDF preview:', err);
+                if (isMounted) setLoadError(true);
             } finally {
                 if (isMounted) setLoading(false);
             }
@@ -222,6 +236,7 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
 
         return () => {
             isMounted = false;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
     }, [url]);
 
@@ -229,6 +244,15 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
         return (
             <div className="w-full h-full flex items-center justify-center bg-[#14161c]">
                 <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+            </div>
+        );
+    }
+
+    if (loadError || !pdfUrl || !pdfUrl.startsWith('blob:')) {
+        return (
+            <div className="w-full h-full flex flex-col items-center justify-center bg-[#14161c] px-6 text-center">
+                <p className="text-sm font-semibold text-white/90">Could not load PDF preview</p>
+                <p className="text-xs text-white/50 mt-2 max-w-[260px]">Try Download, or refresh and open preview again.</p>
             </div>
         );
     }
