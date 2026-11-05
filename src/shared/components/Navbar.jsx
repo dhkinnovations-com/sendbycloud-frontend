@@ -55,6 +55,9 @@ const Navbar = ({ onMenuToggle }) => {
     }, []);
 
     const scheduleCloseUserMenu = useCallback(() => {
+        if (typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches) {
+            return;
+        }
         if (userMenuCloseTimerRef.current) {
             clearTimeout(userMenuCloseTimerRef.current);
         }
@@ -63,6 +66,24 @@ const Navbar = ({ onMenuToggle }) => {
             userMenuCloseTimerRef.current = null;
         }, 220);
     }, []);
+
+    const closeUserMenu = useCallback(() => {
+        if (userMenuCloseTimerRef.current) {
+            clearTimeout(userMenuCloseTimerRef.current);
+            userMenuCloseTimerRef.current = null;
+        }
+        setIsUserDropdownOpen(false);
+    }, []);
+
+    const toggleUserMenu = useCallback(() => {
+        if (userMenuCloseTimerRef.current) {
+            clearTimeout(userMenuCloseTimerRef.current);
+            userMenuCloseTimerRef.current = null;
+        }
+        setIsMenuOpen(false);
+        if (onMenuToggle) onMenuToggle(false);
+        setIsUserDropdownOpen((prev) => !prev);
+    }, [onMenuToggle]);
 
     useEffect(() => () => {
         if (userMenuCloseTimerRef.current) {
@@ -195,6 +216,7 @@ const Navbar = ({ onMenuToggle }) => {
     }, [profileImageUrl]);
 
     const handleToggle = () => {
+        closeUserMenu();
         const newState = !isMenuOpen;
         setIsMenuOpen(newState);
         if (onMenuToggle) onMenuToggle(newState);
@@ -278,7 +300,7 @@ const Navbar = ({ onMenuToggle }) => {
             }`}>
             <div className="flex h-14 w-full items-center justify-between gap-3 relative md:h-auto md:min-h-0 md:gap-4">
                 {/* Mobile + tablet: hamburger + compact left dropdown */}
-                <div className="relative z-[100] flex shrink-0 md:hidden">
+                <div className={`relative flex shrink-0 md:hidden ${isMenuOpen ? 'z-[200]' : 'z-[100]'}`}>
                     <button
                         type="button"
                         onClick={handleToggle}
@@ -295,7 +317,7 @@ const Navbar = ({ onMenuToggle }) => {
 
                     {isMenuOpen && (
                             <div
-                                className="absolute left-0 top-[calc(100%+8px)] z-[110] w-[min(17rem,calc(100vw-2rem))] overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.18)] dark:border-zinc-800 dark:bg-zinc-900"
+                                className="fixed left-4 top-[calc(3.5rem+8px)] z-[200] w-[min(17rem,calc(100vw-2rem))] overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-[0_16px_40px_rgba(0,0,0,0.18)] dark:border-zinc-800 dark:bg-zinc-900 md:absolute md:left-0 md:top-[calc(100%+8px)] md:z-[110]"
                             >
                                 <div className="flex flex-col py-2">
                                     {navItems.map((item, index) => (
@@ -400,11 +422,17 @@ const Navbar = ({ onMenuToggle }) => {
                         </>
                     ) : (
                         <div
-                            className="relative flex items-center min-h-12"
+                            className={`relative flex items-center min-h-12 ${isUserDropdownOpen ? 'z-[200]' : 'z-[100]'}`}
                             onMouseEnter={openUserMenu}
                             onMouseLeave={scheduleCloseUserMenu}
                         >
-                            <div className={`flex cursor-pointer items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:border md:border-white/[0.08] md:bg-[#131316] md:px-2.5 md:shadow-[0_4px_24px_rgba(0,0,0,0.35)] group`}>
+                            <button
+                                type="button"
+                                aria-label="Account menu"
+                                aria-expanded={isUserDropdownOpen}
+                                onClick={toggleUserMenu}
+                                className={`flex cursor-pointer items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:border md:border-white/[0.08] md:bg-[#131316] md:px-2.5 md:shadow-[0_4px_24px_rgba(0,0,0,0.35)] group bg-transparent border-0 p-0`}
+                            >
                                 <div
                                     className="flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
                                     style={{
@@ -439,11 +467,11 @@ const Navbar = ({ onMenuToggle }) => {
                                     {displayName}
                                 </span>
                                 <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-500 ease-out ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
-                            </div>
+                            </button>
 
                             {isUserDropdownOpen && (
                                     <div
-                                        className="absolute right-0 top-full z-[120] hidden w-56 pt-2 md:block"
+                                        className="fixed right-4 top-[calc(3.5rem+8px)] z-[200] w-[min(14rem,calc(100vw-2rem))] md:absolute md:right-0 md:top-full md:w-56 md:pt-2 md:z-[120]"
                                         onMouseEnter={openUserMenu}
                                         onMouseLeave={scheduleCloseUserMenu}
                                     >
@@ -457,7 +485,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         <div className="p-1.5">
                                             <Link
                                                 to="/my-account"
-                                                onClick={() => setIsUserDropdownOpen(false)}
+                                                onClick={closeUserMenu}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
                                             >
                                                 <span>Dashboard</span>
@@ -465,14 +493,18 @@ const Navbar = ({ onMenuToggle }) => {
                                             </Link>
                                             <Link
                                                 to="/my-account/settings"
-                                                onClick={() => setIsUserDropdownOpen(false)}
+                                                onClick={closeUserMenu}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 mb-1 rounded-xl text-[14px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors group"
                                             >
                                                 <span>My Profile</span>
                                                 <User className="w-4 h-4 text-gray-400 group-hover:text-[#2e3d8e] dark:group-hover:text-blue-400 transition-colors" />
                                             </Link>
                                             <button
-                                                onClick={handleLogout}
+                                                type="button"
+                                                onClick={() => {
+                                                    closeUserMenu();
+                                                    handleLogout();
+                                                }}
                                                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[14px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors group"
                                             >
                                                 <span>Sign out</span>
@@ -487,10 +519,13 @@ const Navbar = ({ onMenuToggle }) => {
                 </div>
             </div>
 
-            {isMenuOpen && (
+            {(isMenuOpen || isUserDropdownOpen) && (
                     <div
-                        className="fixed inset-0 top-14 z-[90] bg-black/25 md:hidden"
-                        onClick={handleToggle}
+                        className="fixed inset-0 top-14 z-[150] bg-black/25 md:hidden"
+                        onClick={() => {
+                            if (isMenuOpen) handleToggle();
+                            if (isUserDropdownOpen) closeUserMenu();
+                        }}
                         aria-hidden
                     />
             )}
