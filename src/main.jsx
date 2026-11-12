@@ -28,6 +28,7 @@ const isPrerendered =
 
 bootstrapAuthStoreFromStorage(store);
 applyPrerenderAuthNavPatch();
+document.getElementById('sbc-auth-boot-shim')?.remove();
 
 // Keep a visible shell while redux-persist rehydrates (loading={null} + dark theme = black screen).
 const PersistBootShell = (

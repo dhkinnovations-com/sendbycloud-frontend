@@ -32,7 +32,12 @@
       html.sbc-has-session .global-navbar .sbc-nav-guest{display:none!important}
       html.sbc-has-session .global-navbar a[href="/login"],
       html.sbc-has-session .global-navbar a[href="/register"]{display:none!important}
-      html.sbc-has-session[data-sbc-react-ready] #sbc-auth-boot-shim{display:none!important}
+      /* Prerender ships guest nav links; hide that pill until React paints logged-in nav */
+      html.sbc-has-session .global-navbar div:has(> a[href="/secure-file-sharing"]){display:none!important}
+      html.sbc-has-session .global-navbar .sbc-nav-marketing-pill{display:none!important}
+      /* Legacy boot shim sat fixed above the navbar (z-index 80) — never show when logged in */
+      html.sbc-has-session #sbc-auth-boot-shim{display:none!important}
+      #sbc-auth-boot-shim{display:none!important}
     </style>
     <script>
       (function () {

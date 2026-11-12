@@ -127,22 +127,25 @@ const Navbar = ({ onMenuToggle }) => {
 
     const storageHint = hasAuthStorageHint();
 
+    const sessionActive = Boolean(storageHint || hasSession || isAuthenticated);
+
     /**
-     * Rule: if localStorage / persist hints a session, NEVER show Sign in on refresh.
-     * Only show guest auth when rehydrate finished and there is zero session data.
+     * Guest chrome only after persist rehydrate confirms there is no session.
+     * If storage hints a session, never show Sign in / public marketing nav on refresh.
      */
-    const showGuestAuth = Boolean(
-        authResolved && !storageHint && !hasSession,
-    );
-    const showUserCapsule = !showGuestAuth;
+    const showGuestAuth = Boolean(authResolved && !sessionActive);
+    const showUserCapsule = sessionActive || !authResolved;
+    const showMarketingNav = !showUserCapsule;
+
+    useLayoutEffect(() => {
+        document.getElementById('sbc-auth-boot-shim')?.remove();
+        document.documentElement.dataset.sbcReactReady = '1';
+    }, []);
 
     useEffect(() => {
         if (storageHint || hasSession) {
             markLoggedInClient();
         }
-        document.documentElement.dataset.sbcReactReady = '1';
-        const bootShim = document.getElementById('sbc-auth-boot-shim');
-        if (bootShim) bootShim.remove();
     }, [storageHint, hasSession]);
 
     const getProfileImageUrl = () => {
@@ -237,9 +240,11 @@ const Navbar = ({ onMenuToggle }) => {
         };
     }, [isUploading, uploadProgress]);
 
-    const navItems = showUserCapsule
-        ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')]
-        : navItemsPublic;
+    const navItemsAuthenticated = [
+        navItemDashboard,
+        ...navItemsPublic.filter((item) => item.name !== 'Features' && item.name !== 'Solutions'),
+    ];
+    const navItems = showUserCapsule ? navItemsAuthenticated : navItemsPublic;
 
     useEffect(() => {
         setIsMenuOpen(false);
@@ -455,13 +460,23 @@ const Navbar = ({ onMenuToggle }) => {
 
                 {/* Desktop pills + mobile auth */}
                 <div className="flex items-center gap-2 lg:gap-3 md:ml-auto">
-                    <div className={`hidden md:flex ${pillTrack}`}>
-                        {navItems.map((item) => (
-                            <Link key={item.path} to={item.path} className={navLinkClass(item.path)}>
-                                {item.name}
-                            </Link>
-                        ))}
-                    </div>
+                    {showMarketingNav ? (
+                        <div className={`hidden md:flex sbc-nav-marketing-pill ${pillTrack}`}>
+                            {navItemsPublic.map((item) => (
+                                <Link key={item.path} to={item.path} className={navLinkClass(item.path)}>
+                                    {item.name}
+                                </Link>
+                            ))}
+                        </div>
+                    ) : showUserCapsule ? (
+                        <div className={`hidden md:flex sbc-nav-authenticated-pill ${pillTrack}`}>
+                            {navItemsAuthenticated.map((item) => (
+                                <Link key={item.path} to={item.path} className={navLinkClass(item.path)}>
+                                    {item.name}
+                                </Link>
+                            ))}
+                        </div>
+                    ) : null}
 
                     {showGuestAuth ? (
                         <>
@@ -484,7 +499,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 </Link>
                             </div>
                         </>
-                    ) : (
+                    ) : showUserCapsule ? (
                         <div
                             className={`sbc-nav-user relative flex items-center min-h-12 ${isUserDropdownOpen ? 'z-[200]' : 'z-[100]'}`}
                             onMouseEnter={openUserMenu}
@@ -585,7 +600,7 @@ const Navbar = ({ onMenuToggle }) => {
                                     </div>
                             )}
                         </div>
-                    )}
+                    ) : null}
                 </div>
             </div>
 
