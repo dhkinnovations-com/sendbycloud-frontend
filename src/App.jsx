@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { UploadProvider } from './shared/context/UploadContext';
 import { ThemeProvider } from './shared/context/ThemeContext';
 import Navbar from './shared/components/Navbar';
+import AuthProfileBootstrap from './shared/components/AuthProfileBootstrap';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import PublicRoute from './shared/components/PublicRoute';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
@@ -179,6 +180,7 @@ export const AppContent = () => {
         </Helmet>
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
+      <AuthProfileBootstrap />
       <GoogleOneTap />
       <Suspense fallback={isSsrPrerender ? null : <RouteFallback />}>
         <BlogRouteSeo />

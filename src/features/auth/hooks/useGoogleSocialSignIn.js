@@ -14,6 +14,7 @@ import {
     useUpdateProfilePictureMutation,
 } from '../api/auth';
 import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
+import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 
 /**
  * Shared Google sign-in: Firebase (popup or One Tap credential) → backend signupwithgoogle.
@@ -35,18 +36,11 @@ export function useGoogleSocialSignIn() {
                 userData?.name ||
                 firebaseUser?.displayName ||
                 '';
-            if (name) window.localStorage.setItem('name', name);
-
             const profileImage =
                 resolveProfileImageUrl(userData, firebaseUser) ||
                 apiUser?.profilePicture ||
                 apiUser?.profileImage ||
                 '';
-
-            if (profileImage) {
-                window.localStorage.setItem('profileImage', profileImage);
-                window.localStorage.setItem('profilePicture', profileImage);
-            }
 
             dispatch(baseApi.util.resetApiState());
             dispatch(
@@ -60,6 +54,11 @@ export function useGoogleSocialSignIn() {
                             : {}),
                     },
                 }),
+            );
+
+            syncUserProfileToClient(
+                { ...apiUser, name, profilePicture: profileImage, profileImage: profileImage },
+                { dispatch, updateCurrentUser: null },
             );
 
             // Only sync OAuth avatars to the backend — custom uploads are saved via upload-profile-image.

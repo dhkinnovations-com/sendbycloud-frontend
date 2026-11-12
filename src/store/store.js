@@ -2,6 +2,7 @@ import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import * as Sentry from "@sentry/react";
 import { baseApi } from "../app/baseApi";
 import authReducer from "./authSlice";
+import { isTokenExpired } from "../features/auth/utils/authSession";
 import { persistReducer, persistStore, createTransform } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 
@@ -12,22 +13,6 @@ const noopStorage = {
 };
 // Use noopStorage if we are in Vite SSR (where process might be defined) or window is undefined.
 const actualStorage = typeof window !== "undefined" && typeof process === "undefined" ? (storage.default || storage) : noopStorage;
-
-// Helper: check if a JWT token is expired
-const isTokenExpired = (token) => {
-  if (!token || typeof token !== 'string') return true;
-  try {
-    const base64Payload = token.split('.')[1];
-    if (!base64Payload) return true;
-    const payload = JSON.parse(atob(base64Payload));
-    // If no exp field, token never expires
-    if (!payload.exp) return false;
-    // exp is in seconds, Date.now() is in ms
-    return Date.now() / 1000 > payload.exp;
-  } catch {
-    return true;
-  }
-};
 
 // Transform: when rehydrating, clear auth if token is expired
 const authExpireTransform = createTransform(

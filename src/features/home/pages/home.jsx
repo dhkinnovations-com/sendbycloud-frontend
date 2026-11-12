@@ -28,7 +28,7 @@ import {
     useVerifyOTPMutation
 } from '../api/OTP';
 import { useWhoamiQuery } from '../../auth/api/auth';
-import { syncProfileImageToClient } from '../../auth/utils/syncProfileImageToClient';
+import { syncUserProfileToClient } from '../../auth/utils/syncProfileImageToClient';
 import { updateCurrentUser } from '../../../store/authSlice';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { resolveStreamTransferId } from '../../../shared/utils/resolveBrowserDownloadUrl';
@@ -391,7 +391,7 @@ const Home = () => {
 
     useEffect(() => {
         if (whoamiData?.user) {
-            syncProfileImageToClient(whoamiData.user, { dispatch, updateCurrentUser });
+            syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
             localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
         }
     }, [whoamiData, dispatch]);

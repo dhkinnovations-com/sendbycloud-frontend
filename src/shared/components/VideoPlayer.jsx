@@ -30,16 +30,13 @@ import Hls from 'hls.js';
 import {
     selectCurrentToken
 } from '../../store/authSlice';
-
-const isHlsSource = (url) => {
-    if (!url) return false;
-    const s = String(url);
-    if (s.includes('.m3u8')) return true;
-    try {
-        const parsed = new URL(s, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
-        return (parsed.searchParams.get('key') || '').includes('.m3u8');
-    } catch { return false; }
-};
+import {
+    isHlsSource,
+    getProgressiveMovPlaybackBlockReason,
+    messageForVideoElementError,
+    isMovUnsupportedError,
+    MOV_UNSUPPORTED_UI,
+} from '../utils/videoPlaybackSupport';
 
 const playbackTimeCache = new Map();
 
@@ -677,6 +674,13 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         setError(null); setIsLoading(true); setHlsLevels([]); setAutoResolution('');
         setQuality('Auto'); setCurrentSrc(src); hlsFatalCountRef.current = 0;
 
+        const progressiveMovBlock = getProgressiveMovPlaybackBlockReason(src, title);
+        if (progressiveMovBlock) {
+            setError(progressiveMovBlock);
+            setIsLoading(false);
+            return;
+        }
+
         destroyHlsSlot(0); destroyHlsSlot(1);
         video0.removeAttribute('src'); video0.load();
         if (video1) { video1.removeAttribute('src'); video1.load(); }
@@ -739,7 +743,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             };
             video0.onloadedmetadata = handleSafariReady;
             video0.oncanplay = handleSafariReady;
-            video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
+            video0.onerror = () => {
+                setIsLoading(false);
+                setError(messageForVideoElementError({ src, title, isHls: true }));
+            };
         } else {
             const savedTime = playbackTimeCache.get(src) || -1;
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
@@ -750,13 +757,16 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             const handleReady = () => {
                 if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
                 setIsLoading(false); 
-                video0.play().catch(() => { }); 
+                video0.play().catch(() => { });
             };
             video0.onloadedmetadata = handleReady;
             video0.oncanplay = handleReady;
-            video0.onerror = () => { setIsLoading(false); setError('Failed to load video source.'); };
+            video0.onerror = () => {
+                setIsLoading(false);
+                setError(messageForVideoElementError({ src, title, isHls: false }));
+            };
         }
-    }, [src, xhrSetup, destroyHlsSlot, retryCount]);
+    }, [src, title, xhrSetup, destroyHlsSlot, retryCount]);
 
     const beginBackgroundQualitySwitch = useCallback((qUrl, opts) => {
         const lockedLevel = typeof opts?.hlsLevel === 'number' ? opts.hlsLevel : null;
@@ -912,6 +922,16 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
             });
 
         } else {
+            const qualityMovBlock = getProgressiveMovPlaybackBlockReason(qUrl, title);
+            if (qualityMovBlock) {
+                destroyHlsSlot(inactiveIdx);
+                qualityPreloadTokenRef.current++;
+                setIsChangingQuality(false);
+                isChangingQualityRef.current = false;
+                setError(qualityMovBlock);
+                setIsLoading(false);
+                return;
+            }
             inactiveEl.src = qUrl;
             inactiveEl.load();
             waitForBufferedData(null);
@@ -920,9 +940,10 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 qualityPreloadTokenRef.current++;
                 setIsChangingQuality(false);
                 isChangingQualityRef.current = false;
+                setError(messageForVideoElementError({ src: qUrl, title, isHls: false }));
             }, { once: true });
         }
-    }, [captureFrame, destroyHlsSlot, xhrSetup]);
+    }, [captureFrame, destroyHlsSlot, xhrSetup, title]);
 
     const handleQualityChange = (qLabel, levelIndex, qUrl) => {
         if (!getActiveVideo()) return;
@@ -1291,11 +1312,35 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
                 {/* Error */}
                 {error && (
-                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-900/90 p-6 text-center">
-                        <div className="flex flex-col items-center gap-4 max-w-sm">
-                            <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center"><X className="w-6 h-6 text-red-500" /></div>
-                            <div><h3 className="text-white font-bold">Playback Failed</h3><p className="text-zinc-400 text-sm mt-1">{error}</p></div>
-                            <button onClick={() => setRetryCount(c => c + 1)} className="px-4 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors">Retry Player</button>
+                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#121316]/95 p-6 text-center backdrop-blur-sm">
+                        <div className="flex max-w-[min(20rem,calc(100vw-2rem))] flex-col items-center gap-5">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-500/25 bg-amber-500/10">
+                                <X className="h-7 w-7 text-amber-400" strokeWidth={2.25} />
+                            </div>
+                            {isMovUnsupportedError(error) ? (
+                                <div className="space-y-2.5">
+                                    <h3 className="text-[17px] font-bold tracking-tight text-white sm:text-lg">
+                                        {MOV_UNSUPPORTED_UI.title}
+                                    </h3>
+                                    <p className="text-[13px] leading-relaxed text-zinc-400 sm:text-sm">
+                                        {MOV_UNSUPPORTED_UI.description}
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    <h3 className="text-[17px] font-bold tracking-tight text-white sm:text-lg">
+                                        Playback failed
+                                    </h3>
+                                    <p className="text-[13px] leading-relaxed text-zinc-400 sm:text-sm">{error}</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => setRetryCount((c) => c + 1)}
+                                        className="mt-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-black transition-colors hover:bg-zinc-200"
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

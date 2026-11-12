@@ -2,6 +2,7 @@
 import {
     useState,
     useEffect,
+    useLayoutEffect,
     useRef,
     useCallback,
 } from 'react';
@@ -21,10 +22,15 @@ import {
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
-import { selectCurrentUser, logOut, updateCurrentUser } from '../../store/authSlice';
+import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
-import { useWhoamiQuery } from '../../features/auth/api/auth';
-import { syncProfileImageToClient } from '../../features/auth/utils/syncProfileImageToClient';
+import {
+    hasAuthStorageHint,
+    hasValidAuthSession,
+    readCachedProfileImageUrl,
+    readCachedUserName,
+    readPersistedAuthSlice,
+} from '../../features/auth/utils/authSession';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
@@ -38,12 +44,24 @@ const navItemsPublic = [
 
 const navItemDashboard = { name: "Dashboard", path: "/my-account" };
 
+const AuthNavbarShimmer = () => (
+    <div
+        className="hidden md:flex items-center h-11 shrink-0 rounded-full bg-[#131316] px-2.5 border border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)] gap-2 min-w-[9.5rem]"
+        aria-hidden
+    >
+        <div className="h-9 w-9 shrink-0 rounded-full bg-white/10 animate-pulse" />
+        <div className="h-3 flex-1 max-w-[5.5rem] rounded-full bg-white/10 animate-pulse" />
+    </div>
+);
+
 const Navbar = ({ onMenuToggle }) => {
     const { isUploading, uploadProgress } = useUpload() || {};
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
     const userMenuCloseTimerRef = useRef(null);
-    const [isImageLoaded, setIsImageLoaded] = useState(false);
+    const cachedAvatarOnMount =
+        typeof window !== 'undefined' ? readCachedProfileImageUrl() : '';
+    const [isImageLoaded, setIsImageLoaded] = useState(() => Boolean(cachedAvatarOnMount));
     const [imageError, setImageError] = useState(false);
 
     const openUserMenu = useCallback(() => {
@@ -96,9 +114,36 @@ const Navbar = ({ onMenuToggle }) => {
     const navigate = useNavigate();
 
     const currentUser = useSelector(selectCurrentUser);
+    const token = useSelector((state) => state.auth.token);
+    const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
+
+    const tokenFromLocalStorageKey =
+        typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
+    const nameFromLocalStorageKey =
+        typeof window !== 'undefined' ? window.localStorage.getItem('name') : null;
+
+    const persistedAuth = readPersistedAuthSlice();
+    const persistedUser = persistedAuth?.user;
+
+    const authRehydrated = useSelector((state) => state._persist?.rehydrated ?? false);
+
+    const hasSession = hasValidAuthSession({
+        isAuthenticated,
+        reduxToken: token,
+        localToken: tokenFromLocalStorageKey,
+        persistedAuth,
+    });
+
+    const showAsLoggedIn = hasSession || hasAuthStorageHint();
+    const showAuthResolveShimmer = !authRehydrated && !showAsLoggedIn;
+    const showGuestAuth = !showAsLoggedIn && authRehydrated;
 
     const getProfileImageUrl = () => {
+        const cached = readCachedProfileImageUrl();
         const candidates = [
+            cached,
+            typeof window !== 'undefined' ? window.localStorage.getItem('profileImage') : null,
+            typeof window !== 'undefined' ? window.localStorage.getItem('profilePicture') : null,
             currentUser?.profilePicture,
             currentUser?.profileImage,
             currentUser?.avatar,
@@ -113,56 +158,31 @@ const Navbar = ({ onMenuToggle }) => {
             currentUser?.user?.picture,
             currentUser?.user?.image,
             currentUser?.user?.imageUrl,
-            persistedAuth?.profilePicture,
-            persistedAuth?.profileImage,
-            persistedAuth?.avatar,
-            persistedAuth?.photoURL,
-            persistedAuth?.picture,
-            persistedAuth?.image,
-            persistedAuth?.imageUrl,
-            typeof window !== 'undefined' ? window.localStorage.getItem('profileImage') : null,
-            typeof window !== 'undefined' ? window.localStorage.getItem('profilePicture') : null,
+            persistedUser?.profilePicture,
+            persistedUser?.profileImage,
+            persistedUser?.avatar,
+            persistedUser?.photoURL,
+            persistedUser?.picture,
+            persistedUser?.image,
+            persistedUser?.imageUrl,
         ];
 
         return candidates.find((value) => typeof value === 'string' && value.trim()) || '';
     };
 
-    const tokenFromLocalStorageKey =
-        typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
-    const nameFromLocalStorageKey =
-        typeof window !== 'undefined' ? window.localStorage.getItem('name') : null;
-
-    const getPersistedAuthState = () => {
-        const candidateKeys = ['persist:root', 'root'];
-        for (const key of candidateKeys) {
-            const raw = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
-            if (!raw) continue;
-            try {
-                const parsed = JSON.parse(raw);
-                let authState = parsed?.auth ?? parsed;
-                if (typeof authState === 'string') {
-                    authState = JSON.parse(authState);
-                }
-                if (authState && typeof authState === 'object') return authState;
-            } catch {
-            }
-        }
-        return null;
-    };
-
-    const token = useSelector((state) => state.auth.token);
-    const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
-    const { data: whoamiData } = useWhoamiQuery(undefined, { skip: !isAuthenticated });
-    const persistedAuth = getPersistedAuthState();
-    const hasTokenInLocalStorage = isAuthenticated;
     const profileImageUrl = getProfileImageUrl();
-    const displayName = nameFromLocalStorageKey || currentUser?.name || currentUser?.user?.name || 'User';
+    const displayName =
+        readCachedUserName() ||
+        nameFromLocalStorageKey ||
+        currentUser?.name ||
+        currentUser?.user?.name ||
+        persistedUser?.name ||
+        'User';
 
-    useEffect(() => {
-        if (whoamiData?.user) {
-            syncProfileImageToClient(whoamiData.user, { dispatch, updateCurrentUser });
-        }
-    }, [whoamiData, dispatch]);
+    const cachedProfileUrl = readCachedProfileImageUrl();
+    const avatarFromCache = Boolean(
+        profileImageUrl && cachedProfileUrl && profileImageUrl === cachedProfileUrl,
+    );
 
     useEffect(() => {
         if (profileImageUrl && typeof window !== 'undefined') {
@@ -200,8 +220,8 @@ const Navbar = ({ onMenuToggle }) => {
         };
     }, [isUploading, uploadProgress]);
 
-    const navItems = hasTokenInLocalStorage 
-        ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')] 
+    const navItems = showAsLoggedIn
+        ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')]
         : navItemsPublic;
 
     useEffect(() => {
@@ -210,9 +230,34 @@ const Navbar = ({ onMenuToggle }) => {
         if (onMenuToggle) onMenuToggle(false);
     }, [location.pathname]);
 
-    useEffect(() => {
-        setIsImageLoaded(false);
+    useLayoutEffect(() => {
+        if (!profileImageUrl) {
+            setIsImageLoaded(false);
+            setImageError(false);
+            return;
+        }
+
         setImageError(false);
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+
+        const markLoaded = () => setIsImageLoaded(true);
+        const markError = () => {
+            setImageError(true);
+            setIsImageLoaded(false);
+        };
+
+        img.onload = markLoaded;
+        img.onerror = markError;
+        img.src = profileImageUrl;
+
+        if (img.complete && img.naturalWidth > 0) {
+            markLoaded();
+        } else if (profileImageUrl === readCachedProfileImageUrl()) {
+            markLoaded();
+        } else {
+            setIsImageLoaded(false);
+        }
     }, [profileImageUrl]);
 
     const handleToggle = () => {
@@ -339,7 +384,7 @@ const Navbar = ({ onMenuToggle }) => {
                                             )}
                                         </div>
                                     ))}
-                                    {!hasTokenInLocalStorage ? (
+                                    {showGuestAuth ? (
                                         <>
                                             <div className="mx-5 h-px bg-gray-100/90 dark:bg-zinc-800/80" />
                                             <Link
@@ -359,7 +404,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 <span className="text-[15px] font-semibold tracking-tight">Sign up</span>
                                             </Link>
                                         </>
-                                    ) : (
+                                    ) : showAsLoggedIn ? (
                                         <>
                                             <div className="mx-5 h-px bg-gray-100/90 dark:bg-zinc-800/80" />
                                             <button
@@ -374,7 +419,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 <LogOut className="h-4 w-4" />
                                             </button>
                                         </>
-                                    )}
+                                    ) : null}
                                 </div>
                             </div>
                     )}
@@ -399,7 +444,12 @@ const Navbar = ({ onMenuToggle }) => {
                         ))}
                     </div>
 
-                    {!hasTokenInLocalStorage ? (
+                    {showAuthResolveShimmer ? (
+                        <>
+                            <div className="md:hidden h-12 w-12 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" aria-hidden />
+                            <AuthNavbarShimmer />
+                        </>
+                    ) : showGuestAuth ? (
                         <>
                             <Link
                                 to={mobileCornerAuth.to}
@@ -420,7 +470,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 </Link>
                             </div>
                         </>
-                    ) : (
+                    ) : showAsLoggedIn ? (
                         <div
                             className={`relative flex items-center min-h-12 ${isUserDropdownOpen ? 'z-[200]' : 'z-[100]'}`}
                             onMouseEnter={openUserMenu}
@@ -441,7 +491,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 >
                                     {profileImageUrl && !imageError ? (
                                         <>
-                                            {!isImageLoaded && (
+                                            {!isImageLoaded && !avatarFromCache && (
                                                 <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse z-20" />
                                             )}
                                             <img
@@ -449,7 +499,9 @@ const Navbar = ({ onMenuToggle }) => {
                                                 src={profileImageUrl}
                                                 alt={displayName}
                                                 referrerPolicy="no-referrer"
-                                                className={`w-full h-full object-cover relative z-10 transition-opacity duration-300 ${isImageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                                                loading="eager"
+                                                decoding="async"
+                                                className={`w-full h-full object-cover relative z-10 ${avatarFromCache || isImageLoaded ? 'opacity-100' : 'opacity-0 transition-opacity duration-200'}`}
                                                 onLoad={() => setIsImageLoaded(true)}
                                                 onError={() => {
                                                     setImageError(true);
@@ -515,7 +567,7 @@ const Navbar = ({ onMenuToggle }) => {
                                     </div>
                             )}
                         </div>
-                    )}
+                    ) : null}
                 </div>
             </div>
 

@@ -1,0 +1,114 @@
+export function normalizeAuthToken(token) {
+    if (!token || typeof token !== 'string') return '';
+    let cleaned = token.trim().replace(/^["']|["']$/g, '');
+    if (cleaned.toLowerCase().startsWith('bearer ')) {
+        cleaned = cleaned.slice(7).trim();
+    }
+    return cleaned;
+}
+
+/** JWT expiry check (matches redux-persist auth transform). */
+export function isTokenExpired(token) {
+    const normalized = normalizeAuthToken(token);
+    if (!normalized) return true;
+    try {
+        const base64Payload = normalized.split('.')[1];
+        if (!base64Payload) return true;
+        const payload = JSON.parse(atob(base64Payload));
+        if (!payload.exp) return false;
+        return Date.now() / 1000 > payload.exp;
+    } catch {
+        return true;
+    }
+}
+
+export function readPersistedAuthSlice() {
+    if (typeof window === 'undefined') return null;
+    const candidateKeys = ['persist:root', 'root'];
+    for (const key of candidateKeys) {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) continue;
+        try {
+            const parsed = JSON.parse(raw);
+            let authState = parsed?.auth ?? parsed;
+            if (typeof authState === 'string') {
+                authState = JSON.parse(authState);
+            }
+            if (authState && typeof authState === 'object') return authState;
+        } catch {
+            // ignore parse errors
+        }
+    }
+    return null;
+}
+
+/**
+ * True when Redux or synchronous storage indicates a non-expired session
+ * (avoids navbar flashing Sign in before redux-persist rehydrates).
+ */
+export function hasValidAuthSession({ isAuthenticated, reduxToken, localToken, persistedAuth }) {
+    if (isAuthenticated) return true;
+
+    if (persistedAuth?.isAuthenticated === true) {
+        const persistedToken = normalizeAuthToken(persistedAuth?.token);
+        if (!persistedToken || !isTokenExpired(persistedToken)) {
+            return true;
+        }
+    }
+
+    const tokenCandidates = [
+        reduxToken,
+        localToken,
+        persistedAuth?.token,
+    ]
+        .map((t) => normalizeAuthToken(t))
+        .filter(Boolean);
+
+    return tokenCandidates.some((t) => !isTokenExpired(t));
+}
+
+/**
+ * Synchronous client hint so navbar can render logged-in chrome before Redux rehydrates.
+ */
+export function hasAuthStorageHint() {
+    if (typeof window === 'undefined') return false;
+
+    const persisted = readPersistedAuthSlice();
+    if (persisted?.isAuthenticated === true) return true;
+
+    const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
+    if (token && !isTokenExpired(token)) return true;
+
+    const name = (window.localStorage.getItem('name') || '').trim();
+    const profileImage = (window.localStorage.getItem('profileImage') || window.localStorage.getItem('profilePicture') || '').trim();
+    if (name && (token || profileImage || persisted?.user)) return true;
+
+    return Boolean(profileImage && (token || persisted?.user));
+}
+
+export function readCachedUserName() {
+    if (typeof window === 'undefined') return '';
+    const fromLs = (window.localStorage.getItem('name') || '').trim();
+    if (fromLs) return fromLs;
+    const persisted = readPersistedAuthSlice();
+    return (persisted?.user?.name || '').trim();
+}
+
+export function readCachedProfileImageUrl() {
+    if (typeof window === 'undefined') return '';
+    const fromLs = (window.localStorage.getItem('profileImage') || window.localStorage.getItem('profilePicture') || '').trim();
+    if (fromLs) return fromLs;
+    const persisted = readPersistedAuthSlice();
+    const user = persisted?.user;
+    if (!user || typeof user !== 'object') return '';
+    const candidates = [
+        user.profilePicture,
+        user.profileImage,
+        user.avatar,
+        user.photoURL,
+        user.picture,
+        user.image,
+        user.imageUrl,
+    ];
+    return candidates.find((v) => typeof v === 'string' && v.trim()) || '';
+}

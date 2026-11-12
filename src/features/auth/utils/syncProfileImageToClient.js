@@ -29,3 +29,16 @@ export function syncProfileImageToClient(user, { dispatch, updateCurrentUser }) 
     }
     return profileUrl;
 }
+
+/** Persist whoami user fields for instant navbar (no wait on Redux rehydrate). */
+export function syncUserProfileToClient(user, { dispatch, updateCurrentUser }) {
+    if (!user || typeof window === 'undefined') return;
+
+    const name = typeof user.name === 'string' ? user.name.trim() : '';
+    const email = typeof user.email === 'string' ? user.email.trim() : '';
+
+    if (name) window.localStorage.setItem('name', name);
+    if (email) window.localStorage.setItem('senderEmail', email);
+
+    syncProfileImageToClient(user, { dispatch, updateCurrentUser });
+}
