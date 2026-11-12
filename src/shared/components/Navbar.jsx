@@ -45,13 +45,16 @@ const navItemsPublic = [
 
 const navItemDashboard = { name: "Dashboard", path: "/my-account" };
 
-const AuthNavbarShimmer = () => (
+/** Same footprint as the logged-in account pill (avatar + name + chevron). */
+const UserNavSlotShimmer = ({ pillTrackClass = '' }) => (
     <div
-        className="hidden md:flex items-center h-11 shrink-0 rounded-full bg-[#131316] px-2.5 border border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)] gap-2 min-w-[9.5rem]"
-        aria-hidden
+        className={`flex items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:border md:border-white/[0.08] md:bg-[#131316] md:px-2.5 md:shadow-[0_4px_24px_rgba(0,0,0,0.35)] shrink-0 ${pillTrackClass}`}
+        aria-busy="true"
+        aria-label="Loading account"
     >
-        <div className="h-9 w-9 shrink-0 rounded-full bg-white/10 animate-pulse" />
-        <div className="h-3 flex-1 max-w-[5.5rem] rounded-full bg-white/10 animate-pulse" />
+        <div className="h-11 w-11 md:h-9 md:w-9 shrink-0 rounded-full bg-white/10 dark:bg-white/10 animate-pulse" />
+        <div className="hidden md:block h-3.5 w-[5.5rem] lg:w-[6.25rem] max-w-[120px] rounded-full bg-white/10 animate-pulse" />
+        <div className="hidden md:block h-3.5 w-3.5 shrink-0 rounded bg-white/10 animate-pulse" />
     </div>
 );
 
@@ -137,8 +140,8 @@ const Navbar = ({ onMenuToggle }) => {
 
     const storageHint = hasAuthStorageHint();
     const showAsLoggedIn = hasSession || storageHint;
-    const showAuthResolveShimmer = !authResolved && !showAsLoggedIn;
-    const showGuestAuth = authResolved && !showAsLoggedIn;
+    const authSlotPending = !authResolved && !showAsLoggedIn;
+    const authSlot = showAsLoggedIn ? 'user' : authSlotPending ? 'loading' : 'guest';
 
     useEffect(() => {
         if (showAsLoggedIn) {
@@ -192,6 +195,16 @@ const Navbar = ({ onMenuToggle }) => {
     const avatarFromCache = Boolean(
         profileImageUrl && cachedProfileUrl && profileImageUrl === cachedProfileUrl,
     );
+
+    const cachedName = readCachedUserName();
+    const nameReady = Boolean(cachedName || currentUser?.name || currentUser?.user?.name || persistedUser?.name);
+    const showNameShimmer = showAsLoggedIn && !nameReady;
+    const showAvatarShimmer =
+        showAsLoggedIn &&
+        (
+            (Boolean(profileImageUrl) && !imageError && !avatarFromCache && !isImageLoaded) ||
+            (!profileImageUrl && !nameReady)
+        );
 
     useEffect(() => {
         if (profileImageUrl && typeof window !== 'undefined') {
@@ -395,7 +408,7 @@ const Navbar = ({ onMenuToggle }) => {
                                             )}
                                         </div>
                                     ))}
-                                    {showGuestAuth ? (
+                                    {authSlot === 'guest' ? (
                                         <>
                                             <div className="mx-5 h-px bg-gray-100/90 dark:bg-zinc-800/80" />
                                             <Link
@@ -455,12 +468,9 @@ const Navbar = ({ onMenuToggle }) => {
                         ))}
                     </div>
 
-                    {showAuthResolveShimmer ? (
-                        <>
-                            <div className="md:hidden h-12 w-12 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" aria-hidden />
-                            <AuthNavbarShimmer />
-                        </>
-                    ) : showGuestAuth ? (
+                    {authSlot === 'loading' ? (
+                        <UserNavSlotShimmer />
+                    ) : authSlot === 'guest' ? (
                         <>
                             <Link
                                 to={mobileCornerAuth.to}
@@ -481,7 +491,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 </Link>
                             </div>
                         </>
-                    ) : showAsLoggedIn ? (
+                    ) : (
                         <div
                             className={`sbc-nav-user relative flex items-center min-h-12 ${isUserDropdownOpen ? 'z-[200]' : 'z-[100]'}`}
                             onMouseEnter={openUserMenu}
@@ -500,11 +510,10 @@ const Navbar = ({ onMenuToggle }) => {
                                         background: !profileImageUrl ? 'linear-gradient(to bottom right, #2C50CC, #4F70FF)' : undefined
                                     }}
                                 >
-                                    {profileImageUrl && !imageError ? (
+                                    {showAvatarShimmer ? (
+                                        <div className="absolute inset-0 bg-white/15 animate-pulse z-20" />
+                                    ) : profileImageUrl && !imageError ? (
                                         <>
-                                            {!isImageLoaded && !avatarFromCache && !storageHint && (
-                                                <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse z-20" />
-                                            )}
                                             <img
                                                 key={profileImageUrl}
                                                 src={profileImageUrl}
@@ -513,7 +522,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 loading="eager"
                                                 decoding="async"
                                                 fetchPriority="high"
-                                                className={`w-full h-full object-cover relative z-10 ${avatarFromCache || isImageLoaded || storageHint ? 'opacity-100' : 'opacity-0 transition-opacity duration-200'}`}
+                                                className={`w-full h-full object-cover relative z-10 ${avatarFromCache || isImageLoaded ? 'opacity-100' : 'opacity-0'}`}
                                                 onLoad={() => setIsImageLoaded(true)}
                                                 onError={() => {
                                                     setImageError(true);
@@ -523,13 +532,17 @@ const Navbar = ({ onMenuToggle }) => {
                                         </>
                                     ) : (
                                         <span className="text-[14px] font-black uppercase leading-none tracking-tighter relative z-10 md:text-[16px]">
-                                            {displayName?.charAt(0) || 'U'}
+                                            {nameReady ? displayName?.charAt(0) || 'U' : ''}
                                         </span>
                                     )}
                                 </div>
-                                <span className="hidden md:block text-[12px] lg:text-[14px] font-bold leading-none text-white/90 max-w-[100px] lg:max-w-[120px] truncate whitespace-nowrap">
-                                    {displayName}
-                                </span>
+                                {showNameShimmer ? (
+                                    <span className="hidden md:block h-3.5 w-[5.5rem] lg:w-[6.25rem] max-w-[120px] rounded-full bg-white/10 animate-pulse" />
+                                ) : (
+                                    <span className="hidden md:block text-[12px] lg:text-[14px] font-bold leading-none text-white/90 max-w-[100px] lg:max-w-[120px] truncate whitespace-nowrap">
+                                        {displayName}
+                                    </span>
+                                )}
                                 <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-500 ease-out ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
                             </button>
 
@@ -579,7 +592,7 @@ const Navbar = ({ onMenuToggle }) => {
                                     </div>
                             )}
                         </div>
-                    ) : null}
+                    )}
                 </div>
             </div>
 

@@ -29,8 +29,6 @@
       html,body{margin:0;min-height:100vh;background:#f0f4f9}
       html.dark,html.dark body{background:#09090b}
       #root{min-height:100vh}
-      html[data-sbc-auth="user"] .sbc-nav-guest{display:none!important}
-      html[data-sbc-auth="user"] .sbc-nav-user-precache{display:flex!important}
     </style>
 
     <!-- No-flash theme script: runs synchronously before first paint -->
@@ -58,26 +56,6 @@
         } catch (e) {}
       })();
     </script>
-    <script>
-      (function () {
-        try {
-          var ls = window.localStorage;
-          if (ls.getItem('sbc_logged_in') === '1') {
-            document.documentElement.dataset.sbcAuth = 'user';
-            return;
-          }
-          if (ls.getItem('name') || ls.getItem('profileImage') || ls.getItem('profilePicture') || ls.getItem('token')) {
-            document.documentElement.dataset.sbcAuth = 'user';
-            return;
-          }
-          var raw = ls.getItem('persist:root');
-          if (raw && raw.indexOf('"isAuthenticated":true') !== -1) {
-            document.documentElement.dataset.sbcAuth = 'user';
-          }
-        } catch (e) {}
-      })();
-    </script>
-
     <link rel="apple-touch-icon" href="/fevicon-white.png" />
     <link rel="describedby" href="/llms.txt" />
     <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/ai-catalog+json" />
@@ -85,24 +63,6 @@
   </head>
   <body style="margin:0;min-height:100vh;">
     <div id="root"></div>
-    <script>
-      (function () {
-        function hidePrerenderGuestAuth() {
-          if (document.documentElement.dataset.sbcAuth !== 'user') return;
-          var root = document.getElementById('root');
-          if (!root) return;
-          root.querySelectorAll('.global-navbar a[href="/login"], .global-navbar a[href="/register"]').forEach(function (el) {
-            var track = el.parentElement;
-            if (track) track.style.setProperty('display', 'none', 'important');
-          });
-        }
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', hidePrerenderGuestAuth);
-        } else {
-          hidePrerenderGuestAuth();
-        }
-      })();
-    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

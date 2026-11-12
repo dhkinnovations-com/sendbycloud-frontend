@@ -43,26 +43,8 @@ export function bootstrapAuthStoreFromStorage(store) {
     );
 }
 
-/** Hide SSR/prerender guest auth pills before React replaces the tree. */
+/** Reserved for prerender hooks (no DOM hiding — React owns the auth slot). */
 export function applyPrerenderAuthNavPatch() {
     if (typeof document === 'undefined' || !hasAuthStorageHint()) return;
-
     document.documentElement.dataset.sbcAuth = 'user';
-
-    const name = (window.localStorage.getItem('name') || '').trim();
-    if (name) {
-        document.documentElement.dataset.sbcUserName = name;
-    }
-
-    const root = document.getElementById('root');
-    if (!root || !root.hasChildNodes()) return;
-
-    root.querySelectorAll('.global-navbar a[href="/login"], .global-navbar a[href="/register"]').forEach((el) => {
-        const pill = el.closest('[class*="rounded-full"]');
-        if (pill) {
-            pill.style.setProperty('visibility', 'hidden', 'important');
-        } else {
-            el.style.setProperty('display', 'none', 'important');
-        }
-    });
 }
