@@ -43,8 +43,27 @@ export function bootstrapAuthStoreFromStorage(store) {
     );
 }
 
-/** Reserved for prerender hooks (no DOM hiding — React owns the auth slot). */
+/** Hide prerendered guest navbar chrome before React replaces the tree. */
 export function applyPrerenderAuthNavPatch() {
     if (typeof document === 'undefined' || !hasAuthStorageHint()) return;
+
+    document.documentElement.classList.add('sbc-has-session');
     document.documentElement.dataset.sbcAuth = 'user';
+
+    document.querySelectorAll(
+        '.global-navbar a[href="/login"], .global-navbar a[href="/register"]',
+    ).forEach((link) => {
+        link.style.setProperty('display', 'none', 'important');
+        let pill = link.parentElement;
+        while (pill && pill !== document.body) {
+            if (
+                pill.classList?.contains('sbc-nav-guest') ||
+                (pill.className && String(pill.className).includes('rounded-full'))
+            ) {
+                pill.style.setProperty('display', 'none', 'important');
+                break;
+            }
+            pill = pill.parentElement;
+        }
+    });
 }

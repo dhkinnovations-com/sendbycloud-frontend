@@ -27,9 +27,7 @@ const isPrerendered =
   !root.querySelector('template[data-msg*="Switched to client rendering"]');
 
 bootstrapAuthStoreFromStorage(store);
-if (isPrerendered) {
-  applyPrerenderAuthNavPatch();
-}
+applyPrerenderAuthNavPatch();
 
 // Keep a visible shell while redux-persist rehydrates (loading={null} + dark theme = black screen).
 const PersistBootShell = (

@@ -5,7 +5,6 @@ import {
     useLayoutEffect,
     useRef,
     useCallback,
-    useMemo,
 } from 'react';
 import { useUpload } from '../context/UploadContext';
 import {
@@ -45,19 +44,6 @@ const navItemsPublic = [
 ];
 
 const navItemDashboard = { name: "Dashboard", path: "/my-account" };
-
-/** Same footprint as the logged-in account pill (avatar + name + chevron). */
-const UserNavSlotShimmer = ({ pillTrackClass = '' }) => (
-    <div
-        className={`flex items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:border md:border-white/[0.08] md:bg-[#131316] md:px-2.5 md:shadow-[0_4px_24px_rgba(0,0,0,0.35)] shrink-0 ${pillTrackClass}`}
-        aria-busy="true"
-        aria-label="Loading account"
-    >
-        <div className="h-11 w-11 md:h-9 md:w-9 shrink-0 rounded-full bg-white/10 dark:bg-white/10 animate-pulse" />
-        <div className="hidden md:block h-3.5 w-[5.5rem] lg:w-[6.25rem] max-w-[120px] rounded-full bg-white/10 animate-pulse" />
-        <div className="hidden md:block h-3.5 w-3.5 shrink-0 rounded bg-white/10 animate-pulse" />
-    </div>
-);
 
 const Navbar = ({ onMenuToggle }) => {
     const { isUploading, uploadProgress } = useUpload() || {};
@@ -140,30 +126,24 @@ const Navbar = ({ onMenuToggle }) => {
     });
 
     const storageHint = hasAuthStorageHint();
-    const showAsLoggedIn = hasSession || storageHint;
 
-    /** Guest Sign in/up only after redux-persist rehydrate confirms logged-out. */
-    const [guestAuthAllowed, setGuestAuthAllowed] = useState(false);
-
-    useEffect(() => {
-        if (!authResolved) return;
-        setGuestAuthAllowed(!showAsLoggedIn);
-    }, [authResolved, showAsLoggedIn]);
-
-    const authSlot = useMemo(() => {
-        if (showAsLoggedIn) return 'user';
-        if (!guestAuthAllowed) return 'loading';
-        return 'guest';
-    }, [showAsLoggedIn, guestAuthAllowed]);
+    /**
+     * Rule: if localStorage / persist hints a session, NEVER show Sign in on refresh.
+     * Only show guest auth when rehydrate finished and there is zero session data.
+     */
+    const showGuestAuth = Boolean(
+        authResolved && !storageHint && !hasSession,
+    );
+    const showUserCapsule = !showGuestAuth;
 
     useEffect(() => {
-        if (showAsLoggedIn) {
+        if (storageHint || hasSession) {
             markLoggedInClient();
         }
         document.documentElement.dataset.sbcReactReady = '1';
         const bootShim = document.getElementById('sbc-auth-boot-shim');
         if (bootShim) bootShim.remove();
-    }, [showAsLoggedIn]);
+    }, [storageHint, hasSession]);
 
     const getProfileImageUrl = () => {
         const cached = readCachedProfileImageUrl();
@@ -213,9 +193,9 @@ const Navbar = ({ onMenuToggle }) => {
 
     const cachedName = readCachedUserName();
     const nameReady = Boolean(cachedName || currentUser?.name || currentUser?.user?.name || persistedUser?.name);
-    const showNameShimmer = showAsLoggedIn && !nameReady;
+    const showNameShimmer = showUserCapsule && !nameReady;
     const showAvatarShimmer =
-        showAsLoggedIn &&
+        showUserCapsule &&
         (
             (Boolean(profileImageUrl) && !imageError && !avatarFromCache && !isImageLoaded) ||
             (!profileImageUrl && !nameReady)
@@ -257,7 +237,7 @@ const Navbar = ({ onMenuToggle }) => {
         };
     }, [isUploading, uploadProgress]);
 
-    const navItems = showAsLoggedIn
+    const navItems = showUserCapsule
         ? [navItemDashboard, ...navItemsPublic.filter(item => item.name !== 'Features' && item.name !== 'Solutions')]
         : navItemsPublic;
 
@@ -423,7 +403,7 @@ const Navbar = ({ onMenuToggle }) => {
                                             )}
                                         </div>
                                     ))}
-                                    {authSlot === 'guest' ? (
+                                    {showGuestAuth ? (
                                         <>
                                             <div className="mx-5 h-px bg-gray-100/90 dark:bg-zinc-800/80" />
                                             <Link
@@ -443,7 +423,7 @@ const Navbar = ({ onMenuToggle }) => {
                                                 <span className="text-[15px] font-semibold tracking-tight">Sign up</span>
                                             </Link>
                                         </>
-                                    ) : showAsLoggedIn ? (
+                                    ) : showUserCapsule ? (
                                         <>
                                             <div className="mx-5 h-px bg-gray-100/90 dark:bg-zinc-800/80" />
                                             <button
@@ -483,9 +463,7 @@ const Navbar = ({ onMenuToggle }) => {
                         ))}
                     </div>
 
-                    {authSlot === 'loading' ? (
-                        <UserNavSlotShimmer />
-                    ) : authSlot === 'guest' ? (
+                    {showGuestAuth ? (
                         <>
                             <Link
                                 to={mobileCornerAuth.to}
