@@ -1,3 +1,5 @@
+import { markLoggedInClient } from './bootstrapAuthClient';
+
 /** Keep Redux + localStorage profile image in sync with API user record. */
 export function pickProfileImageFromUser(user) {
     if (!user || typeof user !== 'object') return '';
@@ -40,5 +42,6 @@ export function syncUserProfileToClient(user, { dispatch, updateCurrentUser }) {
     if (name) window.localStorage.setItem('name', name);
     if (email) window.localStorage.setItem('senderEmail', email);
 
+    markLoggedInClient();
     syncProfileImageToClient(user, { dispatch, updateCurrentUser });
 }

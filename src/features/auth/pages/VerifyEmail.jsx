@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useVerifyEmailMutation } from '../api/auth';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../../store/authSlice';
+import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { Helmet } from 'react-helmet-async';
 
 const VerifyEmail = () => {
@@ -40,6 +41,7 @@ const VerifyEmail = () => {
                     window.localStorage.setItem("name", response.user.name);
                     window.localStorage.setItem("profileImage", response.user.profilePicture || "");
                     window.localStorage.setItem("isEmailVerified", response.user.isEmailVerified);
+                    markLoggedInClient();
                 }
             } catch (err) {
                 setErrorMsg(err?.data?.message || err?.data?.msg || 'Failed to verify email. The link may be expired or invalid.');

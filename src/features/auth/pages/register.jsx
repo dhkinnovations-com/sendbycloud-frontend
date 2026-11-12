@@ -4,6 +4,7 @@ import { Eye, EyeOff, Shield, Mail } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setCredentials } from '../../../store/authSlice';
+import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { baseApi } from '../../../app/baseApi';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import { signInWithPopup } from 'firebase/auth';
@@ -106,6 +107,7 @@ const Register = () => {
                         profilePicture: profileImage,
                     },
                 }));
+                markLoggedInClient();
 
                 if (profileImage) {
                     try {

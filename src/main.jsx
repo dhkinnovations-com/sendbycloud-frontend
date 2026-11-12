@@ -11,6 +11,10 @@ import { AppContent, AppProviders } from './App.jsx'
 import { ensureBlogDocumentTitle, getBlogSeoForPathname } from './features/info/pages/blog/blogMetadata.js'
 import { stripPrerenderedDuplicateMetadata } from './shared/utils/stripPrerenderedDuplicateMetadata.js'
 import { removeStaleSuspenseStreamingShells } from './shared/utils/removeStaleSuspenseStreamingShells.js'
+import {
+  applyPrerenderAuthNavPatch,
+  bootstrapAuthStoreFromStorage,
+} from './features/auth/utils/bootstrapAuthClient.js'
 
 const prerenderedBlogMeta = getBlogSeoForPathname(window.location.pathname)
 if (prerenderedBlogMeta) {
@@ -21,6 +25,11 @@ const root = document.getElementById('root');
 const isPrerendered =
   root.hasChildNodes() &&
   !root.querySelector('template[data-msg*="Switched to client rendering"]');
+
+bootstrapAuthStoreFromStorage(store);
+if (isPrerendered) {
+  applyPrerenderAuthNavPatch();
+}
 
 // Keep a visible shell while redux-persist rehydrates (loading={null} + dark theme = black screen).
 const PersistBootShell = (

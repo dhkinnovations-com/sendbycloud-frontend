@@ -14,6 +14,7 @@ import {
     useUpdateProfilePictureMutation,
 } from '../api/auth';
 import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
+import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 
 /**
@@ -56,6 +57,7 @@ export function useGoogleSocialSignIn() {
                 }),
             );
 
+            markLoggedInClient();
             syncUserProfileToClient(
                 { ...apiUser, name, profilePicture: profileImage, profileImage: profileImage },
                 { dispatch, updateCurrentUser: null },

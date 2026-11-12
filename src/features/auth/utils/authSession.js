@@ -73,17 +73,29 @@ export function hasValidAuthSession({ isAuthenticated, reduxToken, localToken, p
 export function hasAuthStorageHint() {
     if (typeof window === 'undefined') return false;
 
+    if (window.localStorage.getItem('sbc_logged_in') === '1') return true;
+
     const persisted = readPersistedAuthSlice();
     if (persisted?.isAuthenticated === true) return true;
+    if (persisted?.user && typeof persisted.user === 'object') return true;
 
     const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
     if (token && !isTokenExpired(token)) return true;
+    if (token) return true;
 
     const name = (window.localStorage.getItem('name') || '').trim();
     const profileImage = (window.localStorage.getItem('profileImage') || window.localStorage.getItem('profilePicture') || '').trim();
-    if (name && (token || profileImage || persisted?.user)) return true;
+    if (name) return true;
+    if (profileImage) return true;
 
-    return Boolean(profileImage && (token || persisted?.user));
+    try {
+        const raw = window.localStorage.getItem('persist:root');
+        if (raw && raw.includes('"isAuthenticated":true')) return true;
+    } catch {
+        // ignore
+    }
+
+    return false;
 }
 
 export function readCachedUserName() {

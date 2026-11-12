@@ -31,6 +31,7 @@ import {
     readCachedUserName,
     readPersistedAuthSlice,
 } from '../../features/auth/utils/authSession';
+import { clearLoggedInClient, markLoggedInClient } from '../../features/auth/utils/bootstrapAuthClient';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
 
@@ -125,7 +126,7 @@ const Navbar = ({ onMenuToggle }) => {
     const persistedAuth = readPersistedAuthSlice();
     const persistedUser = persistedAuth?.user;
 
-    const authRehydrated = useSelector((state) => state._persist?.rehydrated ?? false);
+    const authResolved = useSelector((state) => state._persist?.rehydrated === true);
 
     const hasSession = hasValidAuthSession({
         isAuthenticated,
@@ -134,9 +135,17 @@ const Navbar = ({ onMenuToggle }) => {
         persistedAuth,
     });
 
-    const showAsLoggedIn = hasSession || hasAuthStorageHint();
-    const showAuthResolveShimmer = !authRehydrated && !showAsLoggedIn;
-    const showGuestAuth = !showAsLoggedIn && authRehydrated;
+    const storageHint = hasAuthStorageHint();
+    const showAsLoggedIn = hasSession || storageHint;
+    const showAuthResolveShimmer = !authResolved && !showAsLoggedIn;
+    const showGuestAuth = authResolved && !showAsLoggedIn;
+
+    useEffect(() => {
+        if (showAsLoggedIn) {
+            markLoggedInClient();
+        }
+        document.documentElement.dataset.sbcReactReady = '1';
+    }, [showAsLoggedIn]);
 
     const getProfileImageUrl = () => {
         const cached = readCachedProfileImageUrl();
@@ -286,6 +295,8 @@ const Navbar = ({ onMenuToggle }) => {
             // Restore preserved keys
             if (termsAgreed) window.localStorage.setItem('sbc_agreed_to_terms', termsAgreed);
             if (cookieConsent) window.localStorage.setItem('sbc_cookie_consent', cookieConsent);
+
+            clearLoggedInClient();
 
             if (persistor) {
                 persistor.purge();
@@ -458,7 +469,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 {mobileCornerAuth.label}
                             </Link>
 
-                            <div className={`hidden md:flex ${pillTrack} gap-0.5`}>
+                            <div className={`sbc-nav-guest hidden md:flex ${pillTrack} gap-0.5`}>
                                 <Link to="/login" className={authPillClass('/login')}>
                                     Sign in
                                 </Link>
@@ -472,7 +483,7 @@ const Navbar = ({ onMenuToggle }) => {
                         </>
                     ) : showAsLoggedIn ? (
                         <div
-                            className={`relative flex items-center min-h-12 ${isUserDropdownOpen ? 'z-[200]' : 'z-[100]'}`}
+                            className={`sbc-nav-user relative flex items-center min-h-12 ${isUserDropdownOpen ? 'z-[200]' : 'z-[100]'}`}
                             onMouseEnter={openUserMenu}
                             onMouseLeave={scheduleCloseUserMenu}
                         >
@@ -491,7 +502,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 >
                                     {profileImageUrl && !imageError ? (
                                         <>
-                                            {!isImageLoaded && !avatarFromCache && (
+                                            {!isImageLoaded && !avatarFromCache && !storageHint && (
                                                 <div className="absolute inset-0 bg-gray-200/80 dark:bg-zinc-700/80 animate-pulse z-20" />
                                             )}
                                             <img
@@ -501,7 +512,8 @@ const Navbar = ({ onMenuToggle }) => {
                                                 referrerPolicy="no-referrer"
                                                 loading="eager"
                                                 decoding="async"
-                                                className={`w-full h-full object-cover relative z-10 ${avatarFromCache || isImageLoaded ? 'opacity-100' : 'opacity-0 transition-opacity duration-200'}`}
+                                                fetchPriority="high"
+                                                className={`w-full h-full object-cover relative z-10 ${avatarFromCache || isImageLoaded || storageHint ? 'opacity-100' : 'opacity-0 transition-opacity duration-200'}`}
                                                 onLoad={() => setIsImageLoaded(true)}
                                                 onError={() => {
                                                     setImageError(true);
