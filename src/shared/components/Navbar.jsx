@@ -5,6 +5,7 @@ import {
     useLayoutEffect,
     useRef,
     useCallback,
+    useMemo,
 } from 'react';
 import { useUpload } from '../context/UploadContext';
 import {
@@ -140,14 +141,28 @@ const Navbar = ({ onMenuToggle }) => {
 
     const storageHint = hasAuthStorageHint();
     const showAsLoggedIn = hasSession || storageHint;
-    const authSlotPending = !authResolved && !showAsLoggedIn;
-    const authSlot = showAsLoggedIn ? 'user' : authSlotPending ? 'loading' : 'guest';
+
+    /** Guest Sign in/up only after redux-persist rehydrate confirms logged-out. */
+    const [guestAuthAllowed, setGuestAuthAllowed] = useState(false);
+
+    useEffect(() => {
+        if (!authResolved) return;
+        setGuestAuthAllowed(!showAsLoggedIn);
+    }, [authResolved, showAsLoggedIn]);
+
+    const authSlot = useMemo(() => {
+        if (showAsLoggedIn) return 'user';
+        if (!guestAuthAllowed) return 'loading';
+        return 'guest';
+    }, [showAsLoggedIn, guestAuthAllowed]);
 
     useEffect(() => {
         if (showAsLoggedIn) {
             markLoggedInClient();
         }
         document.documentElement.dataset.sbcReactReady = '1';
+        const bootShim = document.getElementById('sbc-auth-boot-shim');
+        if (bootShim) bootShim.remove();
     }, [showAsLoggedIn]);
 
     const getProfileImageUrl = () => {

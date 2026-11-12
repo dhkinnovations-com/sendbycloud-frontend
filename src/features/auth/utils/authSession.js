@@ -77,7 +77,7 @@ export function hasAuthStorageHint() {
 
     const persisted = readPersistedAuthSlice();
     if (persisted?.isAuthenticated === true) return true;
-    if (persisted?.user && typeof persisted.user === 'object') return true;
+    if (persisted?.user && typeof persisted.user === 'object' && Object.keys(persisted.user).length > 0) return true;
 
     const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
     if (token && !isTokenExpired(token)) return true;

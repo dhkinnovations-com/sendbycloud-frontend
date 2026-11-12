@@ -53,13 +53,9 @@ const appRouter = (
 const app = (
   <StrictMode>
     <Provider store={store}>
-      {isPrerendered ? (
-        appRouter
-      ) : (
-        <PersistGate loading={PersistBootShell} persistor={persistor}>
-          {appRouter}
-        </PersistGate>
-      )}
+      <PersistGate loading={PersistBootShell} persistor={persistor}>
+        {appRouter}
+      </PersistGate>
     </Provider>
   </StrictMode>
 );

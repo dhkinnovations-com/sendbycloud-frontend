@@ -29,7 +29,9 @@
       html,body{margin:0;min-height:100vh;background:#f0f4f9}
       html.dark,html.dark body{background:#09090b}
       #root{min-height:100vh}
+      html.sbc-has-session[data-sbc-react-ready] #sbc-auth-boot-shim{display:none!important}
     </style>
+    <script src="/sbc-auth-boot.js"></script>
 
     <!-- No-flash theme script: runs synchronously before first paint -->
     <script>
