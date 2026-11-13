@@ -110,6 +110,17 @@ const getBaseName = (path) => {
     return parts[parts.length - 1];
 };
 
+const getVideoPlaybackCacheKey = (file, index, transferId) => {
+    if (!file) return undefined;
+    const storageKey = file.key || file.objectKey;
+    if (transferId && storageKey) {
+        return `preview:${transferId}:${storageKey}`;
+    }
+    const name = file.name || file.fileName;
+    if (name) return `preview:${index}:${name}`;
+    return `preview:${index}`;
+};
+
 const TruncatedFileName = ({ fullName, className, title }) => {
     const baseName = getBaseName(fullName);
     if (!baseName) return null;
@@ -1953,8 +1964,9 @@ export const PreviewModal = ({
                                             style={isCompactUi ? { height: `calc(100vw / ${videoAspect})`, maxHeight: '100%' } : { height: '100%' }}
                                         >
                                             <VideoPlayer
-                                                key={`video-${activeFileIndex}-${activeVideoData.url}`}
+                                                key={`video-${getVideoPlaybackCacheKey(activeFile, activeFileIndex, transferId)}`}
                                                 src={activeVideoData.url}
+                                                playbackCacheKey={getVideoPlaybackCacheKey(activeFile, activeFileIndex, transferId)}
                                                 title={getBaseName(activeVideoData.title || activeFile?.name || activeFile?.fileName)}
                                                 resolution={activeVideoData.resolution}
                                                 qualities={activeVideoData.qualities}

@@ -40,6 +40,15 @@ import {
 
 const playbackTimeCache = new Map();
 
+const resolvePlaybackCacheKey = (playbackCacheKey, src) => playbackCacheKey || src;
+
+const readCachedPlaybackTime = (playbackCacheKey, src) => {
+    const key = resolvePlaybackCacheKey(playbackCacheKey, src);
+    if (!key) return -1;
+    const saved = playbackTimeCache.get(key);
+    return typeof saved === 'number' && saved >= 0 ? saved : -1;
+};
+
 const makeHlsConfig = (xhrSetup, startPosition = -1) => ({
     startLevel: 0,
     capLevelToPlayerSize: false,
@@ -357,7 +366,21 @@ const renderTruncatedTitle = (text) => {
     );
 };
 
-const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar = true, layout = 'default', onVideoReady, autoFullscreenOnRotate = false, fileSize, onDownload, fullBleed = false }) => {
+const VideoPlayer = ({
+    src,
+    title,
+    qualities = [],
+    onClose,
+    poster,
+    showTopBar = true,
+    layout = 'default',
+    onVideoReady,
+    autoFullscreenOnRotate = false,
+    fileSize,
+    onDownload,
+    fullBleed = false,
+    playbackCacheKey,
+}) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
     const isPortrait = usePortrait();
@@ -548,6 +571,16 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         if (r.current) { try { r.current.destroy(); } catch { } r.current = null; }
     }, []);
 
+    const persistPlaybackTime = useCallback(() => {
+        const cacheKey = resolvePlaybackCacheKey(playbackCacheKey, src);
+        if (!cacheKey) return;
+        const video = activeSlotRef.current === 0 ? videoSlot0Ref.current : videoSlot1Ref.current;
+        if (!video || !Number.isFinite(video.currentTime)) return;
+        if (video.currentTime > 0.25 || playbackTimeCache.has(cacheKey)) {
+            playbackTimeCache.set(cacheKey, video.currentTime);
+        }
+    }, [playbackCacheKey, src]);
+
     const getActiveVideo = useCallback(() =>
         activeSlotRef.current === 0 ? videoSlot0Ref.current : videoSlot1Ref.current, []);
 
@@ -687,7 +720,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
         activeSlotRef.current = 0; setActiveSlot(0);
 
         if (isHlsSource(src) && Hls.isSupported()) {
-            const savedTime = playbackTimeCache.get(src) || -1;
+            const savedTime = readCachedPlaybackTime(playbackCacheKey, src);
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
             hasRestoredRef.current = false;
             
@@ -730,7 +763,7 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
 
         } else if (isHlsSource(src) && video0.canPlayType('application/vnd.apple.mpegurl')) {
             // Safari native HLS fallback
-            const savedTime = playbackTimeCache.get(src) || -1;
+            const savedTime = readCachedPlaybackTime(playbackCacheKey, src);
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
             hasRestoredRef.current = false;
 
@@ -748,15 +781,19 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 setError(messageForVideoElementError({ src, title, isHls: true }));
             };
         } else {
-            const savedTime = playbackTimeCache.get(src) || -1;
+            const savedTime = readCachedPlaybackTime(playbackCacheKey, src);
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
-            hasRestoredRef.current = false;
+            hasRestoredRef.current = savedTime > 0;
 
             video0.src = src;
             try { video0.load(); } catch { }
             const handleReady = () => {
-                if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
-                setIsLoading(false); 
+                if (restoreTimeRef.current > 0) {
+                    try {
+                        video0.currentTime = restoreTimeRef.current;
+                    } catch { /* ignore seek failures before metadata */ }
+                }
+                setIsLoading(false);
                 video0.play().catch(() => { });
             };
             video0.onloadedmetadata = handleReady;
@@ -766,7 +803,13 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                 setError(messageForVideoElementError({ src, title, isHls: false }));
             };
         }
-    }, [src, title, xhrSetup, destroyHlsSlot, retryCount]);
+
+        return () => {
+            persistPlaybackTime();
+            destroyHlsSlot(0);
+            destroyHlsSlot(1);
+        };
+    }, [src, title, xhrSetup, destroyHlsSlot, retryCount, playbackCacheKey, persistPlaybackTime]);
 
     const beginBackgroundQualitySwitch = useCallback((qUrl, opts) => {
         const lockedLevel = typeof opts?.hlsLevel === 'number' ? opts.hlsLevel : null;
@@ -1244,7 +1287,8 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                                 // Only save to cache if we have successfully bypassed the initial zero state
                                 if (hasRestoredRef.current || c.currentTime > 0.5) {
                                     hasRestoredRef.current = true;
-                                    if (src) playbackTimeCache.set(src, c.currentTime);
+                                    const cacheKey = resolvePlaybackCacheKey(playbackCacheKey, src);
+                                    if (cacheKey) playbackTimeCache.set(cacheKey, c.currentTime);
                                 }
                                 
                                 if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100);
@@ -1280,11 +1324,21 @@ const VideoPlayer = ({ src, title, qualities = [], onClose, poster, showTopBar =
                             }
                         }}
                         onPlay={() => { setIsPlaying(true); setIsEnding(false); }}
-                        onPause={() => setIsPlaying(false)}
+                        onPause={(e) => {
+                            if (slot !== activeSlotRef.current) return;
+                            setIsPlaying(false);
+                            const c = e.target;
+                            if (c) {
+                                const cacheKey = resolvePlaybackCacheKey(playbackCacheKey, src);
+                                if (cacheKey && c.currentTime > 0) {
+                                    playbackTimeCache.set(cacheKey, c.currentTime);
+                                }
+                            }
+                        }}
                         onEnded={() => { setIsPlaying(false); setIsEnding(true); }}
                         onClick={(e) => { if (!seekingRef.current) { e.stopPropagation(); togglePlay(e); } }}
                         poster={slot === 0 ? poster : undefined}
-                        playsInline preload="auto" crossOrigin="anonymous" autoPlay={true}
+                        playsInline preload="auto" crossOrigin="anonymous"
                     />
                 ))}
 
