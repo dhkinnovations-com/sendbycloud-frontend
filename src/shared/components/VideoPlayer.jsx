@@ -42,11 +42,55 @@ const playbackTimeCache = new Map();
 
 const resolvePlaybackCacheKey = (playbackCacheKey, src) => playbackCacheKey || src;
 
-const readCachedPlaybackTime = (playbackCacheKey, src) => {
+const readCachedPlaybackState = (playbackCacheKey, src) => {
     const key = resolvePlaybackCacheKey(playbackCacheKey, src);
-    if (!key) return -1;
+    if (!key) return { time: -1, playing: true };
     const saved = playbackTimeCache.get(key);
-    return typeof saved === 'number' && saved >= 0 ? saved : -1;
+    if (typeof saved === 'number') {
+        return { time: saved >= 0 ? saved : -1, playing: true };
+    }
+    if (saved && typeof saved === 'object' && Number.isFinite(saved.time)) {
+        return { time: saved.time, playing: saved.playing !== false };
+    }
+    return { time: -1, playing: true };
+};
+
+const writeCachedPlaybackState = (cacheKey, time, playing) => {
+    if (!cacheKey || !Number.isFinite(time) || time < 0) return;
+    playbackTimeCache.set(cacheKey, { time, playing: !!playing });
+};
+
+/** Start only after the media element can play from the resumed position (avoids audio stutter). */
+const beginPlaybackAfterResume = (video, shouldPlay, onSettled) => {
+    if (!video) return;
+    let settled = false;
+    const finish = () => {
+        if (settled) return;
+        settled = true;
+        onSettled?.();
+        if (shouldPlay) {
+            const promise = video.play();
+            if (promise?.catch) promise.catch(() => { });
+        } else {
+            try { video.pause(); } catch { /* ignore */ }
+        }
+    };
+    try { video.pause(); } catch { /* ignore */ }
+
+    const whenBuffered = () => {
+        if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+            finish();
+            return;
+        }
+        video.addEventListener('canplay', finish, { once: true });
+    };
+    video.addEventListener('seeked', whenBuffered, { once: true });
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+        whenBuffered();
+    } else {
+        video.addEventListener('loadedmetadata', whenBuffered, { once: true });
+    }
+    window.setTimeout(finish, 4000);
 };
 
 const makeHlsConfig = (xhrSetup, startPosition = -1) => ({
@@ -577,7 +621,7 @@ const VideoPlayer = ({
         const video = activeSlotRef.current === 0 ? videoSlot0Ref.current : videoSlot1Ref.current;
         if (!video || !Number.isFinite(video.currentTime)) return;
         if (video.currentTime > 0.25 || playbackTimeCache.has(cacheKey)) {
-            playbackTimeCache.set(cacheKey, video.currentTime);
+            writeCachedPlaybackState(cacheKey, video.currentTime, !video.paused);
         }
     }, [playbackCacheKey, src]);
 
@@ -720,11 +764,12 @@ const VideoPlayer = ({
         activeSlotRef.current = 0; setActiveSlot(0);
 
         if (isHlsSource(src) && Hls.isSupported()) {
-            const savedTime = readCachedPlaybackTime(playbackCacheKey, src);
+            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, src);
+            const resumeAt = savedTime > 0 ? savedTime : -1;
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
-            hasRestoredRef.current = false;
-            
-            const hls = new Hls(makeHlsConfig(xhrSetup, savedTime));
+            hasRestoredRef.current = resumeAt > 0;
+
+            const hls = new Hls(makeHlsConfig(xhrSetup, resumeAt));
             hlsSlot0Ref.current = hls;
             hls.loadSource(src);
             hls.attachMedia(video0);
@@ -739,8 +784,12 @@ const VideoPlayer = ({
                     setAutoResolution(`${levels[0].height}p`);
                 }
 
-                setIsLoading(false);
-                video0.play().catch(() => { });
+                if (resumeAt > 0) {
+                    beginPlaybackAfterResume(video0, resumeShouldPlay, () => setIsLoading(false));
+                } else {
+                    setIsLoading(false);
+                    video0.play().catch(() => { });
+                }
             });
 
             hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
@@ -763,41 +812,49 @@ const VideoPlayer = ({
 
         } else if (isHlsSource(src) && video0.canPlayType('application/vnd.apple.mpegurl')) {
             // Safari native HLS fallback
-            const savedTime = readCachedPlaybackTime(playbackCacheKey, src);
-            restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
-            hasRestoredRef.current = false;
-
-            video0.src = src;
-            try { video0.load(); } catch { }
-            const handleSafariReady = () => {
-                if (restoreTimeRef.current > 0) video0.currentTime = restoreTimeRef.current;
-                setIsLoading(false); 
-                video0.play().catch(() => { }); 
-            };
-            video0.onloadedmetadata = handleSafariReady;
-            video0.oncanplay = handleSafariReady;
-            video0.onerror = () => {
-                setIsLoading(false);
-                setError(messageForVideoElementError({ src, title, isHls: true }));
-            };
-        } else {
-            const savedTime = readCachedPlaybackTime(playbackCacheKey, src);
+            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, src);
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
             hasRestoredRef.current = savedTime > 0;
 
             video0.src = src;
             try { video0.load(); } catch { }
-            const handleReady = () => {
+            let safariStarted = false;
+            const handleSafariReady = () => {
+                if (safariStarted) return;
+                safariStarted = true;
                 if (restoreTimeRef.current > 0) {
-                    try {
-                        video0.currentTime = restoreTimeRef.current;
-                    } catch { /* ignore seek failures before metadata */ }
+                    try { video0.currentTime = restoreTimeRef.current; } catch { /* ignore */ }
+                    beginPlaybackAfterResume(video0, resumeShouldPlay, () => setIsLoading(false));
+                } else {
+                    setIsLoading(false);
+                    video0.play().catch(() => { });
                 }
-                setIsLoading(false);
-                video0.play().catch(() => { });
             };
-            video0.onloadedmetadata = handleReady;
-            video0.oncanplay = handleReady;
+            video0.addEventListener('loadedmetadata', handleSafariReady, { once: true });
+            video0.onerror = () => {
+                setIsLoading(false);
+                setError(messageForVideoElementError({ src, title, isHls: true }));
+            };
+        } else {
+            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, src);
+            restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
+            hasRestoredRef.current = savedTime > 0;
+
+            video0.src = src;
+            try { video0.load(); } catch { }
+            let progressiveStarted = false;
+            const handleProgressiveReady = () => {
+                if (progressiveStarted) return;
+                progressiveStarted = true;
+                if (restoreTimeRef.current > 0) {
+                    try { video0.currentTime = restoreTimeRef.current; } catch { /* ignore */ }
+                    beginPlaybackAfterResume(video0, resumeShouldPlay, () => setIsLoading(false));
+                } else {
+                    setIsLoading(false);
+                    video0.play().catch(() => { });
+                }
+            };
+            video0.addEventListener('loadedmetadata', handleProgressiveReady, { once: true });
             video0.onerror = () => {
                 setIsLoading(false);
                 setError(messageForVideoElementError({ src, title, isHls: false }));
@@ -805,6 +862,10 @@ const VideoPlayer = ({
         }
 
         return () => {
+            try {
+                video0?.pause();
+                video1?.pause();
+            } catch { /* ignore */ }
             persistPlaybackTime();
             destroyHlsSlot(0);
             destroyHlsSlot(1);
@@ -1288,7 +1349,7 @@ const VideoPlayer = ({
                                 if (hasRestoredRef.current || c.currentTime > 0.5) {
                                     hasRestoredRef.current = true;
                                     const cacheKey = resolvePlaybackCacheKey(playbackCacheKey, src);
-                                    if (cacheKey) playbackTimeCache.set(cacheKey, c.currentTime);
+                                    if (cacheKey) writeCachedPlaybackState(cacheKey, c.currentTime, !c.paused);
                                 }
                                 
                                 if (c.duration > 0) setProgress((c.currentTime / c.duration) * 100);
@@ -1331,7 +1392,7 @@ const VideoPlayer = ({
                             if (c) {
                                 const cacheKey = resolvePlaybackCacheKey(playbackCacheKey, src);
                                 if (cacheKey && c.currentTime > 0) {
-                                    playbackTimeCache.set(cacheKey, c.currentTime);
+                                    writeCachedPlaybackState(cacheKey, c.currentTime, false);
                                 }
                             }
                         }}
