@@ -11,9 +11,15 @@ const dsn = import.meta.env.VITE_SENTRY_DSN;
 const isProd = import.meta.env.PROD;
 
 if (dsn) {
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1');
+
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
+    enabled: !isLocalHost || import.meta.env.VITE_SENTRY_DEV === 'true',
     integrations: [
       Sentry.reactRouterV6BrowserTracingIntegration({
         useEffect: React.useEffect,
@@ -33,11 +39,6 @@ if (dsn) {
     replaysSessionSampleRate: isProd ? 0.1 : 0,
     replaysOnErrorSampleRate: isProd ? 1.0 : 0,
   });
-
-  const isLocalHost =
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1');
 
   if (
     isLocalHost &&

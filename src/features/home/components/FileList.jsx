@@ -1,23 +1,35 @@
 /* eslint-disable */
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Folder, Plus, X, FilePlus, FolderPlus, Link } from 'lucide-react';
+import googleDrivePng from '../../../assets/google-drive.png';
 
 const FileList = ({
     uploadedFiles,
     removeFile,
     formatBytes,
-    handleFiles,
     fileInputRef,
     folderInputRef,
     onPreview,
     transferType,
-    setTransferType,
     addMenuOpen,
     setAddMenuOpen,
     addMenuRef,
-    isOverLimit
+    isOverLimit,
+    openGoogleDrivePicker,
+    googleDriveConnected = false,
 }) => {
+    const navigate = useNavigate();
+
+    const openDriveOrConnect = () => {
+        if (!googleDriveConnected) {
+            navigate('/my-account/settings#gdrive');
+            return;
+        }
+        openGoogleDrivePicker?.();
+    };
+
     return (
         <div className="flex flex-col gap-2">
             <AnimatePresence>
@@ -52,6 +64,7 @@ const FileList = ({
                                 )}
                                 <span className="text-[10px] text-gray-400 dark:text-zinc-500 shrink-0">{formatBytes(file.size)}</span>
                                 <button
+                                    type="button"
                                     onClick={(e) => { e.stopPropagation(); removeFile(idx); }}
                                     className="text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
                                 >
@@ -76,6 +89,7 @@ const FileList = ({
                             {uploadedFiles.length} {uploadedFiles.length === 1 ? 'item' : 'items'}
                         </span>
                         <button
+                            type="button"
                             onClick={onPreview}
                             className="cursor-pointer text-[11px] font-bold text-gray-500 dark:text-zinc-400 hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 px-2 py-0.5 rounded-lg transition-all border border-transparent hover:border-blue-100 dark:hover:border-blue-800"
                         >
@@ -101,11 +115,13 @@ const FileList = ({
                                 whileHover={{ scale: 1.06 }}
                                 whileTap={{ scale: 0.94 }}
                                 onClick={() => {
-                                    const hasDriveFiles = uploadedFiles.some(f => f.isRemote && f.url && f.url.includes('drive.google.com'));
-                                    if (hasDriveFiles && setTransferType) {
-                                        setTransferType('gdrive-browser');
+                                    const hasDriveFiles = uploadedFiles.some(
+                                        (f) => f.isRemote && f.url && f.url.includes('drive.google.com')
+                                    );
+                                    if (hasDriveFiles && openGoogleDrivePicker) {
+                                        openDriveOrConnect();
                                     } else {
-                                        setAddMenuOpen(prev => !prev);
+                                        setAddMenuOpen((prev) => !prev);
                                     }
                                 }}
                                 className="cursor-pointer flex items-center gap-1 text-[11px] font-bold text-[#2e3d8e] dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-100 dark:border-blue-800 rounded-xl px-2.5 py-1 transition-all"
@@ -126,6 +142,7 @@ const FileList = ({
                                         className="absolute right-0 top-full mt-1.5 w-[150px] bg-white dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.1)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] overflow-hidden z-50"
                                     >
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 setAddMenuOpen(false);
                                                 fileInputRef.current?.click();
@@ -137,6 +154,7 @@ const FileList = ({
                                         </button>
                                         <div className="h-px bg-gray-100 dark:bg-zinc-700 mx-2" />
                                         <button
+                                            type="button"
                                             onClick={() => {
                                                 setAddMenuOpen(false);
                                                 folderInputRef.current?.click();
@@ -146,6 +164,22 @@ const FileList = ({
                                             <FolderPlus className="w-3.5 h-3.5" />
                                             Add Folder
                                         </button>
+                                        {openGoogleDrivePicker && (
+                                            <>
+                                                <div className="h-px bg-gray-100 dark:bg-zinc-700 mx-2" />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setAddMenuOpen(false);
+                                                        openDriveOrConnect();
+                                                    }}
+                                                    className="cursor-pointer w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[12px] font-semibold text-gray-700 dark:text-zinc-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
+                                                >
+                                                    <img src={googleDrivePng} alt="" className="w-3.5 h-3.5 object-contain" />
+                                                    Google Drive
+                                                </button>
+                                            </>
+                                        )}
                                     </motion.div>
                                 )}
                             </AnimatePresence>

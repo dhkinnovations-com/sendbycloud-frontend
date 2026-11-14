@@ -1,18 +1,11 @@
 /* eslint-disable */
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
-import { Plus, File, Folder, Video, Link, Loader2, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, File, Folder, Video, Link, Loader2, X, LogIn } from 'lucide-react';
 import { useSelector } from 'react-redux';
-import { formatBytes } from '../../../shared/utils/formatBytes';
-import {
-    useImportFromLinkMutation,
-    useLazyGetImportJobStatusQuery,
-} from '../api/homeApi';
 import { useLazyGetGoogleDriveUrlQuery } from '../../auth/api/auth';
-import GoogleDriveBrowser from './GoogleDriveBrowser';
 import googleDrivePng from '../../../assets/google-drive.png';
-import { BASE_URL } from '../../../app/constant';
 
 const DropZone = ({
     transferType,
@@ -32,72 +25,30 @@ const DropZone = ({
     onImportDone,
     onImportCancelRef,
     googleDriveConnected = false,
+    openGoogleDrivePicker,
+    isDrivePickerBusy = false,
+    isDrivePickerOpening = false,
+    isDrivePickerProcessing = false,
 }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
     const [plusClicked, setPlusClicked] = useState(false);
-    const [linkInput, setLinkInput] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [previousTransferType, setPreviousTransferType] = useState('files');
     const [showLoginModal, setShowLoginModal] = useState(false);
-    const [isFetchingDriveMetadata, setIsFetchingDriveMetadata] = useState(false);
     const navigate = useNavigate();
 
-    const [importFromLink] = useImportFromLinkMutation();
-    const [getImportJobStatus] = useLazyGetImportJobStatusQuery();
     const [getGDriveUrl, { isLoading: isGDriveUrlLoading }] = useLazyGetGoogleDriveUrlQuery();
 
-    const handleDriveFileSelect = async (filesOrFile) => {
-        setIsFetchingDriveMetadata(true);
-        try {
-            const files = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile];
-            const mockFiles = [];
-
-            for (const file of files) {
-                let fileSize = file.size ? parseInt(file.size, 10) : 0;
-                const urlString = file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`;
-
-                console.log('Selected Drive Item:', file);
-
-                if (file.mimeType === 'application/vnd.google-apps.folder') {
-                    try {
-                        const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}&t=${Date.now()}`;
-                        console.log('Fetching folder metadata from:', url);
-                        const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
-                        const headers = {};
-                        if (token) {
-                            let cleanToken = token.replace(/^["']|["']$/g, '');
-                            headers['Authorization'] = `Bearer ${cleanToken}`;
-                        }
-                        const res = await fetch(url, { headers });
-                        console.log('Folder metadata response status:', res.status);
-                        if (res.ok) {
-                            const data = await res.json();
-                            console.log('Folder metadata data:', data);
-                            if (data.status) {
-                                fileSize = data.totalBytes || 0;
-                            }
-                        } else {
-                            console.error('Folder metadata fetch failed with status:', res.status);
-                        }
-                    } catch (err) {
-                        console.error("Folder metadata fetch failed:", err);
-                    }
-                }
-
-                mockFiles.push({
-                    name: file.name,
-                    size: fileSize,
-                    type: file.mimeType || 'application/octet-stream',
-                    isRemote: true,
-                    url: urlString
-                });
-            }
-
-            handleFiles(mockFiles);
-            setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
-        } finally {
-            setIsFetchingDriveMetadata(false);
+    const handleOpenGoogleDrivePicker = async (e) => {
+        e?.preventDefault?.();
+        if (!googleDriveConnected) {
+            setPreviousTransferType(transferType);
+            setTransferType('gdrive-connect');
+            return;
+        }
+        if (openGoogleDrivePicker) {
+            setPreviousTransferType(transferType);
+            await openGoogleDrivePicker();
         }
     };
 
@@ -106,102 +57,14 @@ const DropZone = ({
         navigate('/my-account/settings#gdrive');
     };
 
-    const handleLinkSubmit = async () => {
-        const urlString = linkInput.trim();
-        if (!urlString) {
-            alert('Please enter a link.');
+    const handleLinkIconClick = (e) => {
+        e.stopPropagation();
+        if (!isLoggedIn) {
+            setShowLoginModal(true);
             return;
         }
-
-        const isGoogleDrive = urlString.includes('drive.google.com') || urlString.includes('docs.google.com');
-
-        if (!isGoogleDrive) {
-            alert('Only Google Drive link is supported.');
-            return;
-        }
-
-        setIsSubmitting(true);
-        try {
-            const isGoogleFolder = urlString.includes('/folders/');
-            let fileName = isGoogleFolder ? 'Google Drive Folder' : 'Google Drive Link';
-            let fileSize = 0;
-
-            // Only fetch metadata if it's NOT a Google Drive folder (folders can't be previewed)
-            if (!isGoogleFolder) {
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-                const url = `${BASE_URL}/api/transfer/download-from-publiclink?link=${encodeURIComponent(urlString)}`;
-                const res = await fetch(url, { signal: controller.signal }).catch(e => null);
-
-                clearTimeout(timeoutId);
-
-                if (res && res.ok) {
-                    const lengthStr = res.headers.get('Content-Length');
-                    if (lengthStr) fileSize = parseInt(lengthStr, 10);
-
-                    const disposition = res.headers.get('Content-Disposition') || '';
-                    const nameMatch = disposition.match(/filename[^;=\n]*=(['"]?)([^\n;]+)\1/i);
-                    const starMatch = disposition.match(/filename\*=utf-8''([^;\n]+)/i);
-
-                    if (starMatch && starMatch[1]) {
-                        fileName = decodeURIComponent(starMatch[1].trim());
-                    } else if (nameMatch && nameMatch[2]) {
-                        fileName = nameMatch[2].trim();
-                    }
-
-                    controller.abort();
-                }
-            } else {
-                try {
-                    const url = `${BASE_URL}/api/transfer/folder-metadata?link=${encodeURIComponent(urlString)}&t=${Date.now()}`;
-                    const token = typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
-                    const headers = {};
-                    if (token) {
-                        let cleanToken = token.replace(/^["']|["']$/g, '');
-                        headers['Authorization'] = `Bearer ${cleanToken}`;
-                    }
-                    const res = await fetch(url, { headers });
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.status) {
-                            fileName = data.folderName || 'Google Drive Folder';
-                            fileSize = data.totalBytes || 0;
-                        }
-                    }
-                } catch (err) {
-                    console.error("Folder metadata fetch failed:", err);
-                }
-            }
-
-            // Add the link to the file list so the user can configure transfer options
-            const mockFile = {
-                name: fileName,
-                size: fileSize,
-                type: 'application/octet-stream',
-                isRemote: true,
-                url: urlString
-            };
-
-            handleFiles([mockFile]);
-            setLinkInput('');
-            setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
-        } catch (error) {
-            console.error("Link metadata fetch failed:", error);
-            // Fallback
-            const mockFile = {
-                name: 'Google Drive Link',
-                size: 0,
-                type: 'application/octet-stream',
-                isRemote: true,
-                url: urlString
-            };
-            handleFiles([mockFile]);
-            setLinkInput('');
-            setTransferType(previousTransferType === 'video' ? 'files' : previousTransferType);
-        } finally {
-            setIsSubmitting(false);
-        }
+        setPreviousTransferType(transferType);
+        setTransferType('link');
     };
 
     const UPLOAD_TYPES = [
@@ -210,7 +73,7 @@ const DropZone = ({
         { id: 'video', label: 'Video', icon: Video },
     ];
 
-    if (hasFiles && transferType !== 'gdrive-browser') {
+    if (hasFiles) {
         return null;
     }
 
@@ -262,7 +125,7 @@ const DropZone = ({
                         className="overflow-hidden relative mb-3"
                     >
                         <div className="relative min-h-[130px] flex flex-col">
-                            {isFetchingDriveMetadata ? (
+                            {isDrivePickerBusy ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
@@ -272,8 +135,14 @@ const DropZone = ({
                                     <div className="mb-3 flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 mx-auto text-blue-600 dark:text-blue-400">
                                         <Loader2 className="w-5 h-5 animate-spin" strokeWidth={2.5} />
                                     </div>
-                                    <h3 className="text-[13px] font-bold text-gray-900 dark:text-white mb-1">Calculating Folder Size...</h3>
-                                    <p className="text-[10px] text-gray-500 dark:text-zinc-400">Please wait while we fetch metadata from Google Drive.</p>
+                                    <h3 className="text-[13px] font-bold text-gray-900 dark:text-white mb-1">
+                                        {isDrivePickerProcessing ? 'Calculating folder size…' : 'Opening Google Drive…'}
+                                    </h3>
+                                    <p className="text-[10px] text-gray-500 dark:text-zinc-400 px-3">
+                                        {isDrivePickerProcessing
+                                            ? 'Fetching folder metadata from Google Drive.'
+                                            : 'Choose files in the Google window.'}
+                                    </p>
                                 </motion.div>
                             ) : showLoginModal ? (
                                 <motion.div
@@ -283,7 +152,7 @@ const DropZone = ({
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
                                     <div className="mb-2 flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 mx-auto text-blue-600 dark:text-blue-400">
-                                        <Link className="w-4 h-4" strokeWidth={2.5} />
+                                        <LogIn className="w-4 h-4" strokeWidth={2.5} />
                                     </div>
                                     <h3 className="text-[13px] font-bold text-gray-900 dark:text-white mb-1">Login Required</h3>
 
@@ -340,14 +209,13 @@ const DropZone = ({
                                         )}
                                     </button>
                                 </motion.div>
-                            ) : (transferType === 'link' || transferType === 'gdrive-browser') ? (
+                            ) : transferType === 'link' ? (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     animate={{ opacity: 1, scale: 1 }}
-                                    className={`relative border-2 border-dashed rounded-[18px] px-4 sm:px-5 flex flex-1 flex-col items-center justify-center text-center transition-colors overflow-hidden group
+                                    className={`relative border-2 border-dashed rounded-[18px] px-4 sm:px-5 py-5 flex flex-1 flex-col items-center justify-center text-center transition-colors overflow-hidden group
                                         border-blue-200/80 dark:border-blue-500/30 bg-gradient-to-b from-[#f8fbff] to-white dark:from-zinc-900 dark:to-zinc-800`}
                                 >
-                                    {/* Close Link View Icon */}
                                     <div
                                         className="absolute top-2.5 right-2.5 p-1 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800/50 transition-colors z-20 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 cursor-pointer"
                                         onClick={(e) => {
@@ -358,19 +226,12 @@ const DropZone = ({
                                     >
                                         <X className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
-
                                     <button
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            if (transferType === 'gdrive-browser') return;
-                                            if (!googleDriveConnected) {
-                                                setTransferType('gdrive-connect');
-                                            } else {
-                                                setTransferType('gdrive-browser');
-                                            }
-                                        }}
-                                        disabled={transferType === 'gdrive-browser'}
-                                        className={`flex items-center justify-center w-[64px] h-[64px] rounded-full bg-transparent hover:bg-slate-200/50 dark:hover:bg-zinc-800 transition-colors ${transferType === 'gdrive-browser' ? 'animate-pulse opacity-60 scale-105' : ''}`}
+                                        type="button"
+                                        onClick={handleOpenGoogleDrivePicker}
+                                        disabled={isDrivePickerBusy}
+                                        className="flex items-center justify-center w-[64px] h-[64px] rounded-full bg-transparent hover:bg-slate-200/50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-60"
+                                        title="Choose from Google Drive"
                                     >
                                         <img src={googleDrivePng} alt="Google Drive" className="w-[64px] h-[64px] object-contain" />
                                     </button>
@@ -393,19 +254,10 @@ const DropZone = ({
                                         transition={{ duration: 0.3 }}
                                     />
 
-                                    {/* Link Icon at Top Right */}
                                     <div
                                         className="absolute top-3 right-3 w-[26px] h-[26px] rounded-full bg-[#18181b] hover:bg-black dark:bg-white dark:hover:bg-gray-200 transition-colors z-20 flex items-center justify-center text-white dark:text-black shadow-md cursor-pointer"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (!isLoggedIn) {
-                                                setShowLoginModal(true);
-                                                return;
-                                            }
-                                            setPreviousTransferType(transferType);
-                                            setTransferType('link');
-                                        }}
-                                        title="Paste a link"
+                                        onClick={handleLinkIconClick}
+                                        title="Import from Google Drive"
                                     >
                                         <Link className="w-3.5 h-3.5" strokeWidth={2.5} />
                                     </div>
@@ -473,13 +325,6 @@ const DropZone = ({
                     </motion.div>
                 )}
             </AnimatePresence>
-
-            {transferType === 'gdrive-browser' && (
-                <GoogleDriveBrowser
-                    onClose={() => setTransferType(previousTransferType)}
-                    onSelect={handleDriveFileSelect}
-                />
-            )}
         </>
     );
 };

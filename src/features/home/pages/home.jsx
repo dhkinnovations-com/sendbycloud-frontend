@@ -27,7 +27,7 @@ import {
     useSendOTPMutation,
     useVerifyOTPMutation
 } from '../api/OTP';
-import { useWhoamiQuery } from '../../auth/api/auth';
+import { useGetGoogleDriveStatusQuery, useWhoamiQuery } from '../../auth/api/auth';
 import { syncUserProfileToClient } from '../../auth/utils/syncProfileImageToClient';
 import { updateCurrentUser } from '../../../store/authSlice';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
@@ -44,6 +44,7 @@ import SuccessCard from '../components/SuccessCard';
 import TransferHeader from '../components/TransferHeader';
 import DropZone from '../components/DropZone';
 import FileList from '../components/FileList';
+import { useGoogleDrivePicker } from '../hooks/useGoogleDrivePicker';
 import MethodSelector from '../components/MethodSelector';
 import EmailTransferForm from '../components/EmailTransferForm';
 import LinkTransferForm from '../components/LinkTransferForm';
@@ -381,6 +382,24 @@ const Home = () => {
 
     const googleDriveConnected =
         gDriveStatusData?.connected === true || whoamiData?.user?.googleDriveConnected === true;
+
+    const onDriveFilesReady = useCallback(
+        (mockFiles) => {
+            handleFiles(mockFiles);
+            setTransferType((t) => {
+                if (t === 'video' || t === 'gdrive-connect' || t === 'link') return 'files';
+                return t;
+            });
+        },
+        [handleFiles, setTransferType]
+    );
+
+    const {
+        openPicker: openGoogleDrivePicker,
+        isBusy: isDrivePickerBusy,
+        isOpening: isDrivePickerOpening,
+        isProcessingSelection: isDrivePickerProcessing,
+    } = useGoogleDrivePicker({ onFilesReady: onDriveFilesReady });
 
     const isOwner = isAuthenticated && whoamiData?.user?.id && (
         whoamiData.user.id === transferData?.senderId ||
@@ -1106,7 +1125,7 @@ const Home = () => {
                                                 />
 
                                                 <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
-                                                    {(!hasFiles || transferType === 'gdrive-browser') && (
+                                                    {!hasFiles && (
                                                         <DropZone
                                                             transferType={transferType}
                                                             setTransferType={setTransferType}
@@ -1125,6 +1144,10 @@ const Home = () => {
                                                             onImportDone={handleImportDone}
                                                             onImportCancelRef={handleImportCancelRef}
                                                             googleDriveConnected={googleDriveConnected}
+                                                            openGoogleDrivePicker={openGoogleDrivePicker}
+                                                            isDrivePickerBusy={isDrivePickerBusy}
+                                                            isDrivePickerOpening={isDrivePickerOpening}
+                                                            isDrivePickerProcessing={isDrivePickerProcessing}
                                                         />
                                                     )}
 
@@ -1143,6 +1166,8 @@ const Home = () => {
                                                             setAddMenuOpen={setAddMenuOpen}
                                                             addMenuRef={addMenuRef}
                                                             isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
+                                                            openGoogleDrivePicker={openGoogleDrivePicker}
+                                                            googleDriveConnected={googleDriveConnected}
                                                         />
                                                     )}
 

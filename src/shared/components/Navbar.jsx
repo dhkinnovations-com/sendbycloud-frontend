@@ -343,14 +343,16 @@ const Navbar = ({ onMenuToggle }) => {
         ? { to: '/register', label: 'Sign up' }
         : { to: '/login', label: 'Sign in' };
 
-    /** Dark capsule tracks (reference: split nav + auth pills) */
+    /** Nav + auth capsule tracks — light surface in light mode, dark capsule in dark mode */
     const pillTrack =
-        'flex items-center h-11 shrink-0 rounded-full bg-[#131316] px-1.5 border border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.35)]';
+        'flex items-center h-11 shrink-0 rounded-full px-1.5 ' +
+        'bg-white border border-gray-200/90 shadow-[0_4px_20px_rgba(15,23,42,0.08)] ' +
+        'dark:bg-[#131316] dark:border-white/[0.08] dark:shadow-[0_4px_24px_rgba(0,0,0,0.35)]';
 
     const navLinkClass = (path) =>
         `flex items-center h-9 px-4 lg:px-[1.35rem] rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${isActive(path)
             ? 'text-white bg-[var(--sbc-primary-600)]'
-            : 'text-white/90 hover:text-white hover:bg-white/10'
+            : 'text-zinc-800 hover:text-zinc-900 hover:bg-zinc-100 dark:text-white/90 dark:hover:text-white dark:hover:bg-white/10'
         }`;
 
     const authPillClass = (path, { ctaWhenIdle = false } = {}) => {
@@ -358,9 +360,14 @@ const Navbar = ({ onMenuToggle }) => {
             isActive(path) || (ctaWhenIdle && !isLoginPage && !isRegisterPage && path === '/register');
         return `flex items-center h-9 px-4 lg:px-5 rounded-full text-[13px] lg:text-[14px] font-bold whitespace-nowrap transition-all duration-200 ${selected
             ? 'text-white bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)]'
-            : 'text-white/90 hover:text-white hover:bg-white/10'
+            : 'text-zinc-800 hover:text-zinc-900 hover:bg-zinc-100 dark:text-white/90 dark:hover:text-white dark:hover:bg-white/10'
             }`;
     };
+
+    const userCapsuleClass =
+        'flex cursor-pointer items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:px-2.5 group bg-transparent border-0 p-0 ' +
+        'md:border md:border-gray-200/90 md:bg-white md:shadow-[0_4px_20px_rgba(15,23,42,0.08)] ' +
+        'dark:md:border-white/[0.08] dark:md:bg-[#131316] dark:md:shadow-[0_4px_24px_rgba(0,0,0,0.35)]';
 
     return (
         <nav className={`global-navbar fixed top-0 left-0 right-0 z-50 h-14 px-4 md:h-auto md:px-8 md:py-2.5 transition-all duration-300 ${isTransparentNavbar
@@ -510,7 +517,7 @@ const Navbar = ({ onMenuToggle }) => {
                                 aria-label="Account menu"
                                 aria-expanded={isUserDropdownOpen}
                                 onClick={toggleUserMenu}
-                                className={`flex cursor-pointer items-center min-h-12 h-12 md:gap-2 md:h-11 md:rounded-full md:border md:border-white/[0.08] md:bg-[#131316] md:px-2.5 md:shadow-[0_4px_24px_rgba(0,0,0,0.35)] group bg-transparent border-0 p-0`}
+                                className={userCapsuleClass}
                             >
                                 <div
                                     className="flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-100 text-white shadow-sm relative dark:bg-zinc-800"
@@ -545,13 +552,13 @@ const Navbar = ({ onMenuToggle }) => {
                                     )}
                                 </div>
                                 {showNameShimmer ? (
-                                    <span className="hidden md:block h-3.5 w-[5.5rem] lg:w-[6.25rem] max-w-[120px] rounded-full bg-white/10 animate-pulse" />
+                                    <span className="hidden md:block h-3.5 w-[5.5rem] lg:w-[6.25rem] max-w-[120px] rounded-full bg-zinc-200/80 dark:bg-white/10 animate-pulse" />
                                 ) : (
-                                    <span className="hidden md:block text-[12px] lg:text-[14px] font-bold leading-none text-white/90 max-w-[100px] lg:max-w-[120px] truncate whitespace-nowrap">
+                                    <span className="hidden md:block text-[12px] lg:text-[14px] font-bold leading-none text-zinc-800 dark:text-white/90 max-w-[100px] lg:max-w-[120px] truncate whitespace-nowrap">
                                         {displayName}
                                     </span>
                                 )}
-                                <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-gray-400 transition-transform duration-500 ease-out ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`hidden md:block w-3.5 h-3.5 text-zinc-500 dark:text-gray-400 transition-transform duration-500 ease-out ${isUserDropdownOpen ? 'rotate-180' : ''}`} />
                             </button>
 
                             {isUserDropdownOpen && (
