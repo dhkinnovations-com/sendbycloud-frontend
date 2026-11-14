@@ -60,7 +60,7 @@ const writeCachedPlaybackState = (cacheKey, time, playing) => {
     playbackTimeCache.set(cacheKey, { time, playing: !!playing });
 };
 
-/** Start only after the media element can play from the resumed position (avoids audio stutter). */
+
 const beginPlaybackAfterResume = (video, shouldPlay, onSettled) => {
     if (!video) return;
     let settled = false;

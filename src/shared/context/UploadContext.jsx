@@ -14,6 +14,11 @@ import {
     useSettingsApiQuery
 } from '../../features/auth/api/auth';
 import { formatBytes } from '../utils/formatBytes';
+import {
+    getGuestTransferLimitBytes,
+    parseStorageLabelToBytes,
+    GUEST_TRANSFER_LIMIT_BYTES,
+} from '../utils/storageLimits';
 
 const UploadContext = createContext(null);
 
@@ -41,19 +46,17 @@ export const UploadProvider = ({ children }) => {
 
     const { data: globalSettings } = useSettingsApiQuery();
 
-    const parseStorageString = (str) => {
-        if (!str) return 0;
-        const num = parseFloat(str);
-        if (str.toUpperCase().includes('GB')) return num * 1024 * 1024 * 1024;
-        if (str.toUpperCase().includes('MB')) return num * 1024 * 1024;
-        if (str.toUpperCase().includes('TB')) return num * 1024 * 1024 * 1024 * 1024;
-        return num;
-    };
+    const isGuest = !user;
+    const guestTransferLimitBytes =
+        getGuestTransferLimitBytes(globalSettings?.settings?.guestStorage) ?? GUEST_TRANSFER_LIMIT_BYTES;
 
-    // Priority: user-specific storage > global settings > authenticated default (30GB) > guest default (7GB)
-    const defaultStorageLimit = user ? (globalSettings?.settings?.storage || '30GB') : (globalSettings?.settings?.guestStorage || '7GB');
-    const totalAssignedBytes = parseStorageString(storageData?.userStorage || defaultStorageLimit);
-    const usedBytes = storageData?.storage || 0;
+    const totalAssignedBytes = isGuest
+        ? guestTransferLimitBytes
+        : (parseStorageLabelToBytes(
+            storageData?.userStorage || globalSettings?.settings?.storage || '30GB',
+            30
+        ) ?? GUEST_TRANSFER_LIMIT_BYTES);
+    const usedBytes = isGuest ? 0 : (storageData?.storage || 0);
     const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);
 
     /** Synced by BackgroundBlobs from the hero layer actually shown — read at finalize so /send matches that URL. */
@@ -122,6 +125,9 @@ export const UploadProvider = ({ children }) => {
         price,
         isSellMode,
         remainingBytes,
+        isGuest,
+        transferLimitBytes: totalAssignedBytes,
+        guestTransferLimitBytes,
         refetchStorage,
         transferBackgroundForSendRef,
     });
@@ -268,7 +274,11 @@ export const UploadProvider = ({ children }) => {
         }
         
         if (totalSize > remainingBytes) {
-            alert(`Insufficient storage! The total size (${formatBytes(totalSize)}) exceeds your remaining account storage (${formatBytes(remainingBytes)}).`);
+            alert(
+                isGuest
+                    ? `Limit exceeded! Guest uploads are capped at ${formatBytes(totalAssignedBytes)} per transfer. Current total: ${formatBytes(totalSize)}.`
+                    : `Insufficient storage! The total size (${formatBytes(totalSize)}) exceeds your remaining account storage (${formatBytes(remainingBytes)}).`
+            );
             return { duplicatesSkipped };
         }
 

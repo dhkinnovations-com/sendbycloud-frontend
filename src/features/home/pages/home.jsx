@@ -370,8 +370,17 @@ const Home = () => {
     const [otpError, setOtpError] = useState(null);
 
     const { data: whoamiData } = useWhoamiQuery(undefined, {
-        skip: !isAuthenticated
+        skip: !isAuthenticated,
+        refetchOnMountOrArgChange: true,
     });
+
+    const { data: gDriveStatusData } = useGetGoogleDriveStatusQuery(undefined, {
+        skip: !isAuthenticated,
+        refetchOnMountOrArgChange: true,
+    });
+
+    const googleDriveConnected =
+        gDriveStatusData?.connected === true || whoamiData?.user?.googleDriveConnected === true;
 
     const isOwner = isAuthenticated && whoamiData?.user?.id && (
         whoamiData.user.id === transferData?.senderId ||
@@ -1115,7 +1124,7 @@ const Home = () => {
                                                             onImportProgress={handleImportProgress}
                                                             onImportDone={handleImportDone}
                                                             onImportCancelRef={handleImportCancelRef}
-                                                            googleDriveConnected={whoamiData?.user?.googleDriveConnected}
+                                                            googleDriveConnected={googleDriveConnected}
                                                         />
                                                     )}
 

@@ -45,6 +45,8 @@ export const useFileTransfer = ({
     setPassword,
     price,
     remainingBytes,
+    isGuest,
+    transferLimitBytes,
     refetchStorage,
     transferBackgroundForSendRef,
 }) => {
@@ -602,10 +604,15 @@ export const useFileTransfer = ({
                 return;
             }
 
-            // ✅ Storage limit check (covers single file vs remaining account storage)
-            if (totalBytes > remainingBytes) {
-                alert(`Insufficient storage! You are trying to upload ${formatBytes(totalBytes)}, but only have ${formatBytes(remainingBytes)} remaining.`);
-                setIsUploading(false); // Reset state
+            // ✅ Storage limit (guest: 7 GB per transfer; logged-in: remaining account quota)
+            const maxTransferBytes = isGuest ? (transferLimitBytes || remainingBytes) : remainingBytes;
+            if (totalBytes > maxTransferBytes) {
+                alert(
+                    isGuest
+                        ? `Limit exceeded! Guest uploads are capped at ${formatBytes(maxTransferBytes)} per transfer. You selected ${formatBytes(totalBytes)}. Sign in for up to 30 GB.`
+                        : `Insufficient storage! You are trying to upload ${formatBytes(totalBytes)}, but only have ${formatBytes(remainingBytes)} remaining.`
+                );
+                setIsUploading(false);
                 return;
             }
 
