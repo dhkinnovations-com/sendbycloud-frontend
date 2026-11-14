@@ -197,10 +197,13 @@ const authApi = baseApi.injectEndpoints({
             }),
         }),
         getGoogleDriveFiles: builder.query({
-            query: (folderId = 'root') => ({
+            query: ({ folderId = 'root', pageToken } = {}) => ({
                 url: `${auth_url.replace('/user', '')}/auth/google/files`,
                 method: "GET",
-                params: { folderId }
+                params: {
+                    folderId,
+                    ...(pageToken ? { pageToken } : {}),
+                },
             }),
             providesTags: ["User"],
         }),

@@ -226,6 +226,8 @@ const SettingsTab = () => {
 
         if (gdriveConnected === 'true') {
             showToast('Google Drive connected successfully!', 'success');
+            refetchGDriveStatus();
+            refetchWhoami();
             // Remove params from URL without refreshing
             const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
             window.history.pushState({path:newUrl},'',newUrl);
