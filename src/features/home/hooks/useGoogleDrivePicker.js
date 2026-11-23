@@ -19,6 +19,15 @@ export function useGoogleDrivePicker({ onFilesReady }) {
 
         setIsOpening(true);
         try {
+            if (import.meta.env.DEV) {
+                const k = GOOGLE_API_KEY.trim();
+                console.info(
+                    '[Google Picker] env loaded:',
+                    k ? `${k.slice(0, 8)}…${k.slice(-4)}` : '(empty — restart npm run dev after .env changes)',
+                    'appId=',
+                    resolveGoogleAppId(GOOGLE_APP_ID)
+                );
+            }
             const tokenResult = await fetchToken().unwrap();
             const accessToken = tokenResult?.access_token;
             if (!accessToken) {

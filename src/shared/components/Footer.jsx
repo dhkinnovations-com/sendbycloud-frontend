@@ -2,9 +2,31 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, Facebook, Instagram, Linkedin, Youtube } from 'lucide-react';
 import FeedbackModal from '../../features/home/components/FeedbackModal';
 
+const SOCIAL_LINKS = [
+    {
+        label: 'Facebook',
+        href: 'https://www.facebook.com/sendbycloud',
+        Icon: Facebook,
+    },
+    {
+        label: 'LinkedIn',
+        href: 'https://in.linkedin.com/company/sendbycloud',
+        Icon: Linkedin,
+    },
+    {
+        label: 'Instagram',
+        href: 'https://www.instagram.com/sendbycloud/',
+        Icon: Instagram,
+    },
+    {
+        label: 'YouTube',
+        href: 'https://www.youtube.com/@Sendby_cloud',
+        Icon: Youtube,
+    },
+];
 
 const Footer = () => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
@@ -86,11 +108,26 @@ const Footer = () => {
                     </div>
                 </div>
 
-                {/* Bottom Bar - Inside container */}
-                <div className="w-full pt-8 border-t border-slate-200 dark:border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <p className="text-slate-400 dark:text-gray-500 text-[13px] font-medium">
+                {/* Bottom Bar - copyright + socials under the divider */}
+                <div className="w-full pt-8 border-t border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p className="text-slate-400 dark:text-gray-500 text-[13px] font-medium order-2 sm:order-1">
                         © 2026 SendByCloud. All rights reserved.
                     </p>
+                    <div className="flex items-center gap-2 order-1 sm:order-2" aria-label="Social media">
+                        {SOCIAL_LINKS.map(({ label, href, Icon }) => (
+                            <a
+                                key={label}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`SendByCloud on ${label}`}
+                                title={label}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400 hover:text-[var(--sbc-primary-600)] hover:border-[var(--sbc-primary-600)]/40 dark:hover:text-white dark:hover:border-white/30 transition-colors"
+                            >
+                                <Icon className="h-[16px] w-[16px]" strokeWidth={2} />
+                            </a>
+                        ))}
+                    </div>
                 </div>
             </div>
 

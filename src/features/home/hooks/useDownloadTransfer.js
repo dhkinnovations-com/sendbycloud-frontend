@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { downloadToDisk } from '../../../shared/services/downloadToDisk';
 import {
     useStartDownloadSessionMutation,
@@ -16,6 +16,9 @@ export function useDownloadTransfer() {
     const [startSession] = useStartDownloadSessionMutation();
     const [completeSession] = useCompleteDownloadSessionMutation();
     const [cancelSession] = useCancelDownloadSessionMutation();
+    // One transfer download action = one complete call, even if many files share the session.
+    const completedSessionsRef = useRef(new Set());
+
     const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const downloadUrl = resolveBrowserDownloadUrl({
@@ -61,6 +64,10 @@ export function useDownloadTransfer() {
             });
         }
 
+        const sessionKey = downloadSessionId
+            ? `${transferId}:${downloadSessionId}`
+            : null;
+
         try {
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
@@ -72,6 +79,11 @@ export function useDownloadTransfer() {
                     ...prev,
                     [fileId]: { ...prev[fileId], status: 'completed' }
                 }));
+
+                if (sessionKey && completedSessionsRef.current.has(sessionKey)) {
+                    return;
+                }
+                if (sessionKey) completedSessionsRef.current.add(sessionKey);
 
                 await completeSession({
                     id: transferId,

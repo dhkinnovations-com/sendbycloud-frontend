@@ -5,12 +5,25 @@ export function shouldUseBlobDownload(fileSize) {
     return Number(fileSize) <= BLOB_DOWNLOAD_MAX_BYTES;
 }
 
+/** Zip/stream-assembly endpoints return a body, not a 302 to R2 — probing them
+ *  starts a full download and used to inflate downloadCount per request. */
+function isDirectDownloadAssemblyUrl(url) {
+    if (!url || typeof url !== 'string') return false;
+    return (
+        url.includes('/api/download/download-zip/') ||
+        url.includes('/api/download/download-single-zip/')
+    );
+}
+
 export async function resolveStreamPresignedUrl(url) {
     if (!url) return null;
 
     const isTransferApi =
         url.includes('/api/transfer/stream') || url.includes('/api/download/');
     if (!isTransferApi) return url;
+
+    // Do not fetch zip assembly URLs — they are not redirect-to-presigned.
+    if (isDirectDownloadAssemblyUrl(url)) return null;
 
     for (const credentials of ['include', 'omit']) {
         try {
