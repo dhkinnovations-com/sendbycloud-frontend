@@ -19,6 +19,7 @@ import {
     parseStorageLabelToBytes,
     GUEST_TRANSFER_LIMIT_BYTES,
 } from '../utils/storageLimits';
+import { trackFunnelEvent, FUNNEL_EVENTS } from '../utils/funnelAnalytics';
 
 const UploadContext = createContext(null);
 
@@ -283,6 +284,16 @@ export const UploadProvider = ({ children }) => {
         }
 
         setUploadedFiles(tempResult);
+
+        const addedCount = folderEntries.reduce((n, f) => n + (f.fileCount || 0), 0) + standaloneFiles.length;
+        trackFunnelEvent(FUNNEL_EVENTS.FILES_SELECTED, {
+            email: senderEmail || user?.email || undefined,
+            meta: {
+                fileCount: totalFileCount,
+                addedCount,
+                totalBytes: totalSize,
+            },
+        });
 
         if (!selectedMethod) setSelectedMethod('email');
         return { duplicatesSkipped };

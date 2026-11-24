@@ -16,6 +16,7 @@ import { logOut, selectLoginTimestamp } from './store/authSlice';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 import FeedbackFloatingButton from './shared/components/FeedbackFloatingButton';
 import GoogleOneTap from './shared/components/GoogleOneTap';
+import FunnelTracker from './shared/components/FunnelTracker';
 
 // Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
 // Suspense fallback={null} produced a blank dark viewport on first mobile visit.
@@ -182,6 +183,7 @@ export const AppContent = () => {
       <Navbar onMenuToggle={setIsNavOpen} />
       <AuthProfileBootstrap />
       <GoogleOneTap />
+      <FunnelTracker />
       <Suspense fallback={isSsrPrerender ? null : <RouteFallback />}>
         <BlogRouteSeo />
         <SentryRoutes>

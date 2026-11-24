@@ -10,6 +10,7 @@ import {
 /* eslint-disable */
 import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
 import { resolveBrowserDownloadUrl } from '../../../shared/utils/resolveBrowserDownloadUrl';
+import { trackFunnelEvent, FUNNEL_EVENTS } from '../../../shared/utils/funnelAnalytics';
 /* eslint-enable */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
@@ -69,6 +70,10 @@ export function useDownloadTransfer() {
             : null;
 
         try {
+            trackFunnelEvent(FUNNEL_EVENTS.DOWNLOAD_STARTED, {
+                transferId,
+                meta: { fileName: file.fileName || file.name || '' },
+            });
             await startSession({ id: transferId, downloadSessionId }).unwrap();
 
             try {

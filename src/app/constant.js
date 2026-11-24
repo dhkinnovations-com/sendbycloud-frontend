@@ -11,6 +11,7 @@ export const bg_url = "/api/background";
 export const otp_url = "/api/otp";
 export const report_url = "/api/report";
 export const contact_url = "/api/contact";
+export const funnel_url = "/api/funnel";
 
 const trimEnv = (value) => (typeof value === 'string' ? value.trim() : '');
 

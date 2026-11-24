@@ -16,6 +16,7 @@ import {
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { baseApi } from '../../../app/baseApi';
+import { trackFunnelEvent, FUNNEL_EVENTS } from '../../../shared/utils/funnelAnalytics';
 
 
 const generateShortId = (length = 8) => {
@@ -71,6 +72,7 @@ export const useFileTransfer = ({
     const uploadAbortRef = useRef(false);
     const activeXhrsRef = useRef(new Set());
     const activeMultipartSessionsRef = useRef([]);
+    const progressMilestonesRef = useRef(new Set());
 
     const isUploadCancelled = () => uploadAbortRef.current;
 
@@ -519,6 +521,9 @@ export const useFileTransfer = ({
 
     const cancelUpload = useCallback(async () => {
         uploadAbortRef.current = true;
+        trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_CANCELLED, {
+            email: senderEmail || undefined,
+        });
         for (const xhr of Array.from(activeXhrsRef.current)) {
             try {
                 xhr.abort();
@@ -530,7 +535,7 @@ export const useFileTransfer = ({
         const serverErrors = await serverAbortInFlightSessions();
         resetUploadingUi();
         return { serverCleanupOk: serverErrors.length === 0, serverErrors };
-    }, [serverAbortInFlightSessions]);
+    }, [serverAbortInFlightSessions, senderEmail]);
 
     const handleTransfer = async () => {
         if (!uploadedFiles.length) return alert('Please add files first');
@@ -558,6 +563,15 @@ export const useFileTransfer = ({
         setUploadSpeed(0);
         setUploadedBytes(0);
         setRemoteTotalBytes(0);
+
+        progressMilestonesRef.current = new Set();
+        trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_STARTED, {
+            email: senderEmail || undefined,
+            meta: {
+                method: selectedMethod,
+                fileCount: uploadedFiles.length,
+            },
+        });
 
         uploadedBytesRef.current = 0;
         startTimeRef.current = performance.now();
@@ -641,7 +655,7 @@ export const useFileTransfer = ({
                     name: f.name,
                     size: f.size
                 }));
-                await importFromLink({
+                const importRes = await importFromLink({
                     sourceUrls: urlStrings,
                     sourceFiles: sourceFiles,
                     senderEmail,
@@ -654,6 +668,12 @@ export const useFileTransfer = ({
                     importedFrom,
                     isDownloadAble: isDownloadAble,
                 }).unwrap();
+
+                trackFunnelEvent(FUNNEL_EVENTS.TRANSFER_CREATED, {
+                    email: senderEmail || undefined,
+                    transferId: importRes?.shortId || '',
+                    meta: { method: selectedMethod, importedFrom, cloudImport: true },
+                });
 
                 setIsUploading(false);
                 setUploadedFiles([]);
@@ -695,7 +715,17 @@ export const useFileTransfer = ({
 
                     const totalUploaded = Math.min(uploadedBytesRef.current, totalBytes);
                     setUploadedBytes(totalUploaded);
-                    setUploadProgress(Math.min(100, Math.round((totalUploaded / totalBytes) * 100)));
+                    const percent = Math.min(100, Math.round((totalUploaded / totalBytes) * 100));
+                    setUploadProgress(percent);
+                    for (const milestone of [25, 50, 75]) {
+                        if (percent >= milestone && !progressMilestonesRef.current.has(milestone)) {
+                            progressMilestonesRef.current.add(milestone);
+                            trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_PROGRESS, {
+                                email: senderEmail || undefined,
+                                meta: { percent: milestone },
+                            });
+                        }
+                    }
 
                     // Add sample to sliding window
                     const samples = speedSamplesRef.current;
@@ -800,10 +830,29 @@ export const useFileTransfer = ({
             });
 
             if (finalizeResponse.shortId) setNewTransferId(finalizeResponse.shortId);
+
+            trackFunnelEvent(FUNNEL_EVENTS.TRANSFER_CREATED, {
+                email: senderEmail || undefined,
+                transferId: finalizeResponse.shortId || txId,
+                meta: {
+                    method: selectedMethod,
+                    totalBytes,
+                    fileCount: allCompleted.length,
+                },
+            });
             if (selectedMethod === 'link' && finalizeResponse.shareLink) {
                 setGeneratedLink(finalizeResponse.shareLink);
+                trackFunnelEvent(FUNNEL_EVENTS.TRANSFER_SHARED_LINK, {
+                    email: senderEmail || undefined,
+                    transferId: finalizeResponse.shortId || txId,
+                });
             } else if (selectedMethod === 'email') {
                 setIsEmailSuccess(true);
+                trackFunnelEvent(FUNNEL_EVENTS.TRANSFER_SHARED_EMAIL, {
+                    email: senderEmail || undefined,
+                    transferId: finalizeResponse.shortId || txId,
+                    meta: { recipientCount: recipients?.length || 0 },
+                });
             } else {
                 alert('Transfer successful!');
             }
@@ -846,6 +895,12 @@ export const useFileTransfer = ({
                 return;
             }
             console.error('Transfer error:', err);
+            trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_FAILED, {
+                email: senderEmail || undefined,
+                meta: {
+                    message: String(err?.data?.message || err?.data?.error || err?.message || 'unknown').slice(0, 200),
+                },
+            });
             const details = err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
             alert('Transfer failed: ' + details);
         } finally {
