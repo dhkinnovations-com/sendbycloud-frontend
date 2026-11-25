@@ -12,8 +12,8 @@ export const termsData = [
         "id": "section-1",
         "title": "PREAMBLE AND PRELIMINARY NOTICE",
         "content": [
-            "These Terms of Use (“Terms”, “Agreement”, “ToU”) govern all access to and use of the SendByCloud platform, its associated websites, mobile and desktop applications, application programming interfaces and software development kits (where and if made available), and all related services, tools, workflows, and features (collectively, the “Platform” or “Service”) operated by SendByCloud and/or its parent company, affiliates, subsidiaries, and group entities (collectively, “SendByCloud”, “we”, “us”, or “our”).",
-            "The Platform is a cloud storage, smart file-sharing, file-delivery, preview, video-streaming, feedback, and analytics software-as-a-service platform, and may in future include payment-on-link and creator-monetisation functionality. These Terms apply to all natural persons, legal entities, sole proprietors, partnerships, companies, agencies, studios, enterprises, students, creators, freelancers, small businesses, and any other users who access or use the Platform, whether as registered users or guest users and whether for personal, professional, or commercial purposes (collectively, “User”, “you”, or “your”).",
+            "These Terms of Use (“Terms”) govern access to and use of SendByCloud, a file-sharing and file-delivery service operated by DHK Innovations LLP, India (“SendByCloud”, “we”, “us”, or “our”), through the websites, applications and features currently made available.",
+            "The Platform currently supports temporary file transfers, registered-free accounts, file previews and video streaming for supported content, file-delivery links and available access controls. Additional paid or collaborative services may be introduced later and will be governed by applicable updated or additional terms when offered.",
             "By registering an account, accessing any portion of the Platform, uploading, downloading, or transmitting any content through the Platform, or by clicking any button or checkbox confirming acceptance of these Terms, you represent, warrant, and agree that: (i) you have read and understood these Terms in their entirety; (ii) you are legally capable of entering into a binding contract; (iii) you have the authority to bind yourself and, where applicable, the organisation on whose behalf you act; and (iv) you accept these Terms as a legally binding obligation.",
             "BINDING NATURE OF ACCEPTANCE  Your continued use of the Platform after any amendment to these Terms constitutes acceptance of the amended Terms. If you object to any term, your sole remedy is to cease using the Platform and terminate your account. No oral or written representation by any SendByCloud representative shall modify or supplement these Terms unless incorporated by formal written amendment executed by an authorised officer of SendByCloud."
         ]
@@ -43,15 +43,15 @@ export const termsData = [
             "“Intellectual Property Rights” means all patents, copyrights, trademarks, service marks, trade dress, trade secrets, database rights, domain names, moral rights, design rights, know-how, and all other intellectual and industrial property rights of any nature, whether registered or unregistered, subsisting anywhere in the world.",
             "“Monetisation Features” means any current or future feature enabling Users to charge Client Recipients for access to Content, including payment-on-link and creator-monetisation functionality, as and when introduced by SendByCloud and subject to separate terms.",
             "“Objectionable Content” means any Content that violates Applicable Law, infringes third-party rights, constitutes hate speech, incites violence, constitutes child sexual abuse material (“CSAM”), contains malware or malicious code, or otherwise violates the Acceptable Use Policy set out in Section 8.",
-            "“Platform” means the SendByCloud cloud storage, smart file-sharing, file-delivery, preview, video-streaming, feedback, analytics, and (where introduced) payment-on-link SaaS platform, accessible at www.sendbycloud.com, encompassing all features, modules, tools, APIs, interfaces, applications, and services made available by SendByCloud, as modified and updated from time to time.",
+            "“Platform” means SendByCloud’s currently available file-upload, temporary storage, delivery, preview, streaming and access-control services, websites and applications. Additional services may be introduced subject to applicable terms.",
             "“Platform IP” means has the meaning ascribed to it in Section 11.1.",
-            "“Privacy Policy” means the SendByCloud Privacy Policy available at https://sendbycloud.com/privacy, which is incorporated into these Terms by reference.",
+            "“Privacy Policy” means the SendByCloud Privacy Policy available at https://www.sendbycloud.com/privacy, which is incorporated into these Terms by reference.",
             "“Prohibited Activities” means has the meaning ascribed to it in Section 8.2.",
             "“Registered User” means a User who has created an Account on the Platform and who, subject to their Subscription Plan, receives an account, dashboard, basic history, storage, and file-management features.",
-            "“Services” means the file upload, hosting, storage, delivery, streaming, preview, collaboration, feedback, analytics, password-protection, expiry-control, download-management, and all related features and functionalities offered through the Platform, together with any Monetisation Features if and when introduced.",
+            "“Services” means upload, temporary file hosting, file delivery, supported previews and streaming, available password, expiry and download controls, and related features that SendByCloud makes available.",
             "“Subscription Plan” means any Free Tier, paid-tier, Lite or link-extension plan, add-on, or enterprise-tier plan offered or subscribed to by a User, the terms of which are set out in applicable order forms, plan descriptions, and Section 15, as and when such plans are made available.",
             "“User Content” means has the meaning ascribed to it in Section 12.1.",
-            "“Workspace” means a collaborative environment within the Platform enabling a Registered User and their Authorised Users to manage files, projects, feedback workflows, and client deliveries within a shared organisational context.",
+            "“Workspace” means a collaborative environment within the Platform enabling a Registered User and their Authorised Users to manage files, projects, feedback workflows, and client deliveries within a shared organisational context, where and when introduced.",
             "2.2  Interpretation",
             "•\tReferences to “includes”, “including”, and “in particular” are illustrative and shall not limit the generality of any preceding expression.",
             "•\tReferences to any statute, regulation, or statutory instrument include references to any amendment, replacement, re-enactment, or extension thereof.",
@@ -89,7 +89,7 @@ export const termsData = [
             "4.3  Record of Acceptance",
             "SendByCloud may maintain records of your acceptance of these Terms, including IP address, timestamp, and the version of these Terms accepted. Such records shall constitute prima facie evidence of your binding acceptance and may be adduced as evidence in any dispute, arbitration, or proceeding.",
             "4.4  Amendments and Updated Terms",
-            "SendByCloud reserves the right to amend these Terms at any time. Amended Terms shall be effective upon posting to the Platform or upon any other notice as SendByCloud may elect to provide. Your continued access to or use of the Platform following any amendment constitutes acceptance of the amended Terms. If you object to any amendment, your sole remedy is to cease all use of the Platform and, if applicable, request termination of your Account."
+            "SendByCloud may amend these Terms from time to time. The current version will be published on the Platform with the effective or last-updated date. We will endeavour to notify affected users of material changes where reasonably practical, and will provide any notice or obtain any consent required by applicable law. Continued use following an effective update may constitute acceptance to the extent permitted by law."
         ]
     },
     {
@@ -101,12 +101,12 @@ export const termsData = [
             "5.2  Guest Users",
             "A Guest User is a person who uses the Platform without creating an Account. Guest Users are provided only with temporary file transfer and temporary storage. Guest Users do not receive, and are not entitled to, a dashboard, activity history, content recovery, or long-term storage. Any Content uploaded or shared by a Guest User is provided on a strictly temporary basis and is subject to the expiry and deletion rules in Section 5.4.",
             "5.3  Free Tier",
-            "The Free Tier (including any beta or promotional free access) allows Users to access the Platform without payment of Fees. Free Tier storage allocations, transfer limits, link limits, retention periods, and available features are determined by SendByCloud and may be introduced, modified, reduced, repriced, or withdrawn at any time, particularly during any beta or launch phase.",
-            "5.4  Expiry of Free Tier and Guest Content (7 Days)",
-            "FREE AND GUEST CONTENT EXPIRES  For Free Tier Users and Guest Users, Delivery Links and the related uploaded Content will expire and may be deleted after seven (7) days (or such other period as SendByCloud may specify for the relevant plan), after which they may no longer be accessible. Free Tier and guest files are not stored permanently. You should not rely on the Platform to retain Free Tier or guest Content beyond this period.",
-            "After expiry, Delivery Links may stop functioning and the related Content may be deleted in accordance with Section 13.",
+            "Guest and Registered Free benefits, usage limits and features are described on the Platform. These allowances are introductory and may be revised or withdrawn for business, fair-use, operational, legal or security reasons. We will endeavour to notify affected users of significant changes where reasonably practical and will comply with mandatory legal notice requirements. No Free Tier allowance is guaranteed permanently.",
+            "5.4  Guest and Registered Free Transfer Expiry",
+            "Guest users currently may create transfers up to 7 GB, with Delivery Links expiring after three (3) days. Registered Free accounts currently have an introductory account storage allocation of up to 30 GB, with Delivery Links expiring after seven (7) days. The registered storage allowance is not a promise that any single file or transfer may be 30 GB.",
+            "When the applicable Delivery Link expires, the link becomes inaccessible and the associated uploaded file content is deleted. The sender may also delete a transfer before expiry, disabling its link and deleting its associated files. Users should retain independent copies of important files. Limited security, operational and legally required records, and evidence held for a lawful investigation, may be retained separately. These periods apply to Guest and Registered Free transfers only, not to future paid plans.",
             "5.5  Account May Remain Although Free Content Is Deleted",
-            "For clarity, the deletion or expiry of Free Tier or guest Content does not necessarily delete a Registered User’s Account. A Registered User’s Account may continue to exist even though free Delivery Links and free uploaded Content associated with it have expired or been deleted after seven (7) days (or the applicable period). Retention of the Account does not entitle the User to recovery of expired or deleted free Content."
+            "Expiry or deletion of an individual transfer does not automatically delete a Registered Free account. Account inactivity alone does not result in automatic suspension or deletion. When a Registered Free user confirms deletion of their account, active links become inaccessible and associated uploaded files are deleted, subject to lawful preservation requirements and retention of limited necessary records."
         ]
     },
     {
@@ -120,7 +120,7 @@ export const termsData = [
             "6.3  Account Responsibility",
             "You are fully and exclusively responsible for all activities conducted through your Account, whether authorised by you or not. SendByCloud shall not be liable for any loss, damage, or harm arising from unauthorised access to your Account where such access results from your failure to adequately secure your credentials or devices. SendByCloud’s liability for any security breach attributable to a flaw in SendByCloud’s own systems shall be limited to the maximum extent permitted by Applicable Law and as further specified in Section 22.",
             "6.4  Account Integrity",
-            "You shall not create multiple Accounts for the purpose of circumventing any limitation, restriction, suspension, or termination imposed by SendByCloud (including the seven-day expiry applicable to Free Tier and guest Content). You shall not use automated tools, bots, or scripts to create Accounts, nor shall you purchase, sell, transfer, or sublicense your Account to any third party. Any Account found in violation of this provision is subject to immediate suspension and termination.",
+            "You shall not create multiple Accounts for the purpose of circumventing any limitation, restriction, suspension, or termination imposed by SendByCloud (including the applicable transfer-expiry limits for Guest and Registered Free users). You shall not use automated tools, bots, or scripts to create Accounts, nor shall you purchase, sell, transfer, or sublicense your Account to any third party. Any Account found in violation of this provision is subject to immediate suspension and termination.",
             "6.5  Identity Verification",
             "SendByCloud reserves the right, at any time and in its sole discretion, to require verification of a User’s identity, professional status, organisational affiliation, or geographic location through documentation, third-party verification services, or other means. Failure to cooperate with any such verification request may result in suspension or termination of your Account."
         ]
@@ -151,7 +151,7 @@ export const termsData = [
         "title": "ACCEPTABLE USE POLICY AND PROHIBITED ACTIVITIES",
         "content": [
             "8.1  Permitted Use",
-            "The Platform may be used solely for the following lawful and authorised purposes: (a) uploading, storing, and delivering files in the course of legitimate personal, professional, or commercial activities; (b) collaborating with teams and clients on file review, feedback, and approvals; (c) streaming and previewing media files for review and delivery; (d) managing project workflows and branded delivery experiences; and (e) any other use expressly authorised by SendByCloud’s Documentation or an applicable Subscription Plan. The Platform is not licensed for permanent backup or archival storage, public file hosting, piracy, or CDN-type high-volume public distribution.",
+            "Users may upload, temporarily store, preview where supported, and deliver lawful files using the features currently available on SendByCloud. The Platform is not intended to serve as permanent backup or archival storage, unlawful public file hosting, piracy distribution or a high-volume public content-delivery network. Any future collaboration or paid services will be subject to applicable terms when launched.",
             "8.2  Prohibited Activities",
             "You shall not, and shall ensure that your Authorised Users do not, directly or indirectly engage in any of the following (“Prohibited Activities”):",
             "•\tUpload, transmit, store, display, or distribute any Content that: (i) constitutes, depicts, facilitates, or promotes child sexual abuse material (CSAM), child exploitation, or any content sexualising minors; (ii) constitutes obscene or pornographic material in violation of Applicable Law; (iii) glorifies, promotes, or incites terrorism, violent extremism, or religious radicalism; (iv) constitutes hate speech targeting individuals or groups on the basis of race, ethnicity, religion, gender, sexual orientation, disability, or national origin; (v) constitutes defamatory, libellous, or fraudulent material; or (vi) violates any right of privacy or constitutes unlawful surveillance or stalking material;",
@@ -161,7 +161,7 @@ export const termsData = [
             "•\tUse the Platform as a permanent backup or archive, as a public file-hosting service, or as a content-delivery network for high-volume public distribution;",
             "•\tReverse engineer, decompile, disassemble, or otherwise attempt to derive the source code, algorithms, or structural logic of the Platform or any component thereof;",
             "•\tAccess, scrape, crawl, index, or otherwise extract data, content, or metadata from the Platform through automated means, except as expressly authorised by SendByCloud’s official API documentation (where and if an API is made available);",
-            "•\tCircumvent, bypass, disable, or interfere with any security, access control, authentication, rate-limiting, expiry, or copy-protection feature of the Platform, including the seven-day expiry applicable to Free Tier and guest Content;",
+            "•\tCircumvent, bypass, disable, or interfere with any security, access control, authentication, rate-limiting, expiry, or copy-protection feature of the Platform, including the applicable Guest and Registered Free expiry limits;",
             "•\tUse the Platform in a manner that imposes an unreasonable or disproportionate load on Platform infrastructure, including through denial-of-service attacks, bandwidth flooding, or resource-exhaustion techniques;",
             "•\tResell, sublicence, rent, lease, or otherwise commercialise access to the Platform without express written authorisation from SendByCloud;",
             "•\tProcess, store, or transmit Sensitive Personal Data or comparable special-category data under the DPDP Act or any other applicable data-protection law without implementing appropriate safeguards and, where required, obtaining SendByCloud’s prior written consent and entering into a data processing agreement;",
@@ -186,7 +186,7 @@ export const termsData = [
             "9.3  No Monitoring Obligation",
             "SendByCloud does not, and is not obliged to, proactively monitor all User Content. SendByCloud’s exercise of moderation rights, takedown procedures, or other content-related actions shall not create any general duty of care, monitoring obligation, or editorial responsibility in respect of User Content beyond what is expressly required by Applicable Law.",
             "9.4  Takedown and Grievance Mechanism",
-            "SendByCloud maintains a grievance mechanism enabling any person to report Objectionable Content or intellectual-property infringement. Grievances may be submitted to grievance@sendbycloud.com, and reports of abuse may be submitted to abuse@sendbycloud.com, or to such other address as SendByCloud may designate from time to time. SendByCloud shall acknowledge grievances within the timeframes prescribed by the Intermediary Guidelines and shall act on valid complaints in a timely manner. The details of the designated Grievance Officer shall be published on the Platform in compliance with the Intermediary Guidelines."
+            "Objectionable or unlawful content and complaints may be reported to grievance@sendbycloud.com; suspected misuse may be reported to abuse@sendbycloud.com. SendByCloud will assess reports and may restrict access without delay where serious security, safety or legal risks arise. A report does not automatically disable an otherwise lawful transfer. Where appropriate, necessary evidence may be retained under restricted access for investigation or legal obligations. Mandatory grievance-handling and officer-appointment requirements, if applicable, remain in force."
         ]
     },
     {
@@ -244,11 +244,11 @@ export const termsData = [
             "12.5  SendByCloud’s Content Rights",
             "SendByCloud reserves the right, in its sole and absolute discretion, without notice (where lawful) and without liability, to: (a) remove, disable, or restrict access to any User Content; (b) refuse to store or transmit any User Content; (c) disclose User Content to law-enforcement or regulatory authorities pursuant to a lawful order or as required by Applicable Law; and (d) preserve User Content and associated metadata to the extent required by Applicable Law or legal proceedings. Subject to Section 13, this Section does not require SendByCloud to retain or recover expired or deleted Free Tier or guest Content.",
             "12.6  Recipient and Access Tracking",
-            "When a Client Recipient or other person opens, views, downloads from, or otherwise interacts with a Delivery Link, the Platform may collect and record information about that access, including the number of views and downloads, timestamps, IP address, approximate location, device and browser information, and other access logs. This information is used to provide the delivery-tracking, analytics, and security features of the Platform and to maintain its integrity. The collection and processing of such information is described in, and governed by, the Privacy Policy, with which this Section must be read consistently. Users who share Delivery Links are responsible for informing their Client Recipients of such tracking where required by Applicable Law.",
+            "In operating file delivery, SendByCloud may process limited technical information, aggregate transfer or download activity, and security records to provide available service features, prevent misuse and meet legal obligations. Details of categories, use and retention are set out in the Privacy Policy. This clause does not promise the retention of a complete recipient-by-recipient audit trail.",
             "12.7  User Content Indemnification",
             "You shall indemnify, defend, and hold harmless SendByCloud and all SendByCloud Indemnitees (as defined in Section 23.1) from and against all Claims arising out of or relating to: (a) any actual or alleged infringement of any third-party rights by your User Content; (b) any misrepresentation in your User Content warranties; (c) any action taken by SendByCloud pursuant to a valid legal notice relating to your User Content; and (d) any claim by a Client Recipient arising from your use of the Platform to deliver User Content.",
-            "12.8  Comments and Annotations",
-            "Comments, annotations, approvals, and other feedback submitted by Users or Client Recipients through the Platform’s collaboration features form part of User Content for the purposes of these Terms. The User who established the relevant Workspace or Delivery Link is responsible for all such communications made within or in connection with that Workspace or link, including communications made by Client Recipients with whom the User shares access.",
+            "12.8  Future Collaboration Features",
+            "Comments, annotations, approval workflows and similar collaboration features are not part of the current service. If introduced, their operation and data processing will be addressed through applicable updated terms and privacy disclosures.",
             "12.9  AI-Generated or AI-Processed Content",
             "Where any User Content is generated, modified, or processed by artificial-intelligence tools before being uploaded to the Platform, the User bears sole responsibility for ensuring: (a) that such Content does not infringe third-party rights, including rights in training data or source works; (b) that such Content complies with all Applicable Law; and (c) that any required disclosures about AI-generated Content are made to Client Recipients. SendByCloud makes no representation and accepts no liability in respect of the nature, origin, or legal status of AI-generated Content uploaded to the Platform."
         ]
@@ -262,10 +262,10 @@ export const termsData = [
             "13.2  Data Loss Disclaimer",
             "DATA LOSS — IMPORTANT  TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, SENDBYCLOUD DISCLAIMS RESPONSIBILITY FOR ANY LOSS, CORRUPTION, ALTERATION, UNAVAILABILITY, EXPIRY, OR DELETION OF CONTENT, IRRESPECTIVE OF CAUSE, INCLUDING TECHNICAL FAILURE, CYBERATTACK, HUMAN ERROR, FORCE MAJEURE, OR INFRASTRUCTURE FAILURE. YOU MUST MAINTAIN INDEPENDENT BACKUPS OF ALL CONTENT.",
             "13.3  Storage Limits and Quotas",
-            "Content is subject to storage quotas, file-size limits, retention periods, and format restrictions applicable to the User’s tier or Subscription Plan, including the seven-day expiry for Free Tier and guest Content under Section 5.4. SendByCloud reserves the right to: (a) restrict uploads that exceed applicable quotas; (b) delete or archive Content that has exceeded applicable retention or expiry periods; and (c) modify storage allocations, on notice to Registered Users where the change is materially adverse and where reasonably practicable.",
+            "Files are subject to the applicable published upload, account-storage, usage and retention limits. Guest links expire after three (3) days; Registered Free links expire after seven (7) days. Uploads may be restricted where applicable limits are exceeded. Free allowances may change in accordance with Section 5.3.",
             "13.4  Permanent Deletion of Expired and Deleted Content (No 30-Day Recovery)",
-            "DELETED OR EXPIRED CONTENT IS NOT RECOVERABLE  Once Free Tier Content, expired Delivery Links, deleted files, or the Content of a terminated Account is deleted or expires, it may be permanently deleted and may not be recoverable. SendByCloud does not maintain a thirty-day (or other) backup copy for the purpose of user recovery of such Content. SendByCloud may, however, retain limited logs or records where required for security, legal, compliance, or technical reasons.",
-            "Where a User enables one-time download, expiry-based deletion, or other auto-delete features, SendByCloud shall endeavour to execute such deletion in accordance with the User’s configuration. SendByCloud does not guarantee instantaneous deletion from all caches and transient systems, but does not retain deleted or expired Content as a recoverable backup.",
+            "On expiry or sender-initiated deletion of a Guest or Registered Free transfer, the Delivery Link becomes inaccessible and its uploaded file content is deleted. Uploaded user file content is not retained in recoverable backup copies. Limited records or securely held evidence may be retained separately where reasonably necessary for security, investigation or legal compliance.",
+            "A transfer configured for one-time download is limited according to that setting. Interrupted downloads can fail and do not resume from the interrupted point. SendByCloud does not guarantee that an unsuccessful one-time download may be retried using the same link. A link or transfer may also expire before a download completes.",
             "13.5  Delivery Disclaimers",
             "SendByCloud does not guarantee the successful delivery of files to any Client Recipient. Delivery is subject to factors beyond SendByCloud’s control, including: (a) network conditions; (b) internet-service-provider restrictions; (c) recipient firewall, security, or filtering systems; (d) Delivery Link expiry; (e) browser compatibility; and (f) any access controls imposed by the User. SendByCloud shall not be liable for the failure of any file to reach its intended recipient.",
             "13.6  Streaming and Preview Services",
@@ -289,20 +289,19 @@ export const termsData = [
         "title": "SUBSCRIPTION PLANS, BILLING, AND REFUNDS",
         "content": [
             "15.1  Plans and Future Paid Plans",
-            "The Platform may be offered initially on a beta and/or Free Tier basis, and paid subscription plans may not be active from the outset. SendByCloud reserves the right to introduce, at any time, paid-tier plans, Lite or link-extension plans, add-ons, and enterprise plans, and to set and change the features, limits, storage quotas, user seats, and pricing of any plan, in each case on notice to affected Users where the change is materially adverse and where reasonably practicable. Nothing in these Terms shall be read as representing that paid plans are already fully active where SendByCloud has launched on a beta or free basis. The features and pricing of each plan, once introduced, will be as described on the Platform’s pricing page, as updated from time to time.",
+            "SendByCloud currently offers Guest and Registered Free services. Paid subscriptions may be introduced in future. Before launch, their eligibility, limits, pricing and applicable terms will be published. No paid subscription is represented as currently available under these Terms.",
             "15.2  Payment Terms",
-            "Where paid plans are introduced and accepted by you, all Fees are payable in advance and in the currency specified on the Platform. By subscribing to a paid plan, you authorise SendByCloud to charge your designated payment method for the applicable Fees, including recurring subscription charges that you have agreed to. You are responsible for ensuring that your payment information is accurate and current. SendByCloud may use third-party payment processors, whose terms will also apply to you.",
+            "Reserved for paid-service payment terms if and when paid services launch. Any applicable payment terms will be disclosed before a paid service is offered.",
             "15.3  Renewals and Cancellations",
-            "Paid plans may automatically renew at the end of each billing period unless cancelled by the User before the renewal date. You may cancel through your Account settings, and cancellation shall take effect at the end of the current billing period, with continued access until then. Subject to Section 15.6 and to any mandatory rights you have under your local law, SendByCloud is not obliged to provide a refund for unused portions of a billing period.",
+            "Reserved for future paid-plan renewal and cancellation terms. No current free user is enrolled in a paid recurring subscription solely by using the free service.",
             "15.4  Overage Charges and No Surprise Billing",
-            "CLEAR NOTICE BEFORE EXTRA CHARGES  SendByCloud will not apply overage charges or automatically upgrade your plan in a way that results in additional charges without first giving you clear notice or obtaining your consent, except where you have already expressly agreed to automatic overage or upgrade charges under an enterprise or other negotiated plan. Where your usage approaches or exceeds your plan limits, SendByCloud may instead restrict further uploads or new Delivery Links until your usage is within the applicable limits.",
-            "You remain responsible for monitoring your usage. Where you have pre-agreed overage or automatic-upgrade terms (for example under an enterprise plan), those agreed terms will apply.",
+            "No paid subscription overage or automatic upgrade charges apply to the current free service. Any future charges will be disclosed in the applicable paid-service terms before the user agrees to them.",
             "15.5  Refund Policy",
-            "Subject to this Section and to Applicable Law, Fees paid by you are generally non-refundable, and SendByCloud does not offer refunds for unused subscription periods, changes in usage, dissatisfaction with features, or termination of your Account for breach. SendByCloud may, at its discretion and on a case-by-case basis, consider reasonable refund requests in exceptional circumstances, without creating any obligation or precedent. Nothing in this Section limits or excludes any mandatory refund, withdrawal, or consumer-protection right that you may have under the laws of your own jurisdiction and that cannot lawfully be waived; where such rights apply, they prevail over this Section to the extent of any conflict.",
+            "There are no subscription fees or subscription refunds for the current free service. Refund and cancellation terms for any future paid offerings will be published before launch, subject to mandatory consumer rights.",
             "15.6  Disputed Charges",
-            "If you believe you have been charged incorrectly, you must notify SendByCloud in writing within thirty (30) days of the relevant charge, providing full details. You should contact SendByCloud’s support and allow a reasonable time for investigation before initiating any chargeback or payment reversal. This Section does not affect any mandatory consumer right available to you under Applicable Law.",
+            "Reserved for applicable paid-service billing-dispute procedures when paid services become available. Nothing in this subsection limits mandatory consumer rights.",
             "15.7  Monetisation / Payment-on-Link Features (Future)",
-            "Payment-on-link and creator-monetisation features are not available from the outset and are provided for here on a future basis only. If and when SendByCloud introduces Monetisation Features enabling Users to charge Client Recipients for access to Content, such features will be subject to separate rules to be published by SendByCloud, including separate payment terms, platform commission, tax, refund, payout, and anti-abuse rules, and to applicable financial regulations (including anti-money-laundering obligations) and the terms of SendByCloud’s payment providers. Users will be solely responsible for tax compliance on any revenue received through Monetisation Features."
+            "Payment-on-link and creator monetisation are not currently available. Separate payment, payout, refund and tax terms will be published if these features are introduced."
         ]
     },
     {
@@ -314,7 +313,7 @@ export const termsData = [
             "16.2  Maintenance and Downtime",
             "SendByCloud may interrupt, suspend, or restrict access to the Platform, in whole or in part, for scheduled or emergency maintenance, infrastructure upgrades, security patches, or other operational requirements. SendByCloud will endeavour to provide advance notice of scheduled maintenance where practicable. Any published uptime metrics are aspirational targets and do not constitute binding service-level commitments unless expressly agreed in a separate written agreement.",
             "16.3  Beta and Free Launch Phase",
-            "During any beta or free launch phase, SendByCloud may provide free access and attractive storage so that Users can try the Platform and provide feedback. Beta Features and beta/free access are provided for evaluation only, are excluded from any service-level commitment, and may be modified, limited, suspended, repriced, or withdrawn at any time without notice and without any obligation to refund Fees or provide equivalent functionality. SendByCloud expressly reserves the right to change beta and Free Tier limits, features, storage allocations, pricing, and plan structure (including transitioning to paid plans) at any time. Any reliance placed by a User on a Beta Feature or beta/free access is at the User’s own risk.",
+            "During an introductory or free launch period, features, allowances and storage limits may evolve. We will endeavour to provide notice of significant changes where reasonably practical and will comply with mandatory legal notice requirements. Introductory Free Tier benefits are not permanent entitlements.",
             "16.4  Discontinuation",
             "SendByCloud reserves the right to permanently discontinue the Platform or any part thereof at any time, with not less than thirty (30) days’ notice to active paying Users where reasonably practicable. Where the Platform is discontinued: (a) all subscriptions shall terminate on the date of discontinuation; (b) SendByCloud shall provide a reasonable opportunity for Users to retrieve their Content before discontinuation; and (c) SendByCloud’s liability in respect of discontinuation shall be limited to a pro-rata refund of any prepaid Fees applicable to the discontinued period."
         ]
@@ -324,7 +323,7 @@ export const termsData = [
         "title": "SUSPENSION, TERMINATION, AND ENFORCEMENT",
         "content": [
             "17.1  Termination by User",
-            "You may terminate your Account at any time by following the account-deletion procedure in your Account settings. Termination shall take effect upon confirmation by SendByCloud. Content may be retained by SendByCloud for a period following termination only as required by Applicable Law or as specified in the Privacy Policy; subject to that, terminated-Account Content may be permanently deleted as described in Section 13.4.",
+            "Registered Free users may request account deletion through the available account controls. Once deletion is confirmed, active Delivery Links become inaccessible and associated uploaded file content is deleted, subject to lawful preservation requirements and limited necessary record retention. Inactivity by itself does not trigger account deletion.",
             "17.2  Termination by SendByCloud for Cause",
             "SendByCloud may, without prejudice to any other remedy, immediately suspend or terminate your Account and access upon notice (which may be given simultaneously with or after suspension) in the event of: (a) any breach of these Terms or any applicable policy; (b) any violation of Applicable Law through use of the Platform; (c) submission of false or misleading information; (d) any act that causes or threatens technical harm, reputational damage, or legal liability to SendByCloud; (e) abuse of the Platform or security risk; or (f) failure to pay any undisputed Fees when due. No refund is due in respect of termination for cause.",
             "17.3  Termination Without Cause",
@@ -332,7 +331,7 @@ export const termsData = [
             "(a)  Free Tier and guest Users: SendByCloud may terminate or withdraw access at any time, with or without cause and with or without notice, and without any refund (no Fees having been paid).",
             "(b)  Paid Users with an active subscription: where SendByCloud terminates without cause (that is, otherwise than for breach, abuse, illegal activity, non-payment, or security risk), SendByCloud shall provide reasonable prior notice and a pro-rata refund of prepaid Fees for the unused period as the User’s sole remedy. This protection does not apply where termination is for any of the reasons listed in Section 17.2, in which case Section 17.2 governs.",
             "17.4  Consequences of Termination",
-            "Upon termination of your Account for any reason: (a) all licences granted to you shall immediately terminate; (b) you shall cease all use of the Platform and Platform IP; (c) all active Delivery Links associated with your Account may be deactivated; (d) your right to access Content hosted on the Platform shall terminate; and (e) any outstanding Fees shall become immediately due. Termination shall not affect obligations accrued before termination.",
+            "On termination of a Registered Free account, account access ends, active Delivery Links become inaccessible and uploaded files associated with the account are deleted, subject to legal preservation obligations. Limited necessary records may be retained separately for security, disputes and compliance. Rights and obligations accrued before termination are unaffected.",
             "17.5  Investigative and Monitoring Rights",
             "SendByCloud reserves the right, in its discretion, to: (a) monitor compliance with these Terms; (b) investigate any suspected breach or Prohibited Activity; (c) access and review Content where there is reasonable cause to believe it constitutes Objectionable Content; (d) preserve Content and Account data pending an investigation, legal proceeding, or regulatory inquiry; and (e) cooperate with law-enforcement and regulatory authorities in any lawful investigation, including by disclosing User data as required by law.",
             "17.6  Government and Law-Enforcement Requests",
@@ -343,7 +342,7 @@ export const termsData = [
         "id": "section-18",
         "title": "DATA PROCESSING, PRIVACY, AND PERSONAL DATA",
         "content": [
-            "Your access to and use of the Platform, including the collection, processing, storage, sharing, retention, transfer, and protection of personal data and other information (including recipient and access tracking under Section 12.6), shall be governed by the Privacy Policy, which is incorporated into these Terms by reference and forms an integral part hereof. The Privacy Policy may be accessed at: https://sendbycloud.com/privacy. By accessing or using the Platform, you acknowledge that you have read, understood, and agreed to the Privacy Policy. In the event of any inconsistency between these Terms and the Privacy Policy in relation to the processing of personal data, the Privacy Policy shall prevail to the extent of the inconsistency."
+            "Personal-data practices and individual rights are described in the Privacy Policy and cookie practices in the Cookie Policy. These policies are incorporated by reference where applicable."
         ]
     },
     {
@@ -351,7 +350,7 @@ export const termsData = [
         "title": "SECURITY, CYBERATTACK, AND INFRASTRUCTURE DISCLAIMERS",
         "content": [
             "19.1  Security Measures",
-            "SendByCloud implements technical and organisational security measures designed to protect the Platform and Content against unauthorised access, disclosure, alteration, and destruction. However, no method of transmission over the internet or electronic storage is completely secure, and SendByCloud does not represent or warrant that the Platform is immune from security vulnerabilities, hacking, cyberattacks, data breaches, or other security incidents.",
+            "SendByCloud uses technical and organisational safeguards designed to protect the Platform and information processed through it. The safeguards vary by feature and may evolve. No online service or electronic-storage system is without risk. This clause does not represent that uploaded files are encrypted at rest or that a particular security certification has been obtained.",
             "19.2  Cyberattack Disclaimer",
             "SECURITY DISCLAIMER  TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, SENDBYCLOUD DISCLAIMS LIABILITY FOR ANY SECURITY BREACH, CYBERATTACK, UNAUTHORISED ACCESS, RANSOMWARE, DATA EXFILTRATION, DENIAL-OF-SERVICE ATTACK, MALWARE INFECTION, OR OTHER CYBERSECURITY INCIDENT AFFECTING THE PLATFORM OR CONTENT, UNLESS GROSS NEGLIGENCE OR WILFUL MISCONDUCT IS PROVED, AND SUBJECT TO ANY LIABILITY THAT CANNOT BE EXCLUDED UNDER APPLICABLE LAW.",
             "19.3  Cloud Infrastructure Risks",
@@ -386,7 +385,7 @@ export const termsData = [
             "21.2  No Guarantee of File Delivery",
             "SendByCloud does not guarantee that any Delivery Link will successfully deliver Content, that any download will complete, or that any streamed Content will play without interruption. The success of file delivery depends on numerous factors outside SendByCloud’s control, and SendByCloud excludes all liability for delivery failures, subject to Applicable Law.",
             "21.3  Feedback Reports",
-            "Where the Platform generates automated feedback reports based on User and Client Recipient comments and annotations, such reports are generated programmatically based on data inputted by Users and Client Recipients. SendByCloud makes no representation as to the accuracy, completeness, legal admissibility, or professional sufficiency of any such report, and Users shall review and validate all generated reports before relying upon them."
+            "Automated client-feedback and approval reports are not currently available. Terms applicable to any future reporting feature will be published when that functionality is introduced."
         ]
     },
     {
@@ -425,7 +424,7 @@ export const termsData = [
         "title": "ASSUMPTION OF RISK AND NATURE OF USE",
         "content": [
             "24.1  Assumption of Risk",
-            "You acknowledge that your use of the Platform is at your own risk and assume all risk associated with: (a) uploading, storing, and delivering Content; (b) sharing Delivery Links; (c) data loss, expiry, or corruption (including the seven-day expiry of Free Tier and guest Content); (d) security incidents affecting your Account or Content; (e) reliance on Platform analytics, reports, or delivery data; and (f) use of Beta Features or experimental functionality.",
+            "You acknowledge that your use of the Platform is at your own risk and assume all risk associated with: (a) uploading, storing, and delivering Content; (b) sharing Delivery Links; (c) data loss, expiry, or corruption (including the applicable Guest and Registered Free transfer-expiry periods); (d) security incidents affecting your Account or Content; (e) reliance on Platform analytics, reports, or delivery data; and (f) use of Beta Features or experimental functionality.",
             "24.2  Nature of Use",
             "The Platform is used by a broad range of Users, including students, creators, freelancers, individuals, small businesses, agencies, studios, and enterprises, for personal, professional, and commercial purposes. Where you use the Platform in the course of business or professional activities, you acknowledge that this characterisation is relevant to the allocation of risk between the parties. This Section does not deprive any consumer of mandatory rights available under Applicable Law in the User’s jurisdiction.",
             "24.3  No Professional Advice",
@@ -513,7 +512,7 @@ export const termsData = [
             "30.4  Assignment",
             "SendByCloud may assign, transfer, or novate any or all of its rights and obligations under these Terms without your consent, including in connection with any merger, acquisition, restructuring, or asset sale. You may not assign or transfer your rights or obligations without SendByCloud’s prior written consent, and any purported assignment in breach of this Section shall be void.",
             "30.5  Notices",
-            "Notices from you to SendByCloud shall be in writing and sent to legal@sendbycloud.com or such address as SendByCloud may designate. Notices from SendByCloud to you may be made via email to your registered email address, by posting on the Platform, or by in-Platform notification. Notices shall be deemed received: (a) by email, upon confirmed delivery or, failing confirmation, twenty-four (24) hours after transmission; and (b) by posting on the Platform, upon publication.",
+            "Notices from you to SendByCloud shall be in writing and sent to legal@sendbycloud.com or such address as SendByCloud may designate. Notices from SendByCloud to you may be made via email to your registered email address, by posting on the Platform, or by in-Platform notification. Notices shall be deemed received: (a) by email, upon confirmed delivery or, failing confirmation, twenty-four (24) hours after transmission; and (b) by posting on the Platform, upon publication. We will endeavour to notify affected users of material changes where reasonably practical and comply with any mandatory notice requirement.",
             "30.6  Relationship of Parties",
             "The relationship between you and SendByCloud is that of independent contracting parties. Nothing in these Terms creates any employment, agency, partnership, joint venture, franchise, or fiduciary relationship.",
             "30.7  Language",
@@ -527,31 +526,33 @@ export const termsData = [
             "30.11  Electronic Signatures and Records",
             "You consent to the use of electronic records and signatures in connection with these Terms, consistent with the IT Act, the Indian Contract Act, 1872, and comparable laws. You agree that these Terms and all electronic records maintained by SendByCloud shall be treated as equivalent to paper-based records for all legal purposes.",
             "30.12  Amendment and Modification",
-            "SendByCloud may amend or supplement these Terms at any time, with amendments effective upon posting to the Platform. It is your responsibility to review these Terms periodically. SendByCloud may, but is not obliged to, provide notice of material amendments via email or Platform notification.",
+            "The amendment and notification procedure is described in Section 4.4. Nothing in these Terms limits a notice or consent right required by applicable law.",
             "30.13  Fraud Prevention",
             "SendByCloud may implement and enforce anti-fraud, anti-abuse, and identity-verification measures at any time. Users suspected of fraudulent activity, including fraudulent chargebacks, impersonation, or manipulation of Platform analytics, may have their Accounts suspended pending investigation, and SendByCloud may report fraudulent activity to relevant authorities."
         ]
     },
     {
         "id": "section-31",
-        "title": "CONTACT INFORMATION AND DESIGNATED OFFICERS",
+        "title": "CONTACT INFORMATION",
         "content": [
-            "For general queries and support, the main contact for Users is support@sendbycloud.com. For specific legal and compliance matters, the following dedicated channels are provided:",
-            "General Enquiries / Support",
+            "The following contact channels are available for SendByCloud:",
+            "Operator",
+            "DHK Innovations LLP, India",
+            "Support",
             "support@sendbycloud.com",
-            "Legal / Notices / Disputes",
-            "legal@sendbycloud.com",
-            "Copyright / IP Complaints & Counter-Notices",
-            "copyright@sendbycloud.com",
-            "Abuse Reports",
-            "abuse@sendbycloud.com",
-            "Security Incidents",
-            "security@sendbycloud.com",
-            "Grievance Officer",
+            "Privacy enquiries",
+            "privacy@sendbycloud.com",
+            "Complaints",
             "grievance@sendbycloud.com",
-            "Registered Address",
-            "Mumbai, India",
-            "Platform URL",
+            "Abuse",
+            "abuse@sendbycloud.com",
+            "Security",
+            "security@sendbycloud.com",
+            "Copyright",
+            "copyright@sendbycloud.com",
+            "Legal notices",
+            "legal@sendbycloud.com",
+            "Website",
             "https://sendbycloud.com"
         ]
     },
@@ -560,7 +561,7 @@ export const termsData = [
         "title": "ACKNOWLEDGEMENT OF TERMS",
         "content": [
             "ACKNOWLEDGEMENT  BY ACCESSING OR USING THE SENDBYCLOUD PLATFORM IN ANY MANNER, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY THESE TERMS OF USE IN THEIR ENTIRETY, INCLUDING THE ARBITRATION AGREEMENT, CLASS-ACTION WAIVER, LIMITATION OF LIABILITY, AND INDEMNIFICATION PROVISIONS, IN EACH CASE SUBJECT TO ANY MANDATORY RIGHTS YOU HAVE UNDER THE LAWS OF YOUR OWN JURISDICTION. IF YOU DO NOT AGREE, YOU MUST IMMEDIATELY CEASE ALL USE OF THE PLATFORM.",
-            "These Terms of Use were last reviewed and updated on 16th June 2026. The current version supersedes all prior versions."
+            "PENDING LEGAL APPROVAL — draft (not published)"
         ]
     }
 ];

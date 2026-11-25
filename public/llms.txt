@@ -24,6 +24,9 @@ SendByCloud helps creators, agencies, and businesses upload large files, generat
 ## Learn
 
 - [Blog](https://www.sendbycloud.com/blog): Guides on large-file transfer and secure sharing
+- [SendByCloud vs Vimeo](https://www.sendbycloud.com/blog/sendbycloud-vs-vimeo)
+- [SendByCloud vs WeTransfer](https://www.sendbycloud.com/blog/sendbycloud-vs-wetransfer)
+- [How to transfer files from phone to laptop](https://www.sendbycloud.com/blog/how-to-send-files-from-phone-to-laptop)
 - [How to send files too large for email](https://www.sendbycloud.com/blog/how-to-send-files-too-large-for-email)
 - [How to send large videos without losing quality](https://www.sendbycloud.com/blog/how-to-send-large-videos-without-losing-quality)
 - [About SendByCloud](https://www.sendbycloud.com/about)

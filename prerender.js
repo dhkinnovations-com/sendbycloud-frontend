@@ -11,6 +11,9 @@ import {
   BLOG_INDEX_SEO,
   BLOG_ARTICLE_FILES_SEO,
   BLOG_ARTICLE_VIDEOS_SEO,
+  BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO,
+  BLOG_ARTICLE_VS_WETRANSFER_SEO,
+  BLOG_ARTICLE_VS_VIMEO_SEO,
 } from './src/features/info/pages/blog/blogMetadata.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +32,18 @@ const routes = [
   {
     path: '/blog',
     meta: BLOG_INDEX_SEO,
+  },
+  {
+    path: '/blog/sendbycloud-vs-vimeo',
+    meta: BLOG_ARTICLE_VS_VIMEO_SEO,
+  },
+  {
+    path: '/blog/sendbycloud-vs-wetransfer',
+    meta: BLOG_ARTICLE_VS_WETRANSFER_SEO,
+  },
+  {
+    path: '/blog/how-to-send-files-from-phone-to-laptop',
+    meta: BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO,
   },
   {
     path: '/blog/how-to-send-files-too-large-for-email',

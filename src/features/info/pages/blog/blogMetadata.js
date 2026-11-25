@@ -8,6 +8,9 @@ import {
   BLOG_INDEX_SOCIAL,
   BLOG_IMAGE_FILES_TOO_LARGE,
   BLOG_IMAGE_LARGE_VIDEOS,
+  BLOG_IMAGE_PHONE_TO_LAPTOP,
+  BLOG_IMAGE_SBC_VS_WETRANSFER,
+  BLOG_IMAGE_SBC_VS_VIMEO,
 } from './blogImages.js';
 
 const RH = 'data-rh';
@@ -17,6 +20,9 @@ export const APPROVED_BLOG_SOCIAL_IMAGES = {
   index: `${SITE_ORIGIN}/assets/social/blog-index-og-new.png`,
   filesTooLarge: `${SITE_ORIGIN}/assets/social/send-files-too-large-for-email-social-1200x630-light.png`,
   largeVideos: `${SITE_ORIGIN}/assets/social/send-large-videos-without-losing-quality-social-1200x630-light.png`,
+  phoneToLaptop: `${SITE_ORIGIN}/assets/social/send-files-from-phone-to-laptop-social-1200x630-light.png`,
+  vsWetransfer: `${SITE_ORIGIN}/assets/social/sendbycloud-vs-wetransfer-social-1200x630-light.png`,
+  vsVimeo: `${SITE_ORIGIN}/assets/social/sendbycloud-vs-vimeo-social-1200x630-light.png`,
 };
 
 function shareImageMeta(image) {
@@ -44,6 +50,39 @@ export const BLOG_INDEX_SEO = {
     ...blogCollectionJsonLd,
     description: BLOG_INDEX_DESCRIPTION,
   },
+};
+
+const PHONE_TO_LAPTOP_DESCRIPTION =
+  'Learn how to transfer files from iPhone or Android to a Windows laptop or Mac using cables, nearby sharing tools, or a SendByCloud transfer link.';
+
+export const BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO = {
+  title: 'How to Transfer Files From Phone to Laptop | SendByCloud',
+  description: PHONE_TO_LAPTOP_DESCRIPTION,
+  canonical: `${SITE_ORIGIN}/blog/how-to-send-files-from-phone-to-laptop`,
+  robots: 'index, follow',
+  ogTitle: 'How to Transfer Files From Phone to Laptop | SendByCloud',
+  ogType: 'article',
+  publishedTime: BLOG_PUBLISHED_DATE,
+  modifiedTime: '2026-11-25',
+  ...shareImageMeta(BLOG_IMAGE_PHONE_TO_LAPTOP),
+  structuredData: [
+    buildBlogPostingJsonLd({
+      headline: 'How to Transfer Files From Phone to Laptop',
+      metaDescription: PHONE_TO_LAPTOP_DESCRIPTION,
+      canonical: `${SITE_ORIGIN}/blog/how-to-send-files-from-phone-to-laptop`,
+      shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.phoneToLaptop,
+      dateModified: '2026-11-25',
+    }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+        { '@type': 'ListItem', position: 3, name: 'How to Transfer Files From Phone to Laptop', item: `${SITE_ORIGIN}/blog/how-to-send-files-from-phone-to-laptop` },
+      ],
+    },
+  ],
 };
 
 const FILES_ARTICLE_DESCRIPTION =
@@ -112,8 +151,89 @@ export const BLOG_ARTICLE_VIDEOS_SEO = {
   ],
 };
 
+const VS_WETRANSFER_DESCRIPTION =
+  'Compare SendByCloud and WeTransfer for large file transfers — free limits, guest sending, browser previews, and access controls.';
+
+export const BLOG_ARTICLE_VS_WETRANSFER_SEO = {
+  title: 'SendByCloud vs WeTransfer: Which Is Better for Sending Large Files? | SendByCloud',
+  description: VS_WETRANSFER_DESCRIPTION,
+  canonical: `${SITE_ORIGIN}/blog/sendbycloud-vs-wetransfer`,
+  robots: 'index, follow',
+  ogTitle: 'SendByCloud vs WeTransfer: Which Is Better for Sending Large Files?',
+  ogType: 'article',
+  publishedTime: '2026-11-25',
+  modifiedTime: '2026-11-25',
+  ...shareImageMeta(BLOG_IMAGE_SBC_VS_WETRANSFER),
+  structuredData: [
+    buildBlogPostingJsonLd({
+      headline: 'SendByCloud vs WeTransfer: Which Is Better for Sending Large Files?',
+      metaDescription: VS_WETRANSFER_DESCRIPTION,
+      canonical: `${SITE_ORIGIN}/blog/sendbycloud-vs-wetransfer`,
+      shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.vsWetransfer,
+      datePublished: '2026-11-25',
+      dateModified: '2026-11-25',
+    }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'SendByCloud vs WeTransfer',
+          item: `${SITE_ORIGIN}/blog/sendbycloud-vs-wetransfer`,
+        },
+      ],
+    },
+  ],
+};
+
+const VS_VIMEO_DESCRIPTION =
+  'Compare SendByCloud and Vimeo for protected video sharing — password links, view-only preview, expiry controls, and original-file delivery.';
+
+export const BLOG_ARTICLE_VS_VIMEO_SEO = {
+  title: 'SendByCloud vs Vimeo: Which Is Better for Protected Video Sharing? | SendByCloud',
+  description: VS_VIMEO_DESCRIPTION,
+  canonical: `${SITE_ORIGIN}/blog/sendbycloud-vs-vimeo`,
+  robots: 'index, follow',
+  ogTitle: 'SendByCloud vs Vimeo: Which Is Better for Protected Video Sharing?',
+  ogType: 'article',
+  publishedTime: '2026-11-26',
+  modifiedTime: '2026-11-26',
+  ...shareImageMeta(BLOG_IMAGE_SBC_VS_VIMEO),
+  structuredData: [
+    buildBlogPostingJsonLd({
+      headline: 'SendByCloud vs Vimeo: Which Is Better for Protected Video Sharing?',
+      metaDescription: VS_VIMEO_DESCRIPTION,
+      canonical: `${SITE_ORIGIN}/blog/sendbycloud-vs-vimeo`,
+      shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.vsVimeo,
+      datePublished: '2026-11-26',
+      dateModified: '2026-11-26',
+    }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_ORIGIN },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_ORIGIN}/blog` },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'SendByCloud vs Vimeo',
+          item: `${SITE_ORIGIN}/blog/sendbycloud-vs-vimeo`,
+        },
+      ],
+    },
+  ],
+};
+
 export const BLOG_SEO_BY_PATH = {
   '/blog': BLOG_INDEX_SEO,
+  '/blog/sendbycloud-vs-vimeo': BLOG_ARTICLE_VS_VIMEO_SEO,
+  '/blog/sendbycloud-vs-wetransfer': BLOG_ARTICLE_VS_WETRANSFER_SEO,
+  '/blog/how-to-send-files-from-phone-to-laptop': BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO,
   '/blog/how-to-send-files-too-large-for-email': BLOG_ARTICLE_FILES_SEO,
   '/blog/how-to-send-large-videos-without-losing-quality': BLOG_ARTICLE_VIDEOS_SEO,
 };

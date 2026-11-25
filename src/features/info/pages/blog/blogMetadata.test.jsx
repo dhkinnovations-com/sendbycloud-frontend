@@ -9,6 +9,9 @@ import {
   applyBlogHead,
   BLOG_ARTICLE_FILES_SEO,
   BLOG_ARTICLE_VIDEOS_SEO,
+  BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO,
+  BLOG_ARTICLE_VS_WETRANSFER_SEO,
+  BLOG_ARTICLE_VS_VIMEO_SEO,
   BLOG_INDEX_SEO,
   countBlogSeoTags,
   clearManagedSeoTags,
@@ -57,10 +60,16 @@ describe('blog SEO source of truth', () => {
     expect(BLOG_INDEX_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.index);
     expect(BLOG_ARTICLE_FILES_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge);
     expect(BLOG_ARTICLE_VIDEOS_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.largeVideos);
+    expect(BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.phoneToLaptop);
+    expect(BLOG_ARTICLE_VS_WETRANSFER_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.vsWetransfer);
+    expect(BLOG_ARTICLE_VS_VIMEO_SEO.ogImage).toBe(APPROVED_BLOG_SOCIAL_IMAGES.vsVimeo);
     expect(BLOG_ARTICLE_FILES_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge);
     expect(BLOG_ARTICLE_VIDEOS_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.largeVideos);
+    expect(BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.phoneToLaptop);
+    expect(BLOG_ARTICLE_VS_WETRANSFER_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.vsWetransfer);
+    expect(BLOG_ARTICLE_VS_VIMEO_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.vsVimeo);
 
-    for (const meta of [BLOG_INDEX_SEO, BLOG_ARTICLE_FILES_SEO, BLOG_ARTICLE_VIDEOS_SEO]) {
+    for (const meta of [BLOG_INDEX_SEO, BLOG_ARTICLE_FILES_SEO, BLOG_ARTICLE_VIDEOS_SEO, BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO, BLOG_ARTICLE_VS_WETRANSFER_SEO, BLOG_ARTICLE_VS_VIMEO_SEO]) {
       const serialized = `${generateHelmetMetadata(meta)}\n${JSON.stringify(meta)}`;
       expect(serialized).not.toMatch(/\/assets\/social\/how-to-send-/);
       expect(serialized).not.toMatch(/og-image\.jpg/);
@@ -68,7 +77,7 @@ describe('blog SEO source of truth', () => {
   });
 
   it('uses one description string for meta and Open Graph', () => {
-    for (const meta of [BLOG_INDEX_SEO, BLOG_ARTICLE_FILES_SEO, BLOG_ARTICLE_VIDEOS_SEO]) {
+    for (const meta of [BLOG_INDEX_SEO, BLOG_ARTICLE_FILES_SEO, BLOG_ARTICLE_VIDEOS_SEO, BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO, BLOG_ARTICLE_VS_WETRANSFER_SEO, BLOG_ARTICLE_VS_VIMEO_SEO]) {
       const headHtml = generateHelmetMetadata(meta);
       const descMatches = headHtml.match(/name="description" content="([^"]*)"/);
       const ogDescMatches = headHtml.match(/property="og:description" content="([^"]*)"/);

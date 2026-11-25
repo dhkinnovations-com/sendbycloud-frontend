@@ -4,17 +4,32 @@ export const BLOG_PUBLISHED_DATE = '2026-10-04';
 export const BLOG_PUBLISHED_LABEL = 'October 4, 2026';
 
 export const KNOWN_BLOG_SLUGS = new Set([
+  'sendbycloud-vs-vimeo',
+  'sendbycloud-vs-wetransfer',
+  'how-to-send-files-from-phone-to-laptop',
   'how-to-send-files-too-large-for-email',
   'how-to-send-large-videos-without-losing-quality',
 ]);
 
 const THUMB_BY_SLUG = {
+  'sendbycloud-vs-vimeo': {
+    src: '/assets/blog/light/sendbycloud-vs-vimeo-800.webp',
+    alt: 'SendByCloud vs Vimeo — which is better for protected video sharing',
+  },
+  'sendbycloud-vs-wetransfer': {
+    src: '/assets/blog/light/sendbycloud-vs-wetransfer-800.webp',
+    alt: 'SendByCloud vs WeTransfer comparison for sending large files',
+  },
+  'how-to-send-files-from-phone-to-laptop': {
+    src: '/assets/blog/light/send-files-from-phone-to-laptop-800.webp',
+    alt: 'How to send files from a phone to a laptop with a SendByCloud transfer link',
+  },
   'how-to-send-files-too-large-for-email': {
-    src: '/assets/blog/dark/send-files-too-large-for-email-dark-800.webp',
+    src: '/assets/blog/light/send-files-too-large-for-email-800.webp',
     alt: 'Send large files that are too large for email using a secure SendByCloud link',
   },
   'how-to-send-large-videos-without-losing-quality': {
-    src: '/assets/blog/dark/send-large-videos-without-losing-quality-dark-800.webp',
+    src: '/assets/blog/light/send-large-videos-without-losing-quality-800.webp',
     alt: 'Send and preview large videos without losing original video quality',
   },
 };
@@ -90,8 +105,7 @@ export function getBlogArticleFilesHtml() {
 
       <figure class="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto mb-12 md:mb-16">
         <div class="aspect-video w-full overflow-hidden rounded-[28px] border border-slate-200 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
-          <img src="/assets/blog/light/send-files-too-large-for-email-light-1200.webp" srcset="/assets/blog/light/send-files-too-large-for-email-light-480.webp 480w, /assets/blog/light/send-files-too-large-for-email-light-800.webp 800w, /assets/blog/light/send-files-too-large-for-email-light-1200.webp 1200w, /assets/blog/light/send-files-too-large-for-email-light.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain dark:hidden block" alt="Send large files that are too large for email using a secure SendByCloud link" fetchpriority="high" decoding="async">
-          <img src="/assets/blog/dark/send-files-too-large-for-email-dark-1200.webp" srcset="/assets/blog/dark/send-files-too-large-for-email-dark-480.webp 480w, /assets/blog/dark/send-files-too-large-for-email-dark-800.webp 800w, /assets/blog/dark/send-files-too-large-for-email-dark-1200.webp 1200w, /assets/blog/dark/send-files-too-large-for-email-dark.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain hidden dark:block" alt="Send large files that are too large for email using a secure SendByCloud link" fetchpriority="high" decoding="async">
+          <img src="/assets/blog/light/send-files-too-large-for-email-1200.webp" srcset="/assets/blog/light/send-files-too-large-for-email-480.webp 480w, /assets/blog/light/send-files-too-large-for-email-800.webp 800w, /assets/blog/light/send-files-too-large-for-email-1200.webp 1200w, /assets/blog/light/send-files-too-large-for-email.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain block" alt="Send large files that are too large for email using a secure SendByCloud link" fetchpriority="high" decoding="async">
         </div>
       </figure>
 
@@ -173,8 +187,7 @@ export function getBlogArticleVideosHtml() {
 
       <figure class="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto mb-12 md:mb-16">
         <div class="aspect-video w-full overflow-hidden rounded-[28px] border border-slate-200 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
-          <img src="/assets/blog/light/send-large-videos-without-losing-quality-light-1200.webp" srcset="/assets/blog/light/send-large-videos-without-losing-quality-light-480.webp 480w, /assets/blog/light/send-large-videos-without-losing-quality-light-800.webp 800w, /assets/blog/light/send-large-videos-without-losing-quality-light-1200.webp 1200w, /assets/blog/light/send-large-videos-without-losing-quality-light.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain dark:hidden block" alt="Send and preview large videos without losing original video quality" fetchpriority="high" decoding="async">
-          <img src="/assets/blog/dark/send-large-videos-without-losing-quality-dark-1200.webp" srcset="/assets/blog/dark/send-large-videos-without-losing-quality-dark-480.webp 480w, /assets/blog/dark/send-large-videos-without-losing-quality-dark-800.webp 800w, /assets/blog/dark/send-large-videos-without-losing-quality-dark-1200.webp 1200w, /assets/blog/dark/send-large-videos-without-losing-quality-dark.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain hidden dark:block" alt="Send and preview large videos without losing original video quality" fetchpriority="high" decoding="async">
+          <img src="/assets/blog/light/send-large-videos-without-losing-quality-1200.webp" srcset="/assets/blog/light/send-large-videos-without-losing-quality-480.webp 480w, /assets/blog/light/send-large-videos-without-losing-quality-800.webp 800w, /assets/blog/light/send-large-videos-without-losing-quality-1200.webp 1200w, /assets/blog/light/send-large-videos-without-losing-quality.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain block" alt="Send and preview large videos without losing original video quality" fetchpriority="high" decoding="async">
         </div>
       </figure>
 

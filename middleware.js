@@ -48,12 +48,18 @@ const STATIC_SLUGS = new Set([
 ]);
 
 const KNOWN_BLOG_ARTICLE_SLUGS = new Set([
+  'sendbycloud-vs-vimeo',
+  'sendbycloud-vs-wetransfer',
+  'how-to-send-files-from-phone-to-laptop',
   'how-to-send-files-too-large-for-email',
   'how-to-send-large-videos-without-losing-quality',
 ]);
 
 const KNOWN_MULTI_SEGMENT_PATHS = new Set([
   '/authors/sendbycloud-team',
+  '/blog/sendbycloud-vs-vimeo',
+  '/blog/sendbycloud-vs-wetransfer',
+  '/blog/how-to-send-files-from-phone-to-laptop',
   '/blog/how-to-send-files-too-large-for-email',
   '/blog/how-to-send-large-videos-without-losing-quality',
 ]);

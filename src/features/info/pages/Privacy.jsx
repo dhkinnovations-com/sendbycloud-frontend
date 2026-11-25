@@ -229,7 +229,7 @@ const Privacy = () => {
                         </motion.h1>
 
                         <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16th June 2026</strong>
+                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">PENDING LEGAL APPROVAL — draft (not published)</strong>
                         </motion.p>
                     </motion.div>
                 </section>

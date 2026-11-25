@@ -29,7 +29,7 @@ export function buildBlogPostingJsonLd(article) {
     '@type': 'BlogPosting',
     headline: article.headline,
     description: article.metaDescription,
-    datePublished: BLOG_PUBLISHED_DATE,
+    datePublished: article.datePublished || BLOG_PUBLISHED_DATE,
     author: authorTeam,
     publisher: publisherOrganization,
     mainEntityOfPage: {
@@ -55,6 +55,30 @@ export const blogCollectionJsonLd = {
 };
 
 export const blogIndexArticles = [
+  {
+    slug: 'sendbycloud-vs-vimeo',
+    category: 'Comparisons',
+    title: 'SendByCloud vs Vimeo: Which Is Better for Protected Video Sharing?',
+    summary:
+      'Compare video hosting with transfer-link delivery — password protection, view-only preview, expiry and original-file downloads.',
+    readingTime: '9 min read',
+  },
+  {
+    slug: 'sendbycloud-vs-wetransfer',
+    category: 'Comparisons',
+    title: 'SendByCloud vs WeTransfer: Which Is Better for Sending Large Files?',
+    summary:
+      'Compare free limits, guest sending, browser previews and access controls — and see when SendByCloud is the stronger WeTransfer alternative.',
+    readingTime: '8 min read',
+  },
+  {
+    slug: 'how-to-send-files-from-phone-to-laptop',
+    category: 'Device transfers',
+    title: 'How to Transfer Files From Phone to Laptop',
+    summary:
+      'Move photos, videos and documents from iPhone or Android to a laptop — with cables, nearby sharing, or a transfer link.',
+    readingTime: '7 min read',
+  },
   {
     slug: 'how-to-send-files-too-large-for-email',
     category: 'Large file sharing',

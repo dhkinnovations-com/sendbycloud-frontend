@@ -3,7 +3,7 @@ export const aupData = [
         "id": "intro",
         "title": "Introduction",
         "content": [
-            "BINDING LEGAL DOCUMENT — READ CAREFULLY  This Acceptable Use Policy (“AUP”) and Free Tier Fair Use Policy (“Fair Use Policy”) are binding components of your agreement with SendByCloud and are incorporated by reference into the Terms of Use. Breach of either Policy may result in suspension or termination of your Account, removal of Content, disabling of Delivery Links, and (for paid links) holding or reversal of payouts, in addition to any other remedies available to SendByCloud."
+            "BINDING LEGAL DOCUMENT — READ CAREFULLY  This Acceptable Use and Free Tier Fair Use Policy forms part of the SendByCloud Terms of Use and governs permitted uses, protection of the Platform and current free-service allowances. Breach may result in access restrictions or removal of files in accordance with these Policies and applicable law. SendByCloud is operated by DHK Innovations LLP, India."
         ]
     },
     {
@@ -11,8 +11,9 @@ export const aupData = [
         "title": "PURPOSE, STATUS, AND RELATIONSHIP TO OTHER POLICIES",
         "content": [
             "1.1  Purpose of This Policy",
-            "This Acceptable Use Policy (“AUP” or “Policy”) governs the conduct of all persons who access, use, or interact with the SendByCloud platform, its websites, applications, storage infrastructure, delivery mechanisms, preview and video-streaming features, collaboration and feedback tools, dashboards and analytics, and any application programming interfaces (collectively, the “Platform”). SendByCloud is a software-as-a-service (SaaS) cloud storage, smart file-sharing, and smart file-delivery platform — not merely a simple file-transfer tool — and this Policy is intended to protect that full feature set, including storage, temporary free transfers, registered free accounts, link sharing, previews, video streaming, comments and feedback, dashboard tracking, paid links, advertising, Free Tier limits, copyright handling, abuse prevention, deletion and expiry, downgrades, and future paid plans.",
-            "This AUP is designed to: (a) establish clear, enforceable standards of conduct for all Users; (b) protect the integrity, security, availability, and reputation of the Platform and its infrastructure; (c) protect other Users, Client Recipients, buyers, and third parties from harm; (d) preserve SendByCloud’s legal standing as a protected intermediary; (e) ensure compliance with Applicable Law; and (f) enable SendByCloud to take swift, decisive enforcement action where these standards are breached.",
+            "This Policy governs use of SendByCloud's currently available file uploads, temporary storage, delivery links, supported previews and streaming, access controls, account tools and abuse-reporting mechanisms.",
+            "It protects users, recipients and the Platform by defining acceptable content, fair use, current Guest and Registered Free limits, transfer expiry, security and enforcement procedures. Paid and collaboration features not currently offered will be governed by updated or additional terms when introduced.",
+            "This AUP is designed to: (a) establish clear, enforceable standards of conduct for all Users; (b) protect the integrity, security, availability, and reputation of the Platform and its infrastructure; (c) protect other Users, Client Recipients, and third parties from harm; (d) preserve SendByCloud’s legal standing as a protected intermediary; (e) ensure compliance with Applicable Law; and (f) enable SendByCloud to take swift, decisive enforcement action where these standards are breached.",
             "1.2  Legal Status and Incorporation",
             "This AUP is a binding legal instrument incorporated by reference into the SendByCloud Terms of Use and has equivalent legal force. Acceptance of the Terms of Use constitutes simultaneous acceptance of this AUP. In the event of any conflict between this AUP and the Terms of Use regarding matters of conduct and content, the more restrictive provision shall prevail. This AUP supplements, but does not supersede, the Terms of Use.",
             "1.3  Universal Application",
@@ -27,16 +28,16 @@ export const aupData = [
         "content": [
             "In this AUP, unless the context requires otherwise, the following terms have the meanings set out below. Terms not separately defined here have the meanings given in the Terms of Use and the Privacy Policy.",
             "“Authorised Purpose” means any use of the Platform that is expressly permitted by the Terms of Use, this AUP, and any applicable Subscription Plan; consistent with the Platform’s intended functions as a cloud file-storage, sharing, and delivery service; and lawful under all Applicable Law.",
-            "“Client Recipient” means any third party to whom a User shares a Delivery Link or grants access to Content, regardless of whether such person holds a registered Account; this includes a buyer who pays to access Content through a paid Delivery Link.",
+            "“Client Recipient” means any third party to whom a User shares a Delivery Link or grants access to Content, regardless of whether such person holds a registered Account; where and when introduced, this includes a buyer who pays to access Content through a paid Delivery Link.",
             "“Content” means all data, files, documents, videos, audio, images, text, code, archives, metadata, comments, annotations, feedback, and any other material uploaded, transmitted, stored, hosted, shared, streamed, sold, or otherwise processed through the Platform.",
-            "“Delivery Link” means a unique URL or access token generated by the Platform enabling authorised persons to access, view, preview, stream, download, or (for paid links) purchase access to Content.",
+            "“Delivery Link” means a unique URL or access token generated by the Platform enabling authorised persons to access, view, preview, stream, or download Content; where and when paid-link features are introduced, this may also enable purchase of access to Content.",
             "“Free Tier” means the free, no-payment mode of access to the Platform, comprising Registered Free Tier Users and (separately) Guest Users, subject to the limits and rules in Part Two of this document.",
             "“Guest User / Unregistered User” means a person who sends or receives files through the Platform without creating an Account, and who receives only temporary file transfer and temporary storage — not a dashboard, link management, history, content recovery, long-term storage, or account-level file management.",
             "“Harmful Content” means any Content that violates Applicable Law, infringes any third-party right, is designated as Prohibited Content under Section 5, or causes or threatens harm to any person, system, or the Platform.",
-            "“Paid Link / Payment-on-Link” means a Delivery Link configured by a Seller so that a buyer must make a payment to obtain access to the linked Content, using the Platform’s payment-enabled file-delivery feature.",
-            "“Platform Abuse” means any conduct that misuses Platform resources, circumvents access controls or usage or storage limits, manipulates analytics or access data, abuses the referral system, or exploits Platform vulnerabilities for personal or commercial gain.",
+            "“Paid Link / Payment-on-Link” means, where and when introduced, a Delivery Link configured by a Seller so that a buyer must make a payment to obtain access to the linked Content, using SendByCloud’s payment-enabled file-delivery feature.",
+            "“Platform Abuse” means any conduct that misuses Platform resources, circumvents access controls or usage or storage limits, manipulates analytics or access data, abuses any referral programme where and when introduced, or exploits Platform vulnerabilities for personal or commercial gain.",
             "“Registered Free Tier User” means a User who creates a free SendByCloud Account and receives Free Tier benefits, including (during the beta / introductory launch phase) up to the published introductory storage allowance, a dashboard, basic history, link management, and account-level file management, subject to Part Two of this document.",
-            "“Seller” means a User who makes Content available for paid access through a Paid Link / payment-on-link feature.",
+            "“Seller” means, where and when a Paid Link feature is introduced, a User who makes Content available for paid access through that feature.",
             "“Suspension / Termination” means respectively, a temporary or permanent restriction of access to all or part of the Platform, and the permanent cessation of an Account and all associated access rights, in each case as determined by SendByCloud acting reasonably.",
             "“User” means any person accessing or using the Platform in any capacity, as described in Section 1.3, including Registered Free Tier Users and Guest Users."
         ]
@@ -46,19 +47,11 @@ export const aupData = [
         "title": "PERMITTED AND AUTHORISED USES OF THE PLATFORM",
         "content": [
             "3.1  Core Permitted Activities",
-            "The Platform is made available for the following core purposes, for a broad range of Users including students, creators, freelancers, individuals, small businesses, agencies, studios, and enterprises:",
-            "•\tUploading and delivering files: uploading digital files for delivery to clients, collaborators, recipients, and team members using the Platform’s link-based delivery infrastructure. Files must be owned by, or properly licensed to, the User.",
-            "•\tCloud storage and file management: storing and organising files and using dashboard, history, and file-management features in accordance with the User’s tier and Subscription Plan.",
-            "•\tVideo and media streaming and preview: using adaptive video streaming and browser-based preview for media review, approvals, and collaborative feedback.",
-            "•\tCollaboration and feedback workflows: using timestamped comment, annotation, and approval tools for genuine review and feedback.",
-            "•\tDelivery analytics: using delivery analytics and tracking to monitor file access, engagement, and download activity, subject to the recipient-analytics notice in Section 6.4.",
-            "•\tWorkspace management: creating and managing Workspaces for files, projects, and delivery workflows.",
-            "•\tSubscription management: managing tiers, plans, billing information, and account settings.",
-            "•\tAPI integration (where available): where SendByCloud makes an API available, using it for legitimate programmatic integration in accordance with the separate API terms (see Section 3.4).",
+            "Users may: (a) upload lawful files for temporary delivery; (b) use available file management, history and link controls according to account type; (c) preview or stream supported files; (d) share lawful Delivery Links with intended recipients; and (e) use currently available transfer activity and security functions. The Service must not be used for permanent backups, unlawful mass distribution or prohibited content. Paid links, collaborative reviews and other future functionality are not currently available.",
             "3.2  Use Standard",
             "All use of the Platform shall conform to the standards reasonably expected of users of a professional cloud file-storage, sharing, and delivery service. The Platform may be used by individuals and small teams as well as businesses, but it is not designed or intended for: (a) use as a permanent backup or archival service; (b) public mass distribution of Content to uncapped audiences; (c) hosting publicly accessible websites or web applications; (d) serving as a content-delivery network (CDN) for third-party services; or (e) any purpose inconsistent with a file storage, sharing, and delivery context.",
             "3.3  Compliance Obligation",
-            "All use of the Platform must comply at all times with: (a) this AUP; (b) the Terms of Use; (c) the Privacy Policy and the separate Cookie Policy; (d) applicable Subscription Plan and pricing-page terms; (e) for paid links, the applicable payment-gateway terms; and (f) all Applicable Law in every jurisdiction from which the Platform is accessed or in which the effects of such use are felt.",
+            "All use of the Platform must comply at all times with: (a) this AUP; (b) the Terms of Use; (c) the Privacy Policy and the separate Cookie Policy; (d) applicable Subscription Plan and pricing-page terms where those plans are offered; and (e) all Applicable Law in every jurisdiction from which the Platform is accessed or in which the effects of such use are felt.",
             "3.4  API Access (Future)",
             "Public API access may not be available from launch. Where and if SendByCloud introduces an API or SDK, such access will be governed by separate API terms, rate limits, technical rules, and access conditions published by SendByCloud at that time. Until then, references in this Policy to API use apply only to the extent an API is actually made available, and SendByCloud may introduce, modify, restrict, or withdraw API access at its discretion."
         ]
@@ -96,7 +89,7 @@ export const aupData = [
             "•\tMalware and malicious code: viruses, Trojans, worms, ransomware, spyware, adware, cryptomining/cryptojacking code, phishing kits, credential-harvesting tools, or denial-of-service attack tools.",
             "•\tUnlawful surveillance materials: stalkerware, hidden monitoring applications, and location-tracking tools designed to facilitate covert surveillance, stalking, or harassment without the subject’s knowledge and consent.",
             "5.2  Prohibited Platform Activities",
-            "The following activities are prohibited: circumventing access controls, authentication, subscription, storage, or expiry limits (including the seven-day Free Tier expiry and any storage cap); automated or bot access, scraping, or automated creation of Accounts, Delivery Links, or referrals, except as expressly authorised; reverse engineering or creating derivative works of the Platform; unauthorised access to any account, data, or system; infrastructure abuse, denial-of-service, or resource-exhaustion; multi-account creation to evade restrictions or limits; analytics manipulation; competitive intelligence or building a competing product; resale, sublicensing, rebranding, or white-labelling without authorisation; spam or bulk unsolicited delivery; fraudulent or deceptive conduct, impersonation, or identity fraud; financial crime and money laundering (including through Paid Links); export-control violations; defamation and reputational harm; and abuse of the referral system (including fake, self, duplicate-account, bot, or spam referrals)."
+            "The following activities are prohibited: circumventing access controls, authentication, subscription, storage, or expiry limits (including applicable Guest and Registered Free expiry periods and any storage cap); automated or bot access, scraping, or automated creation of Accounts or Delivery Links, except as expressly authorised; reverse engineering or creating derivative works of the Platform; unauthorised access to any account, data, or system; infrastructure abuse, denial-of-service, or resource-exhaustion; multi-account creation to evade restrictions or limits; analytics manipulation; competitive intelligence or building a competing product; resale, sublicensing, rebranding, or white-labelling without authorisation; spam or bulk unsolicited delivery; fraudulent or deceptive conduct, impersonation, or identity fraud; financial crime and money laundering (including through Paid Links where and when introduced); export-control violations; and defamation and reputational harm."
         ]
     },
     {
@@ -108,7 +101,7 @@ export const aupData = [
             "6.2  Video Streaming and Media Preview",
             "Adaptive video streaming and browser-based preview are provided for review, approval, and delivery workflows. The following is prohibited: using streaming infrastructure as a public broadcast or live-streaming platform; streaming to audiences beyond delivery or review scope; accessing or distributing streaming URLs not authorised by the Content owner; attempting to download, rip, record, or capture streaming Content; and embedding Platform streaming URLs in external sites without authorisation.",
             "6.3  Collaboration, Comments, and Feedback Tools",
-            "Timestamped comments, annotations, and approval workflows must be used for genuine review and feedback. The following is prohibited within collaboration features: harassing, abusive, threatening, defamatory, or offensive comments; spam or unsolicited commercial messages; using collaboration features to facilitate any Prohibited Activity; impersonating any User, collaborator, or third party; and misrepresenting approval status or fabricating client sign-offs.",
+            "If future collaboration or feedback functions are introduced, relevant conduct requirements will be published with those features. The following is prohibited where any such features exist or in any related communications through the Platform: harassing, abusive, threatening, defamatory, or offensive comments; spam or unsolicited commercial messages; using Platform features to facilitate any Prohibited Activity; impersonating any User, collaborator, or third party; and misrepresenting approval status or fabricating client sign-offs.",
             "6.4  Delivery Analytics and Recipient Tracking Notice",
             "The Platform’s delivery analytics provide the sending User with access data about recipients. Users shall use analytics data solely to monitor delivery performance, shall not profile individual recipients for unrelated purposes, shall comply with data-protection laws (including giving any required notices to recipients), and shall not rely on analytics as legal evidence without independent verification.",
             "RECIPIENT ANALYTICS NOTICE  Recipients who open a SendByCloud Delivery Link may have their access and activity logged for security, analytics, fraud prevention, abuse prevention, and sender visibility. This may include view and download activity, timestamp, IP address, approximate location, browser/device details, and access logs. This is described in the Privacy Policy and may be shown in simple language on the delivery page, for example: “Your access to this file may be logged for security, delivery analytics, fraud prevention, and sender visibility.”"
@@ -144,8 +137,8 @@ export const aupData = [
             "•\tAbuse and AUP violations: abuse@sendbycloud.com",
             "•\tSecurity and vulnerability reports: security@sendbycloud.com",
             "•\tCopyright / intellectual-property complaints and counter-notices: copyright@sendbycloud.com (or legal@sendbycloud.com)",
-            "•\tGrievance Officer (Intermediary Guidelines / DPDP Act): grievance@sendbycloud.com",
-            "Reports concerning child safety or CSAM may also be reported directly to law-enforcement authorities and should be marked URGENT. A report should include a description of the Content or activity, its Delivery Link or location, the nature of the alleged violation, the reporter’s contact details, and any supporting evidence. SendByCloud will acknowledge reports within the timeframes required by the Intermediary Guidelines and act on valid reports with due diligence.",
+            "•\tComplaints: grievance@sendbycloud.com",
+            "Reports concerning child safety or CSAM may also be reported directly to law-enforcement authorities and should be marked URGENT. A report should include a description of the Content or activity, its Delivery Link or location, the nature of the alleged violation, the reporter’s contact details, and any supporting evidence. SendByCloud will acknowledge reports within the timeframes required by the Intermediary Guidelines and act on valid reports with due diligence. Reports are assessed and do not automatically disable every transfer. Where credible evidence indicates a high-risk security, safety or legal issue, access may be restricted immediately. Necessary evidence may be retained securely for investigation and removed when no longer lawfully needed.",
             "8.4  Enforcement Actions",
             "On determining, acting reasonably, that a violation has occurred or is reasonably suspected, SendByCloud may take one or more of the following actions, without prior notice where appropriate and without liability: remove or disable Content and associated Delivery Links (including Paid Links); suspend an Account pending investigation (without refund for the suspension period); terminate an Account for material or repeat violations (without refund); revoke API access (where applicable); hold, reverse, or block payouts; refer Prohibited Content or Activities to law-enforcement authorities; disclose User data to regulators as required by law; and initiate civil or criminal proceedings, including for injunctive relief, damages, and costs.",
             "8.5  Graduated Enforcement",
@@ -212,24 +205,22 @@ export const aupData = [
             "13.1  Registered Free Tier Users",
             "A Registered Free Tier User creates a free SendByCloud Account. During the beta / introductory launch phase, a Registered Free Tier User may receive up to 30 GB of free storage (subject to Section 14), together with a dashboard, basic history, Delivery Link management, and account-level file-management features, all subject to this Part Two and the published limits on the pricing page.",
             "13.2  Guest Users",
-            "A Guest User sends or receives files without creating an Account, and receives only temporary file transfer and temporary storage — up to 5 GB of temporary transfer/storage (or such other limit as SendByCloud publishes). Guest Users do not receive, and are not entitled to, a dashboard, activity history, Delivery Link management, content recovery, long-term storage, or account-level file management. Guest transfers and the related Content are temporary and subject to the seven-day expiry in Section 17.",
-            "REGISTERED FREE TIER vs GUEST — AT A GLANCE  Registered Free Tier User: free Account; up to 30 GB free storage during beta; dashboard, basic history, link management, and account-level file management. Guest / Unregistered User: no Account; up to 5 GB temporary transfer/storage only; no dashboard, history, link management, recovery, long-term storage, or account-level file management."
+            "A Guest User may send files without creating an account, with transfers currently supporting up to 7 GB per transfer. Guest Delivery Links expire three (3) days after creation. Guest Users do not have registered account dashboards, transfer history, account-level link management or long-term storage. On expiry or sender-initiated deletion, the associated link becomes inaccessible and uploaded files are deleted, subject to lawful preservation obligations.",
+            "REGISTERED FREE TIER vs GUEST — AT A GLANCE  Registered Free: Free account; introductory up to 30 GB of account storage; dashboard and available account-level features; seven (7) day Delivery Link expiry. The account storage allocation is not an individual-file limit. Guest: No account; up to 7 GB per transfer; three (3) day Delivery Link expiry; no registered dashboard or history."
         ]
     },
     {
         "id": "section-14",
         "title": "BETA / INTRODUCTORY LAUNCH STORAGE",
         "content": [
-            "During the beta / introductory launch phase, SendByCloud may offer up to 30 GB of free storage to Registered Free Tier Users as an introductory launch benefit, in order to attract users, test the Platform, collect feedback, understand storage usage, and improve the product. This introductory storage is a temporary, promotional benefit and does not become a permanent entitlement unless expressly confirmed in writing by SendByCloud.",
-            "INTRODUCTORY STORAGE IS NOT PERMANENT  The up-to-30 GB beta storage is an introductory/promotional benefit and is not a permanent entitlement unless SendByCloud expressly confirms otherwise. SendByCloud may revise the Free Tier limits, features, storage rules, plan structure, pricing, and availability after the beta / promotional period, on notice where reasonably practicable."
+            "Registered Free users currently receive an introductory account storage allowance of up to 30 GB, subject to the applicable published conditions. This is a temporary promotional allocation, not a permanent guarantee or an assurance that a single file can be 30 GB. SendByCloud may adjust Free Tier limits and features as the Platform evolves, with notice of material changes where reasonably practical and any legally required notice."
         ]
     },
     {
         "id": "section-15",
         "title": "FUTURE REFERRAL-BASED STORAGE",
         "content": [
-            "Approximately one month after the beta launch (or at such other time as SendByCloud decides), SendByCloud may introduce a referral-based storage model. At that stage, the default free storage may be revised, and Users may be able to earn additional storage through valid referrals, subject to an overall maximum free storage limit of 30 GB (or such other cap as SendByCloud sets). SendByCloud may introduce, modify, restrict, suspend, or discontinue referral storage at any time.",
-            "REFERRAL ABUSE  Referral storage may be denied, reduced, reversed, or removed in the case of fake referrals, self-referrals, duplicate accounts, bot accounts, spam referrals, or any other misuse of the referral system. SendByCloud may monitor for, and take enforcement action against, such abuse, including suspension or termination of the Accounts involved."
+            "Referral-based storage rewards are not currently available. If a referral programme is introduced, SendByCloud will publish the applicable eligibility, rewards, limits and anti-abuse conditions before launch."
         ]
     },
     {
@@ -237,56 +228,41 @@ export const aupData = [
         "title": "FREE TIER RESOURCE LIMITS AND FAIR USE FRAMEWORK",
         "content": [
             "16.1  Published Resource Limits",
-            "The Free Tier is subject to the resource limits published on the Platform’s pricing page, which include the following framework. Specific numerical limits are published and updated on the pricing page, and where a published limit is updated, the updated limit prevails (with notice of material reductions).",
-            "Resource / Feature",
-            "Free Tier Position",
-            "Notes",
-            "Registered Free storage",
-            "Up to 30 GB during beta (subject to revision)",
-            "Introductory benefit; not permanent — Section 14",
-            "Guest transfer/storage",
-            "Up to 5 GB temporary",
-            "Temporary only; no account benefits — Section 13.2",
-            "Delivery Link expiry",
-            "Links expire after 7 days",
-            "Content may be deleted on expiry — Section 17",
-            "Single file upload size",
-            "As published on pricing page",
-            "Files over the limit are rejected at upload",
-            "Active Delivery Links",
-            "As published",
-            "Excess links may be deactivated",
-            "Download bandwidth",
-            "As published per period",
-            "May be throttled near the limit",
-            "Video streaming resolution",
-            "As published",
-            "Higher resolutions on paid plans",
-            "Workspace members",
-            "As published (limited seats)",
-            "Single/limited-seat on Free Tier",
-            "Analytics retention",
-            "Limited period as published",
-            "Extended analytics on paid plans",
-            "Branded delivery / paid features",
-            "As published",
-            "Some features paid-plan only",
-            "API access",
-            "Future; separate API terms",
-            "Where and if made available — Section 3.4",
+            "Current free-service limits are summarized below. Account storage allowances, transfer sizes and link expiry are different measures. Additional technical usage limits are as displayed in the application and may be adjusted under this Policy.",
+            "Resource",
+            "Guest",
+            "Registered Free",
+            "Account",
+            "No account required",
+            "Account required",
+            "Current guest transfer allowance",
+            "Up to 7 GB per transfer",
+            "Not applicable as a guest allowance",
+            "Current account storage",
+            "No registered storage allocation",
+            "Introductory up to 30 GB account storage",
+            "Transfer-link expiry",
+            "3 days",
+            "7 days",
+            "Available previews, passwords, view-only and one-time controls",
+            "Only where currently offered in that mode",
+            "Only where currently offered in that mode",
+            "Other file and usage limits",
+            "As displayed at use",
+            "As displayed at use",
             "16.2  Fair Use Assessment Framework",
             "Notwithstanding the published limits, SendByCloud may assess the overall usage profile of any Free Tier Account against fair-use criteria — volume proportionality, commercial-activity appropriateness, infrastructure impact, and genuine evaluation use — to determine whether the Account is being used within the spirit and intent of the Free Tier, and may initiate an upgrade conversation or, in appropriate cases, restrict, throttle, or suspend further resource consumption, regardless of whether published numerical limits have been exceeded."
         ]
     },
     {
         "id": "section-17",
-        "title": "FREE TIER LINK EXPIRY AND CONTENT DELETION",
+        "title": "Free Transfer Expiry and Deletion",
         "content": [
-            "FREE TIER LINKS EXPIRE AFTER 7 DAYS  For the Free Tier, all Delivery Links expire after seven (7) days. After 7 days, the link and the Content shared through that link may be deleted or made unavailable, and expired free-tier links and Content are not recoverable. The Free Tier is for temporary file delivery and is not a permanent backup or storage service. You should keep your own backup copy of any files you upload.",
+            "Guest Delivery Links expire after three (3) days and Registered Free Delivery Links after seven (7) days unless earlier deletion or a supported restriction applies. When a link expires or a sender deletes the transfer, the link becomes inaccessible and associated uploaded file contents are deleted. Guest and Registered Free transfers are for temporary delivery, not permanent backup or archival storage. Limited security, operational or legally preserved evidence may be retained separately.",
             "17.1  Account Is Not Deleted Merely Because a Link Expires",
-            "The expiry of a free Delivery Link does not automatically delete your Account. A Registered Free Tier User’s Account and basic history may remain, while the Free Tier Delivery Links and the related Content can expire or be deleted after seven (7) days under the plan rules. Your Account will not be deleted merely because a free link expired; it remains unless you delete it or it is terminated for a violation of the policies.",
+            "Expiry or deletion of a transfer does not, by itself, delete a Registered Free account. Inactivity alone does not trigger automatic account suspension or deletion. When a user confirms Registered Free account deletion, its active links become inaccessible and associated uploaded file content is deleted, subject to lawful preservation and necessary records.",
             "17.2  Available Storage Does Not Override Link Expiry",
-            "Even if a Free Tier User still has available storage, the free link and the related Content can still expire or be deleted after seven (7) days. Having available storage does not mean that a file or link will remain available permanently; the seven-day expiry applies regardless of remaining storage."
+            "Unused Registered Free storage does not extend an individual transfer's seven-day expiry. Guest transfer links expire after three days regardless of remaining guest capacity. Expired uploaded files are not recoverable simply because an account has unused storage."
         ]
     },
     {
@@ -301,10 +277,10 @@ export const aupData = [
         "title": "FREE TIER SPECIFIC RESTRICTIONS AND PROHIBITED USES",
         "content": [
             "In addition to the Prohibited Activities in Section 5, the following are prohibited for Free Tier Users (including, where relevant, Guest Users):",
-            "•\tMulti-account or guest cycling: creating multiple Free Tier Accounts, or repeatedly using guest transfers, under different emails, aliases, or identities to obtain additional storage, bandwidth, link, or referral allocation, to circumvent a suspension or limit, or to evade the seven-day expiry. This is a serious breach and may result in termination of all associated Accounts.",
+            "•\tMulti-account or guest cycling: creating multiple Free Tier Accounts, or repeatedly using guest transfers, under different emails, aliases, or identities to obtain additional storage, bandwidth, or link allocation, to circumvent a suspension or limit, or to evade applicable Guest or Registered Free expiry periods. This is a serious breach and may result in termination of all associated Accounts.",
             "•\tCommercial resale at scale on Free Tier: using the Free Tier for sustained, high-volume commercial delivery more appropriately served by a paid plan; incidental professional use is acceptable.",
             "•\tPublic content hosting / CDN use: using the Free Tier as a public file-hosting or publishing platform, embedding Delivery Links in public websites for ongoing distribution to unlimited audiences, or as a substitute for web hosting or a CDN.",
-            "•\tAutomated provisioning: using scripts, bots, or automated tools to create, manage, or operate Free Tier Accounts or referrals at scale without SendByCloud’s written consent.",
+            "•\tAutomated provisioning: using scripts, bots, or automated tools to create, manage, or operate Free Tier Accounts at scale without SendByCloud’s written consent.",
             "•\tHigh-sensitivity data on Free Tier: uploading Sensitive or Specially Protected Data (such as Sensitive Personal Data, children’s data, health records, financial records, or government/regulated information) to the Free Tier, which does not include the additional security commitments, data processing agreements, or compliance features available on enterprise plans. The sharing or transfer of any such sensitive or regulated data shall be solely the User's responsibility, as SendByCloud is only a platform provider supplying the technical means of storage and delivery, and not the owner or controller of such data."
         ]
     },
@@ -315,9 +291,9 @@ export const aupData = [
             "20.1  No Data-Preservation Guarantee",
             "FREE TIER DATA DISCLAIMER  SENDBYCLOUD DOES NOT GUARANTEE THE PRESERVATION, AVAILABILITY, OR INTEGRITY OF CONTENT ON THE FREE TIER. FREE TIER USERS (AND GUEST USERS) MUST MAINTAIN INDEPENDENT COPIES OF ALL CONTENT. ONCE FREE TIER OR GUEST CONTENT EXPIRES OR IS DELETED, IT MAY BE PERMANENTLY DELETED AND IS NOT RECOVERABLE. SENDBYCLOUD SHALL NOT BE LIABLE FOR ANY LOSS, DELETION, OR EXPIRY OF FREE TIER OR GUEST CONTENT.",
             "20.2  Account Status and Content Expiry",
-            "Free Tier Delivery Links and the related Content may expire or be deleted after seven (7) days (or such period as the plan specifies), but the Account itself may remain unless the User deletes it or it is terminated for a violation of the policies. SendByCloud does not delete the Account merely because Free Tier links or Content have expired. Where a User’s Account is genuinely closed, terminated, or deleted, the related Content may be permanently deleted as described in the Privacy Policy and the Terms of Use, and SendByCloud does not retain deleted or expired files as a recoverable backup (it may retain only limited technical, transaction, security, legal, or compliance records where required by Applicable Law).",
+            "Expiry of an individual transfer is separate from account deletion. When a Registered Free user confirms deletion of the account, all active Delivery Links associated with that account become inaccessible and their uploaded files are deleted. Limited information may be retained for legitimate security, disputes and legal compliance. Account inactivity alone does not cause automatic deletion.",
             "20.3  Free Tier Advertising",
-            "ADVERTISING ON FREE TIER DELIVERY PAGES  Free Tier delivery pages may show advertisements, sponsored placements, promotional banners, or brand messages. The display of an advertisement on a delivery page does not mean that SendByCloud endorses, verifies, or is associated with the uploaded file or the uploader’s content, or that the uploader endorses the advertiser. Any cookies, tracking, pixels, or ad-related technologies used in connection with such advertising are described in, and governed by, the Privacy Policy and the separate Cookie Policy, and are used as permitted by Applicable Law (and, where required, with consent)."
+            "Paid advertising on Free Tier delivery pages is not currently offered as an active feature. If introduced, applicable disclosures and cookie controls will be published."
         ]
     },
     {
@@ -325,20 +301,21 @@ export const aupData = [
         "title": "UPGRADES, DOWNGRADES, AND FUTURE PLANS",
         "content": [
             "21.1  Upgrade Pathway",
-            "SendByCloud provides upgrade pathways from the Free Tier to paid plans (once available). Upgrading may provide higher storage, extended or longer-lived Delivery Links, advanced analytics, branded delivery (where available), enhanced security, priority support, and access to API integrations at scale, in each case as described for the relevant plan.",
+            "Paid upgrades are not currently offered. If introduced, any upgrade eligibility, service limits and terms will be published before availability.",
             "21.2  Transition on Upgrade",
-            "On upgrade from the Free Tier to a paid plan, the paid plan’s limits apply from the effective date, Free Tier Content is carried forward, and existing Delivery Links continue to function for their configured or applicable expiry period, subject to the paid plan terms.",
+            "Transfer or storage rules following any future paid upgrade will be specified in the applicable paid-plan terms when those plans launch.",
             "21.3  Downgrade from Paid to Free Tier",
-            "DOWNGRADE — EXPORT YOUR CONTENT IN TIME  Where a paid user cancels or downgrades to the Free Tier, the Free Tier rules apply after the downgrade. A downgrade grace period of seven (7) days applies. After downgrade, paid-plan-only features may be disabled, storage or Content in excess of the Free Tier limit may become unavailable or be deleted, and Delivery Links and Content follow the Free Tier seven-day expiry rules. You should export or download any important Content before the downgrade grace period ends.",
+            "Not currently applicable because paid subscriptions are not yet offered. Downgrade procedures and any grace period will be published as part of future paid-plan terms. This provision does not change the current three-day Guest or seven-day Registered Free transfer expiry.",
             "21.4  Lite Plan and Other Future Plans",
-            "A Lite plan and other subscription plans may be introduced later. SendByCloud may introduce paid plans, Lite or link-extension plans, add-ons, enterprise or custom plans, or other subscription options in the future. Such plans will be governed by the pricing page, the plan-specific terms, and the updated policies applicable at that time. This Policy does not fix the detailed terms of any such future plan in advance."
+            "Future Lite, paid, enterprise and custom plans may be introduced subject to plan-specific terms published at launch. No current free-service entitlement implies that a future plan is already active."
         ]
     },
     {
         "id": "section-22",
         "title": "ENFORCEMENT OF FREE TIER POLICY",
         "content": [
-            "In addition to the enforcement actions under Section 8, SendByCloud may, in response to breaches of this Fair Use Policy and without liability: restrict or throttle bandwidth, storage, uploads, or features for a non-compliant Account until the breach is remedied or the Account is upgraded; disable specific features, active Delivery Links, or Workspace functionality associated with abusive, excessive, or non-compliant usage; notify the User and require remediation within a specified period (not less than seven (7) days except in cases of serious or repeat breach); place the Account on a mandatory upgrade notice where usage consistently exceeds Free Tier intent; and permanently terminate the Account, without refund of any accrued credits or benefits, for failure to remediate, repeat violations, or egregious breaches (including multi-account/guest cycling, deliberate circumvention of limits or the seven-day expiry, referral abuse, or any Prohibited Activity under Section 5). Free Tier Users’ sole remedy in respect of any enforcement action is the appeals process in Section 9. SendByCloud may modify Free Tier limits at any time, giving at least thirty (30) days’ notice of any material reduction to registered Free Tier Users."
+            "Where Free Tier use breaches this Policy or threatens Platform integrity, SendByCloud may proportionately restrict uploads, bandwidth, access or Delivery Links, require corrective action, suspend access or terminate the relevant account as permitted by law. Serious security or abuse risks may require immediate restriction. Where feasible, affected users may receive notice and an opportunity to respond.",
+            "SendByCloud may adjust Free Tier allowances and features without promising a fixed advance-notice period. We will endeavour to notify affected users of material changes where reasonably practical and comply with mandatory requirements of applicable law."
         ]
     },
     {
@@ -348,7 +325,7 @@ export const aupData = [
             "23.1  Entire Policy",
             "This document, together with the Terms of Use, the Privacy Policy, and the separate Cookie Policy, constitutes the complete statement of SendByCloud’s usage standards and supersedes all prior acceptable-use, free-tier, or fair-use policies published by SendByCloud.",
             "23.2  Amendments",
-            "SendByCloud may amend this AUP and Fair Use Policy at any time, effective upon posting on the Platform. Continued use following any amendment constitutes acceptance of the amended Policy. Users are encouraged to review this Policy periodically.",
+            "SendByCloud may update this Policy to reflect operational, security, legal or service changes. The current version will be published with its effective date. Affected users will be notified of material changes where reasonably practical, and any notice or consent mandated by law will be provided.",
             "23.3  Severability",
             "If any provision is held invalid or unenforceable, it shall be modified to the minimum extent necessary to make it enforceable, or severed, without affecting the remaining provisions.",
             "23.4  Governing Law and Jurisdiction",
@@ -363,31 +340,33 @@ export const aupData = [
         "id": "section-24",
         "title": "CONTACT DIRECTORY",
         "content": [
-            "The main contact for normal/public users is support@sendbycloud.com. The following dedicated channels are provided for specific matters:",
-            "General Support & Appeals",
-            "support@sendbycloud.com",
-            "Abuse / AUP Violations",
-            "abuse@sendbycloud.com",
-            "Security / Vulnerability Reports",
-            "security@sendbycloud.com",
-            "Copyright / IP Complaints & Counter-Notices",
-            "copyright@sendbycloud.com",
-            "Legal / Notices",
-            "legal@sendbycloud.com",
-            "Grievance Officer",
+            "The following contact channels are provided for specific matters:",
+            "Operator",
+            "DHK Innovations LLP, India",
+            "Privacy",
+            "privacy@sendbycloud.com",
+            "Complaints",
             "grievance@sendbycloud.com",
-            "Registered Address",
-            "Mumbai, India",
-            "Platform",
-            "https://www.sendbycloud.com"
+            "Support",
+            "support@sendbycloud.com",
+            "Abuse",
+            "abuse@sendbycloud.com",
+            "Security",
+            "security@sendbycloud.com",
+            "Copyright",
+            "copyright@sendbycloud.com",
+            "Legal",
+            "legal@sendbycloud.com",
+            "Website",
+            "https://sendbycloud.com"
         ]
     },
     {
         "id": "section-25",
         "title": "ACKNOWLEDGEMENT AND ACCEPTANCE",
         "content": [
-            "ACKNOWLEDGEMENT OF AUP AND FAIR USE POLICY  BY ACCESSING OR USING THE SENDBYCLOUD PLATFORM IN ANY MANNER, INCLUDING AS A REGISTERED FREE TIER USER OR A GUEST USER, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO COMPLY WITH THIS ACCEPTABLE USE POLICY AND FREE TIER FAIR USE POLICY IN THEIR ENTIRETY, INCLUDING THE PAID-LINK, COPYRIGHT/TAKEDOWN, FREE TIER EXPIRY, AND ENFORCEMENT PROVISIONS. IF YOU DO NOT AGREE, YOU MUST IMMEDIATELY CEASE ALL USE OF THE PLATFORM AND, IF APPLICABLE, REQUEST TERMINATION OF YOUR ACCOUNT.",
-            "This AUP and Fair Use Policy were last updated on 16th June 2026.",
+            "ACKNOWLEDGEMENT OF AUP AND FAIR USE POLICY  BY ACCESSING OR USING THE SENDBYCLOUD PLATFORM IN ANY MANNER, INCLUDING AS A REGISTERED FREE TIER USER OR A GUEST USER, YOU ACKNOWLEDGE THAT YOU HAVE READ, UNDERSTOOD, AND AGREE TO COMPLY WITH THIS ACCEPTABLE USE POLICY AND FREE TIER FAIR USE POLICY IN THEIR ENTIRETY, INCLUDING THE COPYRIGHT/TAKEDOWN, FREE TIER EXPIRY, AND ENFORCEMENT PROVISIONS. IF YOU DO NOT AGREE, YOU MUST IMMEDIATELY CEASE ALL USE OF THE PLATFORM AND, IF APPLICABLE, REQUEST TERMINATION OF YOUR ACCOUNT.",
+            "PENDING LEGAL APPROVAL — draft (not published). Do not treat as live publication.",
             "© 2026 SendByCloud. All Rights Reserved."
         ]
     }

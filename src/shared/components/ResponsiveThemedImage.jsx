@@ -14,12 +14,14 @@ const ResponsiveThemedImage = ({
   priority = false,
   className = '',
   objectFit = 'cover',
+  /** Use the light asset in both light and dark themes (e.g. comparison blog heroes). */
+  forceLight = false,
 }) => {
   const build =
     variant === 'blog' ? buildBlogResponsive : variant === '1536' ? build1536Responsive : build936Responsive;
     
   const lightImg = build('light', lightBase);
-  const darkImg = build('dark', darkBase);
+  const darkImg = forceLight ? lightImg : build('dark', darkBase);
 
   const sharedProps = {
     alt,
@@ -27,6 +29,20 @@ const ResponsiveThemedImage = ({
     decoding: "async",
     ...(priority ? { fetchPriority: 'high' } : {})
   };
+
+  if (forceLight) {
+    return (
+      <img
+        src={lightImg.src}
+        srcSet={lightImg.srcSet}
+        sizes={lightImg.sizes}
+        width={lightImg.width}
+        height={lightImg.height}
+        className={`${className} object-${objectFit} block`.trim()}
+        {...sharedProps}
+      />
+    );
+  }
 
   return (
     <>

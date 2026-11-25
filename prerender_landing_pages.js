@@ -95,6 +95,21 @@ const routes = [
   },
   { path: '/blog', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   {
+    path: '/blog/sendbycloud-vs-vimeo',
+    expectations: { footer: 1, h1: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', '/video-file-sharing', 'Vimeo'],
+  },
+  {
+    path: '/blog/sendbycloud-vs-wetransfer',
+    expectations: { footer: 1, h1: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', '/send-large-files', 'WeTransfer'],
+  },
+  {
+    path: '/blog/how-to-send-files-from-phone-to-laptop',
+    expectations: { footer: 1, h1: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', '/blog/how-to-send-files-too-large-for-email', '/send-large-files'],
+  },
+  {
     path: '/blog/how-to-send-files-too-large-for-email',
     expectations: { footer: 1, h1: 1, clientRenderFallback: 0 },
     mustInclude: ['Related guides', '/send-large-files', '/password-protected-file-sharing'],

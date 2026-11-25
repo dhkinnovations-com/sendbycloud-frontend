@@ -44,6 +44,16 @@ const HYDRATION_ROUTES = [
     expected: { footer: 0, h1: 1, main: 1 },
   },
   {
+    path: '/blog/sendbycloud-vs-vimeo',
+    file: 'blog/sendbycloud-vs-vimeo.html',
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1 },
+  },
+  {
+    path: '/blog/sendbycloud-vs-wetransfer',
+    file: 'blog/sendbycloud-vs-wetransfer.html',
+    expected: { footer: 1, h1: 1, main: 1, canonical: 1 },
+  },
+  {
     path: '/blog/how-to-send-files-too-large-for-email',
     file: 'blog/how-to-send-files-too-large-for-email.html',
     expected: { footer: 1, h1: 1, main: 1, canonical: 1 },

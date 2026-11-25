@@ -17,6 +17,8 @@ const BlogArticleLayout = ({
   faqs,
   ctaTitle,
   ctaDescription,
+  publishedDate = BLOG_PUBLISHED_DATE,
+  publishedLabel = BLOG_PUBLISHED_LABEL,
 }) => {
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -43,7 +45,7 @@ const BlogArticleLayout = ({
           <span>
             By <Link to="/authors/sendbycloud-team" className="text-[#2e3d8e] hover:underline dark:text-blue-400">SendByCloud Team</Link>
           </span>
-          <time dateTime={BLOG_PUBLISHED_DATE}>Published {BLOG_PUBLISHED_LABEL}</time>
+          <time dateTime={publishedDate}>Published {publishedLabel}</time>
           <span>{readingTime}</span>
         </div>
       </header>

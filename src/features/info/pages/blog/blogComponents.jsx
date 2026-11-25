@@ -11,6 +11,7 @@ export const BlogResponsiveImage = ({ image, priority = false, lazy = false, cla
     lazy={lazy}
     objectFit="contain"
     className={className}
+    forceLight={image.forceLight !== false}
   />
 );
 

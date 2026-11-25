@@ -389,22 +389,24 @@ video.object-cover {
 /*
  * Token-filled CTAs (Tailwind bg-[var(--sbc-primary-600)]) — same hover/active
  * as docs/styles .btn-primary (700 / 800).
+ * Match only background token classes — not text-/border- that also contain
+ * --sbc-primary-600 (those were getting a dark fill on hover with dark text).
  */
-button[class*='--sbc-primary-600'],
-a[class*='--sbc-primary-600'],
-[role='button'][class*='--sbc-primary-600'] {
+button[class*='bg-[var(--sbc-primary-600)]'],
+a[class*='bg-[var(--sbc-primary-600)]'],
+[role='button'][class*='bg-[var(--sbc-primary-600)]'] {
   border-radius: var(--sbc-radius-btn);
 }
 
-button[class*='--sbc-primary-600']:hover:not(:disabled),
-a[class*='--sbc-primary-600']:hover:not([aria-disabled='true']),
-[role='button'][class*='--sbc-primary-600']:hover:not(:disabled) {
+button[class*='bg-[var(--sbc-primary-600)]']:hover:not(:disabled),
+a[class*='bg-[var(--sbc-primary-600)]']:hover:not([aria-disabled='true']),
+[role='button'][class*='bg-[var(--sbc-primary-600)]']:hover:not(:disabled) {
   background-color: var(--sbc-primary-700) !important;
 }
 
-button[class*='--sbc-primary-600']:active:not(:disabled),
-a[class*='--sbc-primary-600']:active:not([aria-disabled='true']),
-[role='button'][class*='--sbc-primary-600']:active:not(:disabled) {
+button[class*='bg-[var(--sbc-primary-600)]']:active:not(:disabled),
+a[class*='bg-[var(--sbc-primary-600)]']:active:not([aria-disabled='true']),
+[role='button'][class*='bg-[var(--sbc-primary-600)]']:active:not(:disabled) {
   background-color: var(--sbc-primary-800) !important;
 }
 

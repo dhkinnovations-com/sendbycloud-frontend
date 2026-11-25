@@ -37,6 +37,18 @@ const ROUTES = [
     expected: { footer: 1, h1: 1, title: 1, canonical: 1, clientRenderFallback: 0 },
   },
   {
+    path: '/blog/sendbycloud-vs-vimeo',
+    file: 'blog/sendbycloud-vs-vimeo.html',
+    expected: { footer: 1, h1: 1, title: 1, canonical: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', 'Vimeo', '/video-file-sharing'],
+  },
+  {
+    path: '/blog/sendbycloud-vs-wetransfer',
+    file: 'blog/sendbycloud-vs-wetransfer.html',
+    expected: { footer: 1, h1: 1, title: 1, canonical: 1, clientRenderFallback: 0 },
+    mustInclude: ['Related guides', 'WeTransfer', '/send-large-files'],
+  },
+  {
     path: '/blog/how-to-send-files-too-large-for-email',
     file: 'blog/how-to-send-files-too-large-for-email.html',
     expected: { footer: 1, h1: 1, title: 1, canonical: 1, clientRenderFallback: 0 },

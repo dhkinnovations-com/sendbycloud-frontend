@@ -157,8 +157,8 @@ const AUP = () => {
         for (let i = 0; i < tableData.length; i += 3) {
             rows.push({
                 resource: tableData[i],
-                position: tableData[i + 1],
-                notes: tableData[i + 2]
+                guest: tableData[i + 1],
+                registeredFree: tableData[i + 2]
             });
         }
 
@@ -173,9 +173,9 @@ const AUP = () => {
                     <table className="w-full text-left border-collapse min-w-[700px]">
                         <thead className="bg-[#1e293b] text-white">
                             <tr>
-                                <th className="py-3 px-4 font-semibold text-[14px] w-[25%] border-r border-white/10">{headers[0]}</th>
-                                <th className="py-3 px-4 font-semibold text-[14px] w-[40%] border-r border-white/10">{headers[1]}</th>
-                                <th className="py-3 px-4 font-semibold text-[14px] w-[35%]">{headers[2]}</th>
+                                <th className="py-3 px-4 font-semibold text-[14px] w-[34%] border-r border-white/10">{headers[0]}</th>
+                                <th className="py-3 px-4 font-semibold text-[14px] w-[33%] border-r border-white/10">{headers[1]}</th>
+                                <th className="py-3 px-4 font-semibold text-[14px] w-[33%]">{headers[2]}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 dark:divide-white/10">
@@ -185,10 +185,10 @@ const AUP = () => {
                                         {renderFormattedText(row.resource)}
                                     </td>
                                     <td className="py-3 px-4 text-[14px] text-slate-650 dark:text-[#8b92b3] border-r border-slate-200 dark:border-white/10 align-top">
-                                        {renderFormattedText(row.position)}
+                                        {renderFormattedText(row.guest)}
                                     </td>
-                                    <td className="py-3 px-4 text-[14px] text-slate-650 dark:text-[#8b92b3] align-top italic">
-                                        {renderFormattedText(row.notes)}
+                                    <td className="py-3 px-4 text-[14px] text-slate-650 dark:text-[#8b92b3] align-top">
+                                        {renderFormattedText(row.registeredFree)}
                                     </td>
                                 </tr>
                             ))}
@@ -229,7 +229,7 @@ const AUP = () => {
                         </motion.h1>
 
                         <motion.p variants={itemVariants} className="text-[14px] md:text-base text-slate-550 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">
-                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">16th June 2026</strong>
+                            Last updated: <strong className="text-slate-800 dark:text-white font-semibold">PENDING LEGAL APPROVAL — draft (not published)</strong>
                         </motion.p>
                     </motion.div>
                 </section>
@@ -244,7 +244,7 @@ const AUP = () => {
                     >
                         {aupData && aupData.map((section, index) => {
                             const isIntro = section.id === 'intro' || section.id === 'part';
-                            const isContactSection = section.id === 'section-8' || section.id === 'section-31';
+                            const isContactTableSection = section.id === 'section-24';
                             const isResourceSection = section.id === 'section-16';
 
                             return (
@@ -278,7 +278,7 @@ const AUP = () => {
                                             <div className="space-y-4">
                                                 {isResourceSection ? (
                                                     renderResourceTable(section.content)
-                                                ) : isContactSection && section.title.includes("Contact") && Array.isArray(section.content) && section.content.length > 2 && section.content[1].length < 50 ? (
+                                                ) : isContactTableSection && Array.isArray(section.content) && section.content.length > 2 ? (
                                                     <>
                                                         <p className="text-[15px] text-slate-650 dark:text-[#8b92b3] leading-relaxed mb-6">
                                                             {renderFormattedText(section.content[0])}
