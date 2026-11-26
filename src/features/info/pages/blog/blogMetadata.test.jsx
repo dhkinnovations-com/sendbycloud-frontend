@@ -70,6 +70,8 @@ describe('blog SEO source of truth', () => {
     expect(BLOG_ARTICLE_VS_VIMEO_SEO.structuredData[0].image).toBe(APPROVED_BLOG_SOCIAL_IMAGES.vsVimeo);
 
     for (const meta of [BLOG_INDEX_SEO, BLOG_ARTICLE_FILES_SEO, BLOG_ARTICLE_VIDEOS_SEO, BLOG_ARTICLE_PHONE_TO_LAPTOP_SEO, BLOG_ARTICLE_VS_WETRANSFER_SEO, BLOG_ARTICLE_VS_VIMEO_SEO]) {
+      expect(meta.ogImage).toMatch(/-light\.png$/);
+      expect(meta.ogImage).not.toMatch(/blog-index-og-new/);
       const serialized = `${generateHelmetMetadata(meta)}\n${JSON.stringify(meta)}`;
       expect(serialized).not.toMatch(/\/assets\/social\/how-to-send-/);
       expect(serialized).not.toMatch(/og-image\.jpg/);

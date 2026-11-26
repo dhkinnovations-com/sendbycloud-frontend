@@ -17,7 +17,7 @@ const RH = 'data-rh';
 
 /** Explicit approved social images — never derive from route slug. */
 export const APPROVED_BLOG_SOCIAL_IMAGES = {
-  index: `${SITE_ORIGIN}/assets/social/blog-index-og-new.png`,
+  index: `${SITE_ORIGIN}/assets/social/sendbycloud-blog-social-1200x630-light.png`,
   filesTooLarge: `${SITE_ORIGIN}/assets/social/send-files-too-large-for-email-social-1200x630-light.png`,
   largeVideos: `${SITE_ORIGIN}/assets/social/send-large-videos-without-losing-quality-social-1200x630-light.png`,
   phoneToLaptop: `${SITE_ORIGIN}/assets/social/send-files-from-phone-to-laptop-social-1200x630-light.png`,

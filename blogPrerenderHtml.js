@@ -70,8 +70,8 @@ export function getBlogIndexHtml() {
           <p class="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[620px] mx-auto leading-[1.65] mb-10">Useful, straightforward guides for delivering large files, protecting access and giving every project a more professional handoff.</p>
         </div>
       </header>
-      <main class="relative z-10 max-w-[1160px] mx-auto px-5 pb-24 md:pb-[96px]">
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-6" aria-label="Latest guides">
+      <main class="relative z-10 max-w-[1280px] mx-auto px-5 pb-24 md:pb-[96px]">
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Latest guides">
           ${cards}
         </section>
       </main>
