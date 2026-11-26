@@ -1,10 +1,5 @@
 /* eslint-disable */
-import {
-  isSafariLike,
-  openDownloadPlaceholder,
-  navigateDownloadWindow,
-  closeDownloadPlaceholder,
-} from './safariNativeDownload';
+import { isSafariLike, triggerSameTabDownload } from './safariNativeDownload';
 
 export const triggerBrowserDownload = (blob, fileName) => {
   const url = URL.createObjectURL(blob);
@@ -26,10 +21,8 @@ export async function streamDownloadToDisk({
   console.log("streamDownloadToDisk: Triggering native browser download for", fileName);
 
   if (isSafariLike()) {
-    const win = openDownloadPlaceholder();
-    if (!navigateDownloadWindow(win, url)) {
-      closeDownloadPlaceholder(win);
-      window.location.assign(url);
+    if (!triggerSameTabDownload(url)) {
+      throw new Error('Safari could not start the download');
     }
   } else {
     const a = document.createElement('a');
@@ -48,7 +41,6 @@ export async function streamDownloadToDisk({
     }, 100);
   }
 
-  // Immediately simulate 100% progress so the UI knows it's "done" (handed off to browser)
   if (onProgress) {
     onProgress({
       downloadedBytes: 100,
@@ -60,6 +52,6 @@ export async function streamDownloadToDisk({
 
   return {
     success: true,
-    method: isSafariLike() ? 'safari-window' : 'native-browser'
+    method: isSafariLike() ? 'safari-same-tab' : 'native-browser'
   };
 }

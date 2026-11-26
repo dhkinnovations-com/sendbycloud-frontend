@@ -11,7 +11,6 @@ import {
 import { downloadZipClientSide } from '../../../shared/services/downloadZipClientSide';
 import { resolveBrowserDownloadUrl } from '../../../shared/utils/resolveBrowserDownloadUrl';
 import { trackFunnelEvent, FUNNEL_EVENTS } from '../../../shared/utils/funnelAnalytics';
-import { closeDownloadPlaceholder } from '../../../shared/utils/safariNativeDownload';
 /* eslint-enable */
 export function useDownloadTransfer() {
     const [downloads, setDownloads] = useState({});
@@ -21,7 +20,7 @@ export function useDownloadTransfer() {
     // One transfer download action = one complete call, even if many files share the session.
     const completedSessionsRef = useRef(new Set());
 
-    const startDownload = async ({ file, transferId, downloadSessionId, password, preOpenedWindow = null }) => {
+    const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const downloadUrl = resolveBrowserDownloadUrl({
             url: file.url,
@@ -44,7 +43,6 @@ export function useDownloadTransfer() {
         // CRITICAL: We MUST trigger the native download popup synchronously BEFORE any 'await' calls.
         // If we await the startSession API or dynamic imports first, the browser loses the "User Gesture"
         // context and throws a SecurityError, silently blocking the popup and falling back to a 3-minute memory buffer!
-        // Safari: `preOpenedWindow` is opened in the click handler (home.jsx) for the same reason.
         let zipPromise = null;
         let singleFilePromise = null;
 
@@ -58,7 +56,7 @@ export function useDownloadTransfer() {
 
             singleFilePromise = downloadToDisk({
                 url: downloadUrl || file.url,
-                // CDN has Content-Disposition: attachment — best Safari navigation target.
+                // CDN has Content-Disposition: attachment — Safari same-tab download target.
                 corsUrl: file.url || null,
                 fileName: downloadName,
                 fileSize: file.size,
@@ -66,7 +64,6 @@ export function useDownloadTransfer() {
                 objectKey: file.objectKey || file.key,
                 key: file.key || file.objectKey,
                 password,
-                preOpenedWindow,
             });
         }
 
@@ -104,7 +101,6 @@ export function useDownloadTransfer() {
                 console.warn(
                     `[download] Native download trigger failed (${err?.message || err}).`
                 );
-                closeDownloadPlaceholder(preOpenedWindow);
                 setDownloads(prev => ({
                     ...prev,
                     [fileId]: { ...prev[fileId], status: 'failed', error: err.message }
@@ -116,7 +112,6 @@ export function useDownloadTransfer() {
 
         } catch (error) {
             console.error(`Download error for ${fileId}:`, error);
-            closeDownloadPlaceholder(preOpenedWindow);
             setDownloads(prev => ({
                 ...prev,
                 [fileId]: { ...prev[fileId], status: 'failed', error: error.message }

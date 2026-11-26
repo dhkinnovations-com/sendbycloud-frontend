@@ -10,8 +10,7 @@ import {
 } from '../utils/fetchTransferFile';
 import {
     isSafariLike,
-    navigateDownloadWindow,
-    closeDownloadPlaceholder,
+    triggerSameTabDownload,
 } from '../utils/safariNativeDownload';
 
 function isTransferBackendDownloadUrl(href) {
@@ -72,8 +71,8 @@ function downloadViaHiddenFrame(href) {
 }
 
 /**
- * Pick the URL most likely to force a Safari save (Content-Disposition: attachment).
- * Prefer CDN / storage URLs over API stream redirects.
+ * Prefer CDN / storage URLs that already send Content-Disposition: attachment
+ * so Safari can save without leaving (or opening) a tab.
  */
 function pickSafariNavigateUrl({ corsUrl, absoluteHref, url }) {
     const candidates = [
@@ -96,10 +95,8 @@ export async function downloadToDisk({
     objectKey,
     key,
     password,
-    /** CDN / direct file URL — preferred Safari navigation target. */
+    /** CDN / direct file URL — preferred Safari same-tab target. */
     corsUrl = null,
-    /** Gesture-backed blank tab opened synchronously on click (Safari). */
-    preOpenedWindow = null,
 }) {
     const href = prepareDownloadNavigateUrl(url, {
         transferId,
@@ -107,57 +104,42 @@ export async function downloadToDisk({
         key,
         password,
     });
-    if (!href) {
-        closeDownloadPlaceholder(preOpenedWindow);
-        throw new Error('No download URL available');
-    }
+    if (!href) throw new Error('No download URL available');
 
     const absoluteHref = absolutizeTransferApiUrl(href);
     const isBackendUrl = isTransferBackendDownloadUrl(absoluteHref);
 
-    // Safari: after awaits, blob/<a>.click is blocked. Navigate the gesture-backed
-    // tab to a Content-Disposition: attachment URL (CDN) so the download starts.
+    // Safari: no new tab. Same-tab navigation to an attachment URL keeps the SPA
+    // and still starts the browser download (unlike hidden iframes / post-await blob clicks).
     if (isSafariLike()) {
         const target = pickSafariNavigateUrl({ corsUrl, absoluteHref, url });
-        if (navigateDownloadWindow(preOpenedWindow, target)) {
-            return { success: true, method: 'safari-window' };
+        if (!triggerSameTabDownload(target)) {
+            throw new Error('Safari could not start the download');
         }
-        // Popup blocked — last-resort same-tab assign (attachment usually keeps SPA).
-        try {
-            window.location.assign(target);
-            return { success: true, method: 'safari-location' };
-        } catch (err) {
-            closeDownloadPlaceholder(preOpenedWindow);
-            throw err;
-        }
+        return { success: true, method: 'safari-same-tab' };
     }
 
     let nativeUrl = absoluteHref;
-    try {
-        if (isBackendUrl) {
-            const presigned = await resolveStreamPresignedUrl(absoluteHref);
-            if (presigned) nativeUrl = presigned;
-        }
-
-        const useNative =
-            isPresignedOrStorageUrl(nativeUrl) ||
-            isBackendUrl ||
-            !shouldUseBlobDownload(fileSize);
-
-        if (useNative) {
-            return downloadViaHiddenFrame(nativeUrl);
-        }
-
-        try {
-            const blob = await fetchTransferFileBlob(absoluteHref);
-            if (blob) return saveBlobAsDownload(blob, fileName);
-        } catch (err) {
-            console.warn('[download] blob path failed:', err?.message || err);
-        }
-
-        return downloadViaHiddenFrame(nativeUrl);
-    } catch (err) {
-        closeDownloadPlaceholder(preOpenedWindow);
-        throw err;
+    if (isBackendUrl) {
+        const presigned = await resolveStreamPresignedUrl(absoluteHref);
+        if (presigned) nativeUrl = presigned;
     }
+
+    const useNative =
+        isPresignedOrStorageUrl(nativeUrl) ||
+        isBackendUrl ||
+        !shouldUseBlobDownload(fileSize);
+
+    if (useNative) {
+        return downloadViaHiddenFrame(nativeUrl);
+    }
+
+    try {
+        const blob = await fetchTransferFileBlob(absoluteHref);
+        if (blob) return saveBlobAsDownload(blob, fileName);
+    } catch (err) {
+        console.warn('[download] blob path failed:', err?.message || err);
+    }
+
+    return downloadViaHiddenFrame(nativeUrl);
 }

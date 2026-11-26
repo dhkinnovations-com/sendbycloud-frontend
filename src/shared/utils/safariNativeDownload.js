@@ -9,44 +9,29 @@ export function isSafariLike() {
 }
 
 /**
- * Open a blank tab synchronously inside the click handler.
- * Safari drops user-gesture after awaits, so blob/<a>.click downloads fail;
- * a gesture-backed window.location assign still works.
+ * Start a download without opening a new tab.
+ *
+ * Navigates the current tab to a URL that returns Content-Disposition: attachment.
+ * Safari should save the file and keep this page open (no about:blank tab).
  */
-export function openDownloadPlaceholder() {
-    if (typeof window === 'undefined' || !isSafariLike()) return null;
+export function triggerSameTabDownload(href) {
+    if (!href || typeof window === 'undefined') return false;
     try {
-        return window.open('about:blank', '_blank');
-    } catch {
-        return null;
-    }
-}
-
-export function navigateDownloadWindow(win, href) {
-    if (!win || win.closed || !href) return false;
-    try {
-        win.location.replace(href);
+        // Prefer <a> click in this tab (no target). Falls back to location.assign.
+        const a = document.createElement('a');
+        a.href = href;
+        a.style.cssText = 'display:none';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         return true;
     } catch {
         try {
-            win.location.href = href;
+            window.location.assign(href);
             return true;
         } catch {
-            try {
-                win.close();
-            } catch {
-                /* ignore */
-            }
             return false;
         }
-    }
-}
-
-export function closeDownloadPlaceholder(win) {
-    if (!win || win.closed) return;
-    try {
-        win.close();
-    } catch {
-        /* ignore */
     }
 }
