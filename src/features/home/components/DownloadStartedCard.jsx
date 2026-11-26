@@ -31,7 +31,7 @@ const DownloadStartedCard = ({ onBack, onOkay }) => {
                 </h2>
 
                 <p className="text-[12px] text-[#64748B] dark:text-zinc-400 text-center leading-[1.65] m-0 mb-auto">
-                    Your file has been downloaded. Please check your Downloads folder to access it.
+                    Your download should appear in your browser&apos;s download list. Check your Downloads folder when it finishes. If Safari opened an extra tab, you can close it.
                 </p>
 
                 <button

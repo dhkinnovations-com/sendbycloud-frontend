@@ -8,7 +8,11 @@ import {
     fetchTransferFileBlob,
     shouldUseBlobDownload,
 } from '../utils/fetchTransferFile';
-import { isSafariLike } from '../utils/safariNativeDownload';
+import {
+    isSafariLike,
+    navigateDownloadWindow,
+    closeDownloadPlaceholder,
+} from '../utils/safariNativeDownload';
 
 function isTransferBackendDownloadUrl(href) {
     try {
@@ -68,28 +72,20 @@ function downloadViaHiddenFrame(href) {
 }
 
 /**
- * Safari: fetch bytes then save via same-origin blob: URL + <a download>.
- * Avoids new tabs and broken hidden-iframe downloads for audio/video.
+ * Pick the URL most likely to force a Safari save (Content-Disposition: attachment).
+ * Prefer CDN / storage URLs over API stream redirects.
  */
-async function downloadViaBlobInPage(urls, fileName) {
-    const tried = new Set();
-    for (const candidate of urls) {
-        if (!candidate || tried.has(candidate)) continue;
-        tried.add(candidate);
+function pickSafariNavigateUrl({ corsUrl, absoluteHref, url }) {
+    const candidates = [
+        corsUrl ? absolutizeTransferApiUrl(corsUrl) : null,
+        absolutizeTransferApiUrl(url),
+        absoluteHref,
+    ].filter(Boolean);
 
-        let fetchUrl = candidate;
-        try {
-            if (isTransferBackendDownloadUrl(candidate)) {
-                const presigned = await resolveStreamPresignedUrl(candidate);
-                if (presigned) fetchUrl = presigned;
-            }
-            const blob = await fetchTransferFileBlob(fetchUrl);
-            if (blob) return saveBlobAsDownload(blob, fileName);
-        } catch (err) {
-            console.warn('[download] Safari blob candidate failed:', err?.message || err);
-        }
-    }
-    return null;
+    const cdnOrStorage = candidates.find(
+        (u) => isUnreliableDirectDownloadUrl(u) || isPresignedOrStorageUrl(u)
+    );
+    return cdnOrStorage || absoluteHref;
 }
 
 export async function downloadToDisk({
@@ -100,8 +96,10 @@ export async function downloadToDisk({
     objectKey,
     key,
     password,
-    /** Optional CORS-friendly URL (e.g. CDN) preferred for Safari blob fetch. */
+    /** CDN / direct file URL — preferred Safari navigation target. */
     corsUrl = null,
+    /** Gesture-backed blank tab opened synchronously on click (Safari). */
+    preOpenedWindow = null,
 }) {
     const href = prepareDownloadNavigateUrl(url, {
         transferId,
@@ -109,51 +107,57 @@ export async function downloadToDisk({
         key,
         password,
     });
-    if (!href) throw new Error('No download URL available');
+    if (!href) {
+        closeDownloadPlaceholder(preOpenedWindow);
+        throw new Error('No download URL available');
+    }
 
     const absoluteHref = absolutizeTransferApiUrl(href);
-    const absoluteCors = corsUrl ? absolutizeTransferApiUrl(corsUrl) : null;
     const isBackendUrl = isTransferBackendDownloadUrl(absoluteHref);
 
-    // Safari: stay on the page — blob object URLs honor the download attribute.
+    // Safari: after awaits, blob/<a>.click is blocked. Navigate the gesture-backed
+    // tab to a Content-Disposition: attachment URL (CDN) so the download starts.
     if (isSafariLike()) {
-        const blobResult = await downloadViaBlobInPage(
-            [
-                // CDN often has Access-Control-Allow-Origin: * (best for Safari fetch)
-                absoluteCors && isUnreliableDirectDownloadUrl(absoluteCors)
-                    ? absoluteCors
-                    : null,
-                absoluteCors,
-                absoluteHref,
-                absolutizeTransferApiUrl(url),
-            ].filter(Boolean),
-            fileName
-        );
-        if (blobResult) return blobResult;
-        console.warn('[download] Safari blob path exhausted; falling back to iframe');
+        const target = pickSafariNavigateUrl({ corsUrl, absoluteHref, url });
+        if (navigateDownloadWindow(preOpenedWindow, target)) {
+            return { success: true, method: 'safari-window' };
+        }
+        // Popup blocked — last-resort same-tab assign (attachment usually keeps SPA).
+        try {
+            window.location.assign(target);
+            return { success: true, method: 'safari-location' };
+        } catch (err) {
+            closeDownloadPlaceholder(preOpenedWindow);
+            throw err;
+        }
     }
 
     let nativeUrl = absoluteHref;
-    if (isBackendUrl) {
-        const presigned = await resolveStreamPresignedUrl(absoluteHref);
-        if (presigned) nativeUrl = presigned;
-    }
-
-    const useNative =
-        isPresignedOrStorageUrl(nativeUrl) ||
-        isBackendUrl ||
-        !shouldUseBlobDownload(fileSize);
-
-    if (useNative) {
-        return downloadViaHiddenFrame(nativeUrl);
-    }
-
     try {
-        const blob = await fetchTransferFileBlob(absoluteHref);
-        if (blob) return saveBlobAsDownload(blob, fileName);
-    } catch (err) {
-        console.warn('[download] blob path failed:', err?.message || err);
-    }
+        if (isBackendUrl) {
+            const presigned = await resolveStreamPresignedUrl(absoluteHref);
+            if (presigned) nativeUrl = presigned;
+        }
 
-    return downloadViaHiddenFrame(nativeUrl);
+        const useNative =
+            isPresignedOrStorageUrl(nativeUrl) ||
+            isBackendUrl ||
+            !shouldUseBlobDownload(fileSize);
+
+        if (useNative) {
+            return downloadViaHiddenFrame(nativeUrl);
+        }
+
+        try {
+            const blob = await fetchTransferFileBlob(absoluteHref);
+            if (blob) return saveBlobAsDownload(blob, fileName);
+        } catch (err) {
+            console.warn('[download] blob path failed:', err?.message || err);
+        }
+
+        return downloadViaHiddenFrame(nativeUrl);
+    } catch (err) {
+        closeDownloadPlaceholder(preOpenedWindow);
+        throw err;
+    }
 }
