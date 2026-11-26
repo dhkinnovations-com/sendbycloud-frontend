@@ -32,11 +32,6 @@ import { syncUserProfileToClient } from '../../auth/utils/syncProfileImageToClie
 import { updateCurrentUser } from '../../../store/authSlice';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { resolveStreamTransferId } from '../../../shared/utils/resolveBrowserDownloadUrl';
-import {
-    isSafariLike,
-    openDownloadPlaceholder,
-    closeDownloadPlaceholder,
-} from '../../../shared/utils/safariNativeDownload';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
@@ -605,7 +600,7 @@ const Home = () => {
 
         return file?.key || file?.objectKey || null;
     }, [transferData]);
-    const handleDownload = async (key, fromPreview = false, preOpenedWindow = null) => {
+    const handleDownload = async (key, fromPreview = false) => {
         if (!transferId) return;
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
             transferData?.isDownloadAble ||
@@ -614,15 +609,8 @@ const Home = () => {
             transferData?.transferDetails?.downloadable;
 
         if (isRestrictedToDownload) {
-            closeDownloadPlaceholder(preOpenedWindow);
             showToast("Download is restricted for this video.");
             return;
-        }
-
-        // Safari: capture user gesture before any awaits (desktop ping / download API).
-        const downloadWindow = preOpenedWindow || openDownloadPlaceholder();
-        if (isSafariLike() && !downloadWindow && !preOpenedWindow) {
-            showToast('Allow pop-ups for SendByCloud so Safari can start the download.');
         }
 
         // Desktop App Auto-Download Interceptor (IDM Style)
@@ -648,7 +636,6 @@ const Home = () => {
         }
 
         if (useDesktopApp) {
-            closeDownloadPlaceholder(downloadWindow);
             window.location.href = `sbc://download?transferId=${transferId}`;
             return;
         }
@@ -662,11 +649,10 @@ const Home = () => {
             if (isSinglePlainFile) {
                 const defaultKey = getDefaultDownloadKey();
                 if (!defaultKey) {
-                    closeDownloadPlaceholder(downloadWindow);
                     showToast("Unable to start download.");
                     return;
                 }
-                await handleDownload(defaultKey, fromPreview, downloadWindow);
+                await handleDownload(defaultKey);
                 return;
             }
         }
@@ -691,8 +677,7 @@ const Home = () => {
                             },
                             transferId,
                             downloadSessionId: `client-zip-${Date.now()}`,
-                            password: verifiedPassword,
-                            preOpenedWindow: downloadWindow,
+                            password: verifiedPassword
                         });
                         return true;
                     }
@@ -711,8 +696,7 @@ const Home = () => {
                             },
                             transferId,
                             downloadSessionId: `client-zip-${Date.now()}`,
-                            password: verifiedPassword,
-                            preOpenedWindow: downloadWindow,
+                            password: verifiedPassword
                         });
                         return true;
                     } catch (zipErr) {
@@ -766,8 +750,7 @@ const Home = () => {
                             file,
                             transferId,
                             downloadSessionId,
-                            password: verifiedPassword,
-                            preOpenedWindow: downloadWindow,
+                            password: verifiedPassword
                         });
                         setIsDownloadStarted(true);
                         setIsPollingDownload(false);
@@ -777,24 +760,20 @@ const Home = () => {
                 return false;
             };
 
-            let downloadStarted = await fetchDownload();
-            if (!downloadStarted) {
-                downloadStarted = await new Promise((resolve) => {
+            const isDone = await fetchDownload();
+            if (!isDone) {
+                await new Promise((resolve) => {
                     const intervalId = setInterval(async () => {
                         const finished = await fetchDownload();
                         if (finished) {
                             clearInterval(intervalId);
-                            resolve(true);
+                            resolve();
                         }
                     }, 3000);
                 });
             }
-            if (!downloadStarted) {
-                closeDownloadPlaceholder(downloadWindow);
-            }
         } catch (err) {
             console.error("Download error:", err);
-            closeDownloadPlaceholder(downloadWindow);
             showToast("Download task failed. Please try again.");
             setIsDownloadStarted(false);
             setIsPollingDownload(false);

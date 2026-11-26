@@ -8,11 +8,7 @@ import {
     fetchTransferFileBlob,
     shouldUseBlobDownload,
 } from '../utils/fetchTransferFile';
-import {
-    isSafariLike,
-    navigateDownloadWindow,
-    closeDownloadPlaceholder,
-} from '../utils/safariNativeDownload';
+import { isSafariLike } from '../utils/safariNativeDownload';
 
 function isTransferBackendDownloadUrl(href) {
     try {
@@ -50,6 +46,7 @@ function saveBlobAsDownload(blob, fileName) {
         if (fileName) a.download = fileName;
         document.body.appendChild(a);
         a.click();
+        if (a.parentNode) a.parentNode.removeChild(a);
     } finally {
         setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     }
@@ -71,32 +68,28 @@ function downloadViaHiddenFrame(href) {
 }
 
 /**
- * Safari ignores many cross-origin downloads started from hidden iframes
- * (especially audio/video). Use a top-level tab navigation instead.
+ * Safari: fetch bytes then save via same-origin blob: URL + <a download>.
+ * Avoids new tabs and broken hidden-iframe downloads for audio/video.
  */
-function downloadViaTopLevelNavigation(href, preOpenedWindow) {
-    if (navigateDownloadWindow(preOpenedWindow, href)) {
-        return { success: true, method: 'preopened-window' };
-    }
+async function downloadViaBlobInPage(urls, fileName) {
+    const tried = new Set();
+    for (const candidate of urls) {
+        if (!candidate || tried.has(candidate)) continue;
+        tried.add(candidate);
 
-    const a = document.createElement('a');
-    a.style.display = 'none';
-    a.href = href;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-        if (a.parentNode) a.parentNode.removeChild(a);
-    }, 100);
-    return { success: true, method: 'anchor-blank' };
-}
-
-function downloadNative(href, preOpenedWindow) {
-    if (preOpenedWindow || isSafariLike()) {
-        return downloadViaTopLevelNavigation(href, preOpenedWindow);
+        let fetchUrl = candidate;
+        try {
+            if (isTransferBackendDownloadUrl(candidate)) {
+                const presigned = await resolveStreamPresignedUrl(candidate);
+                if (presigned) fetchUrl = presigned;
+            }
+            const blob = await fetchTransferFileBlob(fetchUrl);
+            if (blob) return saveBlobAsDownload(blob, fileName);
+        } catch (err) {
+            console.warn('[download] Safari blob candidate failed:', err?.message || err);
+        }
     }
-    return downloadViaHiddenFrame(href);
+    return null;
 }
 
 export async function downloadToDisk({
@@ -107,7 +100,8 @@ export async function downloadToDisk({
     objectKey,
     key,
     password,
-    preOpenedWindow = null,
+    /** Optional CORS-friendly URL (e.g. CDN) preferred for Safari blob fetch. */
+    corsUrl = null,
 }) {
     const href = prepareDownloadNavigateUrl(url, {
         transferId,
@@ -115,48 +109,51 @@ export async function downloadToDisk({
         key,
         password,
     });
-    if (!href) {
-        closeDownloadPlaceholder(preOpenedWindow);
-        throw new Error('No download URL available');
-    }
+    if (!href) throw new Error('No download URL available');
 
     const absoluteHref = absolutizeTransferApiUrl(href);
+    const absoluteCors = corsUrl ? absolutizeTransferApiUrl(corsUrl) : null;
     const isBackendUrl = isTransferBackendDownloadUrl(absoluteHref);
 
-    let nativeUrl = absoluteHref;
-    try {
-        if (isBackendUrl) {
-            // Safari: navigate the gesture-backed tab to the stream URL and let
-            // the browser follow the 302 — more reliable than resolving Location
-            // via fetch then loading R2 in an iframe.
-            if (!(preOpenedWindow || isSafariLike())) {
-                const presigned = await resolveStreamPresignedUrl(absoluteHref);
-                if (presigned) nativeUrl = presigned;
-            }
-        }
-
-        const useNative =
-            isPresignedOrStorageUrl(nativeUrl) ||
-            isBackendUrl ||
-            !shouldUseBlobDownload(fileSize);
-
-        if (useNative) {
-            return downloadNative(nativeUrl, preOpenedWindow);
-        }
-
-        try {
-            const blob = await fetchTransferFileBlob(absoluteHref);
-            if (blob) {
-                closeDownloadPlaceholder(preOpenedWindow);
-                return saveBlobAsDownload(blob, fileName);
-            }
-        } catch (err) {
-            console.warn('[download] blob path failed:', err?.message || err);
-        }
-
-        return downloadNative(nativeUrl, preOpenedWindow);
-    } catch (err) {
-        closeDownloadPlaceholder(preOpenedWindow);
-        throw err;
+    // Safari: stay on the page — blob object URLs honor the download attribute.
+    if (isSafariLike()) {
+        const blobResult = await downloadViaBlobInPage(
+            [
+                // CDN often has Access-Control-Allow-Origin: * (best for Safari fetch)
+                absoluteCors && isUnreliableDirectDownloadUrl(absoluteCors)
+                    ? absoluteCors
+                    : null,
+                absoluteCors,
+                absoluteHref,
+                absolutizeTransferApiUrl(url),
+            ].filter(Boolean),
+            fileName
+        );
+        if (blobResult) return blobResult;
+        console.warn('[download] Safari blob path exhausted; falling back to iframe');
     }
+
+    let nativeUrl = absoluteHref;
+    if (isBackendUrl) {
+        const presigned = await resolveStreamPresignedUrl(absoluteHref);
+        if (presigned) nativeUrl = presigned;
+    }
+
+    const useNative =
+        isPresignedOrStorageUrl(nativeUrl) ||
+        isBackendUrl ||
+        !shouldUseBlobDownload(fileSize);
+
+    if (useNative) {
+        return downloadViaHiddenFrame(nativeUrl);
+    }
+
+    try {
+        const blob = await fetchTransferFileBlob(absoluteHref);
+        if (blob) return saveBlobAsDownload(blob, fileName);
+    } catch (err) {
+        console.warn('[download] blob path failed:', err?.message || err);
+    }
+
+    return downloadViaHiddenFrame(nativeUrl);
 }

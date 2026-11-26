@@ -20,16 +20,28 @@ export async function streamDownloadToDisk({
 }) {
   console.log("streamDownloadToDisk: Triggering native browser download for", fileName);
 
+  // Safari: fetch into a blob so we can use same-origin object URL + download attr (no new tab).
+  if (isSafariLike()) {
+    const res = await fetch(url, { credentials: 'omit', mode: 'cors', signal });
+    if (!res.ok) throw new Error(`Download failed (${res.status})`);
+    const blob = await res.blob();
+    triggerBrowserDownload(blob, fileName);
+    if (onProgress) {
+      onProgress({
+        downloadedBytes: 100,
+        totalBytes: 100,
+        progress: 1,
+        speedBytesPerSecond: 0
+      });
+    }
+    return { success: true, method: 'fetch-blob' };
+  }
+
   const a = document.createElement('a');
   a.style.display = 'none';
   a.href = url;
-  // Cross-origin `download` is ignored in Safari; open a top-level tab instead
-  // so Content-Disposition: attachment can trigger a real save.
-  if (isSafariLike()) {
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-  } else if (fileName) {
-    a.download = fileName;
+  if (fileName) {
+      a.download = fileName;
   }
   document.body.appendChild(a);
   a.click();
@@ -52,6 +64,6 @@ export async function streamDownloadToDisk({
 
   return {
     success: true,
-    method: isSafariLike() ? 'anchor-blank' : 'native-browser'
+    method: 'native-browser'
   };
 }
