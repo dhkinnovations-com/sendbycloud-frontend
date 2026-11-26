@@ -96,7 +96,7 @@ export const BLOG_ARTICLE_FILES_SEO = {
   ogTitle: 'How to Send Files Too Large for Email | SendByCloud',
   ogType: 'article',
   publishedTime: BLOG_PUBLISHED_DATE,
-  modifiedTime: '2026-10-08',
+  modifiedTime: '2026-11-26',
   ...shareImageMeta(BLOG_IMAGE_FILES_TOO_LARGE),
   structuredData: [
     buildBlogPostingJsonLd({
@@ -104,7 +104,7 @@ export const BLOG_ARTICLE_FILES_SEO = {
       metaDescription: FILES_ARTICLE_DESCRIPTION,
       canonical: `${SITE_ORIGIN}/blog/how-to-send-files-too-large-for-email`,
       shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.filesTooLarge,
-      dateModified: '2026-10-08',
+      dateModified: '2026-11-26',
     }),
     {
       '@context': 'https://schema.org',
@@ -129,7 +129,7 @@ export const BLOG_ARTICLE_VIDEOS_SEO = {
   ogTitle: 'How to Send Large Videos Without Losing Quality | SendByCloud',
   ogType: 'article',
   publishedTime: BLOG_PUBLISHED_DATE,
-  modifiedTime: '2026-10-08',
+  modifiedTime: '2026-11-26',
   ...shareImageMeta(BLOG_IMAGE_LARGE_VIDEOS),
   structuredData: [
     buildBlogPostingJsonLd({
@@ -137,7 +137,7 @@ export const BLOG_ARTICLE_VIDEOS_SEO = {
       metaDescription: VIDEOS_ARTICLE_DESCRIPTION,
       canonical: `${SITE_ORIGIN}/blog/how-to-send-large-videos-without-losing-quality`,
       shareImageUrl: APPROVED_BLOG_SOCIAL_IMAGES.largeVideos,
-      dateModified: '2026-10-08',
+      dateModified: '2026-11-26',
     }),
     {
       '@context': 'https://schema.org',

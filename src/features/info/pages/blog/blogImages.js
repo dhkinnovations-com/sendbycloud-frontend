@@ -1,7 +1,6 @@
 import { SITE_ORIGIN } from './blogShared.js';
 
 const SOCIAL = {
-  // Always the light/white blog social art for OG + Twitter cards
   index: `${SITE_ORIGIN}/assets/social/sendbycloud-blog-social-1200x630-light.png`,
   files: `${SITE_ORIGIN}/assets/social/send-files-too-large-for-email-social-1200x630-light.png`,
   videos: `${SITE_ORIGIN}/assets/social/send-large-videos-without-losing-quality-social-1200x630-light.png`,
@@ -10,13 +9,12 @@ const SOCIAL = {
   vsVimeo: `${SITE_ORIGIN}/assets/social/sendbycloud-vs-vimeo-social-1200x630-light.png`,
 };
 
-/** Responsive WebP stems (see /public/assets/blog/{light|dark}/). */
-/** Blog heroes/cards always use the light artwork in both themes (`forceLight`). */
+
 export const BLOG_IMAGE_FILES_TOO_LARGE = {
   lightBase: 'send-files-too-large-for-email',
   darkBase: 'send-files-too-large-for-email-dark',
   forceLight: true,
-  alt: 'Send large files that are too large for email using a secure SendByCloud link',
+  alt: 'How to send files too large for email — share via a secure SendByCloud link instead of attachments',
   socialOgUrl: SOCIAL.files,
   socialOgAlt: 'How to send files too large for email with SendByCloud',
   socialWidth: 1200,
@@ -27,7 +25,7 @@ export const BLOG_IMAGE_LARGE_VIDEOS = {
   lightBase: 'send-large-videos-without-losing-quality',
   darkBase: 'send-large-videos-without-losing-quality-dark',
   forceLight: true,
-  alt: 'Send and preview large videos without losing original video quality',
+  alt: 'Desk checklist for sending large videos in original quality with secure access',
   socialOgUrl: SOCIAL.videos,
   socialOgAlt: 'How to send large videos without losing quality with SendByCloud',
   socialWidth: 1200,

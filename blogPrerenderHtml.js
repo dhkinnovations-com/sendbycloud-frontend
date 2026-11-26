@@ -26,11 +26,11 @@ const THUMB_BY_SLUG = {
   },
   'how-to-send-files-too-large-for-email': {
     src: '/assets/blog/light/send-files-too-large-for-email-800.webp',
-    alt: 'Send large files that are too large for email using a secure SendByCloud link',
+    alt: 'How to send files too large for email — share via a secure SendByCloud link instead of attachments',
   },
   'how-to-send-large-videos-without-losing-quality': {
     src: '/assets/blog/light/send-large-videos-without-losing-quality-800.webp',
-    alt: 'Send and preview large videos without losing original video quality',
+    alt: 'Desk checklist for sending large videos in original quality with secure access',
   },
 };
 
@@ -105,7 +105,7 @@ export function getBlogArticleFilesHtml() {
 
       <figure class="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto mb-12 md:mb-16">
         <div class="aspect-video w-full overflow-hidden rounded-[28px] border border-slate-200 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
-          <img src="/assets/blog/light/send-files-too-large-for-email-1200.webp" srcset="/assets/blog/light/send-files-too-large-for-email-480.webp 480w, /assets/blog/light/send-files-too-large-for-email-800.webp 800w, /assets/blog/light/send-files-too-large-for-email-1200.webp 1200w, /assets/blog/light/send-files-too-large-for-email.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain block" alt="Send large files that are too large for email using a secure SendByCloud link" fetchpriority="high" decoding="async">
+          <img src="/assets/blog/light/send-files-too-large-for-email-1200.webp" srcset="/assets/blog/light/send-files-too-large-for-email-480.webp 480w, /assets/blog/light/send-files-too-large-for-email-800.webp 800w, /assets/blog/light/send-files-too-large-for-email-1200.webp 1200w, /assets/blog/light/send-files-too-large-for-email.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain block" alt="How to send files too large for email — share via a secure SendByCloud link instead of attachments" fetchpriority="high" decoding="async">
         </div>
       </figure>
 
@@ -187,7 +187,7 @@ export function getBlogArticleVideosHtml() {
 
       <figure class="relative z-10 w-[min(calc(100%-40px),1160px)] mx-auto mb-12 md:mb-16">
         <div class="aspect-video w-full overflow-hidden rounded-[28px] border border-slate-200 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
-          <img src="/assets/blog/light/send-large-videos-without-losing-quality-1200.webp" srcset="/assets/blog/light/send-large-videos-without-losing-quality-480.webp 480w, /assets/blog/light/send-large-videos-without-losing-quality-800.webp 800w, /assets/blog/light/send-large-videos-without-losing-quality-1200.webp 1200w, /assets/blog/light/send-large-videos-without-losing-quality.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain block" alt="Send and preview large videos without losing original video quality" fetchpriority="high" decoding="async">
+          <img src="/assets/blog/light/send-large-videos-without-losing-quality-1200.webp" srcset="/assets/blog/light/send-large-videos-without-losing-quality-480.webp 480w, /assets/blog/light/send-large-videos-without-losing-quality-800.webp 800w, /assets/blog/light/send-large-videos-without-losing-quality-1200.webp 1200w, /assets/blog/light/send-large-videos-without-losing-quality.webp 1672w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1160px" width="1672" height="941" class="w-full h-full max-h-full object-contain block" alt="Desk checklist for sending large videos in original quality with secure access" fetchpriority="high" decoding="async">
         </div>
       </figure>
 
