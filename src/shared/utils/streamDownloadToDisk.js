@@ -1,4 +1,6 @@
 /* eslint-disable */
+import { isSafariLike } from './safariNativeDownload';
+
 export const triggerBrowserDownload = (blob, fileName) => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -21,8 +23,13 @@ export async function streamDownloadToDisk({
   const a = document.createElement('a');
   a.style.display = 'none';
   a.href = url;
-  if (fileName) {
-      a.download = fileName;
+  // Cross-origin `download` is ignored in Safari; open a top-level tab instead
+  // so Content-Disposition: attachment can trigger a real save.
+  if (isSafariLike()) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  } else if (fileName) {
+    a.download = fileName;
   }
   document.body.appendChild(a);
   a.click();
@@ -45,6 +52,6 @@ export async function streamDownloadToDisk({
 
   return {
     success: true,
-    method: 'native-browser'
+    method: isSafariLike() ? 'anchor-blank' : 'native-browser'
   };
 }
