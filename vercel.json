@@ -138,12 +138,8 @@
       "destination": "/blog.html"
     },
     {
-      "source": "/blog/how-to-send-files-too-large-for-email",
-      "destination": "/blog/how-to-send-files-too-large-for-email.html"
-    },
-    {
-      "source": "/blog/how-to-send-large-videos-without-losing-quality",
-      "destination": "/blog/how-to-send-large-videos-without-losing-quality.html"
+      "source": "/blog/:slug",
+      "destination": "/blog/:slug.html"
     },
     {
       "source": "/authors/sendbycloud-team",
