@@ -17,6 +17,7 @@ import {
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { baseApi } from '../../../app/baseApi';
 import { trackFunnelEvent, FUNNEL_EVENTS } from '../../../shared/utils/funnelAnalytics';
+import { extractAudioPeaks } from '../../../shared/utils/extractAudioPeaks';
 
 
 const generateShortId = (length = 8) => {
@@ -329,50 +330,17 @@ export const useFileTransfer = ({
             activeChunkSize = requiredChunkSize;
         }
 
-        // Background audio peak extraction
+        // Background audio peak extraction (WAV uses low-memory File.slice sampling)
         const audioPeaksPromise = (async () => {
-            if (!file.type || !file.type.startsWith('audio/')) return null;
+            const isAudio = (file.type && file.type.startsWith('audio/')) || /\.(mp3|wav|flac|m4a|aac|ogg|opus|wma)$/i.test(file.name || '');
+            if (!isAudio) return null;
             try {
-                const buf = await file.arrayBuffer();
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (!Ctx) return null;
-                const ctx = new Ctx();
-                const audioBuffer = await ctx.decodeAudioData(buf);
-                await ctx.close();
-
-                const channelData = audioBuffer.getChannelData(0);
-                const NUM_PEAKS = 800;
-                const block = Math.floor(channelData.length / NUM_PEAKS) || 1;
-                let maxVal = 0;
-                const raw = Array.from({ length: NUM_PEAKS }, (_, i) => {
-                    let sum = 0;
-                    for (let j = 0; j < block && (i * block + j) < channelData.length; j++) {
-                        const val = channelData[i * block + j];
-                        sum += Math.abs(val);
-                        if (Math.abs(val) > maxVal) maxVal = Math.abs(val);
-                    }
-                    return sum / block;
+                return await extractAudioPeaks({
+                    file,
+                    size: file.size,
+                    name: file.name,
+                    type: file.type,
                 });
-                const mx = Math.max(...raw) || 1;
-                const peaks = raw.map(p => Math.max(2, Math.min(98, Math.pow(p / mx, 0.85) * 98)));
-
-                let peaksR = peaks;
-                if (audioBuffer.numberOfChannels >= 2) {
-                    const channelDataR = audioBuffer.getChannelData(1);
-                    let maxValR = 0;
-                    const rawR = Array.from({ length: NUM_PEAKS }, (_, i) => {
-                        let sum = 0;
-                        for (let j = 0; j < block && (i * block + j) < channelDataR.length; j++) {
-                            const val = channelDataR[i * block + j];
-                            sum += Math.abs(val);
-                            if (Math.abs(val) > maxValR) maxValR = Math.abs(val);
-                        }
-                        return sum / block;
-                    });
-                    const mxR = Math.max(...rawR) || 1;
-                    peaksR = rawR.map(p => Math.max(2, Math.min(98, Math.pow(p / mxR, 0.85) * 98)));
-                }
-                return { peaks, peaksR };
             } catch (e) {
                 console.error('[AudioPeaks] Extraction error:', e);
                 return null;

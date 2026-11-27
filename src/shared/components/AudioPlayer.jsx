@@ -1,6 +1,7 @@
 /* eslint-disable */
 import React, { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Minimize2 } from 'lucide-react';
+import { extractAudioPeaks, NUM_PEAKS } from '../utils/extractAudioPeaks';
 
 
 const SkipBack15Icon = ({ className = '' }) => (
@@ -20,23 +21,12 @@ const SkipForward15Icon = ({ className = '' }) => (
 );
 
 
-const NUM_PEAKS = 800;
 const ACCENT = '#f59e0b';
 const ACCENT_DIM = '#78350f';
 const ACCENT_PLAYED_MID = '#d97706';
 
-const generatePeaks = (seed) => {
-    let h = 0;
-    const s = String(seed || 'default');
-    for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
-    return Array.from({ length: NUM_PEAKS }, (_, i) => {
-        const noise = Math.abs(Math.sin(h * i * 1.34) * 0.8 + Math.cos(h * i * 2.7) * 0.2);
-        const raw = Math.abs(Math.sin(h + i * 0.18) * 0.55 + Math.cos(h + i * 0.08) * 0.3 + Math.sin(h + i * 0.35) * 0.15);
-        const env = Math.sin((i / NUM_PEAKS) * Math.PI);
-        const combined = (raw * 0.4 + noise * 0.6);
-        return Math.max(8, Math.min(95, (combined * 0.8 + 0.2) * env * 95));
-    });
-};
+/** Quiet placeholder — never a fake “sine hill” that looks like real audio */
+const emptyPeaks = () => Array.from({ length: NUM_PEAKS }, () => 2);
 
 
 const stableUrl = (url) => {
@@ -47,7 +37,7 @@ const cacheKey = (url) => {
     let h = 0;
     const s = stableUrl(url);
     for (let i = 0; i < s.length; i++) h = s.charCodeAt(i) + ((h << 5) - h);
-    return `sbc_peaks_v7_${h >>> 0}`;
+    return `sbc_peaks_v8_${h >>> 0}`;
 };
 
 const PEAKS_TTL_MS = 30 * 24 * 60 * 60 * 1000; 
@@ -69,7 +59,7 @@ const readPeaksCache = (url) => {
 const writePeaksCache = (url, l, r) => {
     try {
         // Evict oldest entries if we're at the limit
-        const allKeys = Object.keys(localStorage).filter(k => k.startsWith('sbc_peaks_v7_'));
+        const allKeys = Object.keys(localStorage).filter(k => k.startsWith('sbc_peaks_v8_') || k.startsWith('sbc_peaks_v7_'));
         if (allKeys.length >= MAX_PEAKS_ENTRIES) {
             const entries = allKeys.map(k => {
                 try { return { k, ts: JSON.parse(localStorage.getItem(k))?.ts || 0 }; } catch (_) { return { k, ts: 0 }; }
@@ -241,28 +231,27 @@ const AudioPlayer = ({ src, title, size, file }) => {
             return;
         }
 
-        const isFlat = (arr) => {
+        const peaksAreFlat = (arr) => {
             if (!arr || arr.length < 10) return true;
             const min = Math.min(...arr);
             const closeToMinCount = arr.filter(v => v <= min + 1).length;
-            const percentMin = closeToMinCount / arr.length;
-            return percentMin > 0.95;
+            return (closeToMinCount / arr.length) > 0.95;
         };
 
         console.log('[AudioPlayer] file.peaks:', file?.peaks?.length, '| file.peaksR:', file?.peaksR?.length,
-            '| isFlat(peaks):', file?.peaks ? isFlat(file.peaks) : 'no peaks',
+            '| isFlat(peaks):', file?.peaks ? peaksAreFlat(file.peaks) : 'no peaks',
             '| file.size:', file?.size);
 
         let hasPeaks = false;
-        if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) {
+        if (file?.peaks && file.peaks.length === NUM_PEAKS && !peaksAreFlat(file.peaks)) {
             setPeaks(file.peaks);
-            setPeaksR((file.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) ? file.peaksR : file.peaks);
+            setPeaksR((file.peaksR && file.peaksR.length === NUM_PEAKS && !peaksAreFlat(file.peaksR)) ? file.peaksR : file.peaks);
             hasPeaks = true;
         } else {
             const cached = readPeaksCache(src);
-            if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS && !isFlat(cached.l)) {
+            if (cached && Array.isArray(cached.l) && cached.l.length === NUM_PEAKS && !peaksAreFlat(cached.l)) {
                 setPeaks(cached.l);
-                setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS && !isFlat(cached.r) ? cached.r : cached.l);
+                setPeaksR(Array.isArray(cached.r) && cached.r.length === NUM_PEAKS && !peaksAreFlat(cached.r) ? cached.r : cached.l);
                 hasPeaks = true;
             }
         }
@@ -274,100 +263,61 @@ const AudioPlayer = ({ src, title, size, file }) => {
         const controller = new AbortController();
 
         if (!hasPeaks) {
-            const MAX_DECODE_BYTES = 20 * 1024 * 1024; 
-            const fileSizeBytes = file?.size || size || 0;
-
-            if (fileSizeBytes > MAX_DECODE_BYTES) {
-                const fallbackWave = generatePeaks(src || title || 'audio');
-                setPeaks(fallbackWave);
-                setPeaksR(fallbackWave);
-                setIsDecoding(false);
-            } else {
-                setIsDecoding(true);
-                const decode = async () => {
-                    try {
-                        if (!fileSizeBytes) {
-                            try {
-                                const head = await fetch(src, { method: 'HEAD', signal: controller.signal });
-                                const cl = parseInt(head.headers.get('Content-Length') || '0', 10);
-                                if (cl > MAX_DECODE_BYTES) {
-                                    throw new Error(`File too large for browser decode (${(cl / 1024 / 1024).toFixed(0)} MB)`);
-                                }
-                            } catch (headErr) {
-                                if (headErr.name === 'AbortError') return;
-                                if (headErr.message.includes('too large')) throw headErr;
-                            }
-                        }
-
-                        const response = await fetch(src, { signal: controller.signal });
-                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                        const arrayBuffer = await response.arrayBuffer();
-                        if (controller.signal.aborted) return;
-
-                        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                        const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
-                        audioContext.close();
-                        if (controller.signal.aborted) return;
-
-                        const getPeaks = (channel) => {
-                            const data = audioBuffer.getChannelData(channel);
-                            const step = Math.floor(data.length / NUM_PEAKS) || 1;
-                            const amp = new Float32Array(NUM_PEAKS);
-                            for (let i = 0; i < NUM_PEAKS; i++) {
-                                let max = 0;
-                                for (let j = 0; j < step; j++) {
-                                    const val = Math.abs(data[i * step + j]);
-                                    if (val > max) max = val;
-                                }
-                                amp[i] = max * 100;
-                            }
-                            return Array.from(amp);
-                        };
-
-                        const l = getPeaks(0);
-                        const r = audioBuffer.numberOfChannels > 1 ? getPeaks(1) : l;
-
-                        if (!controller.signal.aborted) {
-                            setPeaks(l);
-                            setPeaksR(r);
-                            writePeaksCache(src, l, r);
-                        }
-                    } catch (e) {
-                        if (e.name === 'AbortError') return;
-                        console.warn('[AudioPlayer] Web Audio decode skipped/failed:', e.message);
-                        const fallbackWave = generatePeaks(src || title || 'audio');
-                        if (!controller.signal.aborted) {
-                            setPeaks(fallbackWave);
-                            setPeaksR(fallbackWave);
-                        }
-                    } finally {
-                        if (!controller.signal.aborted) setIsDecoding(false);
+            setIsDecoding(true);
+            (async () => {
+                try {
+                    const result = await extractAudioPeaks({
+                        url: src,
+                        size: file?.size || size || 0,
+                        name: file?.name || file?.fileName || title || '',
+                        type: file?.type || file?.contentType || '',
+                        file: file?.originalFile instanceof File ? file.originalFile : undefined,
+                        signal: controller.signal,
+                    });
+                    if (controller.signal.aborted) return;
+                    if (result?.peaks?.length === NUM_PEAKS) {
+                        setPeaks(result.peaks);
+                        setPeaksR(result.peaksR?.length === NUM_PEAKS ? result.peaksR : result.peaks);
+                        writePeaksCache(src, result.peaks, result.peaksR || result.peaks);
+                    } else {
+                        // Prefer empty/quiet bars over a fake sine-shaped waveform
+                        setPeaks(emptyPeaks());
+                        setPeaksR(emptyPeaks());
                     }
-                };
-                decode();
-            }
+                } catch (e) {
+                    if (e?.name === 'AbortError') return;
+                    console.warn('[AudioPlayer] Peak extraction failed:', e?.message || e);
+                    if (!controller.signal.aborted) {
+                        setPeaks(emptyPeaks());
+                        setPeaksR(emptyPeaks());
+                    }
+                } finally {
+                    if (!controller.signal.aborted) setIsDecoding(false);
+                }
+            })();
         }
 
         return () => controller.abort();
-    }, [src]);
+        // Re-run when preview source or stored peaks identity changes
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [src, file?.peaks, file?.size, size, title]);
 
-    const fallbackPeaks = React.useMemo(() => generatePeaks(title || src), [title, src]);
-    const fallbackPeaksR = React.useMemo(() => generatePeaks((title || src) + '_R'), [title, src]);
+    const quietPeaks = React.useMemo(() => emptyPeaks(), []);
 
     const waveformPeaks = React.useMemo(() => {
         if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) return file.peaks;
-        if (peaks.length > 0) return peaks;
-        if (isDecoding) return []; 
-        return fallbackPeaks;
-    }, [peaks, fallbackPeaks, file, isDecoding]);
+        if (peaks.length === NUM_PEAKS) return peaks;
+        if (isDecoding) return [];
+        return quietPeaks;
+    }, [peaks, quietPeaks, file, isDecoding]);
 
     const waveformPeaksR = React.useMemo(() => {
         if (file?.peaksR && file.peaksR.length === NUM_PEAKS && !isFlat(file.peaksR)) return file.peaksR;
         if (file?.peaks && file.peaks.length === NUM_PEAKS && !isFlat(file.peaks)) return file.peaks;
-        if (peaksR.length > 0) return peaksR;
-        if (isDecoding) return []; 
-        return fallbackPeaksR;
-    }, [peaksR, fallbackPeaksR, file, isDecoding]);
+        if (peaksR.length === NUM_PEAKS) return peaksR;
+        if (isDecoding) return [];
+        return quietPeaks;
+    }, [peaksR, quietPeaks, file, isDecoding]);
 
     const progress = duration ? currentTime / duration : 0;
 
@@ -524,20 +474,21 @@ const AudioPlayer = ({ src, title, size, file }) => {
         return () => document.removeEventListener('fullscreenchange', handler);
     }, []);
 
-    const renderWave = (peaks, fallbackPeaks, heightPx, progressPct, downloadProgress, isDecoding, vol = 1, muted = false) => {
+    const renderWave = (peaks, heightPx, progressPct, downloadProgress, isDecoding, vol = 1, muted = false) => {
         const totalW = 1000;
         const mid = heightPx / 2;
         const playedX = progressPct * totalW;
         const loadX = (downloadProgress / 100) * totalW;
 
-        const activePeaks = (peaks && peaks.length === NUM_PEAKS) ? peaks : fallbackPeaks;
+        const activePeaks = (peaks && peaks.length === NUM_PEAKS) ? peaks : quietPeaks;
         const n = activePeaks.length;
-        const maxPeak = Math.max(...activePeaks) || 1;
+        // Peaks are normalized to ~2–98; use fixed scale so quiet placeholders stay thin
+        const peakScale = 98;
 
         let pathActual = '';
         for (let i = 0; i < n; i++) {
             const x = (i / (n - 1)) * totalW;
-            const hh = Math.max(2, (activePeaks[i] / maxPeak) * (mid * 0.65));
+            const hh = Math.max(1.5, (activePeaks[i] / peakScale) * (mid * 0.9));
             pathActual += `M${x.toFixed(1)} ${(mid - hh).toFixed(1)} L${x.toFixed(1)} ${(mid + hh).toFixed(1)} `;
         }
 
@@ -659,7 +610,7 @@ const AudioPlayer = ({ src, title, size, file }) => {
                 {visualMode === 'single' ? (
                     /* Single waveform */
                     <div className="relative w-full" style={{ height: isMobile ? '80px' : isMobileLandscape ? '64px' : '140px' }}>
-                        {renderWave(waveformPeaks, fallbackPeaks, isMobile ? 80 : isMobileLandscape ? 64 : 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                        {renderWave(waveformPeaks, isMobile ? 80 : isMobileLandscape ? 64 : 140, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         {isDecoding && (
                             <div className="absolute inset-0 z-20 overflow-hidden rounded-xl flex items-center justify-center" style={{ background: '#0f1014' }}>
                                 {/* Skeleton bars */}
@@ -707,11 +658,11 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     <div className="flex flex-col relative">
                         <div className="relative" style={{ height: isMobile ? '40px' : isMobileLandscape ? '36px' : '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">L</span>
-                            {renderWave(waveformPeaks, fallbackPeaks, isMobile ? 40 : isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                            {renderWave(waveformPeaks, isMobile ? 40 : isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
                         <div className="relative border-t border-white/[0.05]" style={{ height: isMobile ? '40px' : isMobileLandscape ? '36px' : '72px' }}>
                             <span className="absolute top-1 left-2 text-[9px] font-bold text-zinc-500 z-10 pointer-events-none">R</span>
-                            {renderWave(waveformPeaksR, fallbackPeaksR, isMobile ? 40 : isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
+                            {renderWave(waveformPeaksR, isMobile ? 40 : isMobileLandscape ? 36 : 72, progress, downloadProgress, isDecoding || isLoadingMemory, volume, isMuted)}
                         </div>
                         {isDecoding && (
                             <div className="absolute inset-0 z-20 overflow-hidden rounded-xl flex items-center justify-center" style={{ background: '#0f1014' }}>
