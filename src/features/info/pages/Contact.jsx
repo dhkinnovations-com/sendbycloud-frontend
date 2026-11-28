@@ -190,14 +190,14 @@ const Contact = () => {
                                 whileHover={status !== 'loading' ? { scale: 1.01 } : {}}
                                 whileTap={status !== 'loading' ? { scale: 0.99 } : {}}
                                 disabled={status === 'loading'}
-                                className="flex items-center justify-center gap-2.5 mt-2 w-full h-[56px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-white dark:hover:bg-zinc-100 dark:text-black text-white rounded-2xl font-bold text-[15px] transition-all duration-300 shadow-md shadow-[#2e3d8e]/10 dark:shadow-none group disabled:opacity-70 disabled:cursor-not-allowed"
+                                className="flex items-center justify-center gap-2.5 mt-2 w-full h-[56px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] text-white rounded-2xl font-bold text-[15px] transition-all duration-300 shadow-md shadow-[#2e3d8e]/10 group disabled:opacity-70 disabled:cursor-not-allowed"
                             >
                                 {status === 'loading' ? (
-                                    <div className="w-5 h-5 border-2 border-white/30 dark:border-black/30 border-t-white dark:border-t-black rounded-full animate-spin" />
+                                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                                 ) : (
                                     <>
                                         Send message
-                                        <Send className="w-4 h-4 text-white dark:text-black group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                                        <Send className="w-4 h-4 text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                                     </>
                                 )}
                             </motion.button>
