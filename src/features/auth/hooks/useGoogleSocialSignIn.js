@@ -31,9 +31,7 @@ function pickSessionToken(userData) {
     return normalizeAuthToken(userData?.token || userData?.user?.token || '');
 }
 
-/**
- * Shared Google sign-in: Firebase (popup or One Tap credential) → backend signupwithgoogle.
- */
+
 export function useGoogleSocialSignIn() {
     const dispatch = useDispatch();
     const navigate = useNavigate();

@@ -32,9 +32,16 @@ const AuthProfileBootstrap = () => {
     const { data: whoamiData } = useWhoamiQuery(undefined, { skip: !shouldSyncProfile });
 
     useEffect(() => {
-        if (whoamiData?.user) {
-            syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
-        }
+        if (!whoamiData?.user) return;
+        // Always trust server profile over stale Redux/localStorage from another session.
+        dispatch(
+            updateCurrentUser({
+                ...whoamiData.user,
+                email: whoamiData.user.email,
+                name: whoamiData.user.name,
+            }),
+        );
+        syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
     }, [whoamiData, dispatch]);
 
     return null;
