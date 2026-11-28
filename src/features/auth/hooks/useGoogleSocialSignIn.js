@@ -9,7 +9,8 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { baseApi } from '../../../app/baseApi';
-import { setCredentials } from '../../../store/authSlice';
+import { logOut, setCredentials } from '../../../store/authSlice';
+import { persistor } from '../../../store/store';
 import {
     useSignInWithGoogleMutation,
     useUpdateProfilePictureMutation,
@@ -17,6 +18,7 @@ import {
 import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
 import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
+import { clearExternalAuthSessions, normalizeAuthToken } from '../utils/authSession';
 
 async function ensureFreshGooglePopupSession() {
     try {
@@ -24,6 +26,18 @@ async function ensureFreshGooglePopupSession() {
     } catch {
         // ignore
     }
+}
+
+function pickSessionUser(userData) {
+    if (userData?.user && typeof userData.user === 'object') return userData.user;
+    if (userData && typeof userData === 'object' && (userData._id || userData.id || userData.email)) {
+        return userData;
+    }
+    return null;
+}
+
+function pickSessionToken(userData) {
+    return normalizeAuthToken(userData?.token || userData?.user?.token || '');
 }
 
 /**
@@ -37,10 +51,41 @@ export function useGoogleSocialSignIn() {
 
     const completeSession = useCallback(
         async (userData, firebaseUser = null) => {
-            const token = userData?.token || userData?.user?.token;
-            if (token) window.localStorage.setItem('token', token);
+            const token = pickSessionToken(userData);
+            const apiUser = pickSessionUser(userData);
 
-            const apiUser = userData?.user || userData || {};
+            if (!token || !apiUser) {
+                throw new Error('Login succeeded but no session token was returned');
+            }
+
+            const firebaseEmail = String(firebaseUser?.email || '').trim().toLowerCase();
+            const apiEmail = String(apiUser?.email || '').trim().toLowerCase();
+            if (firebaseEmail && apiEmail && firebaseEmail !== apiEmail) {
+                throw new Error(
+                    `Account mismatch: Google (${firebaseEmail}) vs SendByCloud (${apiEmail})`,
+                );
+            }
+
+            // Drop any previous JWT/profile before writing the new session.
+            // Stale tokens were causing "new email in UI, old uploads from API".
+            try {
+                window.localStorage.removeItem('token');
+                window.localStorage.removeItem('name');
+                window.localStorage.removeItem('profileImage');
+                window.localStorage.removeItem('profilePicture');
+                window.localStorage.removeItem('senderEmail');
+            } catch {
+                // ignore
+            }
+
+            dispatch(logOut());
+            dispatch(baseApi.util.resetApiState());
+            try {
+                await persistor.purge();
+            } catch {
+                // ignore
+            }
+
             const name =
                 apiUser?.name ||
                 userData?.name ||
@@ -52,19 +97,26 @@ export function useGoogleSocialSignIn() {
                 apiUser?.profileImage ||
                 '';
 
-            dispatch(baseApi.util.resetApiState());
+            window.localStorage.setItem('token', token);
             dispatch(
                 setCredentials({
                     token,
                     user: {
                         ...apiUser,
                         name,
+                        email: apiUser.email || firebaseUser?.email || '',
                         ...(profileImage
                             ? { profileImage, profilePicture: profileImage }
                             : {}),
                     },
                 }),
             );
+
+            try {
+                await persistor.flush();
+            } catch {
+                // ignore
+            }
 
             markLoggedInClient();
             syncUserProfileToClient(
@@ -95,7 +147,7 @@ export function useGoogleSocialSignIn() {
 
     const finalizeFirebaseUser = useCallback(
         async (firebaseUser, extraBody = {}) => {
-            const idToken = await firebaseUser.getIdToken();
+            const idToken = await firebaseUser.getIdToken(true);
             const photoURL =
                 firebaseUser.photoURL ||
                 firebaseUser.providerData?.[0]?.photoURL ||
@@ -131,6 +183,7 @@ export function useGoogleSocialSignIn() {
 
     const signInWithGoogleCredential = useCallback(
         async (googleJwt, extraBody = {}) => {
+            await clearExternalAuthSessions();
             const credential = GoogleAuthProvider.credential(googleJwt);
             const result = await signInWithCredential(auth, credential);
             if (!result.user) {
@@ -142,6 +195,7 @@ export function useGoogleSocialSignIn() {
     );
 
     const signInWithGooglePopup = useCallback(async () => {
+        await clearExternalAuthSessions();
         await ensureFreshGooglePopupSession();
         const result = await signInWithPopup(auth, googleProvider);
         if (!result.user) {

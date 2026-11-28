@@ -25,6 +25,7 @@ import {
     KeyRound
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { RestrictedDownload } from '../../../shared/components/icons/RestrictedDownload';
 
 import { PreviewModal } from '../../../shared/components/PreviewModal';
@@ -42,6 +43,7 @@ import {
     useSettingsApiQuery
 } from '../../auth/api/auth';
 import { useCancelImportJobMutation } from '../../home/api/homeApi';
+import { selectCurrentUser } from '../../../store/authSlice';
 import { BASE_URL } from '../../../app/constant';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import googleDrivePng from '../../../assets/google-drive.png';
@@ -49,6 +51,8 @@ import UploadsTabSkeleton, { StorageQuotaSkeleton } from './UploadsTabSkeleton';
 
 const UploadsTab = () => {
     const navigate = useNavigate();
+    const currentUser = useSelector(selectCurrentUser);
+    const currentUserId = String(currentUser?._id || currentUser?.id || '');
     const [selectedUpload, setSelectedUpload] = useState(null);
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -69,8 +73,10 @@ const UploadsTab = () => {
     const { data: uploadsData, isLoading, isFetching, isError } = useAllUploadsQuery({
         search: appliedSearch,
         page,
-        limit
+        limit,
+        userId: currentUserId,
     }, {
+        skip: !currentUserId,
         pollingInterval: isPolling ? 3000 : 0
     });
     const { data: storageData } = useUserStorageQuery();
