@@ -18,6 +18,11 @@ export function markLoggedInClient() {
 export function clearLoggedInClient() {
     if (typeof window !== 'undefined') {
         window.localStorage.removeItem(SBC_LOGGED_IN_KEY);
+        window.localStorage.removeItem('token');
+        window.localStorage.removeItem('name');
+        window.localStorage.removeItem('profileImage');
+        window.localStorage.removeItem('profilePicture');
+        window.localStorage.removeItem('senderEmail');
         delete window.document.documentElement.dataset.sbcAuth;
         window.document.documentElement.classList.remove('sbc-has-session');
         delete window.document.documentElement.dataset.sbcReactReady;

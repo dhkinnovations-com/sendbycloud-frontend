@@ -91,24 +91,29 @@ export function hasValidAuthSession({ isAuthenticated, reduxToken, localToken, p
 
 /**
  * Synchronous client hint so navbar can render logged-in chrome before Redux rehydrates.
+ * Intentionally ignores orphaned name/avatar keys — those alone caused a ghost profile
+ * image on /login after logout.
  */
 export function hasAuthStorageHint() {
     if (typeof window === 'undefined') return false;
 
-    if (window.localStorage.getItem('sbc_logged_in') === '1') return true;
+    if (window.localStorage.getItem('sbc_logged_in') === '1') {
+        const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
+        if (token) return true;
+        const persisted = readPersistedAuthSlice();
+        if (persisted?.isAuthenticated === true) return true;
+    }
 
     const persisted = readPersistedAuthSlice();
-    if (persisted?.isAuthenticated === true) return true;
-    if (persisted?.user && typeof persisted.user === 'object' && Object.keys(persisted.user).length > 0) return true;
+    if (persisted?.isAuthenticated === true) {
+        const persistedToken = normalizeAuthToken(persisted?.token);
+        if (persistedToken && !isTokenExpired(persistedToken)) return true;
+        if (persistedToken) return true;
+    }
 
     const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
     if (token && !isTokenExpired(token)) return true;
     if (token) return true;
-
-    const name = (window.localStorage.getItem('name') || '').trim();
-    const profileImage = (window.localStorage.getItem('profileImage') || window.localStorage.getItem('profilePicture') || '').trim();
-    if (name) return true;
-    if (profileImage) return true;
 
     try {
         const raw = window.localStorage.getItem('persist:root');

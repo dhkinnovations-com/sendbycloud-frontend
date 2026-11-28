@@ -129,13 +129,25 @@ const Navbar = ({ onMenuToggle }) => {
     const storageHint = hasAuthStorageHint();
 
     const sessionActive = Boolean(storageHint || hasSession || isAuthenticated);
+    const onAuthPage = [
+        '/login',
+        '/register',
+        '/verify-email',
+        '/forgot-password',
+        '/reset-password',
+    ].includes(location.pathname);
 
     /**
      * Guest chrome only after persist rehydrate confirms there is no session.
-     * If storage hints a session, never show Sign in / public marketing nav on refresh.
+     * On auth pages, never show the avatar capsule unless Redux says authenticated —
+     * leftover profileImage keys used to keep the ghost avatar after logout.
      */
-    const showGuestAuth = Boolean(authResolved && !sessionActive);
-    const showUserCapsule = sessionActive || !authResolved;
+    const showGuestAuth = Boolean(
+        onAuthPage ? !isAuthenticated : (authResolved && !sessionActive),
+    );
+    const showUserCapsule = onAuthPage
+        ? Boolean(isAuthenticated)
+        : Boolean(sessionActive || !authResolved);
     const showMarketingNav = !showUserCapsule;
 
     useLayoutEffect(() => {
@@ -144,10 +156,13 @@ const Navbar = ({ onMenuToggle }) => {
     }, []);
 
     useEffect(() => {
-        if (storageHint || hasSession) {
+        if (isAuthenticated && (storageHint || hasSession)) {
             markLoggedInClient();
         }
-    }, [storageHint, hasSession]);
+        if (!isAuthenticated && onAuthPage) {
+            clearLoggedInClient();
+        }
+    }, [storageHint, hasSession, isAuthenticated, onAuthPage]);
 
     const getProfileImageUrl = () => {
         const cached = readCachedProfileImageUrl();
@@ -206,14 +221,13 @@ const Navbar = ({ onMenuToggle }) => {
         );
 
     useEffect(() => {
-        if (profileImageUrl && typeof window !== 'undefined') {
-            const currentStored = window.localStorage.getItem('profileImage');
-            if (currentStored !== profileImageUrl) {
-                window.localStorage.setItem('profileImage', profileImageUrl);
-                window.localStorage.setItem('profilePicture', profileImageUrl);
-            }
+        if (!isAuthenticated || !profileImageUrl || typeof window === 'undefined') return;
+        const currentStored = window.localStorage.getItem('profileImage');
+        if (currentStored !== profileImageUrl) {
+            window.localStorage.setItem('profileImage', profileImageUrl);
+            window.localStorage.setItem('profilePicture', profileImageUrl);
         }
-    }, [profileImageUrl]);
+    }, [profileImageUrl, isAuthenticated]);
 
     useEffect(() => {
         if (!isUploading) {
@@ -295,31 +309,33 @@ const Navbar = ({ onMenuToggle }) => {
             await clearExternalAuthSessions();
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());
-            
+
             const termsAgreed = window.localStorage.getItem('sbc_agreed_to_terms');
             const cookieConsent = window.localStorage.getItem('sbc_cookie_consent');
-            
+
+            clearLoggedInClient();
+
+            if (persistor) {
+                await persistor.purge();
+            }
+
             window.localStorage.clear();
             window.sessionStorage.clear();
-            
-            const keys = Object.keys(localStorage);
-            for (const key of keys) {
-                localStorage.removeItem(key);
-            }
 
             // Restore preserved keys
             if (termsAgreed) window.localStorage.setItem('sbc_agreed_to_terms', termsAgreed);
             if (cookieConsent) window.localStorage.setItem('sbc_cookie_consent', cookieConsent);
 
+            // Purge can race with persist writes — wipe auth keys again.
             clearLoggedInClient();
-
-            if (persistor) {
-                persistor.purge();
-            }
+            window.localStorage.removeItem('persist:root');
+            window.localStorage.removeItem('root');
         } catch (error) {
             console.error("Logout storage clearing error:", error);
         }
 
+        setIsImageLoaded(false);
+        setImageError(false);
         navigate('/login');
     };
 
