@@ -418,10 +418,21 @@ const Home = () => {
     const isRestrictedToDownload = isDownloadRestrictedBySettings && !isOwner;
 
     useEffect(() => {
-        if (whoamiData?.user) {
-            syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
-            localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
+        if (!whoamiData?.user) return;
+        try {
+            const token = window.localStorage.getItem('token') || '';
+            const payload = token ? JSON.parse(atob(token.split('.')[1] || '')) : null;
+            const tokenUserId = String(payload?.user?._id || payload?.user?.id || '');
+            const whoamiId = String(whoamiData.user._id || whoamiData.user.id || '');
+            if (tokenUserId && whoamiId && tokenUserId !== whoamiId) {
+                console.warn('[Auth] Home ignored stale whoami for a different user');
+                return;
+            }
+        } catch {
+            // proceed with sync if token cannot be decoded
         }
+        syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
+        localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
     }, [whoamiData, dispatch]);
 
     const [sendOTP] = useSendOTPMutation();

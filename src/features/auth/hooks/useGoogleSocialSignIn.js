@@ -8,7 +8,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '../../../../firebase';
 import { baseApi } from '../../../app/baseApi';
-import { logOut, setCredentials } from '../../../store/authSlice';
+import { setCredentials } from '../../../store/authSlice';
 import { persistor } from '../../../store/store';
 import {
     useSignInWithGoogleMutation,
@@ -18,6 +18,10 @@ import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
 import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 import { clearExternalAuthSessions, normalizeAuthToken } from '../utils/authSession';
+import {
+    beginManualGoogleLogin,
+    endManualGoogleLogin,
+} from '../utils/googleOneTapGate';
 import { disableGoogleOneTapAutoSelect } from '../utils/loadGoogleIdentityServices';
 
 function pickSessionUser(userData) {
@@ -67,6 +71,7 @@ export function useGoogleSocialSignIn() {
                 );
             }
 
+            beginManualGoogleLogin();
             disableGoogleOneTapAutoSelect();
 
             // Drop any previous JWT/profile before writing the new session.
@@ -80,7 +85,9 @@ export function useGoogleSocialSignIn() {
                 // ignore
             }
 
-            dispatch(logOut());
+            // Clear API cache first. Avoid dispatch(logOut()) here — it briefly
+            // sets isAuthenticated=false and re-arms Google One Tap, which then
+            // overwrites this session ~2s later with the previous Google account.
             dispatch(baseApi.util.resetApiState());
             try {
                 await persistor.purge();
@@ -131,6 +138,7 @@ export function useGoogleSocialSignIn() {
 
             markLoggedInClient();
             syncUserProfileToClient(sessionUser, { dispatch, updateCurrentUser: null });
+            endManualGoogleLogin();
 
             // Only sync OAuth avatars to the backend — custom uploads are saved via upload-profile-image.
             const isOAuthAvatar =
@@ -219,14 +227,21 @@ export function useGoogleSocialSignIn() {
 
     const signInWithGooglePopup = useCallback(async () => {
         // Do not await Firebase signOut before opening the popup (auth/popup-blocked).
-        // Still cancel One Tap so it cannot silently steal the session afterward.
+        // Lock One Tap immediately so its ~2s delayed callback cannot steal this login.
+        beginManualGoogleLogin();
         disableGoogleOneTapAutoSelect();
 
-        const result = await signInWithPopup(auth, createGoogleProvider());
-        if (!result.user) {
-            return null;
+        try {
+            const result = await signInWithPopup(auth, createGoogleProvider());
+            if (!result.user) {
+                endManualGoogleLogin();
+                return null;
+            }
+            return await finalizeFirebaseUser(result.user);
+        } catch (err) {
+            endManualGoogleLogin();
+            throw err;
         }
-        return finalizeFirebaseUser(result.user);
     }, [finalizeFirebaseUser]);
 
     return {

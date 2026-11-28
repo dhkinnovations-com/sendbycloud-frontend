@@ -4,8 +4,10 @@ import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../../store/authSlice';
 import { GOOGLE_OAUTH_CLIENT_ID } from '../../app/constant';
 import { useGoogleSocialSignIn } from '../../features/auth/hooks/useGoogleSocialSignIn';
+import { shouldIgnoreGoogleOneTap } from '../../features/auth/utils/googleOneTapGate';
 import {
     cancelGoogleOneTap,
+    disableGoogleOneTapAutoSelect,
     loadGoogleIdentityServices,
 } from '../../features/auth/utils/loadGoogleIdentityServices';
 
@@ -44,6 +46,9 @@ function shouldOfferOneTap({ isAuthenticated, pathname, clientId }) {
     if (isSsr || !clientId?.trim() || isAuthenticated || isAuthPath(pathname)) {
         return false;
     }
+    if (shouldIgnoreGoogleOneTap()) {
+        return false;
+    }
     if (
         sessionStorage.getItem(SESSION_DISMISSED_KEY) === '1' ||
         sessionStorage.getItem(SESSION_ATTEMPTED_KEY) === '1'
@@ -61,19 +66,32 @@ export default function GoogleOneTap() {
     const isAuthenticated = useSelector(selectIsAuthenticated);
     const { signInWithGoogleCredential } = useGoogleSocialSignIn();
     const signInRef = useRef(signInWithGoogleCredential);
+    const isAuthenticatedRef = useRef(isAuthenticated);
     const inFlightRef = useRef(false);
     const gsiInitializedRef = useRef(false);
     const wasAuthenticatedRef = useRef(isAuthenticated);
 
     signInRef.current = signInWithGoogleCredential;
+    isAuthenticatedRef.current = isAuthenticated;
 
     useEffect(() => {
         if (wasAuthenticatedRef.current && !isAuthenticated) {
-            sessionStorage.removeItem(SESSION_DISMISSED_KEY);
-            sessionStorage.removeItem(SESSION_ATTEMPTED_KEY);
-            gsiInitializedRef.current = false;
+            // Real logout — allow One Tap again later.
+            // Do NOT clear these during the brief logOut inside completeSession
+            // if a manual Google login lock is active.
+            if (!shouldIgnoreGoogleOneTap()) {
+                sessionStorage.removeItem(SESSION_DISMISSED_KEY);
+                sessionStorage.removeItem(SESSION_ATTEMPTED_KEY);
+                gsiInitializedRef.current = false;
+            }
+            disableGoogleOneTapAutoSelect();
         }
         wasAuthenticatedRef.current = isAuthenticated;
+
+        if (isAuthenticated) {
+            cancelGoogleOneTap();
+            disableGoogleOneTapAutoSelect();
+        }
     }, [isAuthenticated]);
 
     useEffect(() => {
@@ -95,7 +113,17 @@ export default function GoogleOneTap() {
             window.google.accounts.id.initialize({
                 client_id: clientId,
                 callback: async (response) => {
-                    if (inFlightRef.current || !response?.credential) return;
+                    // Critical: delayed One Tap (~2s) must not overwrite a manual login.
+                    if (
+                        inFlightRef.current ||
+                        !response?.credential ||
+                        isAuthenticatedRef.current ||
+                        shouldIgnoreGoogleOneTap()
+                    ) {
+                        logOneTap('callback ignored', 'already signed in or manual login lock');
+                        cancelGoogleOneTap();
+                        return;
+                    }
                     inFlightRef.current = true;
                     cancelGoogleOneTap();
                     try {
@@ -118,7 +146,14 @@ export default function GoogleOneTap() {
         };
 
         const openPrompt = () => {
-            if (cancelled || !window.google?.accounts?.id) return;
+            if (
+                cancelled ||
+                !window.google?.accounts?.id ||
+                isAuthenticatedRef.current ||
+                shouldIgnoreGoogleOneTap()
+            ) {
+                return;
+            }
             initGsiOnce();
             window.google.accounts.id.prompt((notification) => {
                 if (notification.isNotDisplayed?.()) {
@@ -162,19 +197,16 @@ export default function GoogleOneTap() {
                 logOneTap('script load failed', err?.message || String(err));
                 return;
             }
-            if (cancelled) return;
-
-            if (hasCookieConsent()) {
-                schedulePrompt();
-                return;
-            }
+            if (cancelled || isAuthenticatedRef.current || shouldIgnoreGoogleOneTap()) return;
 
             schedulePrompt();
+
+            if (hasCookieConsent()) return;
 
             let polls = 0;
             consentPollId = window.setInterval(() => {
                 polls += 1;
-                if (hasCookieConsent() && !cancelled) {
+                if (hasCookieConsent() && !cancelled && !isAuthenticatedRef.current) {
                     window.clearInterval(consentPollId);
                     window.clearTimeout(timerId);
                     schedulePrompt();
