@@ -5,7 +5,6 @@ import {
     GoogleAuthProvider,
     signInWithCredential,
     signInWithPopup,
-    signOut,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { baseApi } from '../../../app/baseApi';
@@ -19,14 +18,6 @@ import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
 import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 import { clearExternalAuthSessions, normalizeAuthToken } from '../utils/authSession';
-
-async function ensureFreshGooglePopupSession() {
-    try {
-        await signOut(auth);
-    } catch {
-        // ignore
-    }
-}
 
 function pickSessionUser(userData) {
     if (userData?.user && typeof userData.user === 'object') return userData.user;
@@ -183,6 +174,7 @@ export function useGoogleSocialSignIn() {
 
     const signInWithGoogleCredential = useCallback(
         async (googleJwt, extraBody = {}) => {
+            // One Tap has no popup — safe to clear Firebase first.
             await clearExternalAuthSessions();
             const credential = GoogleAuthProvider.credential(googleJwt);
             const result = await signInWithCredential(auth, credential);
@@ -195,8 +187,11 @@ export function useGoogleSocialSignIn() {
     );
 
     const signInWithGooglePopup = useCallback(async () => {
-        await clearExternalAuthSessions();
-        await ensureFreshGooglePopupSession();
+        // IMPORTANT: do not await anything before signInWithPopup.
+        // Awaiting signOut/clear first breaks the user-gesture chain and
+        // browsers throw auth/popup-blocked.
+        // Account switching is forced via googleProvider prompt: 'select_account'.
+        // Old app JWT/session is wiped inside completeSession after success.
         const result = await signInWithPopup(auth, googleProvider);
         if (!result.user) {
             return null;
