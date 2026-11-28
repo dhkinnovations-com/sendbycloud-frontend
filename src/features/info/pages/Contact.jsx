@@ -80,10 +80,10 @@ const Contact = () => {
                         <Mail className="w-3.5 h-3.5" /> Contact Us
                     </div> */}
                     <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-transparent bg-clip-text bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 dark:from-white dark:via-zinc-100 dark:to-zinc-500">
-                        Let's build something together.
+                        Get In Touch With Us
                     </h1>
                     <p className="text-[15px] sm:text-[16px] text-slate-500 dark:text-zinc-400 font-medium leading-relaxed mt-6 max-w-md">
-                        Have a question about file transfers, enterprise plans, or custom features? Drop us a message and our team will get back to you shortly.
+                        Have a question about SendByCloud, need help with a file transfer, or want to explore a solution for your business? Get in touch with us.
                     </p>
 
                     {/* Email Contact Item */}
@@ -120,7 +120,7 @@ const Contact = () => {
                                         name="firstName"
                                         value={formData.firstName}
                                         onChange={handleChange}
-                                        placeholder="John"
+                                        placeholder="Enter your first name"
                                         className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
                                     />
                                 </div>
@@ -131,7 +131,7 @@ const Contact = () => {
                                         name="lastName"
                                         value={formData.lastName}
                                         onChange={handleChange}
-                                        placeholder="Doe"
+                                        placeholder="Enter your last name"
                                         className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
                                     />
                                 </div>
@@ -144,7 +144,7 @@ const Contact = () => {
                                     name="email"
                                     value={formData.email}
                                     onChange={handleChange}
-                                    placeholder="john@company.com"
+                                    placeholder="Enter your email address"
                                     className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
                                 />
                             </div>
@@ -155,7 +155,7 @@ const Contact = () => {
                                     name="message"
                                     value={formData.message}
                                     onChange={handleChange}
-                                    placeholder="Tell us about your project or issue..."
+                                    placeholder="Tell us what's on your mind..."
                                     className="w-full px-5 py-4 bg-slate-50 dark:bg-zinc-800/40 border border-slate-100 dark:border-zinc-800 rounded-2xl text-[14px] font-medium text-slate-800 dark:text-zinc-100 outline-none focus:bg-white dark:focus:bg-zinc-900 focus:border-[#2e3d8e] dark:focus:border-blue-500 focus:ring-4 focus:ring-[#2e3d8e]/5 dark:focus:ring-blue-500/5 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500 resize-none h-[140px]"
                                 />
                             </div>

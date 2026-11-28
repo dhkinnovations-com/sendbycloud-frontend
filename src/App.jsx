@@ -13,6 +13,7 @@ import AuthProfileBootstrap from './shared/components/AuthProfileBootstrap';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import PublicRoute from './shared/components/PublicRoute';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
+import { clearExternalAuthSessions } from './features/auth/utils/authSession';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 import FeedbackFloatingButton from './shared/components/FeedbackFloatingButton';
 import GoogleOneTap from './shared/components/GoogleOneTap';
@@ -128,6 +129,7 @@ export const AppContent = () => {
     const checkLogout = () => {
       const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
       if (Date.now() - loginTimestamp > TWENTY_FOUR_HOURS) {
+        void clearExternalAuthSessions();
         dispatch(logOut());
         if (typeof window !== 'undefined') {
           window.localStorage.removeItem('persist:root');

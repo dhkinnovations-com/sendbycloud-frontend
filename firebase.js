@@ -34,3 +34,5 @@ if (getCookie('sbc_cookie_consent') === 'accepted') {
 // Initialize Firebase Auth and get a reference to the service
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+// Always show the account picker so a previous Google session is not silently reused.
+googleProvider.setCustomParameters({ prompt: "select_account" });

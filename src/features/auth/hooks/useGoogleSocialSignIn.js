@@ -5,6 +5,7 @@ import {
     GoogleAuthProvider,
     signInWithCredential,
     signInWithPopup,
+    signOut,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../../../../firebase';
 import { baseApi } from '../../../app/baseApi';
@@ -16,6 +17,14 @@ import {
 import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
 import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
+
+async function ensureFreshGooglePopupSession() {
+    try {
+        await signOut(auth);
+    } catch {
+        // ignore
+    }
+}
 
 /**
  * Shared Google sign-in: Firebase (popup or One Tap credential) → backend signupwithgoogle.
@@ -133,6 +142,7 @@ export function useGoogleSocialSignIn() {
     );
 
     const signInWithGooglePopup = useCallback(async () => {
+        await ensureFreshGooglePopupSession();
         const result = await signInWithPopup(auth, googleProvider);
         if (!result.user) {
             return null;

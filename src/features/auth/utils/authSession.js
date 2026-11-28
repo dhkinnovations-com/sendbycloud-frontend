@@ -1,3 +1,7 @@
+import { signOut } from 'firebase/auth';
+import { auth } from '../../../../firebase';
+import { disableGoogleOneTapAutoSelect } from './loadGoogleIdentityServices';
+
 export function normalizeAuthToken(token) {
     if (!token || typeof token !== 'string') return '';
     let cleaned = token.trim().replace(/^["']|["']$/g, '');
@@ -5,6 +9,24 @@ export function normalizeAuthToken(token) {
         cleaned = cleaned.slice(7).trim();
     }
     return cleaned;
+}
+
+/**
+ * Clear Firebase + Google One Tap sessions.
+ * App logout alone is not enough — without this, Google sign-in silently
+ * reuses the previous account and returns that user's transfers.
+ */
+export async function clearExternalAuthSessions() {
+    try {
+        disableGoogleOneTapAutoSelect();
+    } catch {
+        // ignore
+    }
+    try {
+        await signOut(auth);
+    } catch {
+        // ignore — may already be signed out
+    }
 }
 
 /** JWT expiry check (matches redux-persist auth transform). */

@@ -25,6 +25,7 @@ import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
 import {
+    clearExternalAuthSessions,
     hasAuthStorageHint,
     hasValidAuthSession,
     readCachedProfileImageUrl,
@@ -291,6 +292,7 @@ const Navbar = ({ onMenuToggle }) => {
 
     const handleLogout = async () => {
         try {
+            await clearExternalAuthSessions();
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());
             

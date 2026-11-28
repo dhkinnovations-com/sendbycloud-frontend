@@ -39,3 +39,13 @@ export function cancelGoogleOneTap() {
         // ignore
     }
 }
+
+/** Stop One Tap from auto-picking the last Google account after logout. */
+export function disableGoogleOneTapAutoSelect() {
+    try {
+        window.google?.accounts?.id?.disableAutoSelect?.();
+        cancelGoogleOneTap();
+    } catch {
+        // ignore
+    }
+}

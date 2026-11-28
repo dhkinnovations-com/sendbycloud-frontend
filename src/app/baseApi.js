@@ -4,6 +4,7 @@ import {
 } from "@reduxjs/toolkit/query/react";
 import { BASE_URL } from "./constant";
 import { logOut, setToken } from "../store/authSlice";
+import { clearExternalAuthSessions } from "../features/auth/utils/authSession";
 
 //
 const baseQuery = fetchBaseQuery({
@@ -14,7 +15,12 @@ const baseQuery = fetchBaseQuery({
       getState().auth.token ||
       (typeof window !== 'undefined' ? window.localStorage.getItem('token') : null);
     const publicEndpoints = [
-      'login', 'register', 'sendOTP', 'verifyOTP'
+      'login',
+      'register',
+      'sendOTP',
+      'verifyOTP',
+      'signInWithGoogle',
+      'signUpWithMicrosoft',
     ];
 
     let cleanToken = token;
@@ -66,6 +72,7 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
     if (loginTimestamp && Date.now() - loginTimestamp < 10000) {
       console.warn("[Auth] Ignoring 401 because login just occurred within the last 10 seconds.");
     } else {
+      void clearExternalAuthSessions();
       api.dispatch(logOut());
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem('token');
