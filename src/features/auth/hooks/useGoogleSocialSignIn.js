@@ -6,7 +6,7 @@ import {
     signInWithCredential,
     signInWithPopup,
 } from 'firebase/auth';
-import { auth, googleProvider } from '../../../../firebase';
+import { auth } from '../../../../firebase';
 import { baseApi } from '../../../app/baseApi';
 import { logOut, setCredentials } from '../../../store/authSlice';
 import { persistor } from '../../../store/store';
@@ -18,6 +18,7 @@ import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
 import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 import { clearExternalAuthSessions, normalizeAuthToken } from '../utils/authSession';
+import { disableGoogleOneTapAutoSelect } from '../utils/loadGoogleIdentityServices';
 
 function pickSessionUser(userData) {
     if (userData?.user && typeof userData.user === 'object') return userData.user;
@@ -31,7 +32,18 @@ function pickSessionToken(userData) {
     return normalizeAuthToken(userData?.token || userData?.user?.token || '');
 }
 
+function createGoogleProvider() {
+    const provider = new GoogleAuthProvider();
+    provider.addScope('email');
+    provider.addScope('profile');
+    // Fresh provider each click so Google always shows the account picker.
+    provider.setCustomParameters({ prompt: 'select_account' });
+    return provider;
+}
 
+/**
+ * Shared Google sign-in: Firebase (popup or One Tap credential) → backend signupwithgoogle.
+ */
 export function useGoogleSocialSignIn() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -55,8 +67,9 @@ export function useGoogleSocialSignIn() {
                 );
             }
 
+            disableGoogleOneTapAutoSelect();
+
             // Drop any previous JWT/profile before writing the new session.
-            // Stale tokens were causing "new email in UI, old uploads from API".
             try {
                 window.localStorage.removeItem('token');
                 window.localStorage.removeItem('name');
@@ -86,18 +99,27 @@ export function useGoogleSocialSignIn() {
                 apiUser?.profileImage ||
                 '';
 
+            const sessionUser = {
+                ...apiUser,
+                name,
+                email: apiUser.email || firebaseUser?.email || '',
+                ...(profileImage
+                    ? { profileImage, profilePicture: profileImage }
+                    : {}),
+            };
+
             window.localStorage.setItem('token', token);
+            if (sessionUser.email) {
+                window.localStorage.setItem('senderEmail', sessionUser.email);
+            }
+            if (name) {
+                window.localStorage.setItem('name', name);
+            }
+
             dispatch(
                 setCredentials({
                     token,
-                    user: {
-                        ...apiUser,
-                        name,
-                        email: apiUser.email || firebaseUser?.email || '',
-                        ...(profileImage
-                            ? { profileImage, profilePicture: profileImage }
-                            : {}),
-                    },
+                    user: sessionUser,
                 }),
             );
 
@@ -108,10 +130,7 @@ export function useGoogleSocialSignIn() {
             }
 
             markLoggedInClient();
-            syncUserProfileToClient(
-                { ...apiUser, name, profilePicture: profileImage, profileImage: profileImage },
-                { dispatch, updateCurrentUser: null },
-            );
+            syncUserProfileToClient(sessionUser, { dispatch, updateCurrentUser: null });
 
             // Only sync OAuth avatars to the backend — custom uploads are saved via upload-profile-image.
             const isOAuthAvatar =
@@ -136,6 +155,11 @@ export function useGoogleSocialSignIn() {
 
     const finalizeFirebaseUser = useCallback(
         async (firebaseUser, extraBody = {}) => {
+            if (!firebaseUser?.email) {
+                throw new Error('Google did not return an email for this account');
+            }
+
+            // Force a fresh ID token for the account just selected in the picker.
             const idToken = await firebaseUser.getIdToken(true);
             const photoURL =
                 firebaseUser.photoURL ||
@@ -149,6 +173,15 @@ export function useGoogleSocialSignIn() {
                 profileImage: photoURL,
                 ...extraBody,
             }).unwrap();
+
+            // Backend must mint a session for the same Google email we just picked.
+            const apiEmail = String(userData?.user?.email || '').trim().toLowerCase();
+            const googleEmail = String(firebaseUser.email || '').trim().toLowerCase();
+            if (apiEmail && googleEmail && apiEmail !== googleEmail) {
+                throw new Error(
+                    `Signed into Google as ${googleEmail}, but server returned ${apiEmail}. Try again.`,
+                );
+            }
 
             if (userData.isTwoFactorRequired) {
                 const email = firebaseUser.email || '';
@@ -165,7 +198,7 @@ export function useGoogleSocialSignIn() {
             }
 
             await completeSession(userData, firebaseUser);
-            return { success: true };
+            return { success: true, email: googleEmail };
         },
         [completeSession, navigate, signInWithGoogle],
     );
@@ -185,12 +218,11 @@ export function useGoogleSocialSignIn() {
     );
 
     const signInWithGooglePopup = useCallback(async () => {
-        // IMPORTANT: do not await anything before signInWithPopup.
-        // Awaiting signOut/clear first breaks the user-gesture chain and
-        // browsers throw auth/popup-blocked.
-        // Account switching is forced via googleProvider prompt: 'select_account'.
-        // Old app JWT/session is wiped inside completeSession after success.
-        const result = await signInWithPopup(auth, googleProvider);
+        // Do not await Firebase signOut before opening the popup (auth/popup-blocked).
+        // Still cancel One Tap so it cannot silently steal the session afterward.
+        disableGoogleOneTapAutoSelect();
+
+        const result = await signInWithPopup(auth, createGoogleProvider());
         if (!result.user) {
             return null;
         }

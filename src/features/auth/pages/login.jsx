@@ -109,6 +109,13 @@ const Login = () => {
         }
     };
 
+    // When landing on login, stop Google One Tap from auto-picking the previous account.
+    useEffect(() => {
+        import('../utils/loadGoogleIdentityServices').then(({ disableGoogleOneTapAutoSelect }) => {
+            disableGoogleOneTapAutoSelect();
+        }).catch(() => {});
+    }, []);
+
     const handleLogin = async (e) => {
         e.preventDefault();
         setErrorMsg('');

@@ -4,10 +4,22 @@ import { useWhoamiQuery } from '../../features/auth/api/auth';
 import {
     hasAuthStorageHint,
     hasValidAuthSession,
+    normalizeAuthToken,
     readPersistedAuthSlice,
 } from '../../features/auth/utils/authSession';
 import { syncUserProfileToClient } from '../../features/auth/utils/syncProfileImageToClient';
 import { selectIsAuthenticated, updateCurrentUser } from '../../store/authSlice';
+
+function userIdFromToken(token) {
+    const normalized = normalizeAuthToken(token || '');
+    if (!normalized) return '';
+    try {
+        const payload = JSON.parse(atob(normalized.split('.')[1] || ''));
+        return String(payload?.user?._id || payload?.user?.id || '');
+    } catch {
+        return '';
+    }
+}
 
 /**
  * Fetches whoami once per session and mirrors name + avatar into localStorage
@@ -33,7 +45,17 @@ const AuthProfileBootstrap = () => {
 
     useEffect(() => {
         if (!whoamiData?.user) return;
-        // Always trust server profile over stale Redux/localStorage from another session.
+
+        const activeToken = reduxToken || localToken || '';
+        const tokenUserId = userIdFromToken(activeToken);
+        const whoamiId = String(whoamiData.user._id || whoamiData.user.id || '');
+
+        // Ignore in-flight whoami from a previous account after a fresh Google login.
+        if (tokenUserId && whoamiId && tokenUserId !== whoamiId) {
+            console.warn('[Auth] Ignoring stale whoami for a different user');
+            return;
+        }
+
         dispatch(
             updateCurrentUser({
                 ...whoamiData.user,
@@ -42,7 +64,7 @@ const AuthProfileBootstrap = () => {
             }),
         );
         syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
-    }, [whoamiData, dispatch]);
+    }, [whoamiData, dispatch, reduxToken, localToken]);
 
     return null;
 };
