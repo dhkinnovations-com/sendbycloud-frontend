@@ -13,7 +13,7 @@ import { BASE_URL, contact_url } from '../../../app/constant';
 
 const Contact = () => {
     const [formData, setFormData] = useState({ firstName: '', lastName: '', email: '', message: '' });
-    const [status, setStatus] = useState('idle'); // idle, loading, success, error
+    const [status, setStatus] = useState('idle'); 
     const [errorMessage, setErrorMessage] = useState('');
 
     const handleChange = (e) => {

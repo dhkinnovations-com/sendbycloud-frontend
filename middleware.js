@@ -191,6 +191,34 @@ async function serveAccountSpaShell(request) {
 }
 
 /**
+ * Prefer curated static markdown for the homepage when public/index.md exists.
+ * @param {Request} request
+ * @returns {Promise<Response | null>}
+ */
+async function serveCuratedHomeMarkdown(request) {
+  const mdUrl = new URL('/index.md', request.url);
+  const headers = new Headers();
+  headers.set('Accept', 'text/markdown');
+  headers.set(SKIP_HEADER, '1');
+  const mdRes = await fetch(mdUrl.toString(), {
+    method: 'GET',
+    headers,
+    redirect: 'manual',
+  });
+  if (!mdRes.ok) return null;
+  const contentType = mdRes.headers.get('content-type') || '';
+  // Avoid serving SPA HTML if the static twin is missing from the build.
+  if (contentType.includes('text/html')) return null;
+  const body = await mdRes.text();
+  if (!body.trim() || body.trimStart().startsWith('<!')) return null;
+  return markdownResponse(body, {
+    status: 200,
+    cacheControl: 'public, max-age=3600',
+    linkHeader: AGENT_DISCOVERY_LINK_HEADER,
+  });
+}
+
+/**
  * Fetch HTML for a page and convert to Markdown.
  * @param {Request} request
  * @param {{ htmlPathname?: string, mdLinks?: boolean }} [opts]
@@ -199,6 +227,12 @@ async function serveMarkdownForRequest(request, opts = {}) {
   const url = new URL(request.url);
   const htmlPathname = opts.htmlPathname || url.pathname;
   const pageUrl = `${SITE_ORIGIN}${htmlPathname === '/' ? '/' : htmlPathname}`;
+
+  if (htmlPathname === '/') {
+    const curated = await serveCuratedHomeMarkdown(request);
+    if (curated) return curated;
+  }
+
   const fetchUrl = new URL(htmlPathname, url.origin);
   fetchUrl.search = url.search;
 
