@@ -863,16 +863,27 @@ export const useFileTransfer = ({
                 return;
             }
             console.error('Transfer error:', err);
+            const rawMessage =
+                err?.data?.message ||
+                err?.data?.error ||
+                err?.data?.msg ||
+                err?.error ||
+                err?.message ||
+                (typeof err === 'string' ? err : null) ||
+                'unknown';
             trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_FAILED, {
                 email: senderEmail || undefined,
                 meta: {
-                    message: String(err?.data?.message || err?.data?.error || err?.error || err?.message || 'unknown').slice(0, 200),
+                    message: String(rawMessage).slice(0, 200),
+                    status: err?.status != null ? String(err.status) : undefined,
                 },
             });
             const details =
-                err?.status === 'FETCH_ERROR' || err?.status === 'TIMEOUT_ERROR'
-                    ? 'Network connection failed. Please try again (unstable HTTP/3/QUIC links often cause this).'
-                    : (err?.data?.message || err?.data?.error || err?.message || 'Unknown error');
+                err?.status === 'FETCH_ERROR' ||
+                err?.status === 'TIMEOUT_ERROR' ||
+                /failed to fetch|network|quic|load failed/i.test(String(rawMessage))
+                    ? 'Network connection failed. Please keep the app open and try again.'
+                    : String(rawMessage);
             alert('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);
