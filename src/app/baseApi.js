@@ -6,6 +6,14 @@ import { BASE_URL } from "./constant";
 import { logOut, setToken } from "../store/authSlice";
 import { clearExternalAuthSessions } from "../features/auth/utils/authSession";
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Chrome/Cloudflare QUIC idle drops surface as FETCH_ERROR with no HTTP status. */
+const isTransientNetworkError = (result) => {
+  const status = result?.error?.status;
+  return status === "FETCH_ERROR" || status === "TIMEOUT_ERROR";
+};
+
 //
 const baseQuery = fetchBaseQuery({
   baseUrl: BASE_URL,
@@ -39,7 +47,18 @@ const baseQuery = fetchBaseQuery({
 });
 
 const baseQueryWithReauth = async (args, api, extraOptions) => {
-  let result = await baseQuery(args, api, extraOptions);
+  const maxNetworkRetries =
+    typeof extraOptions?.maxNetworkRetries === "number"
+      ? extraOptions.maxNetworkRetries
+      : 2;
+
+  let result;
+  for (let attempt = 0; attempt <= maxNetworkRetries; attempt++) {
+    result = await baseQuery(args, api, extraOptions);
+    if (!isTransientNetworkError(result) || attempt === maxNetworkRetries) break;
+    // Brief pause so Chrome can fall back from a dead QUIC session to HTTP/2.
+    await sleep(300 * (attempt + 1));
+  }
 
   const response = result.meta?.response;
   if (response && response.headers) {

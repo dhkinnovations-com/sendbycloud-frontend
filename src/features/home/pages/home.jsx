@@ -988,11 +988,19 @@ const Home = () => {
                     )}
 
                     <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none py-8 md:py-0">
+                        <div
+                            className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
+                        >
+                            {!transferId && (
+                                <h1 className="text-[20px] sm:text-[22px] font-semibold leading-tight tracking-tight text-gray-900 dark:text-white mb-3 px-0.5">
+                                    Send large files with SendByCloud
+                                </h1>
+                            )}
                         <motion.div
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.4, ease: 'easeOut' }}
-                            className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
+                            className="w-full relative"
                         >
                             <div className={transferCardClassName}>
                                         <input
@@ -1125,7 +1133,6 @@ const Home = () => {
                                             />
                                         ) : showTermsOverlay ? null : (
                                             <div className="flex flex-col relative z-10 bg-white/40 dark:bg-zinc-900/40 rounded-[inherit] min-h-0 flex-1 px-3 py-2.5">
-                                                <h1 className="sr-only">Send Large Files Securely with SendByCloud</h1>
                                                 <TransferHeader
                                                     transferType={transferType}
                                                     hasFiles={hasFiles}
@@ -1289,6 +1296,7 @@ const Home = () => {
                                 <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={handleCloseDesktopPromo} />
                             )}
                         </motion.div>
+                        </div>
                     </main>
 
                     <PreviewModal

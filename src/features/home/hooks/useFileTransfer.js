@@ -866,10 +866,13 @@ export const useFileTransfer = ({
             trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_FAILED, {
                 email: senderEmail || undefined,
                 meta: {
-                    message: String(err?.data?.message || err?.data?.error || err?.message || 'unknown').slice(0, 200),
+                    message: String(err?.data?.message || err?.data?.error || err?.error || err?.message || 'unknown').slice(0, 200),
                 },
             });
-            const details = err?.data?.message || err?.data?.error || err?.message || 'Unknown error';
+            const details =
+                err?.status === 'FETCH_ERROR' || err?.status === 'TIMEOUT_ERROR'
+                    ? 'Network connection failed. Please try again (unstable HTTP/3/QUIC links often cause this).'
+                    : (err?.data?.message || err?.data?.error || err?.message || 'Unknown error');
             alert('Transfer failed: ' + details);
         } finally {
             setIsUploading(false);

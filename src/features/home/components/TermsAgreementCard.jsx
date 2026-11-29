@@ -18,9 +18,9 @@ const TermsAgreementCard = ({ onAgree }) => {
                     </svg>
                 </div>
                 
-                <h1 className="text-[44px] text-black dark:text-white mb-10 tracking-tight leading-[1.1] font-normal" style={{ fontFamily: 'Georgia, serif' }}>
+                <h2 className="text-[44px] text-black dark:text-white mb-10 tracking-tight leading-[1.1] font-normal" style={{ fontFamily: 'Georgia, serif' }}>
                     You're <span className="font-extrabold" style={{ fontFamily: 'Arial, sans-serif' }}>almost</span><br />there
-                </h1>
+                </h2>
                 
                 <p className="text-[17px] text-[#4a4a4a] dark:text-zinc-400 leading-[1.5] mb-10 pb-4 max-w-[280px]">
                     To continue, please agree to our <a href="/terms" className="underline decoration-1 underline-offset-2 hover:text-black dark:hover:text-white transition-colors">Terms of Service</a>, and acknowledge our <a href="/privacy" className="underline decoration-1 underline-offset-2 hover:text-black dark:hover:text-white transition-colors">Privacy Policy</a>.
