@@ -6,9 +6,9 @@ import {
     getRedirectResult,
     signInWithCredential,
     signInWithPopup,
-    signInWithRedirect,
 } from 'firebase/auth';
 import { auth } from '../../../../firebase';
+import { GOOGLE_OAUTH_CLIENT_ID } from '../../../app/constant';
 import { baseApi } from '../../../app/baseApi';
 import { setCredentials } from '../../../store/authSlice';
 import { persistor } from '../../../store/store';
@@ -28,12 +28,13 @@ import {
 import {
     cancelGoogleOneTap,
     disableGoogleOneTapAutoSelect,
+    loadGoogleIdentityServices,
 } from '../utils/loadGoogleIdentityServices';
 
-/** Set before signInWithRedirect so login/register can show a spinner on return. */
+/** Legacy key from the old redirect flow — clear on mount so it cannot show a false error. */
 export const GOOGLE_REDIRECT_PENDING_KEY = 'sbc_google_auth_redirect';
 
-const POPUP_REDIRECT_FALLBACK_CODES = new Set([
+const POPUP_FALLBACK_CODES = new Set([
     'auth/popup-blocked',
     'auth/operation-not-supported-in-this-environment',
 ]);
@@ -54,7 +55,6 @@ function createGoogleProvider() {
     const provider = new GoogleAuthProvider();
     provider.addScope('email');
     provider.addScope('profile');
-    // Force the account picker so Google does not silently reuse the last account.
     provider.setCustomParameters({ prompt: 'select_account' });
     return provider;
 }
@@ -78,14 +78,6 @@ export function isGoogleRedirectPending() {
     }
 }
 
-function markGoogleRedirectPending() {
-    try {
-        window.sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, '1');
-    } catch {
-        // ignore
-    }
-}
-
 function clearGoogleRedirectPending() {
     try {
         window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
@@ -94,11 +86,73 @@ function clearGoogleRedirectPending() {
     }
 }
 
-/** One shared consume so React Strict Mode does not double-finalize. */
-let redirectConsumePromise = null;
+/**
+ * Google Identity Services access-token login → Firebase credential.
+ * More reliable than Firebase signInWithRedirect on Safari / custom authDomain.
+ */
+function requestGoogleAccessToken() {
+    const clientId = GOOGLE_OAUTH_CLIENT_ID?.trim();
+    if (!clientId) {
+        return Promise.reject(
+            new Error('Google Sign-In is not configured (missing VITE_GOOGLE_OAUTH_CLIENT_ID).'),
+        );
+    }
+
+    return loadGoogleIdentityServices().then(
+        () =>
+            new Promise((resolve, reject) => {
+                if (!window.google?.accounts?.oauth2?.initTokenClient) {
+                    reject(new Error('Google Identity Services failed to load.'));
+                    return;
+                }
+
+                const client = window.google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: 'openid email profile',
+                    prompt: 'select_account',
+                    callback: (tokenResponse) => {
+                        if (tokenResponse?.error) {
+                            reject(
+                                new Error(
+                                    tokenResponse.error_description ||
+                                        tokenResponse.error ||
+                                        'Google Sign-In failed.',
+                                ),
+                            );
+                            return;
+                        }
+                        if (!tokenResponse?.access_token) {
+                            reject(new Error('Google did not return an access token.'));
+                            return;
+                        }
+                        resolve(tokenResponse.access_token);
+                    },
+                    error_callback: (err) => {
+                        const type = err?.type || '';
+                        if (type === 'popup_closed' || type === 'popup_failed_to_open') {
+                            const error = new Error(
+                                type === 'popup_closed'
+                                    ? 'Google Sign-In was cancelled.'
+                                    : 'Google Sign-In popup was blocked. Allow popups and try again.',
+                            );
+                            error.code =
+                                type === 'popup_closed'
+                                    ? 'auth/popup-closed-by-user'
+                                    : 'auth/popup-blocked';
+                            reject(error);
+                            return;
+                        }
+                        reject(new Error(err?.message || 'Google Sign-In failed.'));
+                    },
+                });
+
+                client.requestAccessToken({ prompt: 'select_account' });
+            }),
+    );
+}
 
 /**
- * Shared Google sign-in: Firebase (popup / redirect) → backend signupwithgoogle.
+ * Shared Google sign-in: Firebase popup (desktop) or GIS token (mobile) → backend.
  */
 export function useGoogleSocialSignIn() {
     const dispatch = useDispatch();
@@ -271,60 +325,62 @@ export function useGoogleSocialSignIn() {
         [finalizeFirebaseUser],
     );
 
-    const startGoogleRedirect = useCallback(async () => {
+    /** Mobile / popup-blocked path: GIS token → Firebase. */
+    const signInWithGoogleGis = useCallback(async () => {
         beginManualGoogleLogin();
         disableGoogleOneTapAutoSelect();
-        // Safe to await here — redirect does not need a sync click gesture.
-        await clearExternalAuthSessions();
-        redirectConsumePromise = null;
-        markGoogleRedirectPending();
-        await signInWithRedirect(auth, createGoogleProvider());
-        return { redirecting: true };
-    }, []);
-
-    const consumeGoogleRedirectResult = useCallback(async () => {
-        if (redirectConsumePromise) return redirectConsumePromise;
-
-        redirectConsumePromise = (async () => {
-            const wasPending = isGoogleRedirectPending();
-            clearGoogleRedirectPending();
-
-            try {
-                const result = await getRedirectResult(auth);
-                if (!result?.user) {
-                    if (wasPending) {
-                        endManualGoogleLogin();
-                        throw new Error(
-                            'Google sign-in did not complete. Please try Continue with Google again.',
-                        );
-                    }
-                    return null;
-                }
-                beginManualGoogleLogin();
-                disableGoogleOneTapAutoSelect();
-                return await finalizeFirebaseUser(result.user);
-            } catch (err) {
+        try {
+            const accessToken = await requestGoogleAccessToken();
+            const credential = GoogleAuthProvider.credential(null, accessToken);
+            const result = await signInWithCredential(auth, credential);
+            if (!result.user) {
                 endManualGoogleLogin();
-                throw err;
+                throw new Error('Google sign-in returned no user');
             }
-        })();
+            return await finalizeFirebaseUser(result.user);
+        } catch (err) {
+            endManualGoogleLogin();
+            throw err;
+        }
+    }, [finalizeFirebaseUser]);
 
-        return redirectConsumePromise;
+    /**
+     * Clear leftover redirect flags from older builds.
+     * Do not error — redirect auth was unreliable on Safari.
+     */
+    const consumeGoogleRedirectResult = useCallback(async () => {
+        const wasPending = isGoogleRedirectPending();
+        clearGoogleRedirectPending();
+        if (!wasPending) return null;
+
+        try {
+            const result = await getRedirectResult(auth);
+            if (!result?.user) {
+                endManualGoogleLogin();
+                return null;
+            }
+            beginManualGoogleLogin();
+            disableGoogleOneTapAutoSelect();
+            return await finalizeFirebaseUser(result.user);
+        } catch (err) {
+            endManualGoogleLogin();
+            // Ignore stale redirect failures from previous attempts.
+            console.warn('[Google] Ignoring stale redirect result:', err?.message || err);
+            return null;
+        }
     }, [finalizeFirebaseUser]);
 
     const signInWithGooglePopup = useCallback(async () => {
-        // Lock One Tap immediately (module-level; One Tap UI is disabled anyway).
         beginManualGoogleLogin();
         disableGoogleOneTapAutoSelect();
 
-        // Mobile: full-page redirect (popups are unreliable).
+        // Mobile: skip Firebase redirect (broken with auth.sendbycloud.com on Safari).
         if (prefersGoogleRedirectAuth()) {
-            return startGoogleRedirect();
+            return signInWithGoogleGis();
         }
 
         try {
-            // IMPORTANT: do not await signOut/setPersistence before this call.
-            // Awaiting breaks the user-gesture chain → auth/popup-blocked.
+            // Do not await signOut before popup — that causes auth/popup-blocked.
             const result = await signInWithPopup(auth, createGoogleProvider());
             if (!result.user) {
                 endManualGoogleLogin();
@@ -332,13 +388,13 @@ export function useGoogleSocialSignIn() {
             }
             return await finalizeFirebaseUser(result.user);
         } catch (err) {
-            if (POPUP_REDIRECT_FALLBACK_CODES.has(err?.code)) {
-                return startGoogleRedirect();
+            if (POPUP_FALLBACK_CODES.has(err?.code)) {
+                return signInWithGoogleGis();
             }
             endManualGoogleLogin();
             throw err;
         }
-    }, [finalizeFirebaseUser, startGoogleRedirect]);
+    }, [finalizeFirebaseUser, signInWithGoogleGis]);
 
     return {
         completeSession,

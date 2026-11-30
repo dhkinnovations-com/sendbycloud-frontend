@@ -110,11 +110,11 @@ const Login = () => {
             }
         } catch (err) {
             console.error('Google Sign-In Error:', err);
-            if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-                const detail = err?.code ? ` (${err.code})` : '';
-                setErrorMsg(
-                    err?.data?.msg || err?.message || `Google Sign-In failed${detail}.`,
-                );
+            if (
+                err.code !== 'auth/popup-closed-by-user' &&
+                err.code !== 'auth/cancelled-popup-request'
+            ) {
+                setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
             }
         } finally {
             if (!redirecting) setIsSocialLoading(false);
