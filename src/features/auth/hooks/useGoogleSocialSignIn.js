@@ -3,8 +3,10 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
     GoogleAuthProvider,
+    getRedirectResult,
     signInWithCredential,
     signInWithPopup,
+    signInWithRedirect,
 } from 'firebase/auth';
 import { auth } from '../../../../firebase';
 import { baseApi } from '../../../app/baseApi';
@@ -23,6 +25,14 @@ import {
     endManualGoogleLogin,
 } from '../utils/googleOneTapGate';
 import { disableGoogleOneTapAutoSelect } from '../utils/loadGoogleIdentityServices';
+
+/** Set before signInWithRedirect so login/register can show a spinner on return. */
+export const GOOGLE_REDIRECT_PENDING_KEY = 'sbc_google_auth_redirect';
+
+const POPUP_REDIRECT_FALLBACK_CODES = new Set([
+    'auth/popup-blocked',
+    'auth/operation-not-supported-in-this-environment',
+]);
 
 function pickSessionUser(userData) {
     if (userData?.user && typeof userData.user === 'object') return userData.user;
@@ -45,8 +55,47 @@ function createGoogleProvider() {
     return provider;
 }
 
+/** Phones / tablets where Firebase popups are unreliable. */
+export function prefersGoogleRedirectAuth() {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+        return true;
+    }
+    // iPadOS desktop-UA mode
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+export function isGoogleRedirectPending() {
+    if (typeof window === 'undefined') return false;
+    try {
+        return window.sessionStorage.getItem(GOOGLE_REDIRECT_PENDING_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function markGoogleRedirectPending() {
+    try {
+        window.sessionStorage.setItem(GOOGLE_REDIRECT_PENDING_KEY, '1');
+    } catch {
+        // ignore
+    }
+}
+
+function clearGoogleRedirectPending() {
+    try {
+        window.sessionStorage.removeItem(GOOGLE_REDIRECT_PENDING_KEY);
+    } catch {
+        // ignore
+    }
+}
+
+/** One shared consume so React Strict Mode does not double-finalize. */
+let redirectConsumePromise = null;
+
 /**
- * Shared Google sign-in: Firebase (popup or One Tap credential) → backend signupwithgoogle.
+ * Shared Google sign-in: Firebase (popup, redirect, or One Tap credential) → backend signupwithgoogle.
  */
 export function useGoogleSocialSignIn() {
     const dispatch = useDispatch();
@@ -225,13 +274,56 @@ export function useGoogleSocialSignIn() {
         [finalizeFirebaseUser],
     );
 
+    const startGoogleRedirect = useCallback(async () => {
+        beginManualGoogleLogin();
+        disableGoogleOneTapAutoSelect();
+        redirectConsumePromise = null;
+        markGoogleRedirectPending();
+        await signInWithRedirect(auth, createGoogleProvider());
+        // Page navigates away; callers treat { redirecting: true } as in-progress.
+        return { redirecting: true };
+    }, []);
+
+    /**
+     * Complete a signInWithRedirect round-trip. Safe to call on every login/register mount.
+     */
+    const consumeGoogleRedirectResult = useCallback(async () => {
+        if (redirectConsumePromise) return redirectConsumePromise;
+
+        redirectConsumePromise = (async () => {
+            const wasPending = isGoogleRedirectPending();
+            clearGoogleRedirectPending();
+
+            try {
+                const result = await getRedirectResult(auth);
+                if (!result?.user) {
+                    if (wasPending) endManualGoogleLogin();
+                    return null;
+                }
+                beginManualGoogleLogin();
+                disableGoogleOneTapAutoSelect();
+                return await finalizeFirebaseUser(result.user);
+            } catch (err) {
+                endManualGoogleLogin();
+                throw err;
+            }
+        })();
+
+        return redirectConsumePromise;
+    }, [finalizeFirebaseUser]);
+
     const signInWithGooglePopup = useCallback(async () => {
-        // Do not await Firebase signOut before opening the popup (auth/popup-blocked).
         // Lock One Tap immediately so its ~2s delayed callback cannot steal this login.
         beginManualGoogleLogin();
         disableGoogleOneTapAutoSelect();
 
+        // Mobile browsers routinely break Firebase popups — use full-page redirect.
+        if (prefersGoogleRedirectAuth()) {
+            return startGoogleRedirect();
+        }
+
         try {
+            // Do not await Firebase signOut before opening the popup (auth/popup-blocked).
             const result = await signInWithPopup(auth, createGoogleProvider());
             if (!result.user) {
                 endManualGoogleLogin();
@@ -239,13 +331,17 @@ export function useGoogleSocialSignIn() {
             }
             return await finalizeFirebaseUser(result.user);
         } catch (err) {
+            if (POPUP_REDIRECT_FALLBACK_CODES.has(err?.code)) {
+                return startGoogleRedirect();
+            }
             endManualGoogleLogin();
             throw err;
         }
-    }, [finalizeFirebaseUser]);
+    }, [finalizeFirebaseUser, startGoogleRedirect]);
 
     return {
         completeSession,
+        consumeGoogleRedirectResult,
         signInWithGoogleCredential,
         signInWithGooglePopup,
     };

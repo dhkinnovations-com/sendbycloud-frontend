@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, EyeOff, Shield, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -7,20 +7,23 @@ import {
     useRegisterMutation,
     useCheckUserMutation,
 } from '../api/auth';
-import { useGoogleSocialSignIn } from '../hooks/useGoogleSocialSignIn';
+import {
+    isGoogleRedirectPending,
+    useGoogleSocialSignIn,
+} from '../hooks/useGoogleSocialSignIn';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 
 
 const Register = () => {
     const navigate = useNavigate();
-    const { signInWithGooglePopup } = useGoogleSocialSignIn();
+    const { consumeGoogleRedirectResult, signInWithGooglePopup } = useGoogleSocialSignIn();
     const [showPass,  setShowPass]  = useState(false);
     const [name,      setName]      = useState('');
     const [email,     setEmail]     = useState('');
     const [password,  setPassword]  = useState('');
     const [errorMsg,  setErrorMsg]  = useState('');
-    const [isSocialLoading, setIsSocialLoading] = useState(false);
+    const [isSocialLoading, setIsSocialLoading] = useState(() => isGoogleRedirectPending());
 
     const [register,       { isLoading: isRegisterLoading }]  = useRegisterMutation();
     const [checkUser,      { isLoading: isCheckUserLoading }] = useCheckUserMutation();
@@ -37,17 +40,40 @@ const Register = () => {
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
+        let redirecting = false;
         try {
-            await signInWithGooglePopup();
+            const result = await signInWithGooglePopup();
+            redirecting = Boolean(result?.redirecting);
         } catch (err) {
             console.error('Google Sign-In Error:', err);
             if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
                 setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
             }
         } finally {
-            setIsSocialLoading(false);
+            if (!redirecting) setIsSocialLoading(false);
         }
     };
+
+    // Finish mobile redirect Google sign-in when returning from Google / auth domain.
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const pending = isGoogleRedirectPending();
+            if (pending) setIsSocialLoading(true);
+            try {
+                await consumeGoogleRedirectResult();
+            } catch (err) {
+                if (cancelled) return;
+                console.error('Google Sign-In Error:', err);
+                if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+                    setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
+                }
+            } finally {
+                if (!cancelled) setIsSocialLoading(false);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [consumeGoogleRedirectResult]);
 
     const handleRegister = async () => {
         setErrorMsg('');

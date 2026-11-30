@@ -8,21 +8,27 @@ import {
     useLoginMutation,
     useVerify2faLoginMutation,
 } from '../api/auth';
-import { useGoogleSocialSignIn } from '../hooks/useGoogleSocialSignIn';
+import {
+    isGoogleRedirectPending,
+    useGoogleSocialSignIn,
+} from '../hooks/useGoogleSocialSignIn';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 
-// ─────────────────────────────────────────────────────────────────────────────
 
 const Login = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { completeSession, signInWithGooglePopup } = useGoogleSocialSignIn();
+    const {
+        completeSession,
+        consumeGoogleRedirectResult,
+        signInWithGooglePopup,
+    } = useGoogleSocialSignIn();
     const [showPass, setShowPass]           = useState(false);
     const [email, setEmail]                 = useState('');
     const [password, setPassword]           = useState('');
     const [errorMsg, setErrorMsg]           = useState('');
-    const [isSocialLoading, setIsSocialLoading] = useState(false);
+    const [isSocialLoading, setIsSocialLoading] = useState(() => isGoogleRedirectPending());
 
     const [login,          { isLoading: isLoginLoading }]  = useLoginMutation();
     const [verify2fa,      { isLoading: isVerifyLoading }] = useVerify2faLoginMutation();
@@ -93,8 +99,11 @@ const Login = () => {
     const handleGoogleSignIn = async () => {
         setErrorMsg('');
         setIsSocialLoading(true);
+        let redirecting = false;
         try {
             const result = await signInWithGooglePopup();
+            redirecting = Boolean(result?.redirecting);
+            if (redirecting) return;
             if (result?.twoFactor && result.email) {
                 setEmail(result.email);
                 setIsTwoFactorRequired(true);
@@ -105,9 +114,35 @@ const Login = () => {
                 setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
             }
         } finally {
-            setIsSocialLoading(false);
+            if (!redirecting) setIsSocialLoading(false);
         }
     };
+
+    // Finish mobile redirect Google sign-in when returning from Google / auth domain.
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const pending = isGoogleRedirectPending();
+            if (pending) setIsSocialLoading(true);
+            try {
+                const result = await consumeGoogleRedirectResult();
+                if (cancelled || !result) return;
+                if (result.twoFactor && result.email) {
+                    setEmail(result.email);
+                    setIsTwoFactorRequired(true);
+                }
+            } catch (err) {
+                if (cancelled) return;
+                console.error('Google Sign-In Error:', err);
+                if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+                    setErrorMsg(err?.data?.msg || err?.message || 'Google Sign-In failed.');
+                }
+            } finally {
+                if (!cancelled) setIsSocialLoading(false);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [consumeGoogleRedirectResult]);
 
     // When landing on login, stop Google One Tap from auto-picking the previous account.
     useEffect(() => {
