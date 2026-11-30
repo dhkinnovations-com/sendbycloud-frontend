@@ -50,9 +50,21 @@ function createGoogleProvider() {
     const provider = new GoogleAuthProvider();
     provider.addScope('email');
     provider.addScope('profile');
-    // Fresh provider each click so Google always shows the account picker.
+    // Always show the account picker — otherwise Google/Firebase silently
+    // reuses the previous Google account (looks like a "cache" bug).
     provider.setCustomParameters({ prompt: 'select_account' });
     return provider;
+}
+
+/**
+ * Drop any previous Firebase + One Tap session before starting Google login.
+ * Without this, Continue with Google often re-auths as the last account
+ * even when the user meant to pick a different email.
+ */
+async function prepareFreshGoogleSignIn() {
+    beginManualGoogleLogin();
+    disableGoogleOneTapAutoSelect();
+    await clearExternalAuthSessions();
 }
 
 /** Phones / tablets where Firebase popups are unreliable. */
@@ -274,9 +286,10 @@ export function useGoogleSocialSignIn() {
         [finalizeFirebaseUser],
     );
 
-    const startGoogleRedirect = useCallback(async () => {
-        beginManualGoogleLogin();
-        disableGoogleOneTapAutoSelect();
+    const startGoogleRedirect = useCallback(async ({ alreadyPrepared = false } = {}) => {
+        if (!alreadyPrepared) {
+            await prepareFreshGoogleSignIn();
+        }
         redirectConsumePromise = null;
         markGoogleRedirectPending();
         await signInWithRedirect(auth, createGoogleProvider());
@@ -313,17 +326,16 @@ export function useGoogleSocialSignIn() {
     }, [finalizeFirebaseUser]);
 
     const signInWithGooglePopup = useCallback(async () => {
-        // Lock One Tap immediately so its ~2s delayed callback cannot steal this login.
-        beginManualGoogleLogin();
-        disableGoogleOneTapAutoSelect();
+        // Always clear the previous Firebase/Google session first so the picker
+        // cannot silently continue as the last signed-in Google account.
+        await prepareFreshGoogleSignIn();
 
         // Mobile browsers routinely break Firebase popups — use full-page redirect.
         if (prefersGoogleRedirectAuth()) {
-            return startGoogleRedirect();
+            return startGoogleRedirect({ alreadyPrepared: true });
         }
 
         try {
-            // Do not await Firebase signOut before opening the popup (auth/popup-blocked).
             const result = await signInWithPopup(auth, createGoogleProvider());
             if (!result.user) {
                 endManualGoogleLogin();
@@ -332,7 +344,9 @@ export function useGoogleSocialSignIn() {
             return await finalizeFirebaseUser(result.user);
         } catch (err) {
             if (POPUP_REDIRECT_FALLBACK_CODES.has(err?.code)) {
-                return startGoogleRedirect();
+                // Gesture may be spent after popup failure — redirect still works
+                // because Firebase session was already cleared above.
+                return startGoogleRedirect({ alreadyPrepared: true });
             }
             endManualGoogleLogin();
             throw err;
