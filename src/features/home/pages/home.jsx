@@ -991,6 +991,11 @@ const Home = () => {
                         <div
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
+                            {!transferId && (
+                                <h1 className="text-[20px] sm:text-[22px] font-semibold leading-tight tracking-tight text-gray-900 dark:text-white mb-3 px-0.5">
+                                    Send large files with SendByCloud
+                                </h1>
+                            )}
                         <motion.div
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
