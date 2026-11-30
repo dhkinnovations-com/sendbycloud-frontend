@@ -991,6 +991,12 @@ const Home = () => {
                         <div
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
+                            {/* Visually hidden: prerender SEO requires exactly one h1 on `/`. */}
+                            {!transferId && (
+                                <h1 className="sr-only">
+                                    Send large files with SendByCloud
+                                </h1>
+                            )}
                         <motion.div
                             initial={isMobile ? false : { opacity: 0, scale: 0.96 }}
                             animate={{ opacity: 1, scale: 1 }}
