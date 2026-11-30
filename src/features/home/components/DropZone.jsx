@@ -316,6 +316,9 @@ const DropZone = ({
                                     <span className="text-[13px] font-bold mb-0.5 text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
                                         Upload {transferType}
                                     </span>
+                                    <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
+                                        Guest: up to 7 GB with 3-day availability. Registered free: 30 GB of usable account storage with 7-day availability.
+                                    </span>
                                 </motion.div>
                             )}
                         </div>
