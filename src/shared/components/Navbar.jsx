@@ -167,10 +167,8 @@ const Navbar = ({ onMenuToggle }) => {
 
     const getProfileImageUrl = () => {
         const cached = readCachedProfileImageUrl();
+        // Live user first — cached avatar from a previous Google account caused mismatches.
         const candidates = [
-            cached,
-            typeof window !== 'undefined' ? window.localStorage.getItem('profileImage') : null,
-            typeof window !== 'undefined' ? window.localStorage.getItem('profilePicture') : null,
             currentUser?.profilePicture,
             currentUser?.profileImage,
             currentUser?.avatar,
@@ -192,19 +190,29 @@ const Navbar = ({ onMenuToggle }) => {
             persistedUser?.picture,
             persistedUser?.image,
             persistedUser?.imageUrl,
+            cached,
+            typeof window !== 'undefined' ? window.localStorage.getItem('profileImage') : null,
+            typeof window !== 'undefined' ? window.localStorage.getItem('profilePicture') : null,
         ];
 
         return candidates.find((value) => typeof value === 'string' && value.trim()) || '';
     };
 
     const profileImageUrl = getProfileImageUrl();
+    // Prefer live Redux user over localStorage — cached name was showing the
+    // previous Google account while "Signed in as" showed a different email.
     const displayName =
-        readCachedUserName() ||
-        nameFromLocalStorageKey ||
         currentUser?.name ||
         currentUser?.user?.name ||
         persistedUser?.name ||
+        nameFromLocalStorageKey ||
+        readCachedUserName() ||
         'User';
+    const signedInEmail =
+        currentUser?.email ||
+        currentUser?.user?.email ||
+        persistedUser?.email ||
+        '';
 
     const cachedProfileUrl = readCachedProfileImageUrl();
     const avatarFromCache = Boolean(
@@ -591,7 +599,7 @@ const Navbar = ({ onMenuToggle }) => {
                                         <div className="p-4 border-b border-gray-50 dark:border-zinc-800">
                                             <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Signed in as</p>
                                             <p className="text-[14px] font-bold text-gray-900 dark:text-white truncate">
-                                                {currentUser?.email || displayName}
+                                                {signedInEmail || displayName}
                                             </p>
                                         </div>
                                         <div className="p-1.5">

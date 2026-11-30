@@ -3,7 +3,9 @@ import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
     GoogleAuthProvider,
+    browserSessionPersistence,
     getRedirectResult,
+    setPersistence,
     signInWithCredential,
     signInWithPopup,
     signInWithRedirect,
@@ -70,6 +72,12 @@ function createGoogleProvider() {
 async function prepareFreshGoogleSignIn() {
     beginManualGoogleLogin();
     disableGoogleOneTapAutoSelect();
+    // Session-only persistence so a prior Google account is less sticky across tabs.
+    try {
+        await setPersistence(auth, browserSessionPersistence);
+    } catch {
+        // ignore — fall through to signOut
+    }
     await clearExternalAuthSessions();
 }
 
