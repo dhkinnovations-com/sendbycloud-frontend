@@ -15,6 +15,9 @@ export function normalizeAuthToken(token) {
  * Clear Firebase + Google One Tap sessions.
  * App logout alone is not enough — without this, Google sign-in silently
  * reuses the previous account and returns that user's transfers.
+ *
+ * Note: do NOT call allowGoogleOneTapAfterLogout here — this helper also runs
+ * at the start of Google sign-in and must not clear the One Tap lock.
  */
 export async function clearExternalAuthSessions() {
     try {

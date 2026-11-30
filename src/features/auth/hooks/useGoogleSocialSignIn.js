@@ -22,9 +22,15 @@ import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 import { clearExternalAuthSessions, normalizeAuthToken } from '../utils/authSession';
 import {
     beginManualGoogleLogin,
+    blockGoogleOneTapForSession,
     endManualGoogleLogin,
+    shouldIgnoreGoogleOneTap,
 } from '../utils/googleOneTapGate';
-import { disableGoogleOneTapAutoSelect } from '../utils/loadGoogleIdentityServices';
+import {
+    cancelGoogleOneTap,
+    disableGoogleOneTapAutoSelect,
+} from '../utils/loadGoogleIdentityServices';
+import { store } from '../../../store/store';
 
 /** Set before signInWithRedirect so login/register can show a spinner on return. */
 export const GOOGLE_REDIRECT_PENDING_KEY = 'sbc_google_auth_redirect';
@@ -199,7 +205,11 @@ export function useGoogleSocialSignIn() {
 
             markLoggedInClient();
             syncUserProfileToClient(sessionUser, { dispatch, updateCurrentUser: null });
-            endManualGoogleLogin();
+            // Freeze One Tap for this tab — delayed GSI callbacks (~2s) were
+            // overwriting the just-created session with a different Google account.
+            blockGoogleOneTapForSession();
+            cancelGoogleOneTap();
+            disableGoogleOneTapAutoSelect();
 
             // Only sync OAuth avatars to the backend — custom uploads are saved via upload-profile-image.
             const isOAuthAvatar =
@@ -274,8 +284,28 @@ export function useGoogleSocialSignIn() {
 
     const signInWithGoogleCredential = useCallback(
         async (googleJwt, extraBody = {}) => {
+            // Hard stop: never let a delayed One Tap overwrite an active / fresh login.
+            if (shouldIgnoreGoogleOneTap() || store.getState()?.auth?.isAuthenticated) {
+                cancelGoogleOneTap();
+                disableGoogleOneTapAutoSelect();
+                console.warn(
+                    '[Google One Tap] ignored — session already active or login lock set',
+                );
+                return null;
+            }
+
             // One Tap has no popup — safe to clear Firebase first.
             await clearExternalAuthSessions();
+
+            // Re-check after async gap (manual login may have finished meanwhile).
+            if (shouldIgnoreGoogleOneTap() || store.getState()?.auth?.isAuthenticated) {
+                cancelGoogleOneTap();
+                console.warn(
+                    '[Google One Tap] ignored after await — session won the race',
+                );
+                return null;
+            }
+
             const credential = GoogleAuthProvider.credential(googleJwt);
             const result = await signInWithCredential(auth, credential);
             if (!result.user) {

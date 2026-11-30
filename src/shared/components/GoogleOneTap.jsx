@@ -114,10 +114,11 @@ export default function GoogleOneTap() {
                 client_id: clientId,
                 callback: async (response) => {
                     // Critical: delayed One Tap (~2s) must not overwrite a manual login.
+                    // Prefer module-level shouldIgnoreGoogleOneTap — React refs go stale
+                    // when this callback outlives the component that called initialize().
                     if (
                         inFlightRef.current ||
                         !response?.credential ||
-                        isAuthenticatedRef.current ||
                         shouldIgnoreGoogleOneTap()
                     ) {
                         logOneTap('callback ignored', 'already signed in or manual login lock');
@@ -127,6 +128,7 @@ export default function GoogleOneTap() {
                     inFlightRef.current = true;
                     cancelGoogleOneTap();
                     try {
+                        // signInWithGoogleCredential also re-checks auth + lock.
                         await signInRef.current(response.credential);
                     } catch (err) {
                         console.error('Google One Tap sign-in failed:', err);
@@ -138,6 +140,7 @@ export default function GoogleOneTap() {
                 cancel_on_tap_outside: true,
                 context: 'signin',
                 itp_support: true,
+                use_fedcm_for_prompt: false,
             });
         };
 

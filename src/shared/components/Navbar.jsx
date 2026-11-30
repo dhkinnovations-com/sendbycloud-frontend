@@ -24,6 +24,7 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
+import { allowGoogleOneTapAfterLogout } from '../../features/auth/utils/googleOneTapGate';
 import {
     clearExternalAuthSessions,
     hasAuthStorageHint,
@@ -306,6 +307,7 @@ const Navbar = ({ onMenuToggle }) => {
 
     const handleLogout = async () => {
         try {
+            allowGoogleOneTapAfterLogout();
             await clearExternalAuthSessions();
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());

@@ -4,6 +4,7 @@ import {
 } from "@reduxjs/toolkit/query/react";
 import { BASE_URL } from "./constant";
 import { logOut, setToken } from "../store/authSlice";
+import { allowGoogleOneTapAfterLogout } from "../features/auth/utils/googleOneTapGate";
 import { clearExternalAuthSessions } from "../features/auth/utils/authSession";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -91,6 +92,7 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
     if (loginTimestamp && Date.now() - loginTimestamp < 10000) {
       console.warn("[Auth] Ignoring 401 because login just occurred within the last 10 seconds.");
     } else {
+      allowGoogleOneTapAfterLogout();
       void clearExternalAuthSessions();
       api.dispatch(logOut());
       if (typeof window !== 'undefined') {

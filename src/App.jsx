@@ -13,10 +13,10 @@ import AuthProfileBootstrap from './shared/components/AuthProfileBootstrap';
 import ProtectedRoute from './shared/components/ProtectedRoute';
 import PublicRoute from './shared/components/PublicRoute';
 import { logOut, selectLoginTimestamp } from './store/authSlice';
+import { allowGoogleOneTapAfterLogout } from './features/auth/utils/googleOneTapGate';
 import { clearExternalAuthSessions } from './features/auth/utils/authSession';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 import FeedbackFloatingButton from './shared/components/FeedbackFloatingButton';
-import GoogleOneTap from './shared/components/GoogleOneTap';
 import FunnelTracker from './shared/components/FunnelTracker';
 
 // Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
@@ -129,6 +129,7 @@ export const AppContent = () => {
     const checkLogout = () => {
       const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
       if (Date.now() - loginTimestamp > TWENTY_FOUR_HOURS) {
+        allowGoogleOneTapAfterLogout();
         void clearExternalAuthSessions();
         dispatch(logOut());
         if (typeof window !== 'undefined') {
@@ -184,7 +185,7 @@ export const AppContent = () => {
       )}
       <Navbar onMenuToggle={setIsNavOpen} />
       <AuthProfileBootstrap />
-      <GoogleOneTap />
+      {/* Google One Tap disabled — was overwriting fresh logins ~2s later with another Google account. */}
       <FunnelTracker />
       <Suspense fallback={isSsrPrerender ? null : <RouteFallback />}>
         <BlogRouteSeo />
