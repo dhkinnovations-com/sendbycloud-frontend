@@ -10,7 +10,8 @@ import ProtectedRoute from './shared/components/ProtectedRoute';
 import PublicRoute from './shared/components/PublicRoute';
 import PrivacyBanner from './shared/components/PrivacyBanner';
 import FloatingLoader from './shared/components/floatingLoader';
-import { logOut, selectLoginTimestamp } from './store/authSlice';
+import { logOut, selectLoginTimestamp, selectIsAuthenticated, selectCurrentToken } from './store/authSlice';
+import { useRefreshAuthSessionCookieMutation } from './features/auth/api/auth';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 
 import Home from './features/home/pages/home';
@@ -49,6 +50,9 @@ const SettingsTab = lazy(() => import('./features/myAccount/components/SettingsT
 const EarningsTab = lazy(() => import('./features/myAccount/components/EarningsTab'));
 const ReferralsTab = lazy(() => import('./features/myAccount/components/ReferralsTab'));
 const StatsPage = lazy(() => import('./features/myAccount/components/StatsPage'));
+const PaidLinksTab = lazy(() => import('./features/myAccount/components/PaidLinksTab'));
+const PublicPaidProductPage = lazy(() => import('./features/paidLinks/pages/PublicPaidProductPage'));
+const RedirectShowcaseEditor = lazy(() => import('./features/paidLinks/pages/RedirectShowcaseEditor'));
 const NotificationSettings = lazy(() => import('./features/myAccount/components/NotificationSettings'));
 // Info Pages
 const Terms = lazy(() => import('./features/info/pages/Terms'));
@@ -58,6 +62,7 @@ const AUP = lazy(() => import('./features/info/pages/AUP'));
 const Downloads = lazy(() => import('./features/info/pages/Downloads'));
 const Pricing = lazy(() => import('./features/pricing/pages/PricingPage'));
 const BillingTab = lazy(() => import('./features/myAccount/components/BillingTab'));
+const PaymentMethodsTab = lazy(() => import('./features/myAccount/components/PaymentMethodsTab'));
 const NotFound = lazy(() => import('./shared/pages/NotFound'));
 
 export const AppProviders = ({ children, helmetContext }) => (
@@ -74,6 +79,18 @@ export const AppContent = () => {
   const [isNavOpen, setIsNavOpen] = React.useState(false);
   const dispatch = useDispatch();
   const loginTimestamp = useSelector(selectLoginTimestamp);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const token = useSelector(selectCurrentToken);
+  const [refreshAuthSessionCookie] = useRefreshAuthSessionCookieMutation();
+
+  useEffect(() => {
+    if (!isAuthenticated || !token || typeof window === 'undefined') return;
+    if (window.sessionStorage.getItem('sbc_sso_cookie_synced') === '1') return;
+    refreshAuthSessionCookie()
+      .unwrap()
+      .then(() => window.sessionStorage.setItem('sbc_sso_cookie_synced', '1'))
+      .catch(() => {});
+  }, [isAuthenticated, token, refreshAuthSessionCookie]);
 
   useEffect(() => {
     if (!loginTimestamp) return;
@@ -124,20 +141,22 @@ export const AppContent = () => {
 
 
   const isDevSubdomain = typeof window !== 'undefined' && ['test.', 'prarthna.', 'nuts.', 'backend.'].some(sub => window.location.hostname.includes(sub));
+  const isPaidProductLanding = location.pathname.startsWith('/paid/');
 
   return (
-    <div className="w-full min-h-screen relative font-sans transition-colors duration-300 dark:bg-zinc-950 bg-white">
+    <div className={`w-full min-h-screen relative font-sans transition-colors duration-300 ${isPaidProductLanding ? 'bg-[#07080d]' : 'dark:bg-zinc-950 bg-white'}`}>
       {isDevSubdomain && (
         <Helmet>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
       )}
-      <Navbar onMenuToggle={setIsNavOpen} />
+      {!isPaidProductLanding && <Navbar onMenuToggle={setIsNavOpen} />}
       <Suspense fallback={null}>
         <BlogRouteSeo />
         <Routes>
           <Route path="/" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
+          <Route path="/paid/:slug" element={<PublicPaidProductPage />} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
           <Route path="/signup" element={<PublicRoute><Register /></PublicRoute>} />
@@ -155,6 +174,8 @@ export const AppContent = () => {
           >
             <Route index element={<Navigate to="uploads" replace />} />
             <Route path="uploads" element={<UploadsTab />} />
+            <Route path="paid-links" element={<PaidLinksTab />} />
+            <Route path="paid-links/:id/edit" element={<RedirectShowcaseEditor />} />
             <Route path="received" element={<ReceivedFilesTab />} />
             <Route path="videos" element={<VideosTab />} />
             <Route path="backgrounds" element={<BackgroundsTab />} />
@@ -165,6 +186,7 @@ export const AppContent = () => {
             <Route path="earnings" element={<EarningsTab />} />
             <Route path="referrals" element={<ReferralsTab />} />
             <Route path="billing" element={<BillingTab />} />
+            <Route path="payment-methods" element={<PaymentMethodsTab />} />
             <Route path="stats/:id" element={<StatsPage />} />
           </Route>
           <Route path="/about" element={<About />} />

@@ -1,0 +1,58 @@
+---
+description: RTK Query API integration — one api module per feature under src/features
+globs: src/features/**/*
+alwaysApply: false
+---
+
+# API integration (RTK Query)
+
+All backend HTTP calls use **RTK Query** injected into the shared `baseApi` (`src/app/baseApi.js`). Do not add `fetch`/`axios` in pages or components, and do not create a second `createApi`.
+
+## Where APIs live
+
+- **One feature → one (or more) api files under that feature’s `api/` folder:**
+  - `src/features/<feature>/api/<name>.js` (e.g. `auth/api/auth.js`, `paidLinks/api/paidLinksApi.js`, `home/api/homeApi.js`)
+  - Sub-areas may nest api: `src/features/myAccount/referals/api/referalApi.js`
+- **New feature:** add `src/features/<feature>/api/` and put every endpoint for that feature there.
+- **URL prefixes:** reuse exports from `src/app/constant.js` (`auth_url`, `home_url`, etc.) when they match existing modules; otherwise use `/api/...` paths like `paidLinksApi.js`.
+
+## How to add endpoints
+
+1. Import `baseApi` from `../../../app/baseApi` (adjust depth).
+2. Call `baseApi.injectEndpoints({ endpoints: (builder) => ({ ... }) })`.
+3. Use `builder.query` for GET-style reads, `builder.mutation` for POST/PUT/PATCH/DELETE.
+4. Export generated hooks (`useXxxQuery`, `useXxxMutation`) from the same file; default-export the injected api slice if other code needs `dispatch(xxxApi.util.invalidateTags(...))`.
+5. **Cache tags:** use `providesTags` / `invalidatesTags`. If you introduce a **new** tag string, add it to `tagTypes` in `src/app/baseApi.js`.
+
+## Using APIs in UI
+
+- Import hooks only from the feature’s api module (e.g. `import { useListPaidProductsQuery } from '../api/paidLinksApi'`).
+- Map errors for users with `apiErrorMessage` from `src/shared/utils/apiErrorMessage.js` (unwrap `.unwrap()` on mutations when handling failures).
+- Endpoints register when the api module is first imported (usually via a page/component in that feature); no store changes beyond existing `baseApi` reducer/middleware.
+
+## Example shape
+
+```js
+import { baseApi } from "../../../app/baseApi";
+import { auth_url } from "../../../app/constant";
+
+const featureApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getThing: builder.query({
+      query: (id) => `${auth_url}/thing/${id}`,
+      providesTags: (_r, _e, id) => [{ type: "User", id }],
+    }),
+    saveThing: builder.mutation({
+      query: (body) => ({
+        url: `${auth_url}/thing`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["User"],
+    }),
+  }),
+});
+
+export const { useGetThingQuery, useSaveThingMutation } = featureApi;
+export default featureApi;
+```

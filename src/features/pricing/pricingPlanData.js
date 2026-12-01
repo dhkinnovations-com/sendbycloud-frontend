@@ -170,7 +170,7 @@ export const COMPARE_SECTIONS = [
 export const PRICING_FAQ = [
   {
     q: "Can I change Pro storage later?",
-    a: "Yes. Upgrade to a higher storage tier anytime from pricing or billing. Stripe prorates the difference on your current subscription when possible.",
+    a: "Yes. Upgrade to a higher storage tier anytime from pricing or billing. Your new plan is charged through Razorpay Checkout.",
   },
   {
     q: "What happens when I downgrade?",

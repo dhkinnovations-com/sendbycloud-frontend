@@ -741,6 +741,7 @@ export const useFileTransfer = ({
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password: password || undefined,
                     price: price && parseFloat(price) > 0 ? parseFloat(price) : undefined,
+                    paidLinkTitle: message?.trim() || undefined,
                     selfDestruct,
                     message: message || undefined,
                     msg: message || undefined,

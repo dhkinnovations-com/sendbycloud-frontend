@@ -1,6 +1,7 @@
 import {
     useState,
-    useEffect
+    useEffect,
+    useMemo
 } from 'react';
 import {
     Search,
@@ -49,6 +50,8 @@ import { formatBytes } from '../../../shared/utils/formatBytes';
 import { formatTransferExpireInLabel } from '../../../shared/utils/formatTransferExpireIn';
 import googleDrivePng from '../../../assets/google-drive.png';
 import { useUpload } from '../../../shared/context/UploadContext';
+import PaidProductModal from '../../paidLinks/components/PaidProductModal';
+import { useListPaidProductsQuery } from '../../paidLinks/api/paidLinksApi';
 
 const UploadsTab = () => {
     const navigate = useNavigate();
@@ -94,6 +97,10 @@ const UploadsTab = () => {
     const [deleteUpload, { isLoading: isDeleting }] = useDeleteUploadMutation();
     const [cancelImportJob] = useCancelImportJobMutation();
     const [cancelingJobIds, setCancelingJobIds] = useState(new Set());
+    const [paidModalOpen, setPaidModalOpen] = useState(false);
+    const [paidModalUpload, setPaidModalUpload] = useState(null);
+    const [paidModalProduct, setPaidModalProduct] = useState(null);
+    const { data: paidProductsData } = useListPaidProductsQuery({ limit: 100 });
 
     const { data: specificUploadData } = useSpecificUploadQuery(selectedUpload?._id, {
         skip: !selectedUpload || !isPreviewOpen,
@@ -127,32 +134,15 @@ const UploadsTab = () => {
         setPage(1);
     }, [listScope]);
 
-    const dummyPaidLinks = [
-        // {
-        //     _id: 'dummy-paid-1',
-        //     shortId: 'react-course',
-        //     message: 'React Mastery Course Bundle',
-        //     status: 'active',
-        //     price: 25.00,
-        //     isLocked: true,
-        //     totalSize: 1024 * 1024 * 150, 
-        //     downloadCount: 24,
-        //     createdAt: '2024-03-20T10:00:00.000Z'
-        // },
-        // {
-        //     _id: 'dummy-paid-2',
-        //     shortId: 'ui-kit-v2',
-        //     message: 'SendByCloud Full UI Kit',
-        //     status: 'active',
-        //     price: 15.00,
-        //     isLocked: true,
-        //     totalSize: 1024 * 1024 * 45,
-        //     downloadCount: 12,
-        //     createdAt: '2024-03-18T14:30:00.000Z'
-        // }
-    ];
+    const paidProductByTransfer = useMemo(() => {
+        const map = new Map();
+        (paidProductsData?.data || []).forEach((p) => {
+            map.set(String(p.transferId), p);
+        });
+        return map;
+    }, [paidProductsData?.data]);
 
-    const baseData = [...(uploadsData?.data || []), ...dummyPaidLinks];
+    const baseData = uploadsData?.data || [];
 
     const localSearch = searchQuery.toLowerCase();
     const uploads = baseData.filter(upload => {
@@ -205,7 +195,7 @@ const UploadsTab = () => {
     };
 
     const totalFiles = activeSubTab === 'all'
-        ? (uploadsData?.pagination?.total || uploadsData?.totalFiles || 0) + dummyPaidLinks.length
+        ? (uploadsData?.pagination?.total || uploadsData?.totalFiles || 0)
         : uploads.length;
     const totalPages = Math.ceil(totalFiles / limit) || 1;
 
@@ -663,8 +653,11 @@ const UploadsTab = () => {
                                                 <DollarSign className="w-[13px] h-[13px] md:w-3.5 md:h-3.5" />
                                                 <span>{upload.price?.toFixed(2) || '0.00'}</span>
                                             </div>
-                                            <div className="flex items-center gap-[4px] md:gap-1.5 text-[#2C50CC] md:text-[#2e3d8e] dark:text-blue-400" title="Earned">
-                                                <span>${((upload.downloadCount || 0) * (upload.price || 0)).toFixed(2)}</span>
+                                            <div className="flex items-center gap-[4px] md:gap-1.5 text-[#2C50CC] md:text-[#2e3d8e] dark:text-blue-400" title="Total revenue">
+                                                <span>${Number(upload.revenue ?? 0).toFixed(2)}</span>
+                                                {(upload.paidSales ?? 0) > 0 ? (
+                                                    <span className="text-[10px] text-zinc-500 hidden md:inline">({upload.paidSales} sale{upload.paidSales === 1 ? '' : 's'})</span>
+                                                ) : null}
                                             </div>
                                         </>
                                     )}
@@ -712,13 +705,31 @@ const UploadsTab = () => {
                                             </button>
 
                                             <button
-                                                onClick={() => alert('Edit implementation pending')}
+                                                onClick={() => {
+                                                    setPaidModalUpload(upload);
+                                                    setPaidModalProduct(paidProductByTransfer.get(String(upload._id)) || null);
+                                                    setPaidModalOpen(true);
+                                                }}
                                                 className="w-[15px] h-[15px] md:w-8 md:h-8 flex items-center justify-center text-[#A3AAB8] md:text-gray-400 hover:text-[#475569] md:hover:text-emerald-600 dark:text-zinc-500 dark:hover:text-emerald-400 md:hover:bg-emerald-50 md:dark:hover:bg-emerald-500/10 md:rounded-lg transition-colors"
-                                                title="Edit"
+                                                title="Edit paid link"
                                             >
                                                 <Edit2 className="w-full h-full md:w-[16px] md:h-[16px]" />
                                             </button>
                                         </>
+                                    )}
+
+                                    {!upload.price && !upload.isLocked && !upload._id?.startsWith?.('dummy') && (
+                                        <button
+                                            onClick={() => {
+                                                setPaidModalUpload(upload);
+                                                setPaidModalProduct(null);
+                                                setPaidModalOpen(true);
+                                            }}
+                                            className="hidden md:flex items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 rounded-lg"
+                                            title="Create paid link"
+                                        >
+                                            <DollarSign className="w-3 h-3" /> Sell
+                                        </button>
                                     )}
 
                                     {copiedLinkId === upload.shortId ? (
@@ -878,6 +889,13 @@ const UploadsTab = () => {
                     setSelectedUploadForPassword(null);
                 }}
                 transferId={selectedUploadForPassword?.shortId}
+            />
+
+            <PaidProductModal
+                open={paidModalOpen}
+                upload={paidModalUpload}
+                existingProduct={paidModalProduct}
+                onClose={() => setPaidModalOpen(false)}
             />
         </div>
     );

@@ -211,6 +211,24 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        authSession: builder.query({
+            query: () => ({
+                url: "/api/auth/session",
+                method: "GET",
+            }),
+        }),
+        authLogout: builder.mutation({
+            query: () => ({
+                url: "/api/auth/logout",
+                method: "POST",
+            }),
+        }),
+        refreshAuthSessionCookie: builder.mutation({
+            query: () => ({
+                url: "/api/auth/session/refresh-cookie",
+                method: "POST",
+            }),
+        }),
     }),
 });
 
@@ -243,6 +261,10 @@ export const {
     useGetGoogleDriveFilesQuery,
     useLazyGetGoogleDriveUrlQuery,
     useDisconnectGoogleDriveMutation,
+    useAuthSessionQuery,
+    useAuthLogoutMutation,
+    useRefreshAuthSessionCookieMutation,
+    useLazyAuthSessionQuery,
 } = authApi;
 
 export { authApi };

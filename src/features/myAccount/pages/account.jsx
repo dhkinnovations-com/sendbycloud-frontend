@@ -13,12 +13,17 @@ import {
     Lock,
     Settings,
     Wallet,
-    Bell
+    Bell,
+    Link2,
+    Sparkles,
 } from "lucide-react";
+import { CREATOR_STUDIO_URL } from "../../../app/constant";
 import { useBillingAccess } from "../hooks/useBillingAccess";
 
 const navItems = [
     { icon: CloudUpload, label: "My Uploads", path: "/my-account/uploads" },
+    { icon: Sparkles, label: "Creator Studio", href: CREATOR_STUDIO_URL, external: true },
+    { icon: Link2, label: "Paid Links", path: "/my-account/paid-links" },
     { icon: DownloadCloud, label: "Received", path: "/my-account/received" },
     { icon: VideoIcon, label: "Videos", path: "/my-account/videos" },
     { icon: ImageIcon, label: "Backgrounds", path: "/my-account/backgrounds" },
@@ -62,7 +67,7 @@ const Account = () => {
     }, [billingAccessLoading, teamOnlyNoBilling, location.pathname, navigate]);
 
     const activeIdx = visibleNavItems.findIndex(
-        (t, i) => location.pathname === t.path || (location.pathname === "/my-account" && i === 0)
+        (t) => t.path && (location.pathname === t.path || location.pathname.startsWith(`${t.path}/`))
     );
 
     return (
@@ -80,15 +85,12 @@ const Account = () => {
                     {/* Desktop Navigation */}
                     <nav className="hidden lg:flex items-center gap-1.5 bg-slate-50 dark:bg-zinc-900 border border-slate-100 dark:border-zinc-800 p-1 rounded-2xl shadow-inner dark:shadow-none">
                         {visibleNavItems.map((item, idx) => {
-                            const isActive = idx === (activeIdx >= 0 ? activeIdx : 0);
-                            return (
-                                <Link
-                                    key={item.path}
-                                    to={item.path}
-                                    onMouseEnter={() => setHoveredIdx(idx)}
-                                    onMouseLeave={() => setHoveredIdx(null)}
-                                    className="relative px-5 py-2.5 rounded-xl text-[13px] font-bold outline-none transition-colors z-10 block"
-                                >
+                            const isActive = !item.external && idx === (activeIdx >= 0 ? activeIdx : 0);
+                            const navKey = item.path || item.href;
+                            const navClass =
+                                "relative px-5 py-2.5 rounded-xl text-[13px] font-bold outline-none transition-colors z-10 block";
+                            const inner = (
+                                <>
                                     {isActive && (
                                         <motion.div
                                             layoutId="accountTopbarActive"
@@ -111,6 +113,30 @@ const Account = () => {
                                         <item.icon className={`w-4 h-4 transition-colors ${isActive ? 'text-indigo-600 dark:text-blue-400' : 'text-slate-400 dark:text-gray-400'}`} strokeWidth={isActive ? 2.5 : 2} />
                                         <span className={`transition-colors ${isActive ? 'text-indigo-900 dark:text-white' : 'text-slate-500 dark:text-gray-400'}`}>{item.label}</span>
                                     </div>
+                                </>
+                            );
+                            if (item.external && item.href) {
+                                return (
+                                    <a
+                                        key={navKey}
+                                        href={item.href}
+                                        onMouseEnter={() => setHoveredIdx(idx)}
+                                        onMouseLeave={() => setHoveredIdx(null)}
+                                        className={navClass}
+                                    >
+                                        {inner}
+                                    </a>
+                                );
+                            }
+                            return (
+                                <Link
+                                    key={navKey}
+                                    to={item.path}
+                                    onMouseEnter={() => setHoveredIdx(idx)}
+                                    onMouseLeave={() => setHoveredIdx(null)}
+                                    className={navClass}
+                                >
+                                    {inner}
                                 </Link>
                             );
                         })}
@@ -120,15 +146,24 @@ const Account = () => {
                     <div className="lg:hidden flex-1 overflow-x-auto no-scrollbar py-2 -mx-2">
                         <div className="flex items-center gap-2 px-2 min-w-max">
                             {visibleNavItems.map((item, idx) => {
-                                const isActive = idx === (activeIdx >= 0 ? activeIdx : 0);
+                                const isActive = !item.external && idx === (activeIdx >= 0 ? activeIdx : 0);
+                                const mobileClass = `flex items-center gap-2 px-4 py-2.5 rounded-2xl text-[13px] font-bold transition-all whitespace-nowrap ${isActive
+                                    ? 'bg-white dark:bg-zinc-800 text-indigo-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-white/10'
+                                    : 'text-slate-500 dark:text-gray-400 bg-transparent'
+                                    }`;
+                                if (item.external && item.href) {
+                                    return (
+                                        <a key={`mobile-${item.href}`} href={item.href} className={mobileClass}>
+                                            <item.icon className="w-4 h-4 text-slate-400 dark:text-gray-400" />
+                                            {item.label}
+                                        </a>
+                                    );
+                                }
                                 return (
                                     <Link
                                         key={`mobile-${item.path}`}
                                         to={item.path}
-                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-[13px] font-bold transition-all whitespace-nowrap ${isActive
-                                            ? 'bg-white dark:bg-zinc-800 text-indigo-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-white/10'
-                                            : 'text-slate-500 dark:text-gray-400 bg-transparent'
-                                            }`}
+                                        className={mobileClass}
                                     >
                                         <item.icon className={`w-4 h-4 ${isActive ? 'text-indigo-600 dark:text-blue-400' : 'text-slate-400 dark:text-gray-400'}`} />
                                         {item.label}

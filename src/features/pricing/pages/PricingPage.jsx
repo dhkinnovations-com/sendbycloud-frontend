@@ -26,6 +26,7 @@ import {
 import Toast from "../../../shared/components/Toast";
 import { formatPlanMoney } from "../../../shared/utils/formatMoney";
 import { currencyForPricingCountry, getPricingCountryHint } from "../../../shared/utils/pricingCountry";
+import { openRazorpayCheckout, razorpayUserMessage } from "../../../shared/utils/razorpayCheckout";
 
 const PricingPage = () => {
   const navigate = useNavigate();
@@ -96,34 +97,13 @@ const PricingPage = () => {
 
   useEffect(() => {
     const payment = searchParams.get("payment");
-    const sessionId = searchParams.get("session_id");
-    if (payment !== "success" || !sessionId || (!isAuthenticated && !token)) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        await verifyCheckout({ sessionId }).unwrap();
-        if (!cancelled) {
-          setToast({ type: "success", message: "Subscription active! Your account has been upgraded." });
-          setSearchParams({}, { replace: true });
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setToast({
-            type: "error",
-            message: err?.data?.msg || "Payment received — your plan will update shortly.",
-          });
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [searchParams, isAuthenticated, token, verifyCheckout, setSearchParams]);
-
-  useEffect(() => {
-    if (searchParams.get("payment") === "cancelled") {
+    if (payment === "cancelled") {
       setToast({ type: "info", message: "Checkout cancelled." });
+      setSearchParams({}, { replace: true });
+      return;
+    }
+    // Clear legacy Stripe return params if present
+    if (payment === "success" || searchParams.get("session_id")) {
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
@@ -193,25 +173,45 @@ const PricingPage = () => {
       return;
     }
 
-    const origin = window.location.origin;
     setCheckoutPlanId(planId);
     try {
       const res = await createCheckout({
         planId,
         billingCycle,
-        successUrl: `${origin}/pricing?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${origin}/pricing?payment=cancelled`,
       }).unwrap();
 
       if (res?.upgradedInPlace) {
         setToast({ type: "success", message: res.msg || "Subscription upgraded successfully!" });
-      } else if (res?.url) {
-        window.location.href = res.url;
-      } else {
-        setToast({ type: "error", message: "Could not start checkout." });
+        return;
       }
+
+      if (!res?.keyId || (!res?.orderId && !res?.subscriptionId)) {
+        setToast({ type: "error", message: res?.msg || "Could not start checkout." });
+        return;
+      }
+
+      const payment = await openRazorpayCheckout({
+        keyId: res.keyId,
+        orderId: res.orderId,
+        subscriptionId: res.subscriptionId,
+        amount: res.amount,
+        currency: res.currency,
+        name: res.name,
+        description: res.description,
+        prefill: res.prefill,
+      });
+
+      await verifyCheckout({
+        razorpay_payment_id: payment.razorpay_payment_id,
+        razorpay_order_id: payment.razorpay_order_id || res.orderId,
+        razorpay_subscription_id: payment.razorpay_subscription_id || res.subscriptionId,
+        razorpay_signature: payment.razorpay_signature,
+      }).unwrap();
+
+      setToast({ type: "success", message: "Payment successful! Your account has been upgraded." });
     } catch (err) {
-      setToast({ type: "error", message: err?.data?.msg || "Checkout failed." });
+      const msg = razorpayUserMessage(err, "Checkout failed.");
+      if (msg) setToast({ type: "error", message: msg });
     } finally {
       setCheckoutPlanId(null);
     }

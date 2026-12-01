@@ -7,7 +7,7 @@ import { ArrowUpRight, TrendingUp, DollarSign, CreditCard, ShieldCheck, ArrowRig
 const payoutOptions = [
     { id: 'bank', name: 'Bank Transfer', desc: 'Direct to your bank account', icon: Building2 },
     { id: 'paypal', name: 'PayPal', desc: 'Instant transfer to PayPal', icon: Globe },
-    { id: 'stripe', name: 'Stripe', desc: 'Direct deposit via Stripe', icon: CreditCard }
+    { id: 'razorpay', name: 'Razorpay', desc: 'Payouts via Razorpay', icon: CreditCard }
 ];
 
 // Custom SVG Area Chart Component

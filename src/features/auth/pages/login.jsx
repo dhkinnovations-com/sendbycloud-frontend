@@ -177,10 +177,14 @@ const Login = () => {
                 }
             }
 
-            const { path, teamMessage, teamError } = await resolvePostAuthNavigation(
+            const { path, external, teamMessage, teamError } = await resolvePostAuthNavigation(
                 searchParams,
                 dispatch
             );
+            if (external) {
+                window.location.href = path;
+                return;
+            }
             navigate(path, {
                 replace: true,
                 state: teamMessage

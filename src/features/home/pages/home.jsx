@@ -20,7 +20,7 @@ import {
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 
 // Hooks
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL } from '../../../app/constant';
 import {
@@ -47,6 +47,10 @@ import SettingsModal from '../components/SettingsModal';
 import DownloadCard from '../components/DownloadCard';
 import DownloadStartedCard from '../components/DownloadStartedCard';
 import PasswordProtectionCard from '../components/PasswordProtectionCard';
+import PaidAccessCard from '../components/PaidAccessCard';
+import { useInitiatePaidCheckoutMutation, useVerifyPaidCheckoutSessionMutation } from '../../paidLinks/api/paidLinksApi';
+import { openRazorpayCheckout, razorpayUserMessage } from '../../../shared/utils/razorpayCheckout';
+import { baseApi } from '../../../app/baseApi';
 import SuccessCard from '../components/SuccessCard';
 import TransferHeader from '../components/TransferHeader';
 import DropZone from '../components/DropZone';
@@ -60,6 +64,7 @@ import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
 import FeedbackModal from '../components/FeedbackModal';
 import GuestUpsellModal from '../components/GuestUpsellModal';
+import PaidLinkSetupDrawer from '../components/PaidLinkSetupDrawer';
 import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
 import Toast from '../../../shared/components/Toast';
@@ -219,6 +224,26 @@ const Home = () => {
     const [expiryWarningDays, setExpiryWarningDays] = useState(null);
     const [upsellMode, setUpsellMode] = useState('delivery');
     const [isDesktopPromoOpen, setIsDesktopPromoOpen] = useState(false);
+    const [paidLinkDrawerOpen, setPaidLinkDrawerOpen] = useState(false);
+
+    const cancelPaidLinkDrawer = useCallback(() => {
+        setPaidLinkDrawerOpen(false);
+        const configured = isSellMode && Number.isFinite(parseFloat(price)) && parseFloat(price) >= 0.5;
+        if (!configured) {
+            setIsSellMode(false);
+            setPrice('0');
+        }
+    }, [isSellMode, price, setIsSellMode, setPrice]);
+
+    const handlePaidLinkSaved = useCallback(
+        ({ price: savedPrice, expiresIn: savedExpiry }) => {
+            setPaidLinkDrawerOpen(false);
+            setPrice(String(savedPrice));
+            setExpiresIn(savedExpiry);
+            setIsSellMode(true);
+        },
+        [setExpiresIn, setIsSellMode, setPrice]
+    );
 
     // Import handlers for DropZone
     const handleImportStart = () => { };
@@ -255,8 +280,12 @@ const Home = () => {
     // API Mutations/Queries
     const [getDownloadDetails] = useLazyGetDownloadDetailsQuery();
     const [verifyPassword, { isLoading: isVerifyingPassword }] = useVerifyPasswordMutation();
+    const [initiatePaidCheckout, { isLoading: isPaidCheckoutLoading }] = useInitiatePaidCheckoutMutation();
+    const [verifyPaidSession] = useVerifyPaidCheckoutSessionMutation();
+    const dispatch = useDispatch();
+    const [paidCheckoutError, setPaidCheckoutError] = useState('');
     const { id: transferId } = useParams();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const isDownloadAbleFromQuery = searchParams.get('isDownloadAble') === 'true';
     const transferQueryArg = useMemo(() => ({ id: transferId, preview: true }), [transferId]);
     const [isPollingTransfer, setIsPollingTransfer] = useState(false);
@@ -310,6 +339,56 @@ const Home = () => {
             setIsPasswordVerified(true);
         } catch (err) {
             setPasswordError(err.data?.msg || "Invalid password");
+        }
+    };
+
+    const paidProductInfo = transferData?.paidProduct;
+    const hasPaidAccess = Boolean(transferData?.hasPaidAccess);
+    /** Any visitor without purchase sees the paywall — server sets hasPaidAccess for owners & buyers who paid. */
+    const showPaidAccessCard = Boolean(paidProductInfo?.slug && !hasPaidAccess);
+
+    useEffect(() => {
+        if (searchParams.get('payment') || searchParams.get('session_id')) {
+            setSearchParams({}, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
+
+    const handlePaidPurchase = async () => {
+        if (!paidProductInfo?.slug) return;
+        setPaidCheckoutError('');
+        try {
+            const res = await initiatePaidCheckout({
+                slug: paidProductInfo.slug,
+            }).unwrap();
+            if (res.alreadyPurchased) {
+                dispatch(baseApi.util.invalidateTags(['Transfer']));
+                return;
+            }
+            if (!res?.keyId || !res?.orderId) {
+                setPaidCheckoutError(res?.msg || 'Could not start checkout');
+                return;
+            }
+
+            const payment = await openRazorpayCheckout({
+                keyId: res.keyId,
+                orderId: res.orderId,
+                amount: res.amount,
+                currency: res.currency,
+                name: res.name,
+                description: res.description,
+                prefill: res.prefill,
+            });
+
+            await verifyPaidSession({
+                razorpay_order_id: payment.razorpay_order_id || res.orderId,
+                razorpay_payment_id: payment.razorpay_payment_id,
+                razorpay_signature: payment.razorpay_signature,
+            }).unwrap();
+
+            dispatch(baseApi.util.invalidateTags(['Transfer']));
+        } catch (err) {
+            const msg = razorpayUserMessage(err, 'Checkout failed');
+            if (msg) setPaidCheckoutError(msg);
         }
     };
 
@@ -487,6 +566,13 @@ const Home = () => {
     }, [transferData]);
     const handleDownload = async (key, fromPreview = false) => {
         if (!transferId) return;
+        if (showPaidAccessCard) {
+            if (!fromPreview) {
+                showToast('Complete payment to download this content.', 'info');
+            }
+            await handlePaidPurchase();
+            return;
+        }
         const isRestrictedToDownload = isDownloadAbleFromQuery ||
             transferData?.isDownloadAble ||
             transferData?.transferDetails?.isDownloadAble ||
@@ -724,7 +810,14 @@ const Home = () => {
         };
     }, []);
 
-    const handlePreview = () => setIsPreviewOpen(true);
+    const handlePreview = () => {
+        if (showPaidAccessCard && !paidProductInfo?.allowPreview) {
+            showToast('Pay to unlock preview and download.', 'info');
+            handlePaidPurchase();
+            return;
+        }
+        setIsPreviewOpen(true);
+    };
 
     const resetDragState = useCallback(() => {
         dragDepthRef.current = 0;
@@ -949,6 +1042,19 @@ const Home = () => {
                                                 error={passwordError}
                                                 expireDate={transferData?.transferDetails?.expireDate}
                                             />
+                                        ) : showPaidAccessCard ? (
+                                            <PaidAccessCard
+                                                paidProduct={paidProductInfo}
+                                                transferData={transferData}
+                                                onPurchase={handlePaidPurchase}
+                                                onPreview={() => {
+                                                    if (paidProductInfo?.allowPreview) {
+                                                        setIsPreviewOpen(true);
+                                                    }
+                                                }}
+                                                isLoading={isPaidCheckoutLoading}
+                                                error={paidCheckoutError}
+                                            />
                                         ) : (
                                             <DownloadCard
                                                 transferData={transferData}
@@ -1116,6 +1222,12 @@ const Home = () => {
                                                         setUpsellMode('viewOnly');
                                                         setExpiryWarningDays(7);
                                                     }}
+                                                    onPaidLinkUpsell={() => {
+                                                        setUpsellMode('delivery');
+                                                        setExpiryWarningDays(7);
+                                                    }}
+                                                    onOpenPaidLinkDrawer={() => setPaidLinkDrawerOpen(true)}
+                                                    onPaidLinkDrawerClose={() => setPaidLinkDrawerOpen(false)}
                                                     canPlanExpiry={canPlanExpiry}
                                                     planPeriodEndLabel={planPeriodEndLabel}
                                                     infinityHint={linkExpiryInfinityHint}
@@ -1136,7 +1248,12 @@ const Home = () => {
                                                     onTransfer={startTransferProcess}
                                                     onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                                     isSettingsOpen={isSettingsOpen}
-                                                    isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                                    isDisabled={
+                                                        !hasFiles
+                                                        || (!isAuthenticated && expiresIn === '7')
+                                                        || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))
+                                                        || (selectedMethod === 'link' && isSellMode && !(parseFloat(price) >= 0.5))
+                                                    }
                                                 />
                                             </>
                                         )}
@@ -1150,6 +1267,15 @@ const Home = () => {
                                 )}
                             </div>
                             <GuestUpsellModal isOpen={!!expiryWarningDays} days={expiryWarningDays} mode={upsellMode} onClose={() => setExpiryWarningDays(null)} />
+                            <PaidLinkSetupDrawer
+                                isOpen={paidLinkDrawerOpen}
+                                onCancel={cancelPaidLinkDrawer}
+                                onSaved={handlePaidLinkSaved}
+                                price={price}
+                                setPrice={setPrice}
+                                expiresIn={expiresIn}
+                                setExpiresIn={setExpiresIn}
+                            />
                             {transferId && (
                                 <DesktopAppPromoModal isOpen={isDesktopPromoOpen} onClose={() => setIsDesktopPromoOpen(false)} />
                             )}

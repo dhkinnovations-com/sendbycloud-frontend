@@ -140,6 +140,8 @@ export const baseApi = createApi({
     "Plans",
     "Team",
     "PaymentMethods",
+    "PaidProducts",
+    "PaidPurchases",
   ]
 });
 

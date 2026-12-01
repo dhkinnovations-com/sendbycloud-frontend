@@ -1,4 +1,5 @@
 import teamApi from '../../features/myAccount/api/teamApi';
+import { sanitizeAuthRedirect } from './authRedirect';
 
 /** Same-origin relative path only (post-login / post-verify redirect). */
 export function sanitizeAuthNext(next) {
@@ -72,7 +73,9 @@ export async function tryAcceptTeamInviteToken(dispatch, token) {
  * After login / verify: auto-accept team invite when `next` or `token` is present.
  */
 export async function resolvePostAuthNavigation(searchParams, dispatch) {
-  const next = sanitizeAuthNext(searchParams?.get?.('next') || '');
+  const rawNext = searchParams?.get?.('next') || '';
+  const crossApp = sanitizeAuthRedirect(rawNext);
+  const next = sanitizeAuthNext(rawNext);
   const inviteToken = extractInviteTokenFromSearchParams(searchParams);
 
   if (inviteToken && dispatch) {
@@ -83,10 +86,17 @@ export async function resolvePostAuthNavigation(searchParams, dispatch) {
         teamMessage: accept.message,
       };
     }
+    if (crossApp?.type === 'absolute') {
+      return { path: crossApp.url, external: true, teamError: accept.message };
+    }
     if (next) {
       return { path: next, teamError: accept.message };
     }
     return { path: teamJoinPath(inviteToken), teamError: accept.message };
+  }
+
+  if (crossApp?.type === 'absolute') {
+    return { path: crossApp.url, external: true };
   }
 
   return { path: next || '/' };

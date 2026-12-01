@@ -17,7 +17,7 @@ export function apiErrorMessage(err, fallback) {
   if (err?.status === 404) {
     return (
       err?.data?.msg ||
-      "Billing API not found. Restart the backend with the latest code (includes POST /api/payments/setup-intent)."
+      "Billing API not found. Restart the backend with the latest Razorpay payment routes."
     );
   }
   if (typeof err?.error === "string" && err.error.trim()) return err.error;

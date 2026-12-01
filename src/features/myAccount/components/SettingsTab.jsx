@@ -13,7 +13,10 @@ import {
     useSelector,
     useDispatch
 } from 'react-redux';
-import { selectCurrentUser, updateCurrentUser } from '../../../store/authSlice';
+import {
+    selectCurrentUser,
+    updateCurrentUser
+} from '../../../store/authSlice';
 import { useTheme } from '../../../shared/context/ThemeContext';
 import {
     useSettingsApiQuery,
@@ -167,7 +170,7 @@ const SettingsTab = () => {
 
     // Google Drive Auth
     const { data: gDriveStatusData, refetch: refetchGDriveStatus } = useGetGoogleDriveStatusQuery();
-    
+
     useEffect(() => {
         refetchGDriveStatus();
     }, [refetchGDriveStatus]);
@@ -184,11 +187,11 @@ const SettingsTab = () => {
             showToast('Google Drive connected successfully!', 'success');
             // Remove params from URL without refreshing
             const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
-            window.history.pushState({path:newUrl},'',newUrl);
+            window.history.pushState({ path: newUrl }, '', newUrl);
         } else if (gdriveError) {
             showToast(`Failed to connect Google Drive: ${gdriveError}`, 'error');
             const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
-            window.history.pushState({path:newUrl},'',newUrl);
+            window.history.pushState({ path: newUrl }, '', newUrl);
         }
     }, []);
 
@@ -317,8 +320,8 @@ const SettingsTab = () => {
 
     const settings = settingsData?.settings || {};
     const tier = settings.tier || 'free';
-    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined) 
-        ? (settings.transferStorage + settings.previewStorage) 
+    const calculatedStorage = (settings.transferStorage !== undefined && settings.previewStorage !== undefined)
+        ? (settings.transferStorage + settings.previewStorage)
         : Math.max(storageData?.storage || settings.storageUsed || 0, 0);
     const storageUsed = calculatedStorage;
     const totalTransfers = settings.totalTransfers || 0;
@@ -482,27 +485,27 @@ const SettingsTab = () => {
                         </svg>
 
                         <div className="grid grid-cols-2 gap-2 mt-1">
-                             {/* Transferred this week */}
-                             <div className="bg-slate-50 dark:bg-white/[.02] border border-slate-100 dark:border-white/[.04] rounded-lg p-2.5 flex items-center gap-2.5">
-                                 <div className="w-7 h-7 rounded-md bg-blue-500/10 flex items-center justify-center shrink-0">
-                                     <Archive className="w-3.5 h-3.5 text-blue-500" />
-                                 </div>
-                                 <div className="flex flex-col">
-                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">138.0 MB</p>
-                                     <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-0.5 line-clamp-1">Transferred This Week</p>
-                                 </div>
-                             </div>
+                            {/* Transferred this week */}
+                            <div className="bg-slate-50 dark:bg-white/[.02] border border-slate-100 dark:border-white/[.04] rounded-lg p-2.5 flex items-center gap-2.5">
+                                <div className="w-7 h-7 rounded-md bg-blue-500/10 flex items-center justify-center shrink-0">
+                                    <Archive className="w-3.5 h-3.5 text-blue-500" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">138.0 MB</p>
+                                    <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-0.5 line-clamp-1">Transferred This Week</p>
+                                </div>
+                            </div>
 
-                             {/* Avg Transfer Time */}
-                             <div className="bg-slate-50 dark:bg-white/[.02] border border-slate-100 dark:border-white/[.04] rounded-lg p-2.5 flex items-center gap-2.5">
-                                 <div className="w-7 h-7 rounded-md bg-blue-500/10 flex items-center justify-center shrink-0">
-                                     <Clock className="w-3.5 h-3.5 text-blue-500" />
-                                 </div>
-                                 <div className="flex flex-col">
-                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">3m 24s</p>
-                                     <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-0.5 line-clamp-1">Avg. Transfer Time</p>
-                                 </div>
-                             </div>
+                            {/* Avg Transfer Time */}
+                            <div className="bg-slate-50 dark:bg-white/[.02] border border-slate-100 dark:border-white/[.04] rounded-lg p-2.5 flex items-center gap-2.5">
+                                <div className="w-7 h-7 rounded-md bg-blue-500/10 flex items-center justify-center shrink-0">
+                                    <Clock className="w-3.5 h-3.5 text-blue-500" />
+                                </div>
+                                <div className="flex flex-col">
+                                    <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">3m 24s</p>
+                                    <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-0.5 line-clamp-1">Avg. Transfer Time</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -548,7 +551,7 @@ const SettingsTab = () => {
                             </div>
                             <div>
                                 <p className="text-[14px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(transcodedStorage)}</p>
-                                <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Total Storage<br/>Used</p>
+                                <p className="text-[9px] font-bold text-slate-500 dark:text-white/40 mt-1">Total Storage<br />Used</p>
                             </div>
                         </div>
 
@@ -612,7 +615,7 @@ const SettingsTab = () => {
                                 <p className="text-[18px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(cappedStorageUsed)}</p>
                                 <p className="text-[10px] font-bold text-slate-500 dark:text-white/40 mt-1">Used</p>
                             </div>
-                            
+
                             <div className="flex gap-6">
                                 <div className="flex flex-col">
                                     <p className="text-[12px] font-black text-slate-900 dark:text-white leading-tight">{formatBytes(settings.transferStorage || 0)}</p>
@@ -775,7 +778,7 @@ const SettingsTab = () => {
                             </div>
                             <div className="shrink-0 w-full sm:w-auto flex justify-end">
                                 {gDriveStatusData?.connected ? (
-                                    <button 
+                                    <button
                                         disabled={isDisconnectingGDrive}
                                         onClick={handleDisconnectGoogleDrive}
                                         className="px-4 py-2 rounded-lg text-xs font-bold border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
@@ -783,7 +786,7 @@ const SettingsTab = () => {
                                         Disconnect
                                     </button>
                                 ) : (
-                                    <button 
+                                    <button
                                         disabled={isGDriveUrlLoading}
                                         onClick={handleConnectGoogleDrive}
                                         className="px-4 py-2 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700 transition-colors shadow-sm disabled:opacity-50"

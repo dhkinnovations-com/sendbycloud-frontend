@@ -25,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
 import { selectCurrentUser, logOut } from '../../store/authSlice';
 import { persistor } from '../../store/store';
+import { useAuthLogoutMutation } from '../../features/auth/api/auth';
 import { getBlogSeoForPathname } from '../../features/info/pages/blog/blogMetadata';
 import logoDark from '../../assets/sbc-logo-dark1.svg';
 import logoBright from '../../assets/sbc-logo-bright.svg';
@@ -177,8 +178,15 @@ const Navbar = ({ onMenuToggle }) => {
         if (onMenuToggle) onMenuToggle(newState);
     };
 
+    const [authLogout] = useAuthLogoutMutation();
+
     const handleLogout = async () => {
         try {
+            try {
+                await authLogout().unwrap();
+            } catch {
+                /* still clear local state */
+            }
             dispatch(logOut());
             dispatch(baseApi.util.resetApiState());
             
@@ -200,6 +208,7 @@ const Navbar = ({ onMenuToggle }) => {
             if (persistor) {
                 persistor.purge();
             }
+            window.sessionStorage.removeItem('sbc_sso_cookie_synced');
         } catch (error) {
             console.error("Logout storage clearing error:", error);
         }
