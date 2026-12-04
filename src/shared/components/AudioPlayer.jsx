@@ -2,6 +2,10 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Settings, Maximize2, Minimize2 } from 'lucide-react';
 import { extractAudioPeaks, NUM_PEAKS } from '../utils/extractAudioPeaks';
+import { isTrustedTransferBackendRequestUrl } from '../utils/isTrustedStreamRequestUrl';
+import { logBlockedUrl, resolveMediaPlaybackUrl } from '../utils/safeUrlPolicy';
+import { shouldReopenTransferPasswordPrompt } from '../utils/transferAccessSession';
+import { TransferAccessError } from '../utils/fetchCredentialedTransferMedia';
 
 
 const SkipBack15Icon = ({ className = '' }) => (
@@ -89,7 +93,17 @@ const fmtRemaining = (duration, current) => {
     return `-${fmtTime(rem)}`;
 };
 
-const AudioPlayer = ({ src, title, size, file }) => {
+const AudioPlayer = ({ src, title, size, file, onTransferAccessLost }) => {
+    const safeSrc = React.useMemo(() => {
+        if (!src) return '';
+        const resolved = resolveMediaPlaybackUrl(src);
+        if (!resolved) {
+            logBlockedUrl('audio-playback-src', src);
+            return '';
+        }
+        return resolved;
+    }, [src]);
+
     const audioRef = useRef(null);
     const waveRef = useRef(null);
     const containerRef = useRef(null);
@@ -150,6 +164,11 @@ const AudioPlayer = ({ src, title, size, file }) => {
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [isMobileLandscape, setIsMobileLandscape] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+
+    const audioCrossOrigin = React.useMemo(() => {
+        if (!safeSrc) return undefined;
+        return isTrustedTransferBackendRequestUrl(safeSrc) ? 'use-credentials' : 'anonymous';
+    }, [safeSrc]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -286,6 +305,13 @@ const AudioPlayer = ({ src, title, size, file }) => {
                     }
                 } catch (e) {
                     if (e?.name === 'AbortError') return;
+                    if (
+                        e instanceof TransferAccessError &&
+                        shouldReopenTransferPasswordPrompt(e.kind)
+                    ) {
+                        onTransferAccessLost?.();
+                        return;
+                    }
                     console.warn('[AudioPlayer] Peak extraction failed:', e?.message || e);
                     if (!controller.signal.aborted) {
                         setPeaks(emptyPeaks());
@@ -563,8 +589,8 @@ const AudioPlayer = ({ src, title, size, file }) => {
             {/* Hidden audio element */}
             <audio
                 ref={audioRef}
-                src={src || ''}
-                crossOrigin="anonymous"
+                src={safeSrc || ''}
+                crossOrigin={audioCrossOrigin}
                 preload="auto"
                 onPlay={() => { setIsPlaying(true); setIsBuffering(false); }}
                 onPlaying={() => { setIsPlaying(true); setIsBuffering(false); }}

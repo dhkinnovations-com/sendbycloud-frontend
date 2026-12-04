@@ -2,6 +2,7 @@ import {
     useEffect,
     useState
 } from 'react';
+import { useObjectUrl } from '../../../shared/hooks/useObjectUrl';
 import {
     Image as ImageIcon,
     Plus,
@@ -36,6 +37,9 @@ import {
 const BackgroundsTab = () => {
     const [isAdding, setIsAdding] = useState(false);
     const [newBgFile, setNewBgFile] = useState(null);
+    const newBgImagePreviewUrl = useObjectUrl(
+        newBgFile && String(newBgFile.type || '').includes('image') ? newBgFile : null,
+    );
     const [newBgLink, setNewBgLink] = useState('');
     const [newBgName, setNewBgName] = useState('');
     const [isUploading, setIsUploading] = useState(false);
@@ -463,7 +467,7 @@ const BackgroundsTab = () => {
                                     newBgFile.type.includes('image') ? (
                                         <div className="w-full h-full absolute inset-0 z-10">
                                             <img
-                                                src={URL.createObjectURL(newBgFile)}
+                                                src={newBgImagePreviewUrl}
                                                 alt="Preview"
                                                 className="w-full h-full object-cover"
                                             />

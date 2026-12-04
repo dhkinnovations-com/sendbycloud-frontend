@@ -20,6 +20,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useUpload } from '../../../shared/context/UploadContext';
 import { BASE_URL } from '../../../app/constant';
 import {
+    homeApi,
     useGetTransferQuery,
     useVerifyPasswordMutation
 } from '../api/homeApi';
@@ -28,11 +29,13 @@ import {
     useVerifyOTPMutation
 } from '../api/OTP';
 import { useGetGoogleDriveStatusQuery, useWhoamiQuery } from '../../auth/api/auth';
+import { userIdFromJwt } from '../../auth/utils/authPersistConsistency';
 import { syncUserProfileToClient } from '../../auth/utils/syncProfileImageToClient';
 import { updateCurrentUser } from '../../../store/authSlice';
 import { useLazyGetDownloadDetailsQuery } from '../api/downloadApi';
 import { resolveStreamTransferId } from '../../../shared/utils/resolveBrowserDownloadUrl';
 import { useDownloadTransfer } from '../hooks/useDownloadTransfer';
+import { readGuestTransferSession } from '../../../shared/utils/guestTransferSession';
 import { selectIsAuthenticated } from '../../../store/authSlice';
 import { PreviewModal } from '../../../shared/components/PreviewModal';
 
@@ -52,6 +55,7 @@ import TransferAction from '../components/TransferAction';
 import BackgroundBlobs from '../components/BackgroundBlobs';
 import UploadingCard from '../components/UploadingCard';
 import OTPVerificationModal from '../components/OTPVerificationModal';
+import { isStrictApiSuccess, apiFailureMessage } from '../../../shared/utils/strictApiStatus';
 import GuestUpsellModal from '../components/GuestUpsellModal';
 import DesktopAppPromoModal from '../components/DesktopAppPromoModal';
 import TermsCard from '../components/TermsCard';
@@ -234,6 +238,8 @@ const Home = () => {
         setIsBackgroundImportSuccess,
         handleTransfer,
         cancelUpload,
+        ensureGuestTransferId,
+        setGuestTransferGrant,
         storage
     } = useUpload();
 
@@ -248,7 +254,6 @@ const Home = () => {
     const [isPollingDownload, setIsPollingDownload] = useState(false);
     const [toast, setToast] = useState(null);
     const [isDragOverlayVisible, setIsDragOverlayVisible] = useState(false);
-    const [verifiedPassword, setVerifiedPassword] = useState('');
     const [isPasswordVerified, setIsPasswordVerified] = useState(false);
     const [passwordError, setPasswordError] = useState('');
     // Sync read so first paint (and SSR) can show the terms gate without waiting on useEffect.
@@ -340,25 +345,29 @@ const Home = () => {
     }, [transferData]);
     // (Moved to below whoamiData initialization to avoid ReferenceError)
 
-    const buildZipDownloadUrl = useCallback((shortId, zipPassword = '') => {
+    const buildZipDownloadUrl = useCallback((shortId) => {
         if (!shortId) return null;
-
-        return zipPassword
-            ? `${BASE_URL}/api/download/download-zip/${shortId}?password=${encodeURIComponent(zipPassword)}`
-            : `${BASE_URL}/api/download/download-zip/${shortId}`;
+        return `${BASE_URL}/api/download/download-zip/${shortId}`;
     }, []);
 
     const totalSize = uploadedFiles.reduce((acc, file) => {
         return acc + (file._isFolder ? file.files.reduce((sum, f) => sum + f.size, 0) : (file.size || 0));
     }, 0);
 
+    const handleTransferAccessLost = useCallback(() => {
+        setIsPasswordVerified(false);
+        setPasswordError('This transfer session expired. Please enter the password again.');
+    }, []);
+
     const handleVerifyPassword = async (password) => {
         try {
             setPasswordError('');
             await verifyPassword({ id: transferId, password }).unwrap();
-            setVerifiedPassword(password);
             setIsPasswordVerified(true);
+            dispatch(homeApi.util.invalidateTags(['Transfer']));
+            getDownloadDetails({ id: transferId, scope: 'preview' });
         } catch (err) {
+            setIsPasswordVerified(false);
             setPasswordError(err.data?.msg || "Invalid password");
         }
     };
@@ -419,17 +428,16 @@ const Home = () => {
 
     useEffect(() => {
         if (!whoamiData?.user) return;
-        try {
-            const token = window.localStorage.getItem('token') || '';
-            const payload = token ? JSON.parse(atob(token.split('.')[1] || '')) : null;
-            const tokenUserId = String(payload?.user?._id || payload?.user?.id || '');
-            const whoamiId = String(whoamiData.user._id || whoamiData.user.id || '');
-            if (tokenUserId && whoamiId && tokenUserId !== whoamiId) {
-                console.warn('[Auth] Home ignored stale whoami for a different user');
-                return;
-            }
-        } catch {
-            // proceed with sync if token cannot be decoded
+        const token = window.localStorage.getItem('token') || '';
+        const tokenUserId = userIdFromJwt(token);
+        const whoamiId = String(whoamiData.user._id || whoamiData.user.id || '');
+        if (!tokenUserId) {
+            console.warn('[Auth] Home ignored whoami — unable to decode session identity');
+            return;
+        }
+        if (whoamiId && tokenUserId !== whoamiId) {
+            console.warn('[Auth] Home ignored stale whoami for a different user');
+            return;
         }
         syncUserProfileToClient(whoamiData.user, { dispatch, updateCurrentUser });
         localStorage.setItem('googleDriveConnected', whoamiData.user.googleDriveConnected ? 'true' : 'false');
@@ -479,10 +487,16 @@ const Home = () => {
         }
 
         if (!isAuthenticated && selectedMethod === 'email') {
+            ensureGuestTransferId();
             setIsOTPModalOpen(true);
             setOtpSending(true);
             setOtpError(null);
             sendOTP({ email: senderEmail }).unwrap()
+                .then((body) => {
+                    if (!isStrictApiSuccess(body)) {
+                        setOtpError(apiFailureMessage(body, 'Failed to send verification code'));
+                    }
+                })
                 .catch((err) => {
                     setOtpError(err?.data?.msg || "Failed to send verification code");
                 })
@@ -497,7 +511,23 @@ const Home = () => {
         try {
             setOtpVerifying(true);
             setOtpError(null);
-            await verifyOTP({ email: senderEmail, otp }).unwrap();
+            const transferId = ensureGuestTransferId();
+            const response = await verifyOTP({ email: senderEmail, otp, transferId }).unwrap();
+            if (!isStrictApiSuccess(response)) {
+                setOtpError(apiFailureMessage(response, 'Invalid verification code'));
+                return;
+            }
+            if (response.transferUploadGrant) {
+                setGuestTransferGrant(response.transferUploadGrant, senderEmail);
+            } else if (response.grantAlreadyIssued) {
+                const existing = readGuestTransferSession(transferId);
+                if (!existing?.grant) {
+                    setOtpError(
+                        'This tab is missing the upload credential. Resend the code and verify again to recover.',
+                    );
+                    return;
+                }
+            }
             setIsOTPModalOpen(false);
             handleTransfer();
             showToast("Email verified successfully", 'success');
@@ -510,7 +540,11 @@ const Home = () => {
     const handleResendOTP = async () => {
         try {
             setOtpSending(true);
-            await sendOTP({ email: senderEmail }).unwrap();
+            const response = await sendOTP({ email: senderEmail }).unwrap();
+            if (!isStrictApiSuccess(response)) {
+                showToast(apiFailureMessage(response, 'Failed to resend code'));
+                return;
+            }
             showToast("Verification code resent", 'success');
         } catch (err) {
             showToast(err?.data?.msg || "Failed to resend code");
@@ -519,10 +553,10 @@ const Home = () => {
         }
     };
     useEffect(() => {
-        if (transferId && !isDownloadingRef.current) {
-            getDownloadDetails({ id: transferId });
-        }
-    }, [transferId, getDownloadDetails]);
+        if (!transferId || isDownloadingRef.current) return;
+        if (transferData?.isProtected && !isPasswordVerified) return;
+        getDownloadDetails({ id: transferId, scope: 'preview' });
+    }, [transferId, getDownloadDetails, transferData?.isProtected, isPasswordVerified]);
 
     const handleCloseDesktopPromo = useCallback(() => {
         if (transferId && typeof window !== 'undefined') {
@@ -688,14 +722,13 @@ const Home = () => {
                             },
                             transferId,
                             downloadSessionId: `client-zip-${Date.now()}`,
-                            password: verifiedPassword
                         });
                         return true;
                     }
 
                     // Fallback: Use backend on-the-fly streaming zip
                     try {
-                        const zipStreamUrl = buildZipDownloadUrl(transferId, verifiedPassword);
+                        const zipStreamUrl = buildZipDownloadUrl(transferId);
                         if (!fromPreview) setIsDownloadStarted(true);
                         setIsPollingDownload(false);
 
@@ -707,7 +740,6 @@ const Home = () => {
                             },
                             transferId,
                             downloadSessionId: `client-zip-${Date.now()}`,
-                            password: verifiedPassword
                         });
                         return true;
                     } catch (zipErr) {
@@ -718,7 +750,16 @@ const Home = () => {
                 }
 
                 // Normal single file download
-                const response = await getDownloadDetails({ id: transferId, password: verifiedPassword, key }).unwrap();
+                let response;
+                try {
+                    response = await getDownloadDetails({ id: transferId, key, scope: 'download' }).unwrap();
+                } catch (dlErr) {
+                    if (dlErr?.status === 401 || dlErr?.status === 403) {
+                        handleTransferAccessLost();
+                        return false;
+                    }
+                    throw dlErr;
+                }
                 if (response.status) {
                     const downloadSessionId = response.downloadSessionId;
 
@@ -761,7 +802,6 @@ const Home = () => {
                             file,
                             transferId,
                             downloadSessionId,
-                            password: verifiedPassword
                         });
                         setIsDownloadStarted(true);
                         setIsPollingDownload(false);
@@ -1309,7 +1349,9 @@ const Home = () => {
                         onPreview={handlePreview}
                         onDownload={transferId ? handleDownload : null}
                         isDownloadAble={transferId && isRestrictedToDownload}
-                        password={verifiedPassword}
+                        transferAccessActive={!transferData?.isProtected || isPasswordVerified}
+                        onTransferAccessLost={handleTransferAccessLost}
+                        onVerifyTransferPassword={handleVerifyPassword}
                         isDriveTransfer={transferId && transferData ? (transferData.transferDetails?.importedFrom === 'Google Drive' || transferData.importedFrom === 'Google Drive') : uploadedFiles.some(f => f.importedFrom === 'Google Drive' || (f.url && f.url.includes('drive.google.com')))}
                         onRemoveFile={transferId ? null : removeFile}
                         status={transferId && transferData ? (transferData.transferDetails?.status || transferData.status) : null}

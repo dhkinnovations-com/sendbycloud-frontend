@@ -10,8 +10,16 @@
 	own "fake" response - wish we are going to craft
 	when the worker then receives a stream then the worker will tell the opener
 	to open up a link that will start the download
+
+	SEC-10: origin and sender validation added. Only messages from the same
+	origin as this page (the application origin) are accepted. The opener
+	ready signal is sent only back to the same origin, not to '*'.
 -->
 <script>
+// SEC-10: trusted origin is always the origin that serves this page.
+// Works unchanged for http://localhost:*, staging, and production.
+var TRUSTED_ORIGIN = location.origin
+
 // This will prevent the sw from restarting
 let keepAlive = () => {
   keepAlive = () => {}
@@ -29,9 +37,13 @@ let keepAlive = () => {
 // don't want the opener to do a random timeout - instead they can listen for
 // the ready event
 // but since we need to wait for the Service Worker registration, we store the
-// message for later
+// message for later.
+// SEC-10: only queue messages from the trusted origin.
 let messages = []
-window.onmessage = evt => messages.push(evt)
+window.onmessage = evt => {
+  if (evt.origin !== TRUSTED_ORIGIN) return
+  messages.push(evt)
+}
 
 let sw = null
 let scope = ''
@@ -58,6 +70,19 @@ function registerWorker() {
 
 // Now that we have the Service Worker registered we can process messages
 function onMessage (event) {
+  // SEC-10: reject messages from any origin other than the trusted application origin.
+  if (event.origin !== TRUSTED_ORIGIN) {
+    console.warn('[StreamSaver] Rejected message from untrusted origin:', event.origin)
+    return
+  }
+
+  // SEC-10: validate sender — must be the opener (StreamSaver opens mitm as popup)
+  // or the window itself (same-origin iframe scenario). Reject any other source.
+  if (event.source !== window.opener && event.source !== window && event.source !== window.parent) {
+    console.warn('[StreamSaver] Rejected message from unexpected source')
+    return
+  }
+
   let { data, ports, origin } = event
 
   // It's important to have a messageChannel, don't want to interfere
@@ -66,7 +91,8 @@ function onMessage (event) {
     throw new TypeError("[StreamSaver] You didn't send a messageChannel")
   }
 
-  if (typeof data !== 'object') {
+  // SEC-10: payload must be a plain object, not a string or primitive.
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     throw new TypeError("[StreamSaver] You didn't send a object")
   }
 
@@ -149,7 +175,8 @@ function onMessage (event) {
 if (window.opener) {
   // The opener can't listen to onload event, so we need to help em out!
   // (telling them that we are ready to accept postMessage's)
-  window.opener.postMessage('StreamSaver::loadedPopup', '*')
+  // SEC-10: send ready signal only to the trusted origin, not to '*'.
+  window.opener.postMessage('StreamSaver::loadedPopup', TRUSTED_ORIGIN)
 }
 
 if (navigator.serviceWorker) {

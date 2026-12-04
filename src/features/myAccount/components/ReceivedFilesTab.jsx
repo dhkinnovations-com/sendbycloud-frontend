@@ -27,8 +27,11 @@ import { displayNameFromSender } from '../../../shared/utils/getInitials';
 // eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAllReceivedQuery, useDeleteReceivedMutation } from '../api/myReceived';
+import { useVerifyPasswordMutation } from '../../home/api/homeApi';
+import PasswordProtectionCard from '../../home/components/PasswordProtectionCard';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
+import { isTransferPasswordProtected } from '../../../shared/utils/transferProtection.js';
 
 //Received Files Tab Component
 const ReceivedFilesTab = () => {
@@ -43,17 +46,10 @@ const ReceivedFilesTab = () => {
     const [optimisticallyDeletedIds, setOptimisticallyDeletedIds] = useState(new Set());
 
     const [copiedLinkId, setCopiedLinkId] = useState(null);
-    const [copiedPasswordId, setCopiedPasswordId] = useState(null);
-
-    const handleCopyPassword = (e, id, password) => {
-        e.stopPropagation();
-        navigator.clipboard.writeText(password)
-            .then(() => {
-                setCopiedPasswordId(id);
-                setTimeout(() => setCopiedPasswordId(null), 10000);
-            })
-            .catch(err => console.error('Failed to copy password:', err));
-    };
+    const [unlockedTransferIds, setUnlockedTransferIds] = useState(() => new Set());
+    const [pendingPreviewFile, setPendingPreviewFile] = useState(null);
+    const [transferAccessError, setTransferAccessError] = useState('');
+    const [verifyTransferPassword, { isLoading: isVerifyingTransferPassword }] = useVerifyPasswordMutation();
 
     const [searchQuery, setSearchQuery] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
@@ -299,20 +295,10 @@ const ReceivedFilesTab = () => {
                                         ) : (
                                             <span className="text-[9px] uppercase font-black tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-100 dark:border-emerald-500/20 hidden sm:inline-block">Active</span>
                                         )}
-                                        {file.password && (
-                                            <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={(e) => handleCopyPassword(e, file._id || file.id || file.shortId, file.password)} title="Click to copy password">
+                                        {isTransferPasswordProtected(file) && (
+                                            <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700" title="Password protected">
                                                 <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
-                                                {copiedPasswordId === (file._id || file.id || file.shortId) ? (
-                                                    <>
-                                                        <span className="tracking-wider text-emerald-500">{file.password}</span>
-                                                        <Check className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 text-emerald-500" />
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <span className="tracking-wider">********</span>
-                                                        <Copy className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5" />
-                                                    </>
-                                                )}
+                                                <span className="tracking-wider">Protected</span>
                                             </div>
                                         )}
                                         {file.importedFrom === 'Google Drive' && (
@@ -386,6 +372,12 @@ const ReceivedFilesTab = () => {
                                 <div className="flex items-center justify-end gap-1.5 w-full md:w-auto">
                                     <button
                                         onClick={() => {
+                                            const sid = file.shortId || file.id;
+                                            if (isTransferPasswordProtected(file) && !unlockedTransferIds.has(sid)) {
+                                                setPendingPreviewFile(file);
+                                                setTransferAccessError('');
+                                                return;
+                                            }
                                             setSelectedFile(file);
                                             setIsPreviewOpen(true);
                                             setPollingInterval(5000);
@@ -525,13 +517,57 @@ const ReceivedFilesTab = () => {
                 </div>
             )}
 
+            {pendingPreviewFile && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-4">
+                    <PasswordProtectionCard
+                        isVerifying={isVerifyingTransferPassword}
+                        error={transferAccessError}
+                        onVerify={async (pwd) => {
+                            try {
+                                setTransferAccessError('');
+                                const sid = pendingPreviewFile.shortId || pendingPreviewFile.id;
+                                await verifyTransferPassword({ id: sid, password: pwd }).unwrap();
+                                setUnlockedTransferIds((prev) => new Set(prev).add(sid));
+                                setSelectedFile(pendingPreviewFile);
+                                setIsPreviewOpen(true);
+                                setPendingPreviewFile(null);
+                            } catch (err) {
+                                setTransferAccessError(err?.data?.msg || 'Invalid password');
+                            }
+                        }}
+                    />
+                </div>
+            )}
+
             <PreviewModal
                 isOpen={isPreviewOpen}
-                onClose={() => setIsPreviewOpen(false)}
+                onClose={() => {
+                    setIsPreviewOpen(false);
+                    setSelectedFile(null);
+                }}
                 files={selectedFile?.files || []}
                 transferId={selectedFile?.shortId}
                 isDriveTransfer={selectedFile?.importedFrom === 'Google Drive'}
-                password={selectedFile?.password}
+                transferAccessActive={
+                    !isTransferPasswordProtected(selectedFile) ||
+                    unlockedTransferIds.has(selectedFile?.shortId || selectedFile?.id)
+                }
+                onTransferAccessLost={() => {
+                    const sid = selectedFile?.shortId || selectedFile?.id;
+                    if (sid) {
+                        setUnlockedTransferIds((prev) => {
+                            const next = new Set(prev);
+                            next.delete(sid);
+                            return next;
+                        });
+                    }
+                    setIsPreviewOpen(false);
+                    setSelectedFile(null);
+                    if (isTransferPasswordProtected(selectedFile)) {
+                        setPendingPreviewFile(selectedFile);
+                        setTransferAccessError('This transfer session expired. Please enter the password again.');
+                    }
+                }}
                 isDownloadAble={selectedFile?.isDownloadAble || false}
                 status={selectedFile?.status}
                 uploadType={selectedFile?.uploadType}

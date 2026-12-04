@@ -1,0 +1,415 @@
+/* Sitewide navbar clearance; product pages keep light preview aesthetic in dark mode */
+.pl-page {
+  padding-top: 5.75rem;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* One content column width on every product page (preview HTML used 1160–1180px) */
+.pl-page .wrap {
+  width: min(1180px, calc(100% - 48px)) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+  .pl-page .wrap {
+    width: calc(100% - 32px) !important;
+  }
+}
+
+.pl-page .scene-intro.wrap {
+  max-width: 740px;
+  width: min(740px, calc(100% - 48px)) !important;
+}
+
+/* Scoped preview CSS defines vars on a broken `.pl-page--x .pl-page--x` selector — set them on the root */
+.pl-page.pl-page--secure {
+  --ink: #182342;
+  --muted: #5e6c83;
+  --brand: #4c5bde;
+  --line: #e2e8f1;
+  --paper: #ffffff;
+  --wash: #f7f9fd;
+  --dark: #182456;
+}
+
+.pl-page.pl-page--send-large {
+  --ink: #132040;
+  --muted: #5c6880;
+  --blue: #4758e6;
+  --deep: #172660;
+  --line: #e5e9f2;
+  --paper: #fff;
+  --wash: #f7f9fd;
+}
+
+.pl-page.pl-page--video {
+  --blue: #4758e6;
+  --deep: #172660;
+  --ink: #132040;
+  --line: #e5e9f2;
+}
+
+.pl-page.pl-page--preview {
+  --ink: #172548;
+  --blue: #485be7;
+  --line: #e2e8f4;
+  --subtle: #f7f9ff;
+  --dark: #182456;
+}
+
+/* Light / dark tokens for all product landing pages */
+.pl-page.pl-page--send-large,
+.pl-page.pl-page--secure,
+.pl-page.pl-page--video,
+.pl-page.pl-page--preview {
+  --pl-bg: #ffffff;
+  --pl-surface: #f7f9fd;
+  --pl-surface-alt: #f8faff;
+  --pl-ink: #132040;
+  --pl-muted: #5c6880;
+  --pl-line: #e2e8f1;
+  background: var(--pl-bg);
+  color: var(--pl-ink);
+}
+
+html.dark .pl-page.pl-page--send-large,
+html.dark .pl-page.pl-page--secure,
+html.dark .pl-page.pl-page--video,
+html.dark .pl-page.pl-page--preview {
+  --pl-bg: #09090b;
+  --pl-surface: #18181b;
+  --pl-surface-alt: #1c1c21;
+  --pl-ink: #fafafa;
+  --pl-muted: #a1a1aa;
+  --pl-line: rgba(255, 255, 255, 0.12);
+  background: var(--pl-bg) !important;
+  color: var(--pl-ink) !important;
+}
+
+html.dark .pl-page {
+  background: var(--pl-bg) !important;
+  color: var(--pl-ink) !important;
+}
+
+html.dark .pl-page h1,
+html.dark .pl-page h2,
+html.dark .pl-page h3,
+html.dark .pl-page .copy h2,
+html.dark .pl-page .copy h3,
+html.dark .pl-page .sectionhead h2 {
+  color: var(--pl-ink) !important;
+}
+
+html.dark .pl-page p,
+html.dark .pl-page .copy p,
+html.dark .pl-page .lead,
+html.dark .pl-page .section-copy p,
+html.dark .pl-page .sectionhead p,
+html.dark .pl-page li {
+  color: var(--pl-muted) !important;
+}
+
+html.dark .pl-page a:not(.pl-btn-link) {
+  color: #93a4ff;
+}
+
+html.dark .pl-page .hero,
+html.dark .pl-page--send-large .soft,
+html.dark .pl-page--secure .sec.mist,
+html.dark .pl-page--secure .faq,
+html.dark .pl-page--video .hero,
+html.dark .pl-page--video .scene:nth-child(odd),
+html.dark .pl-page--video .faq,
+html.dark .pl-page--preview .band.soft {
+  background: var(--pl-surface) !important;
+}
+
+html.dark .pl-page--secure .sec:not(.expiry):not(.faq),
+html.dark .pl-page--preview .band:not(.soft) {
+  background: var(--pl-bg) !important;
+}
+
+html.dark .pl-page .plan,
+html.dark .pl-page .step,
+html.dark .pl-page .feature,
+html.dark .pl-page .visual-box,
+html.dark .pl-page .recipient,
+html.dark .pl-page .typecard,
+html.dark .pl-page .scene .art,
+html.dark .pl-page .pass-graphic,
+html.dark .pl-page .no-download,
+html.dark .pl-page .recipient-mock,
+html.dark .pl-page .dashboard-frame,
+html.dark .pl-page .time-graphic,
+html.dark .pl-page .comparison,
+html.dark .pl-page .versus .tile {
+  background: var(--pl-surface-alt) !important;
+  border-color: var(--pl-line) !important;
+  color: var(--pl-ink);
+}
+
+html.dark .pl-page details,
+html.dark .pl-page .faq-list details,
+html.dark .pl-page .faqs details {
+  border-color: var(--pl-line) !important;
+}
+
+html.dark .pl-page .faq summary,
+html.dark .pl-page .faq-list summary,
+html.dark .pl-page .faqs summary {
+  color: var(--pl-ink) !important;
+}
+
+html.dark .pl-page .eyebrow {
+  color: var(--sbc-primary-400, #8b9aff) !important;
+}
+
+.pl-page a.pl-btn-link {
+  text-decoration: none;
+}
+
+.pl-page a.pl-btn-link:hover {
+  text-decoration: none;
+}
+
+/* React Router <Link> must match preview .btn.primary / .button.primary (sitewide brand blue) */
+.pl-page a.btn.primary.pl-btn-link,
+.pl-page a.button.primary.pl-btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--sbc-primary-600, #4c5bde);
+  color: #fff !important;
+  border-color: transparent;
+  box-shadow: 0 8px 20px rgba(76, 91, 222, 0.28);
+}
+
+.pl-page a.btn.primary.pl-btn-link:hover,
+.pl-page a.button.primary.pl-btn-link:hover {
+  background: var(--sbc-primary-700, #3b4dce);
+  color: #fff !important;
+  text-decoration: none;
+}
+
+.pl-page a.action-button.pl-btn-link {
+  display: inline-block;
+  text-decoration: none;
+  color: #fff !important;
+  background: var(--sbc-primary-600, #4758e6);
+}
+
+.pl-page a.action-button.pl-btn-link:hover {
+  color: #fff !important;
+  text-decoration: none;
+  background: var(--sbc-primary-700, #3545c7);
+}
+
+/* Send Large Files endcap: secondary outline on dark panel */
+.pl-page a.btn.secondary.pl-btn-link {
+  color: #fff !important;
+  background: transparent;
+  border: 1px solid #8c9acb;
+}
+
+.pl-page a.btn.pl-btn-link:not(.primary):not(.secondary):not(.outline) {
+  background: #fff;
+  color: #273695 !important;
+}
+
+/* Secure (and similar) final CTA panel — dark card, white button per HTML preview */
+.pl-page .last {
+  padding: 75px 0;
+}
+
+.pl-page .end-box {
+  padding: 65px 30px;
+  text-align: center;
+  background: var(--dark, #182456);
+  border-radius: 28px;
+  color: #fff;
+}
+
+.pl-page .end-box .eyebrow {
+  color: #a8b4ff !important;
+  margin-bottom: 14px;
+}
+
+.pl-page .end-box h2,
+.pl-page .end-box .copy h2 {
+  color: #fff !important;
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.2;
+  letter-spacing: -1.4px;
+  margin: 0 0 18px;
+}
+
+.pl-page .end-box p,
+.pl-page .end-box .copy p {
+  color: #cbd5ef !important;
+  max-width: 610px;
+  margin: 0 auto 27px;
+}
+
+.pl-page .end-box .cta-set {
+  display: flex;
+  justify-content: center;
+}
+
+.pl-page .end-box a.button.pl-btn-link,
+.pl-page .end-box a.button.primary.pl-btn-link {
+  background: #fff !important;
+  color: #293e9d !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 57, 0.15);
+  border: 1px solid transparent;
+  font-weight: 750;
+}
+
+.pl-page .end-box a.button.pl-btn-link:hover,
+.pl-page .end-box a.button.primary.pl-btn-link:hover {
+  background: #f4f6ff !important;
+  color: #1e3069 !important;
+}
+
+/* Mid-rounded dark panels (inside .wrap), same language as .end-box / .endcap — not full-bleed */
+.pl-page--secure section.sec.expiry {
+  background: transparent !important;
+  color: inherit;
+}
+
+.pl-page--secure section.sec.expiry > .wrap.split {
+  background: #17245a;
+  border-radius: 28px;
+  padding: 56px 48px;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+/* Send Large Video — limits + final CTA */
+.pl-page--video .timeline {
+  background: transparent !important;
+  color: inherit;
+  padding: 64px 0;
+}
+
+.pl-page--video .timeline > .wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 85px;
+  align-items: center;
+  background: #172660;
+  border-radius: 28px;
+  padding: 56px 48px;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.pl-page--video .timeline p,
+.pl-page--video .timeline .section-copy p {
+  color: #cbd4f0;
+}
+
+.pl-page--video .timeline .section-copy {
+  max-width: none;
+}
+
+.pl-page--video .timeline .art {
+  margin-top: 0;
+}
+
+.pl-page--video .timeline h2,
+.pl-page--video .timeline h3 {
+  color: #fff;
+}
+
+.pl-page--video .scene-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 85px;
+}
+
+.pl-page--video .section-copy {
+  max-width: 680px;
+}
+
+.pl-page--video section.end {
+  background: transparent !important;
+  color: inherit;
+  padding: 64px 0 78px;
+}
+
+.pl-page--video section.end > .wrap {
+  background: var(--deep, #172660);
+  border-radius: 28px;
+  padding: 56px 48px;
+  color: #fff;
+  text-align: center;
+  box-sizing: border-box;
+  width: min(1180px, calc(100% - 48px)) !important;
+  max-width: none !important;
+}
+
+.pl-page--video section.end .section-copy {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 720px;
+}
+
+.pl-page--video section.end p {
+  color: #d7def5;
+}
+
+.pl-page--video section.end a.action-button.pl-btn-link {
+  background: #fff !important;
+  color: #2c3b9e !important;
+}
+
+@media (max-width: 760px) {
+  .pl-page--video .timeline > .wrap,
+  .pl-page--video .scene-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .pl-page--secure section.sec.expiry > .wrap.split,
+  .pl-page--video .timeline > .wrap,
+  .pl-page--video section.end > .wrap {
+    padding: 48px 22px;
+    border-radius: 22px;
+  }
+}
+
+/* Navy rounded panels: same in light and dark */
+html.dark .pl-page .end-box h2,
+html.dark .pl-page .end-box .copy h2,
+html.dark .pl-page .endcap h2,
+html.dark .pl-page--secure section.sec.expiry .copy h2,
+html.dark .pl-page--secure section.sec.expiry .copy h3,
+html.dark .pl-page--video .timeline h2,
+html.dark .pl-page--video .timeline h3,
+html.dark .pl-page--video section.end h2 {
+  color: #fff !important;
+}
+
+html.dark .pl-page .end-box p,
+html.dark .pl-page .end-box .copy p,
+html.dark .pl-page .endcap p,
+html.dark .pl-page--secure section.sec.expiry .copy p,
+html.dark .pl-page--video .timeline p,
+html.dark .pl-page--video section.end p {
+  color: #cbd5ef !important;
+}
+
+html.dark .pl-page .end-box .eyebrow,
+html.dark .pl-page--secure section.sec.expiry .eyebrow {
+  color: #a8b4ff !important;
+}
+
+html.dark .pl-page .endcap .prototype-note {
+  color: #9aa8d4 !important;
+}

@@ -4,17 +4,16 @@ import { download_url } from "../../../app/constant";
 const downloadApi = baseApi.injectEndpoints({
     endpoints: (builder) => ({
         getDownloadDetails: builder.query({
-            query: ({ id, password, key }) => ({
+            query: ({ id, key, scope = 'preview' }) => ({
                 url: `${download_url}/${id}`,
                 method: 'GET',
-                params: { password, key }
+                params: { key, scope },
             }),
         }),
         getDownloadUrlsForZip: builder.query({
-            query: ({ id, password }) => ({
+            query: ({ id }) => ({
                 url: `${download_url}/download-urls-for-zip/${id}`,
                 method: 'GET',
-                params: { password }
             }),
         }),
         startDownloadSession: builder.mutation({

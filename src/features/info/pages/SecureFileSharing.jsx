@@ -1,528 +1,397 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  ChevronDown, UploadCloud, Eye, Settings, Send, 
-  Lock, Clock, Download, Trash2, 
-  Briefcase, Timer, FileText, Image as ImageIcon,
-  CheckCircle2
-} from 'lucide-react';
+import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import Footer from '../../../shared/components/Footer';
+import { buildFaqJsonLd } from './product/productPageUi';
+import './product/styles/shared.css';
+import './product/styles/secureFileSharing.css';
 
-// Use placeholders/existing assets as assumed
-import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
-import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
-
-const FAQItem = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 dark:border-white/10">
-      <button
-        onClick={() => { 
-          setIsOpen(!isOpen); 
-          if (!isOpen && window.plausible) window.plausible('secure_page_faq_open'); 
-        }}
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-        aria-expanded={isOpen}
-      >
-        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
-        <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      <motion.div
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3 }}
-        className="overflow-hidden"
-      >
-        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-          {answer}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
+const FAQ_ITEMS = [
+  {
+    q: 'Is SendByCloud secure for sharing private files?',
+    a: "SendByCloud offers password protection, download restrictions and expiring links to help manage access to private files. These controls don't guarantee protection against every security risk or copying method.",
+  },
+  {
+    q: 'Can I combine password protection with Restrict Downloads?',
+    a: 'Yes. You can enable both settings on the same transfer. The recipient needs the correct password to access the files, and the normal download option remains disabled.',
+  },
+  {
+    q: 'Can someone still copy a file if downloads are restricted?',
+    a: 'Possibly. Restrict Downloads removes the normal download option, but methods such as screen recording may still be possible.',
+  },
+  {
+    q: 'What happens to my files when a transfer expires?',
+    a: "The link stops working, and the uploaded files are deleted from SendByCloud. Copies downloaded earlier aren't affected.",
+  },
+  {
+    q: 'Can I remove access before the expiry date?',
+    a: 'Yes. You can manually delete a transfer to immediately disable its link and delete the uploaded files.',
+  },
+  {
+    q: 'Can I see whether my files have been downloaded?',
+    a: 'Yes. Registered Free users can view the number of completed downloads for their transfers, along with basic dashboard statistics.',
+  },
+];
 
 const SecureFileSharing = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] } }
-  };
-
-  const scrollToSection = (id) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Home",
-        "item": "https://www.sendbycloud.com/"
-      },
-      {
-        "@type": "ListItem",
-        "position": 2,
-        "name": "Secure File Sharing",
-        "item": "https://www.sendbycloud.com/secure-file-sharing"
-      }
-    ]
-  };
-
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "What is secure file sharing?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Secure file sharing uses appropriate access and availability controls when files are delivered online. With SendByCloud, available controls include password protection, link expiry, one-time download and automatic removal options."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I password-protect a SendByCloud delivery?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Selected delivery links can be protected with a password. For better handling, share the password separately from the delivery link."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can a shared link expire?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. SendByCloud supports link expiry according to the applicable plan and transfer rules, so the delivery does not need to remain active indefinitely."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What is a one-time download?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "A one-time download limits the delivery to one successful download. After the permitted download event is completed, the link should no longer provide another download under that setting."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can SendByCloud remove a file after download?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "When automatic removal after download is enabled, the hosted file can be removed from SendByCloud after the permitted download is completed. This does not delete a copy already saved on the recipient's device."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can recipients preview files before downloading?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Recipients can preview supported PDFs, images, videos, audio and compatible documents through the delivery page where browser preview is available."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I see whether a file was viewed or downloaded?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "SendByCloud provides delivery-level activity for genuine recipient views and downloads, together with relevant transfer and expiry status."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does SendByCloud completely prevent recipients from saving or copying a file?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Access controls can limit how a hosted delivery is opened or downloaded, but a recipient who legitimately receives a file may retain the downloaded copy. Choose the appropriate password, expiry and download settings for each delivery."
-        }
-      }
-    ]
-  };
-
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">
+    <>
       <PrerenderAwareHelmet canonical="https://www.sendbycloud.com/secure-file-sharing">
         <title>Secure File Sharing with Access Controls | SendByCloud</title>
-        <meta name="description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
+        <meta
+          name="description"
+          content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud."
+        />
         <link rel="canonical" href="https://www.sendbycloud.com/secure-file-sharing" />
         <meta name="robots" content="index, follow" />
-        <meta property="og:type" content="website" />
-        <meta property="og:title" content="Secure File Sharing with Access Controls | SendByCloud" />
-        <meta property="og:description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
-        <meta property="og:url" content="https://www.sendbycloud.com/secure-file-sharing" />
-        <meta property="og:image" content="https://www.sendbycloud.com/og-image.jpg" />
-        <meta property="og:image:secure_url" content="https://www.sendbycloud.com/og-image.jpg" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Secure File Sharing with Access Controls | SendByCloud" />
-        <meta name="twitter:description" content="Share files with password protection, link expiry, one-time downloads and automatic removal options. Keep delivery activity visible with SendByCloud." />
-        <meta name="twitter:image" content="https://www.sendbycloud.com/og-image.jpg" />
-        <script type="application/ld+json">{JSON.stringify(breadcrumbJsonLd)}</script>
-        <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.sendbycloud.com/' },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: 'Secure File Sharing',
+                  item: 'https://www.sendbycloud.com/secure-file-sharing',
+                },
+              ],
+            }),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(FAQ_ITEMS)) }}
+        />
       </PrerenderAwareHelmet>
 
-      {/* Ambient Glow */}
-      <div className="fixed top-[-20%] left-1/2 w-[900px] h-[900px] -translate-x-1/2 bg-[radial-gradient(circle,rgba(46,61,142,0.05)_0%,transparent_70%)] dark:bg-[radial-gradient(circle,rgba(255,255,255,0.03)_0%,transparent_70%)] pointer-events-none z-0 mix-blend-multiply dark:mix-blend-screen animate-pulse duration-[8000ms]" />
+      <div className="pl-page pl-page--secure">
+        <main id="top">
+          <section className="hero">
+            <div className="wrap hero-grid">
+              <div className="copy">
+                <div className="eyebrow">SECURE FILE SHARING</div>
+                <h1>Secure File Sharing. More Control Over Access.</h1>
+                <p>
+                  Share files with password protection, download restrictions and expiry settings that help you manage
+                  access to every transfer.
+                </p>
+                <p>
+                  Whether it&apos;s a client document, a private recording or work that isn&apos;t ready to be shared
+                  widely, SendByCloud lets you choose how people can access your files.
+                </p>
+                <div className="cta-set">
+                  <Link to="/" className="button primary pl-btn-link">
+                    Start a Secure Transfer <span aria-hidden="true">↗</span>
+                  </Link>
+                </div>
+              </div>
+              <div className="hero-visual" aria-label="Conceptual lock and shield illustration">
+                <div className="security-orbit">
+                  <span className="orbit-dot a" />
+                  <span className="orbit-dot b" />
+                  <span className="orbit-dot c" />
+                  <div className="main-shield">
+                    <svg viewBox="0 0 64 64" aria-hidden="true">
+                      <rect x="16" y="28" width="32" height="26" rx="5" />
+                      <path d="M22 28V20a10 10 0 0 1 20 0v8" />
+                      <path d="M32 38v7" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="float-slab top" aria-hidden="true">
+                  Password
+                </div>
+                <div className="float-slab bottom" aria-hidden="true">
+                  Restricted access
+                </div>
+              </div>
+            </div>
+          </section>
 
-      <main className="relative z-10">
-        {/* Section 1 - Hero */}
-        <section className="pt-24 pb-20 md:pt-32 md:pb-28 px-5">
-          <motion.div initial="hidden" animate="visible" variants={containerVariants} className="max-w-[1000px] mx-auto text-center">
-            <motion.span variants={itemVariants} className="block text-sm font-semibold tracking-wider uppercase text-slate-500 dark:text-[#8b92b3] mb-4">
-              Secure File Sharing
-            </motion.span>
-            <motion.h1 variants={itemVariants} className="text-[clamp(42px,7vw,72px)] font-bold tracking-tight leading-[1.05] text-slate-900 dark:text-white mb-6">
-              Control Who Can Access Your Shared Files — and for How Long
-            </motion.h1>
-            <motion.p variants={itemVariants} className="text-base md:text-[19px] text-slate-600 dark:text-[#8b92b3] max-w-[700px] mx-auto leading-[1.65] mb-10">
-              Share important files through a professional delivery link with password protection, expiry settings, one-time download controls and visible delivery activity.
-            </motion.p>
-            
-            <motion.div variants={itemVariants} className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-              <Link onClick={() => { window.plausible && window.plausible('secure_page_primary_cta'); }} to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
-                <span className="relative z-10 flex items-center gap-2">Start a Secure Transfer</span>
-              </Link>
-              <button onClick={() => { scrollToSection('how-it-works'); window.plausible && window.plausible('secure_page_secondary_cta'); }} className="inline-flex items-center px-8 py-4 border border-slate-300 dark:border-white/10 hover:border-blue-600 dark:hover:border-[#4f6ef7] text-slate-700 dark:text-[#8b92b3] hover:text-[#2e3d8e] dark:hover:text-white text-[16px] font-semibold rounded-xl transition-all bg-transparent">
-                See How It Works
-              </button>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm font-medium text-slate-600 dark:text-[#8b92b3]">
-              <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Password protection</span>
-              <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Link expiry</span>
-              <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> One-time download</span>
-              <span className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-[#2e3d8e] dark:text-blue-400" /> Activity visibility</span>
-            </motion.div>
-
-            {/* Visual A Placeholder */}
-            <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900">
-              <ResponsiveThemedImage variant="1536" lightBase={WEBP_1536.secureFileSharing.light} darkBase={WEBP_1536.secureFileSharing.dark} alt="SendByCloud Secure File Sharing interface" priority className="w-full h-auto" />
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Section 2 - Practical Control */}
-        <section className="py-20 md:py-28 px-5 bg-white dark:bg-zinc-900/50">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto text-center">
-            <motion.div variants={itemVariants} className="mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1] mb-6">
-                Share Important Files with More Control
-              </h2>
-              <p className="text-[17px] text-slate-600 dark:text-[#8b92b3] max-w-[800px] mx-auto leading-relaxed">
-                A shareable link is convenient, but important deliveries often need more than convenience. SendByCloud gives you practical controls over access duration, download availability and delivery activity, so you can choose settings that fit each transfer.
+          <section className="intro">
+            <div className="wrap copy">
+              <h2>Sharing a File Is Easy. Controlling Access Matters Too.</h2>
+              <p>
+                A file-sharing link is convenient. But sometimes you don&apos;t want everyone who receives that link to
+                have unrestricted access to the files.
               </p>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {[
-                { title: "Protect access", desc: "Add a password before sharing the delivery link." },
-                { title: "Set clear availability", desc: "Use expiry settings so a delivery does not remain active indefinitely." },
-                { title: "Keep activity visible", desc: "See recipient view and download activity from the delivery workflow." }
-              ].map((point, idx) => (
-                <motion.div key={idx} variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-slate-50 dark:bg-zinc-900/50">
-                  <h3 className="text-xl font-bold mb-3">{point.title}</h3>
-                  <p className="text-slate-600 dark:text-[#8b92b3]">{point.desc}</p>
-                </motion.div>
-              ))}
+              <p>
+                You might be sending a video for client approval, a document intended for a particular person or project
+                files that only need to be available for a few days.
+              </p>
+              <p>
+                Rather than treating every transfer the same way, you can choose which access controls make sense for what
+                you&apos;re sharing.
+              </p>
             </div>
-          </motion.div>
-        </section>
+          </section>
 
-        {/* Section 3 - Access and Download Controls */}
-        <section className="py-20 md:py-28 px-5">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">
-                Choose the Right Controls for Every Delivery
-              </h2>
-            </motion.div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
-                  <Lock className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold mb-3">Password Protection</h3>
-                <p className="text-slate-600 dark:text-[#8b92b3] leading-relaxed">Add password protection to selected delivery links and share the password separately with the intended recipient.</p>
-              </motion.div>
-
-              <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
-                  <Clock className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold mb-3">Link Expiry</h3>
-                <p className="text-slate-600 dark:text-[#8b92b3] leading-relaxed">Choose an expiry setting so access to the delivery ends according to the applicable transfer rules.</p>
-              </motion.div>
-
-              <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
-                  <Download className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold mb-3">One-Time Download</h3>
-                <p className="text-slate-600 dark:text-[#8b92b3] leading-relaxed">Limit a delivery to one successful download when the file should only be retrieved once.</p>
-              </motion.div>
-
-              <motion.div variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-white dark:bg-zinc-900">
-                <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mb-6">
-                  <Trash2 className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold mb-3">Automatic Removal After Download</h3>
-                <p className="text-slate-600 dark:text-[#8b92b3] leading-relaxed">When enabled, the SendByCloud-hosted file can be removed automatically after the permitted download is completed.</p>
-              </motion.div>
-            </div>
-            <motion.p variants={itemVariants} className="text-center text-sm text-slate-500 dark:text-[#8b92b3] mt-6">
-              Explore{' '}
-              <Link to="/password-protected-file-sharing" onClick={() => { window.plausible && window.plausible('secure_page_internal_link'); }} className="text-[#2e3d8e] dark:text-blue-400 hover:underline">password-protected file sharing</Link>
-              {' '}and{' '}
-              <Link to="/expire-and-one-time-download" onClick={() => { window.plausible && window.plausible('secure_page_internal_link'); }} className="text-[#2e3d8e] dark:text-blue-400 hover:underline">expiring or one-time-download links</Link>.
-            </motion.p>
-          </motion.div>
-        </section>
-
-        {/* Section 4 - How it Works */}
-        <section id="how-it-works" className="py-20 md:py-28 px-5 bg-slate-100/50 dark:bg-zinc-900/30">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">
-                How Secure File Sharing Works
-              </h2>
-            </motion.div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-              {[
-                { icon: <UploadCloud />, title: "1. Add Your Files", desc: "Upload the files you want to deliver or bring them in from a supported shared link." },
-                { icon: <Eye />, title: "2. Review the Delivery", desc: "Preview supported files after upload and confirm that the correct content is ready before sharing." },
-                { icon: <Settings />, title: "3. Choose Your Controls", desc: "Add password protection, select the appropriate expiry setting and enable one-time download or automatic removal when needed." },
-                { icon: <Send />, title: "4. Share and Track", desc: "Send the delivery link to the recipient and keep genuine view and download activity visible from your SendByCloud account." }
-              ].map((step, idx) => (
-                <motion.div key={idx} variants={itemVariants} className="bg-white dark:bg-zinc-900 p-6 rounded-[20px] border border-slate-200 dark:border-white/10 text-center">
-                  <div className="w-12 h-12 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
-                    {step.icon}
-                  </div>
-                  <h3 className="text-xl font-bold mb-3">{step.title}</h3>
-                  <p className="text-sm text-slate-600 dark:text-[#8b92b3] leading-relaxed">{step.desc}</p>
-                </motion.div>
-              ))}
-            </div>
-            
-            {/* Visual B Placeholder */}
-            <motion.div variants={itemVariants} className="mt-16 rounded-2xl flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-white/10 shadow-lg dark:shadow-none bg-white dark:bg-zinc-900 max-w-[800px] mx-auto">
-              <ResponsiveThemedImage variant="936" lightBase={WEBP_936.videoPreview.light} darkBase={WEBP_936.videoPreview.dark} alt="Configure access and download controls for a SendByCloud delivery" lazy className="w-full h-auto" />
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Section 5 & 6 - Preview and Activity */}
-        <section className="py-20 md:py-28 px-5">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center mb-24">
-              <motion.div variants={itemVariants}>
-                <h2 className="text-3xl font-bold mb-4">Let Recipients Preview Before Downloading</h2>
-                <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-6">
-                  Recipients can preview supported files from the delivery page before deciding whether to download. Supported PDFs, images, videos, audio and compatible documents can be reviewed through the browser experience where preview is available.
+          <section id="access" className="sec mist">
+            <div className="wrap split">
+              <div className="copy copy-slim">
+                <h2>Choose Who Can Access Your Files</h2>
+                <h3>Add Password Protection to Your Transfer</h3>
+                <p>A sharing link can be forwarded to someone else. Adding a password gives you another way to limit access.</p>
+                <p>
+                  With SendByCloud, recipients must enter the correct password before opening a protected transfer or
+                  viewing its supported previews.
                 </p>
-                <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
-                  Preview makes it easier to identify the right file and gives the recipient a cleaner delivery experience without downloading every item first.
+                <p>You can send the link by email or message and share the password separately.</p>
+                <p>
+                  It&apos;s a practical option for private documents, client files or unfinished work that isn&apos;t meant
+                  for wider distribution.
                 </p>
-              </motion.div>
-              {/* Visual - Preview Placeholder */}
-              <motion.div variants={itemVariants} className="rounded-2xl h-[300px] flex items-center justify-center overflow-hidden relative border border-slate-200 dark:border-zinc-800">
-                 <ResponsiveThemedImage variant="936" lightBase={WEBP_936.recipientExperience.light} darkBase={WEBP_936.recipientExperience.dark} alt="Track recipient views and downloads in SendByCloud" lazy className="w-full h-full" />
-              </motion.div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
-              <motion.div variants={itemVariants} className="order-2 md:order-1 rounded-2xl p-8 bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-sm">
-                <ul className="space-y-4">
-                  {[
-                    "Delivery viewed",
-                    "File downloaded",
-                    "One-time download completed",
-                    "Delivery link expired",
-                    "Automatic removal completed"
-                  ].map((activity, idx) => (
-                    <li key={idx} className="flex items-center gap-4 text-slate-700 dark:text-slate-300 font-medium">
-                      <div className="w-8 h-8 rounded-full bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-4 h-4" />
+                <p>
+                  For more details, see{' '}
+                  <Link to="/password-protected-file-sharing">Password-Protected File Sharing</Link>.
+                </p>
+              </div>
+              <div className="visual-box blue">
+                <div>
+                  <div className="pass-graphic" aria-label="Conceptual password entry visual">
+                    <div className="mini-doc">
+                      <div className="doc-symbol">▤</div>
+                      <div>
+                        <strong>Protected delivery</strong>
+                        <small>Illustration · not an app screenshot</small>
                       </div>
-                      {activity}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-              <motion.div variants={itemVariants} className="order-1 md:order-2">
-                <h2 className="text-3xl font-bold mb-4">Know What Happens After You Share</h2>
-                <p className="text-[16px] text-slate-600 dark:text-[#8b92b3] leading-[1.8]">
-                  Keep important delivery activity visible instead of relying only on follow-up messages. SendByCloud can show genuine recipient views, downloads, transfer status and expiry status at the delivery level.
-                </p>
-              </motion.div>
+                    </div>
+                    <div className="pass-row">
+                      <span className="pass-digit">●</span>
+                      <span className="pass-digit">●</span>
+                      <span className="pass-digit">●</span>
+                      <span className="pass-digit">●</span>
+                    </div>
+                  </div>
+                  <div className="illustration-note">Visual representation only</div>
+                </div>
+              </div>
             </div>
-          </motion.div>
-        </section>
+          </section>
 
-        {/* Section 7 - Use Cases */}
-        <section className="py-20 md:py-28 px-5 bg-white dark:bg-zinc-900/50">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[1000px] mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">
-                Built for Files That Need Thoughtful Delivery
-              </h2>
-            </motion.div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[
-                { icon: <Briefcase />, title: "Client Deliverables", desc: "Deliver project files through a structured link with suitable access and expiry controls." },
-                { icon: <Timer />, title: "Time-Sensitive Transfers", desc: "Use expiry settings when the delivery should remain available for a defined period." },
-                { icon: <FileText />, title: "Important Documents", desc: "Add password protection and confirm the intended recipient before sharing important documents." },
-                { icon: <ImageIcon />, title: "Media and Creative Files", desc: "Share videos, audio, images and supported documents through a professional preview and delivery experience." }
-              ].map((usecase, idx) => (
-                <motion.div key={idx} variants={itemVariants} className="p-8 border border-slate-200 dark:border-white/10 rounded-2xl bg-slate-50 dark:bg-zinc-900 flex flex-col md:flex-row gap-6 items-start">
-                  <div className="w-12 h-12 rounded-xl bg-[var(--sbc-primary-600)]/10 text-[#2e3d8e] dark:bg-blue-400/10 dark:text-blue-400 flex items-center justify-center shrink-0">
-                    {usecase.icon}
+          <section id="downloads" className="sec">
+            <div className="wrap split">
+              <div className="visual-box teal">
+                <div>
+                  <div className="no-download" aria-label="Conceptual video player without downloadable original">
+                    <div className="media-frame">
+                      <div className="play" aria-hidden="true">
+                        ▶
+                      </div>
+                    </div>
+                    <div className="control-strip">
+                      <span aria-hidden="true">▶ &nbsp; ━━━━━━━━━</span>
+                      <span className="disabled-icon" aria-hidden="true">
+                        ↓
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-xl font-bold mb-3">{usecase.title}</h3>
-                    <p className="text-slate-600 dark:text-[#8b92b3] leading-relaxed">{usecase.desc}</p>
+                  <div className="illustration-note">Conceptual recipient preview · not an app screenshot</div>
+                </div>
+              </div>
+              <div className="copy copy-slim">
+                <h2>Decide Whether Recipients Can Download</h2>
+                <p>Someone reviewing a file doesn&apos;t always need to download it.</p>
+                <p>
+                  A client might only need to watch an unfinished video or look through a presentation before sharing
+                  feedback. Providing the original file isn&apos;t always necessary at that stage.
+                </p>
+                <p>SendByCloud&apos;s Restrict Downloads setting removes the normal download option from the transfer.</p>
+                <p>
+                  You can enable it for any file type. Supported videos, images, audio, PDFs and compatible documents can
+                  still be previewed in the browser, depending on format support.
+                </p>
+                <p>
+                  For files without browser-preview support, restricting downloads doesn&apos;t make their contents
+                  viewable.
+                </p>
+                <p>
+                  And while removing the download option offers more control over the delivery, it can&apos;t stop every
+                  possible way of copying content. Screen recording, for example, may still be possible.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section id="expiry" className="sec expiry">
+            <div className="wrap split">
+              <div className="copy copy-slim">
+                <h2>Decide When Access Should End</h2>
+                <p>
+                  Some files are only meant to be available for a short time. Others need to be downloaded once and then
+                  removed from access.
+                </p>
+                <p>SendByCloud provides different ways to manage this.</p>
+                <h3>Set an Expiry Period</h3>
+                <p>Guest users can choose a transfer expiry of 1 day or 3 days. Registered Free transfers expire after 7 days.</p>
+                <p>When the expiry period ends, the link stops working and the uploaded files are deleted from SendByCloud.</p>
+                <h3>Allow One Successful Download</h3>
+                <p>If someone only needs to retrieve a transfer once, you can enable one-time downloads.</p>
+                <p>
+                  An interrupted download can be retried while the transfer remains active. Once one download of the
+                  transfer finishes successfully, further downloads through that transfer are disabled.
+                </p>
+                <h3>Delete a Transfer Manually</h3>
+                <p>You can also delete a transfer before its expiry date.</p>
+                <p>The sharing link is disabled immediately, and the uploaded files are deleted from SendByCloud.</p>
+                <p>
+                  One thing to keep in mind: ending access to a transfer doesn&apos;t remove copies someone has already
+                  downloaded.
+                </p>
+                <p>
+                  Read more about{' '}
+                  <Link to="/expire-and-one-time-download">Expiring and One-Time Downloads</Link>.
+                </p>
+              </div>
+              <div className="time-graphic" aria-label="Conceptual timeline illustrating availability and access ending">
+                <div className="eyebrow">ACCESS TIMELINE · ILLUSTRATION</div>
+                <div className="tiny-time">Available for a limited period</div>
+                <div className="timeline-line" />
+                <div className="timeline-points">
+                  <div className="time-item">
+                    <div className="time-point" />
+                    <strong>Share</strong>Link created
                   </div>
-                </motion.div>
+                  <div className="time-item">
+                    <div className="time-point" />
+                    <strong>Access</strong>While active
+                  </div>
+                  <div className="time-item">
+                    <div className="time-point" style={{ background: '#e07882' }} />
+                    <strong>Ends</strong>On expiry or deletion
+                  </div>
+                </div>
+                <div className="illustration-note" style={{ marginTop: 52 }}>
+                  Not a live transfer timer
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="tracking" className="sec tracking">
+            <div className="wrap split">
+              <div className="visual-box blue">
+                <div>
+                  <div className="dashboard-frame" aria-label="Abstract graphical representation of dashboard statistics">
+                    <div className="dash-top">
+                      <i />
+                      <i />
+                      <i />
+                      <span>Conceptual dashboard illustration</span>
+                    </div>
+                    <div className="stat-bars">
+                      <span style={{ height: '55%' }} />
+                      <span style={{ height: '77%' }} />
+                      <span style={{ height: '44%' }} />
+                      <span style={{ height: '88%' }} />
+                      <span style={{ height: '64%' }} />
+                      <span style={{ height: '71%' }} />
+                    </div>
+                    <div className="dash-rows">
+                      <div />
+                      <div />
+                      <div />
+                    </div>
+                  </div>
+                  <div className="illustration-note">No actual usage figures or UI depicted</div>
+                </div>
+              </div>
+              <div className="copy copy-slim">
+                <h2>Keep Track of Your Transfers</h2>
+                <p>Your SendByCloud account gives you a place to manage the files you&apos;ve sent and received.</p>
+                <p>
+                  Registered Free users can access My Uploads, Received Files and dashboard statistics. This includes the
+                  number of completed downloads for their transfers, along with basic transfer, video-processing and
+                  storage information.
+                </p>
+                <p>
+                  More detailed analytics, such as recipient activity tracking, video watch time and engagement insights,
+                  are planned for SendByCloud&apos;s upcoming paid plans, launching soon.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="sec mist recipient-section">
+            <div className="wrap split">
+              <div className="copy copy-slim">
+                <h2>A Straightforward Experience for Recipients</h2>
+                <p>Recipients don&apos;t need a SendByCloud account to open a shared delivery link.</p>
+                <p>If the transfer is password-protected, they&apos;ll be asked to enter the correct password first.</p>
+                <p>
+                  Once they have access, they can see the shared files and preview supported formats in their browser. If
+                  downloads are enabled, they can also save the original files.
+                </p>
+                <p>The available actions depend on the settings you&apos;ve chosen for that transfer.</p>
+              </div>
+              <div className="visual-box teal">
+                <div>
+                  <div className="recipient-mock" aria-label="Abstract document preview illustration">
+                    <div className="doc-preview">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </div>
+                    <div className="filestrip">
+                      <span>Illustrative document</span>
+                      <span aria-hidden="true">◯ ▷</span>
+                    </div>
+                  </div>
+                  <div className="illustration-note">Format support depends on the file</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="sec faq" id="faq">
+            <div className="wrap faq-wrap">
+              <div className="eyebrow">COMMON QUESTIONS</div>
+              <div className="copy">
+                <h2>Frequently Asked Questions</h2>
+              </div>
+              {FAQ_ITEMS.map((item) => (
+                <details key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
               ))}
             </div>
-          </motion.div>
-        </section>
+          </section>
 
-        {/* Section 8 - Safe-Sharing Tips */}
-        <section className="py-20 md:py-28 px-5">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">
-                Simple Practices for Safer File Sharing
-              </h2>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="bg-slate-50 dark:bg-zinc-900/50 rounded-3xl p-8 md:p-12 border border-slate-200 dark:border-white/10">
-              <ul className="space-y-6">
-                {[
-                  "Confirm the recipient before sending the delivery link.",
-                  "Share the delivery password through a separate communication channel.",
-                  "Choose an expiry period that suits the purpose of the transfer.",
-                  "Use one-time download when the file should only be retrieved once.",
-                  "Review delivery activity and remove hosted files when they are no longer needed."
-                ].map((tip, idx) => (
-                  <li key={idx} className="flex gap-4 items-start">
-                    <div className="w-6 h-6 rounded-full bg-[var(--sbc-primary-600)]/20 text-[#2e3d8e] dark:bg-blue-400/20 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                      <span className="text-xs font-bold">{idx + 1}</span>
-                    </div>
-                    <p className="text-[16px] text-slate-700 dark:text-[#8b92b3] leading-relaxed">{tip}</p>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Section 9 - FAQ */}
-        <section className="py-20 md:py-28 px-5 bg-slate-100/50 dark:bg-zinc-900/30">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
-            <motion.div variants={itemVariants} className="text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">
-                Secure File Sharing FAQs
-              </h2>
-            </motion.div>
-            
-            <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem 
-                question="What is secure file sharing?" 
-                answer="Secure file sharing uses appropriate access and availability controls when files are delivered online. With SendByCloud, available controls include password protection, link expiry, one-time download and automatic removal options."
-              />
-              <FAQItem 
-                question="Can I password-protect a SendByCloud delivery?" 
-                answer="Yes. Selected delivery links can be protected with a password. For better handling, share the password separately from the delivery link."
-              />
-              <FAQItem 
-                question="Can a shared link expire?" 
-                answer="Yes. SendByCloud supports link expiry according to the applicable plan and transfer rules, so the delivery does not need to remain active indefinitely."
-              />
-              <FAQItem 
-                question="What is a one-time download?" 
-                answer="A one-time download limits the delivery to one successful download. After the permitted download event is completed, the link should no longer provide another download under that setting."
-              />
-              <FAQItem 
-                question="Can SendByCloud remove a file after download?" 
-                answer="When automatic removal after download is enabled, the hosted file can be removed from SendByCloud after the permitted download is completed. This does not delete a copy already saved on the recipient's device."
-              />
-              <FAQItem 
-                question="Can recipients preview files before downloading?" 
-                answer="Recipients can preview supported PDFs, images, videos, audio and compatible documents through the delivery page where browser preview is available."
-              />
-              <FAQItem 
-                question="Can I see whether a file was viewed or downloaded?" 
-                answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads, together with relevant transfer and expiry status."
-              />
-              <FAQItem 
-                question="Does SendByCloud completely prevent recipients from saving or copying a file?" 
-                answer="Access controls can limit how a hosted delivery is opened or downloaded, but a recipient who legitimately receives a file may retain the downloaded copy. Choose the appropriate password, expiry and download settings for each delivery."
-              />
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Section 10 - Final CTA */}
-        <section className="py-24 md:py-32 px-5 text-center">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={containerVariants} className="max-w-[800px] mx-auto">
-            <motion.h2 variants={itemVariants} className="text-[clamp(32px,5vw,48px)] font-bold tracking-tight leading-[1.05] mb-6">
-              Send Important Files with the Controls You Need
-            </motion.h2>
-            <motion.p variants={itemVariants} className="text-[17px] text-slate-600 dark:text-[#8b92b3] leading-[1.8] mb-10 max-w-[600px] mx-auto">
-              Create a professional delivery link, choose the appropriate protection settings and keep delivery activity visible with SendByCloud.
-            </motion.p>
-            <motion.div variants={itemVariants} className="flex justify-center">
-              <Link onClick={() => { window.plausible && window.plausible('secure_page_final_cta'); }} to="/" className="group relative overflow-hidden inline-flex items-center gap-2 px-8 py-4 bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] dark:bg-[var(--sbc-primary-600)] dark:hover:bg-[var(--sbc-primary-700)] text-white text-[16px] font-semibold rounded-xl transition-all hover:-translate-y-0.5">
-                <span className="relative z-10">Start a Secure Transfer</span>
-              </Link>
-            </motion.div>
-          </motion.div>
-        </section>
-        {/* SEO Internal Links */}
-        <section className="py-10 px-5 text-center bg-white dark:bg-zinc-950">
-          <div className="max-w-[800px] mx-auto">
-            <div className="flex flex-wrap justify-center gap-4 text-sm text-slate-500 dark:text-[#8b92b3]">
-              <Link to="/send-large-files" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">Send Large Files</Link>
-              <span>|</span>
-              <Link to="/send-large-video-files" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">Send Large Video Files</Link>
-              <span>|</span>
-              <Link to="/audio-file-sharing" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">Audio File Sharing</Link>
-              <span>|</span>
-              <Link to="/file-sharing-for-video-editors" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">File Sharing for Video Editors</Link>
-              <span>|</span>
-              <Link to="/file-sharing-for-photographers" className="hover:text-[#2e3d8e] dark:hover:text-blue-400 hover:underline">File Sharing for Photographers</Link>
+          <section className="last">
+            <div className="wrap">
+              <div className="end-box">
+                <div className="copy">
+                  <h2>Ready to Share Your Files?</h2>
+                  <p>
+                    Choose the access settings that suit your transfer, whether that means adding a password, restricting
+                    downloads or limiting how long the link stays active.
+                  </p>
+                  <div className="cta-set">
+                    <Link to="/" className="button pl-btn-link">
+                      Start a Secure Transfer <span aria-hidden="true">↗</span>
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
+        </main>
+      </div>
 
       <Footer />
-    </div>
+    </>
   );
 };
 

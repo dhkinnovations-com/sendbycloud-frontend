@@ -268,7 +268,7 @@ export function htmlToMarkdown(html, opts = {}) {
 
 export function markdownResponse(
   markdown,
-  { status = 200, cacheControl, linkHeader } = {}
+  { status = 200, cacheControl, linkHeader, cdnNoStore = false } = {}
 ) {
   const body = String(markdown || '');
   const headers = {
@@ -279,6 +279,11 @@ export function markdownResponse(
   };
   if (linkHeader) {
     headers.Link = linkHeader;
+  }
+  // SEC-19: prevent CDN layers from overriding a private cache directive.
+  if (cdnNoStore) {
+    headers['CDN-Cache-Control'] = 'no-store';
+    headers['Vercel-CDN-Cache-Control'] = 'no-store';
   }
   return new Response(body, { status, headers });
 }

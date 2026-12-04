@@ -27,6 +27,13 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        resendVerification: builder.mutation({
+            query: (body) => ({
+                url: `${auth_url}/resend-verification`,
+                method: "POST",
+                body,
+            }),
+        }),
         login: builder.mutation({
             query: (body) => ({
                 url: `${auth_url}/login`,
@@ -220,6 +227,12 @@ const authApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ["User"],
         }),
+        logout: builder.mutation({
+            query: () => ({
+                url: "user/logout",
+                method: "POST",
+            }),
+        }),
     }),
 });
 
@@ -227,6 +240,7 @@ export const {
     useCheckUserMutation,
     useRegisterMutation,
     useVerifyEmailMutation,
+    useResendVerificationMutation,
     useLoginMutation,
     useSignInWithGoogleMutation,
     useSignUpWithMicrosoftMutation,
@@ -253,6 +267,7 @@ export const {
     useLazyGetGoogleDriveUrlQuery,
     useLazyGetGoogleDriveTokenQuery,
     useDisconnectGoogleDriveMutation,
+    useLogoutMutation,
 } = authApi;
 
 export { authApi };

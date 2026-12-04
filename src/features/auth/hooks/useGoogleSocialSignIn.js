@@ -9,22 +9,31 @@ import {
 } from 'firebase/auth';
 import { auth } from '../../../../firebase';
 import { GOOGLE_OAUTH_CLIENT_ID } from '../../../app/constant';
-import { baseApi } from '../../../app/baseApi';
-import { setCredentials } from '../../../store/authSlice';
 import { persistor } from '../../../store/store';
 import {
     useSignInWithGoogleMutation,
     useUpdateProfilePictureMutation,
 } from '../api/auth';
 import { resolveProfileImageUrl } from '../utils/resolveProfileImageUrl';
-import { markLoggedInClient } from '../utils/bootstrapAuthClient';
 import { syncUserProfileToClient } from '../utils/syncProfileImageToClient';
 import { clearExternalAuthSessions, normalizeAuthToken } from '../utils/authSession';
+import {
+    commitAuthenticatedSession,
+    runSerializedAuthTransition,
+} from '../utils/authSessionTransition';
+import { authDebugLog, authIdentitySnapshot } from '../utils/authDebug';
+import { BASE_URL } from '../../../app/constant';
 import {
     beginManualGoogleLogin,
     blockGoogleOneTapForSession,
     endManualGoogleLogin,
 } from '../utils/googleOneTapGate';
+import {
+    beginLoginSession,
+    isActiveLoginSession,
+} from '../utils/loginSession';
+
+export { beginLoginSession };
 import {
     cancelGoogleOneTap,
     disableGoogleOneTapAutoSelect,
@@ -33,6 +42,9 @@ import {
 
 /** Legacy key from the old redirect flow — clear on mount so it cannot show a false error. */
 export const GOOGLE_REDIRECT_PENDING_KEY = 'sbc_google_auth_redirect';
+
+/** SEC-25 B3.2: module-scope Firebase user for social 2FA resend across routes (never persisted). */
+let pendingSocialFirebaseUser = null;
 
 const POPUP_FALLBACK_CODES = new Set([
     'auth/popup-blocked',
@@ -161,7 +173,7 @@ export function useGoogleSocialSignIn() {
     const [updateProfilePicture] = useUpdateProfilePictureMutation();
 
     const completeSession = useCallback(
-        async (userData, firebaseUser = null) => {
+        async (userData, firebaseUser = null, loginSessionNonce = null) => {
             const token = pickSessionToken(userData);
             const apiUser = pickSessionUser(userData);
 
@@ -177,25 +189,13 @@ export function useGoogleSocialSignIn() {
                 );
             }
 
+            if (!isActiveLoginSession(loginSessionNonce)) {
+                console.warn('[Auth] Skipping stale login response — a newer login attempt superseded this one.');
+                return;
+            }
+
             beginManualGoogleLogin();
             disableGoogleOneTapAutoSelect();
-
-            try {
-                window.localStorage.removeItem('token');
-                window.localStorage.removeItem('name');
-                window.localStorage.removeItem('profileImage');
-                window.localStorage.removeItem('profilePicture');
-                window.localStorage.removeItem('senderEmail');
-            } catch {
-                // ignore
-            }
-
-            dispatch(baseApi.util.resetApiState());
-            try {
-                await persistor.purge();
-            } catch {
-                // ignore
-            }
 
             const name =
                 apiUser?.name ||
@@ -217,28 +217,41 @@ export function useGoogleSocialSignIn() {
                     : {}),
             };
 
-            window.localStorage.setItem('token', token);
-            if (sessionUser.email) {
-                window.localStorage.setItem('senderEmail', sessionUser.email);
-            }
-            if (name) {
-                window.localStorage.setItem('name', name);
-            }
-
-            dispatch(
-                setCredentials({
-                    token,
+            authDebugLog('session.beforePersistenceCommit', {
+                identity: authIdentitySnapshot({
                     user: sessionUser,
+                    token,
+                    source: 'completeSession-pre-commit',
+                }),
+            });
+
+            const commitResult = await runSerializedAuthTransition(() =>
+                commitAuthenticatedSession({
+                    dispatch,
+                    persistor,
+                    loginSessionNonce,
+                    token,
+                    sessionUser,
                 }),
             );
 
-            try {
-                await persistor.flush();
-            } catch {
-                // ignore
+            authDebugLog('session.afterPersistenceCommit', {
+                ok: Boolean(commitResult?.ok),
+                reason: commitResult?.reason || null,
+            });
+
+            if (!commitResult?.ok) {
+                if (commitResult?.reason !== 'stale_login_nonce') {
+                    throw new Error(
+                        commitResult?.reason === 'persist_verification_failed'
+                            ? 'Session could not be saved securely. Please sign in again.'
+                            : 'Sign-in could not be completed. Please try again.',
+                    );
+                }
+                console.warn('[Auth] Skipping stale login response during persistence transition.');
+                return;
             }
 
-            markLoggedInClient();
             syncUserProfileToClient(sessionUser, { dispatch, updateCurrentUser: null });
             blockGoogleOneTapForSession();
             cancelGoogleOneTap();
@@ -270,6 +283,21 @@ export function useGoogleSocialSignIn() {
                 throw new Error('Google did not return an email for this account');
             }
 
+            authDebugLog('google.firebaseResult', {
+                apiBaseUrl: BASE_URL,
+                identity: authIdentitySnapshot({
+                    user: {
+                        _id: firebaseUser.uid,
+                        id: firebaseUser.uid,
+                        email: firebaseUser.email,
+                        name: firebaseUser.displayName,
+                    },
+                    source: 'firebase-user',
+                }),
+            });
+
+            // SEC-14: mark this as the active login attempt before the backend call.
+            const loginNonce = beginLoginSession();
             const idToken = await firebaseUser.getIdToken(true);
             const photoURL =
                 firebaseUser.photoURL ||
@@ -284,6 +312,16 @@ export function useGoogleSocialSignIn() {
                 ...extraBody,
             }).unwrap();
 
+            authDebugLog('google.backendLoginResponse', {
+                apiBaseUrl: BASE_URL,
+                identity: authIdentitySnapshot({
+                    user: userData?.user,
+                    token: pickSessionToken(userData),
+                    source: 'api-signInWithGoogle',
+                }),
+                twoFactorRequired: Boolean(userData?.isTwoFactorRequired),
+            });
+
             const apiEmail = String(userData?.user?.email || '').trim().toLowerCase();
             const googleEmail = String(firebaseUser.email || '').trim().toLowerCase();
             if (apiEmail && googleEmail && apiEmail !== googleEmail) {
@@ -293,24 +331,49 @@ export function useGoogleSocialSignIn() {
             }
 
             if (userData.isTwoFactorRequired) {
-                const email = firebaseUser.email || '';
-                if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-                    navigate('/login', {
-                        replace: true,
-                        state: {
-                            email,
-                            twoFactorRequired: true,
-                        },
-                    });
-                }
-                return { twoFactor: true, email };
+                const email =
+                    firebaseUser.email ||
+                    userData?.user?.email ||
+                    '';
+                pendingSocialFirebaseUser = firebaseUser;
+                return {
+                    twoFactor: true,
+                    email,
+                    loginChallengeCredential: userData.loginChallengeCredential || '',
+                };
             }
 
-            await completeSession(userData, firebaseUser);
+            pendingSocialFirebaseUser = null;
+            await completeSession(userData, firebaseUser, loginNonce);
             return { success: true, email: googleEmail };
         },
-        [completeSession, navigate, signInWithGoogle],
+        [completeSession, signInWithGoogle],
     );
+
+    const resendSocialTwoFactorOtp = useCallback(async () => {
+        const firebaseUser = pendingSocialFirebaseUser;
+        if (!firebaseUser?.email) {
+            throw new Error('Sign in with Google again to resend your verification code.');
+        }
+        const idToken = await firebaseUser.getIdToken(true);
+        const photoURL =
+            firebaseUser.photoURL ||
+            firebaseUser.providerData?.[0]?.photoURL ||
+            '';
+        const userData = await signInWithGoogle({
+            idToken,
+            photoURL,
+            profilePicture: photoURL,
+            profileImage: photoURL,
+        }).unwrap();
+        if (!userData?.isTwoFactorRequired) {
+            throw new Error('Two-factor sign-in is no longer required. Please try again.');
+        }
+        return {
+            email: firebaseUser.email,
+            loginChallengeCredential: userData.loginChallengeCredential || '',
+        };
+    }, [signInWithGoogle]);
 
     const signInWithGoogleCredential = useCallback(
         async (googleJwt, extraBody = {}) => {
@@ -396,10 +459,16 @@ export function useGoogleSocialSignIn() {
         }
     }, [finalizeFirebaseUser, signInWithGoogleGis]);
 
+    const clearPendingSocialTwoFactor = useCallback(() => {
+        pendingSocialFirebaseUser = null;
+    }, []);
+
     return {
         completeSession,
         consumeGoogleRedirectResult,
         signInWithGoogleCredential,
         signInWithGooglePopup,
+        resendSocialTwoFactorOtp,
+        clearPendingSocialTwoFactor,
     };
 }

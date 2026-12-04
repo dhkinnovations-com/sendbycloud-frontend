@@ -1,4 +1,9 @@
 import { BASE_URL, home_url } from '../../app/constant';
+import { isTrustedStreamRequestUrl } from './isTrustedStreamRequestUrl';
+import {
+    resolveDownloadNavigateUrl,
+    isStorageDownloadUrl as isStorageHostDownloadUrl,
+} from './safeUrlPolicy';
 
 const VIDEO_EXT = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v)$/i;
 
@@ -7,17 +12,7 @@ const UNRELIABLE_DOWNLOAD_HOSTS = ['cdn.sendbycloud.com'];
 
 export function isPresignedStorageDownloadUrl(url) {
     if (!url || isUnreliableDirectDownloadUrl(url)) return false;
-    try {
-        const parsed = new URL(absolutizeTransferApiUrl(url));
-        const host = parsed.hostname.toLowerCase();
-        return (
-            host.includes('r2.cloudflarestorage.com') ||
-            host.includes('cloudflarestorage.com') ||
-            parsed.search.includes('X-Amz-Algorithm=')
-        );
-    } catch {
-        return false;
-    }
+    return isStorageHostDownloadUrl(absolutizeTransferApiUrl(url), BASE_URL);
 }
 
 export function isUnreliableDirectDownloadUrl(url) {
@@ -50,11 +45,10 @@ export function absolutizeTransferApiUrl(url) {
     return url;
 }
 
-export function buildTransferStreamDownloadUrl({ transferId, objectKey, password, token }) {
+export function buildTransferStreamDownloadUrl({ transferId, objectKey, token }) {
     if (!transferId || !objectKey) return null;
     const params = new URLSearchParams();
     params.set('key', objectKey);
-    if (password) params.set('password', password);
     if (token) params.set('token', token);
     return `${BASE_URL}${home_url}/stream/${encodeURIComponent(transferId)}?${params.toString()}`;
 }
@@ -62,21 +56,18 @@ export function buildTransferStreamDownloadUrl({ transferId, objectKey, password
 export function buildTransferStreamImageUrl({
     transferId,
     objectKey,
-    password,
     width = 1200,
 }) {
     if (!transferId || !objectKey) return null;
     const params = new URLSearchParams();
     params.set('key', objectKey);
     params.set('w', String(width));
-    if (password) params.set('password', password);
     return `${BASE_URL}${home_url}/stream-image/${encodeURIComponent(transferId)}?${params.toString()}`;
 }
 
-export function buildDownloadApiUrl(path, { password, key } = {}) {
+export function buildDownloadApiUrl(path, { key } = {}) {
     const params = new URLSearchParams();
     if (key) params.set('key', key);
-    if (password) params.set('password', password);
     const qs = params.toString();
     return `${BASE_URL}${path}${qs ? `?${qs}` : ''}`;
 }
@@ -92,8 +83,8 @@ function shouldProxyViaStream({ url, storageKey, fileName, transferId }) {
     if (!url) return isVideoFileName(fileName, storageKey);
     if (url.startsWith('/')) return true;
     try {
-        const parsed = new URL(absolutizeTransferApiUrl(url));
-        if (parsed.pathname.includes('/api/transfer/stream/')) return true;
+        const absolute = absolutizeTransferApiUrl(url);
+        if (isTrustedStreamRequestUrl(absolute)) return true;
     } catch {
         return isVideoFileName(fileName, storageKey);
     }
@@ -110,7 +101,6 @@ export function resolveBrowserDownloadUrl({
     key,
     fileName,
     transferId,
-    password,
 }) {
     const storageKey = objectKey || key;
 
@@ -123,7 +113,6 @@ export function resolveBrowserDownloadUrl({
         const streamDownload = buildTransferStreamDownloadUrl({
             transferId,
             objectKey: storageKey,
-            password,
         });
         if (streamDownload) return streamDownload;
     }
@@ -148,7 +137,6 @@ export function resolveBrowserDownloadUrl({
         return buildTransferStreamDownloadUrl({
             transferId,
             objectKey: storageKey,
-            password,
         });
     }
 
@@ -156,14 +144,15 @@ export function resolveBrowserDownloadUrl({
 }
 
 /** Final pass before assigning to `<a href>` (encode key, force API origin). */
-export function prepareDownloadNavigateUrl(url, { transferId, objectKey, key, password } = {}) {
+export function prepareDownloadNavigateUrl(url, { transferId, objectKey, key } = {}) {
     const storageKey = objectKey || key;
     const resolved = resolveBrowserDownloadUrl({
         url,
         objectKey: storageKey,
         key: storageKey,
         transferId,
-        password,
     });
-    return resolved || absolutizeTransferApiUrl(url);
+    const candidate = resolved || absolutizeTransferApiUrl(url);
+    const safe = resolveDownloadNavigateUrl(candidate, BASE_URL);
+    return safe;
 }

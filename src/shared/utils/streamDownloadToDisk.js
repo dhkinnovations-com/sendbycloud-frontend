@@ -1,5 +1,6 @@
 /* eslint-disable */
 import { isSafariLike, triggerSameTabDownload } from './safariNativeDownload';
+import { SafeUrlError, logBlockedUrl, resolveDownloadNavigateUrl } from './safeUrlPolicy';
 
 export const triggerBrowserDownload = (blob, fileName) => {
   const url = URL.createObjectURL(blob);
@@ -20,14 +21,20 @@ export async function streamDownloadToDisk({
 }) {
   console.log("streamDownloadToDisk: Triggering native browser download for", fileName);
 
+  const safeUrl = resolveDownloadNavigateUrl(url);
+  if (!safeUrl) {
+    logBlockedUrl('stream-download', url);
+    throw new SafeUrlError('This download link is not allowed');
+  }
+
   if (isSafariLike()) {
-    if (!triggerSameTabDownload(url)) {
+    if (!triggerSameTabDownload(safeUrl)) {
       throw new Error('Safari could not start the download');
     }
   } else {
     const a = document.createElement('a');
     a.style.display = 'none';
-    a.href = url;
+    a.href = safeUrl;
     if (fileName) {
         a.download = fileName;
     }

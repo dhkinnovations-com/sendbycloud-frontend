@@ -15,11 +15,7 @@ export const funnel_url = "/api/funnel";
 
 const trimEnv = (value) => (typeof value === 'string' ? value.trim() : '');
 
-export const GOOGLE_API_KEY = trimEnv(
-    import.meta.env.VITE_GOOGLE_API_KEY || import.meta.env.GOOGLE_API_KEY || ''
-);
-export const GOOGLE_APP_ID = trimEnv(
-    import.meta.env.VITE_GOOGLE_APP_ID || import.meta.env.GOOGLE_APP_ID || ''
-);
+export const GOOGLE_API_KEY = trimEnv(import.meta.env.VITE_GOOGLE_API_KEY || '');
+export const GOOGLE_APP_ID  = trimEnv(import.meta.env.VITE_GOOGLE_APP_ID  || '');
 export const GOOGLE_OAUTH_CLIENT_ID = trimEnv(import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID || '');
 

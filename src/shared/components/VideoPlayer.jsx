@@ -37,6 +37,12 @@ import {
     isMovUnsupportedError,
     MOV_UNSUPPORTED_UI,
 } from '../utils/videoPlaybackSupport';
+import { applyTrustedStreamXhrAuth } from '../utils/isTrustedStreamRequestUrl';
+import { logBlockedUrl, resolveMediaPlaybackUrl } from '../utils/safeUrlPolicy';
+import {
+    classifyTransferAccessMessage,
+    shouldReopenTransferPasswordPrompt,
+} from '../utils/transferAccessSession';
 
 const playbackTimeCache = new Map();
 
@@ -424,6 +430,7 @@ const VideoPlayer = ({
     onDownload,
     fullBleed = false,
     playbackCacheKey,
+    onTransferAccessLost,
 }) => {
     const isTheaterLayout = layout === 'theater';
     const isCompactUi = useCompactControls();
@@ -450,29 +457,9 @@ const VideoPlayer = ({
     // Keep token in a ref — XHR callbacks always read the latest value without
     // needing authToken in any dependency array (avoids re-creating hls instances)
     const authTokenRef = useRef(authToken);
+    const onTransferAccessLostRef = useRef(onTransferAccessLost);
     useEffect(() => { authTokenRef.current = authToken; }, [authToken]);
-
-    const xhrSetup = useCallback((xhr, url) => {
-        const isOwnBackend = typeof url === 'string' && url.includes('/api/transfer/stream/');
-        if (isOwnBackend) {
-            // withCredentials=true enables the browser to send & receive HTTP-only cookies
-            // for cross-origin XHR. This is safe because:
-            // - Restricted transfer segments are proxied through the backend (no R2 redirect).
-            // - Non-restricted segments come as R2 presigned URLs directly from the playlist
-            //   and are fetched without going through our backend, so withCredentials is NOT
-            //   set for those requests (isOwnBackend=false for R2 URLs).
-            xhr.withCredentials = true;
-            
-            // Custom header prevents generic browser extensions (like vidow.io) from 
-            // successfully fetching segments. Extensions typically sniff the M3U8 URL and
-            // blindly fetch segments without reproducing custom frontend headers.
-            xhr.setRequestHeader('X-Sbc-Stream-Auth', 'true');
-            
-            if (authTokenRef.current) {
-                xhr.setRequestHeader('Authorization', `Bearer ${authTokenRef.current}`);
-            }
-        }
-    }, []);
+    useEffect(() => { onTransferAccessLostRef.current = onTransferAccessLost; }, [onTransferAccessLost]);
 
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
@@ -510,6 +497,32 @@ const VideoPlayer = ({
     const [isLoading, setIsLoading] = useState(true);
     const [retryCount, setRetryCount] = useState(0);
     const [error, setError] = useState(null);
+    const notifyTransferAccessLostFromXhr = useCallback((xhr) => {
+        const status = xhr?.status;
+        if (status !== 401 && status !== 403) return false;
+        let message = '';
+        try {
+            message = xhr.responseText || '';
+        } catch {
+            message = '';
+        }
+        const kind = classifyTransferAccessMessage(status, message);
+        if (shouldReopenTransferPasswordPrompt(kind)) {
+            onTransferAccessLostRef.current?.();
+            setError('Transfer session expired. Re-enter the transfer password to continue watching.');
+            setIsLoading(false);
+            return true;
+        }
+        return false;
+    }, []);
+
+    const xhrSetup = useCallback((xhr, url) => {
+        applyTrustedStreamXhrAuth(xhr, url, authTokenRef.current);
+        xhr.addEventListener('loadend', function transferAccessCheck() {
+            notifyTransferAccessLostFromXhr(this);
+        });
+    }, [notifyTransferAccessLostFromXhr]);
+
     const [showControls, setShowControls] = useState(true);
     const [hlsLevels, setHlsLevels] = useState([]);
     const [autoResolution, setAutoResolution] = useState('');
@@ -748,10 +761,18 @@ const VideoPlayer = ({
         const video1 = videoSlot1Ref.current;
         if (!video0 || !src) return;
 
-        setError(null); setIsLoading(true); setHlsLevels([]); setAutoResolution('');
-        setQuality('Auto'); setCurrentSrc(src); hlsFatalCountRef.current = 0;
+        const safeSrc = resolveMediaPlaybackUrl(src);
+        if (!safeSrc) {
+            logBlockedUrl('video-playback-src', src);
+            setError('Failed to load video source.');
+            setIsLoading(false);
+            return;
+        }
 
-        const progressiveMovBlock = getProgressiveMovPlaybackBlockReason(src, title);
+        setError(null); setIsLoading(true); setHlsLevels([]); setAutoResolution('');
+        setQuality('Auto'); setCurrentSrc(safeSrc); hlsFatalCountRef.current = 0;
+
+        const progressiveMovBlock = getProgressiveMovPlaybackBlockReason(safeSrc, title);
         if (progressiveMovBlock) {
             setError(progressiveMovBlock);
             setIsLoading(false);
@@ -763,15 +784,15 @@ const VideoPlayer = ({
         if (video1) { video1.removeAttribute('src'); video1.load(); }
         activeSlotRef.current = 0; setActiveSlot(0);
 
-        if (isHlsSource(src) && Hls.isSupported()) {
-            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, src);
+        if (isHlsSource(safeSrc) && Hls.isSupported()) {
+            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, safeSrc);
             const resumeAt = savedTime > 0 ? savedTime : -1;
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
             hasRestoredRef.current = resumeAt > 0;
 
             const hls = new Hls(makeHlsConfig(xhrSetup, resumeAt));
             hlsSlot0Ref.current = hls;
-            hls.loadSource(src);
+            hls.loadSource(safeSrc);
             hls.attachMedia(video0);
 
             hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
@@ -798,6 +819,17 @@ const VideoPlayer = ({
             });
 
             hls.on(Hls.Events.ERROR, (_, data) => {
+                const httpCode = data?.response?.code;
+                if (httpCode === 401 || httpCode === 403) {
+                    const kind = classifyTransferAccessMessage(httpCode, data?.response?.text || '');
+                    if (shouldReopenTransferPasswordPrompt(kind)) {
+                        onTransferAccessLostRef.current?.();
+                        setIsLoading(false);
+                        setError('Transfer session expired. Re-enter the transfer password to continue watching.');
+                        destroyHlsSlot(0);
+                        return;
+                    }
+                }
                 if (!data.fatal) return;
                 hlsFatalCountRef.current++;
                 if (hlsFatalCountRef.current > MAX_HLS_FATAL_RETRIES) {
@@ -810,13 +842,13 @@ const VideoPlayer = ({
                 else { setIsLoading(false); setError(`Playback error: ${data.details}`); destroyHlsSlot(0); }
             });
 
-        } else if (isHlsSource(src) && video0.canPlayType('application/vnd.apple.mpegurl')) {
+        } else if (isHlsSource(safeSrc) && video0.canPlayType('application/vnd.apple.mpegurl')) {
             // Safari native HLS fallback
-            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, src);
+            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, safeSrc);
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
             hasRestoredRef.current = savedTime > 0;
 
-            video0.src = src;
+            video0.src = safeSrc;
             try { video0.load(); } catch { }
             let safariStarted = false;
             const handleSafariReady = () => {
@@ -833,14 +865,14 @@ const VideoPlayer = ({
             video0.addEventListener('loadedmetadata', handleSafariReady, { once: true });
             video0.onerror = () => {
                 setIsLoading(false);
-                setError(messageForVideoElementError({ src, title, isHls: true }));
+                setError(messageForVideoElementError({ src: safeSrc, title, isHls: true }));
             };
         } else {
-            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, src);
+            const { time: savedTime, playing: resumeShouldPlay } = readCachedPlaybackState(playbackCacheKey, safeSrc);
             restoreTimeRef.current = savedTime > 0 ? savedTime : 0;
             hasRestoredRef.current = savedTime > 0;
 
-            video0.src = src;
+            video0.src = safeSrc;
             try { video0.load(); } catch { }
             let progressiveStarted = false;
             const handleProgressiveReady = () => {
@@ -872,7 +904,12 @@ const VideoPlayer = ({
         };
     }, [src, title, xhrSetup, destroyHlsSlot, retryCount, playbackCacheKey, persistPlaybackTime]);
 
-    const beginBackgroundQualitySwitch = useCallback((qUrl, opts) => {
+    const beginBackgroundQualitySwitch = useCallback((qUrlRaw, opts) => {
+        const qUrl = resolveMediaPlaybackUrl(qUrlRaw);
+        if (!qUrl) {
+            logBlockedUrl('video-quality-src', qUrlRaw);
+            return;
+        }
         const lockedLevel = typeof opts?.hlsLevel === 'number' ? opts.hlsLevel : null;
         qualityPreloadTokenRef.current++;
         const token = qualityPreloadTokenRef.current;

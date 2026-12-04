@@ -20,6 +20,12 @@ import {
     GUEST_TRANSFER_LIMIT_BYTES,
 } from '../utils/storageLimits';
 import { trackFunnelEvent, FUNNEL_EVENTS } from '../utils/funnelAnalytics';
+import { generateTransferId } from '../utils/generateTransferId';
+import {
+    saveGuestTransferSession,
+    clearGuestTransferSession,
+    readGuestTransferSession,
+} from '../utils/guestTransferSession';
 
 const UploadContext = createContext(null);
 
@@ -66,6 +72,50 @@ export const UploadProvider = ({ children }) => {
         backgroundType: '',
         backgroundLink: '',
     });
+
+    /** SEC-25 B1: guest email transfer id + grant (in-memory + sessionStorage only). */
+    const guestTransferSessionRef = useRef({ transferId: null, grant: null });
+
+    const ensureGuestTransferId = useCallback(() => {
+        const current = guestTransferSessionRef.current;
+        if (current.transferId) return current.transferId;
+        const stored = typeof window !== 'undefined' ? sessionStorage.getItem('sbc_guest_xfer_active_id') : null;
+        if (stored) {
+            const sess = readGuestTransferSession(stored);
+            if (sess?.grant) {
+                current.transferId = stored;
+                current.grant = sess.grant;
+                return stored;
+            }
+        }
+        const transferId = generateTransferId();
+        current.transferId = transferId;
+        try {
+            sessionStorage.setItem('sbc_guest_xfer_active_id', transferId);
+        } catch {
+            /* ignore */
+        }
+        return transferId;
+    }, []);
+
+    const setGuestTransferGrant = useCallback((grant, email) => {
+        const transferId = guestTransferSessionRef.current.transferId || ensureGuestTransferId();
+        guestTransferSessionRef.current.grant = grant || null;
+        if (grant) {
+            saveGuestTransferSession({ transferId, grant, email });
+        }
+    }, [ensureGuestTransferId]);
+
+    const clearGuestTransferAuth = useCallback(() => {
+        const transferId = guestTransferSessionRef.current.transferId;
+        guestTransferSessionRef.current = { transferId: null, grant: null };
+        if (transferId) clearGuestTransferSession(transferId);
+        try {
+            sessionStorage.removeItem('sbc_guest_xfer_active_id');
+        } catch {
+            /* ignore */
+        }
+    }, []);
 
     const syncTransferBackgroundForSend = useCallback((displayLayer) => {
         if (!displayLayer?.url || typeof displayLayer.url !== 'string') {
@@ -131,6 +181,8 @@ export const UploadProvider = ({ children }) => {
         guestTransferLimitBytes,
         refetchStorage,
         transferBackgroundForSendRef,
+        guestTransferSessionRef,
+        clearGuestTransferAuth,
     });
 
     const prevUserRef = useRef(user);
@@ -351,6 +403,10 @@ export const UploadProvider = ({ children }) => {
                 generatedLink, setGeneratedLink, newTransferId, handleTransfer, cancelUpload,
                 measureUploadSpeed, chunkSize, concurrencyLimit,
                 syncTransferBackgroundForSend,
+                ensureGuestTransferId,
+                setGuestTransferGrant,
+                clearGuestTransferAuth,
+                guestTransferSessionRef,
                 hasFiles: uploadedFiles.length > 0,
                 storage: {
                     total: totalAssignedBytes,

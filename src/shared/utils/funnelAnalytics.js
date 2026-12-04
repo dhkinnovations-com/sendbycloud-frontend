@@ -12,6 +12,8 @@ export const FUNNEL_EVENTS = Object.freeze({
   TRANSFER_SHARED_LINK: 'transfer_shared_link',
   TRANSFER_SHARED_EMAIL: 'transfer_shared_email',
   DOWNLOAD_STARTED: 'download_started',
+  BLOG_VIEWED: 'blog_viewed',
+  BLOG_READ: 'blog_read',
 });
 
 const SESSION_KEY = 'sbc_funnel_session_id';

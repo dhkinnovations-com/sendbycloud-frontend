@@ -2,6 +2,7 @@ import {
     useState,
     useEffect,
 } from 'react';
+import { isTransferPasswordProtected } from '../../../shared/utils/transferProtection.js';
 import {
     Search,
     Trash2,
@@ -66,7 +67,6 @@ const UploadsTab = () => {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
-    const [copiedPasswordId, setCopiedPasswordId] = useState(null);
     const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
     const [selectedUploadForPassword, setSelectedUploadForPassword] = useState(null);
     const [isPolling, setIsPolling] = useState(false);
@@ -77,7 +77,10 @@ const UploadsTab = () => {
         userId: currentUserId,
     }, {
         skip: !currentUserId,
-        pollingInterval: isPolling ? 3000 : 0
+        pollingInterval: isPolling ? 3000 : 0,
+        // Force a fresh fetch on mount so a stale cache (e.g. from before a backend fix
+        // or from a prior session) never shows stale empty results.
+        refetchOnMountOrArgChange: true,
     });
     const { data: storageData } = useUserStorageQuery();
     const {
@@ -252,15 +255,6 @@ const UploadsTab = () => {
             .catch(err => console.error('Failed to copy:', err));
     };
 
-    const handleCopyPassword = (e, id, password) => {
-        e.stopPropagation();
-        navigator.clipboard.writeText(password)
-            .then(() => {
-                setCopiedPasswordId(id);
-                setTimeout(() => setCopiedPasswordId(null), 10000);
-            })
-            .catch(err => console.error('Failed to copy password:', err));
-    };
 
     const parseStorageString = (str) => {
         if (!str) return 0;
@@ -457,6 +451,32 @@ const UploadsTab = () => {
 
                 {isInitialLoad ? (
                     <UploadsTabSkeleton rows={limit} />
+                ) : !currentUserId ? (
+                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
+                        <div className="w-20 h-20 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+                            <AlertCircle className="w-10 h-10 text-blue-400 dark:text-blue-500" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white">Sign in to view your uploads</h3>
+                            <p className="text-gray-500 dark:text-zinc-400 font-medium mt-1">Your session has expired. Please sign in again.</p>
+                        </div>
+                        <button
+                            onClick={() => navigate('/login')}
+                            className="mt-2 px-6 py-2.5 bg-[#2e3d8e] hover:bg-[#1e2d7e] text-white text-[14px] font-bold rounded-xl transition-colors shadow-sm"
+                        >
+                            Sign In
+                        </button>
+                    </div>
+                ) : isError ? (
+                    <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
+                        <div className="w-20 h-20 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
+                            <AlertCircle className="w-10 h-10 text-red-400 dark:text-red-500" />
+                        </div>
+                        <div>
+                            <h3 className="text-xl font-black text-gray-900 dark:text-white">Could not load uploads</h3>
+                            <p className="text-gray-500 dark:text-zinc-400 font-medium mt-1">Something went wrong. Please refresh the page or try again.</p>
+                        </div>
+                    </div>
                 ) : uploads.length === 0 ? (
                     <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-gray-200 dark:border-zinc-800 gap-4 text-center">
                         <div className="w-20 h-20 rounded-full bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
@@ -558,20 +578,10 @@ const UploadsTab = () => {
                                                     <span className="tracking-wider">{upload.importedFrom}</span>
                                                 </div>
                                             )}
-                                            {upload.password && (
-                                                <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700 cursor-pointer transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700" onClick={(e) => handleCopyPassword(e, upload._id, upload.password)} title="Click to copy password">
+                                            {isTransferPasswordProtected(upload) && (
+                                                <div className="flex items-center gap-1.5 text-[8px] md:text-[10px] font-black bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-700" title="Password protected">
                                                     <Lock className="w-[10px] h-[10px] md:w-3 md:h-3" />
-                                                    {copiedPasswordId === upload._id ? (
-                                                        <>
-                                                            <span className="tracking-wider text-emerald-500">{upload.password}</span>
-                                                            <Check className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 text-emerald-500" />
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <span className="tracking-wider">********</span>
-                                                            <Copy className="w-[10px] h-[10px] md:w-3 md:h-3 ml-0.5 opacity-50" />
-                                                        </>
-                                                    )}
+                                                    <span className="tracking-wider">Protected</span>
                                                 </div>
                                             )}
                                         </div>
@@ -643,7 +653,7 @@ const UploadsTab = () => {
                                         <Eye className="w-full h-full md:w-[16px] md:h-[16px]" />
                                     </button>
 
-                                    {upload.password && (
+                                    {isTransferPasswordProtected(upload) && (
                                         <button
                                             onClick={() => {
                                                 setSelectedUploadForPassword(upload);
@@ -815,7 +825,8 @@ const UploadsTab = () => {
                 onClose={() => setIsPreviewOpen(false)}
                 files={specificUploadData?.data?.files || selectedUpload?.files || []}
                 transferId={selectedUpload?.shortId}
-                password={selectedUpload?.password}
+                isTransferOwner
+                transferAccessActive
                 isDriveTransfer={selectedUpload?.importedFrom === 'Google Drive'}
                 status={selectedUpload?.status}
                 uploadType={selectedUpload?.uploadType}

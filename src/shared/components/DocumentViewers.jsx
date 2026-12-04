@@ -3,6 +3,44 @@ import ReactMarkdown from 'react-markdown';
 import mammoth from 'mammoth';
 import { Loader2 } from 'lucide-react';
 import { fetchTransferFileBlob } from '../utils/fetchTransferFile';
+import { parseSpreadsheetPreview } from '../utils/spreadsheetPreviewClient';
+import { loadSpreadsheetPreviewArrayBuffer } from '../utils/spreadsheetPreviewFetch';
+import {
+    SPREADSHEET_PREVIEW_FAILED_MSG,
+    SPREADSHEET_PREVIEW_OVERSIZED_MSG,
+    SPREADSHEET_PREVIEW_PARSE_TIMEOUT_MSG,
+    SPREADSHEET_PREVIEW_UI_CHUNK,
+    SPREADSHEET_PREVIEW_WORKER_UNAVAILABLE_MSG,
+} from '../utils/spreadsheetPreviewLimits';
+import {
+  fetchCredentialedTransferResponse,
+  handleTransferAccessSideEffect,
+  TransferAccessError,
+} from '../utils/fetchCredentialedTransferMedia';
+import { isTrustedTransferBackendRequestUrl } from '../utils/isTrustedStreamRequestUrl';
+import {
+    DOCX_PREVIEW_SAFE_ERROR_HTML,
+    sanitizeDocxPreviewHtml,
+    sanitizePreviewHtml,
+} from '../utils/sanitizePreviewHtml';
+
+const DOCX_IMAGE_MIME_ALLOW = new Set([
+    'image/png',
+    'image/jpeg',
+    'image/jpg',
+    'image/gif',
+    'image/webp',
+]);
+
+const mammothConvertImage = mammoth.images.imgElement((image) => {
+    const contentType = (image.contentType || '').toLowerCase();
+    if (!DOCX_IMAGE_MIME_ALLOW.has(contentType)) {
+        return { src: '' };
+    }
+    return image.readAsBase64String().then((imageBuffer) => ({
+        src: `data:${contentType};base64,${imageBuffer}`,
+    }));
+});
 export { SecurePdfViewer } from './SecurePdfViewer';
 
 const ExcelRow = memo(({ row, rowIndex }) => {
@@ -20,25 +58,64 @@ const ExcelRow = memo(({ row, rowIndex }) => {
     );
 });
 
-export const MarkdownViewer = ({ url }) => {
+async function loadTextFromTransferUrl(url, { signal, onTransferAccessLost } = {}) {
+    if (!url) throw new Error('Missing url');
+    if (isTrustedTransferBackendRequestUrl(url)) {
+        const res = await fetchCredentialedTransferResponse(url, { signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+    }
+    const res = await fetch(url, { credentials: 'omit', mode: 'cors', signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+}
+
+async function loadArrayBufferFromTransferUrl(url, { signal, onTransferAccessLost } = {}) {
+    if (!url) throw new Error('Missing url');
+    try {
+        const blob = await fetchTransferFileBlob(url);
+        if (blob) return blob.arrayBuffer();
+    } catch (err) {
+        if (err instanceof TransferAccessError) {
+            handleTransferAccessSideEffect(err.kind, onTransferAccessLost);
+        }
+        throw err;
+    }
+    if (isTrustedTransferBackendRequestUrl(url)) {
+        const res = await fetchCredentialedTransferResponse(url, { signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+    }
+    const res = await fetch(url, { credentials: 'omit', mode: 'cors', signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.arrayBuffer();
+}
+
+export const MarkdownViewer = ({ url, onTransferAccessLost }) => {
     const [content, setContent] = useState('');
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        const ac = new AbortController();
         const fetchContent = async () => {
             try {
-                const response = await fetch(url);
-                const text = await response.text();
+                const text = await loadTextFromTransferUrl(url, {
+                    signal: ac.signal,
+                    onTransferAccessLost,
+                });
                 setContent(text);
             } catch (error) {
+                if (error?.name === 'AbortError') return;
                 console.error("Failed to load markdown:", error);
                 setContent("Failed to load document preview.");
             } finally {
                 setLoading(false);
             }
         };
+        setLoading(true);
         fetchContent();
-    }, [url]);
+        return () => ac.abort();
+    }, [url, onTransferAccessLost]);
 
     if (loading) {
         return (
@@ -55,52 +132,77 @@ export const MarkdownViewer = ({ url }) => {
     );
 };
 
-export const ExcelViewer = ({ url }) => {
+export const ExcelViewer = ({ url, fileName = '', onTransferAccessLost }) => {
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [previewNotice, setPreviewNotice] = useState('');
     const allRowsRef = useRef([]);
     const [hasMore, setHasMore] = useState(false);
+    const activeLoadIdRef = useRef(0);
 
     useEffect(() => {
         let isMounted = true;
+        const loadId = ++activeLoadIdRef.current;
 
+        const ac = new AbortController();
         const fetchContent = async () => {
             try {
-                const response = await fetch(url);
-                const arrayBuffer = await response.arrayBuffer();
-                if (!isMounted) return;
+                const arrayBuffer = await loadSpreadsheetPreviewArrayBuffer(url, {
+                    signal: ac.signal,
+                    onTransferAccessLost,
+                });
+                if (!isMounted || loadId !== activeLoadIdRef.current) return;
 
-                const XLSX = await import('xlsx');
-                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-                if (!isMounted) return;
+                const parsed = await parseSpreadsheetPreview(arrayBuffer, fileName, {
+                    signal: ac.signal,
+                    loadId,
+                    activeLoadIdRef: activeLoadIdRef,
+                });
+                if (!isMounted || loadId !== activeLoadIdRef.current) return;
 
-                const firstSheetName = workbook.SheetNames[0];
-                const worksheet = workbook.Sheets[firstSheetName];
-                const allRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-                if (!isMounted) return;
-
-                allRowsRef.current = allRows;
-                const initialLimit = 100;
-                setRows(allRows.slice(0, initialLimit));
-                setHasMore(allRows.length > initialLimit);
+                allRowsRef.current = parsed.rows;
+                const initialLimit = SPREADSHEET_PREVIEW_UI_CHUNK;
+                setRows(parsed.rows.slice(0, initialLimit));
+                setHasMore(parsed.rows.length > initialLimit);
+                setPreviewNotice(
+                    parsed.truncated
+                        ? 'Preview limited to the first portion of this spreadsheet.'
+                        : '',
+                );
                 setLoading(false);
             } catch (error) {
-                console.error("Failed to load excel:", error);
-                if (isMounted) {
-                    setRows([["Failed to load spreadsheet preview."]]);
-                    setLoading(false);
+                if (error?.name === 'AbortError' || error?.message === 'SPREADSHEET_PREVIEW_ABORTED') {
+                    return;
                 }
+                console.error('Failed to load excel:', error);
+                if (!isMounted || loadId !== activeLoadIdRef.current) return;
+                let message = SPREADSHEET_PREVIEW_FAILED_MSG;
+                if (error?.message === 'SPREADSHEET_PREVIEW_OVERSIZED') {
+                    message = SPREADSHEET_PREVIEW_OVERSIZED_MSG;
+                } else if (error?.message === SPREADSHEET_PREVIEW_PARSE_TIMEOUT_MSG) {
+                    message = SPREADSHEET_PREVIEW_PARSE_TIMEOUT_MSG;
+                } else if (error?.message === SPREADSHEET_PREVIEW_WORKER_UNAVAILABLE_MSG) {
+                    message = SPREADSHEET_PREVIEW_WORKER_UNAVAILABLE_MSG;
+                }
+                setPreviewNotice('');
+                setRows([[message]]);
+                setHasMore(false);
+                setLoading(false);
             }
         };
 
         setLoading(true);
+        setPreviewNotice('');
+        setRows([]);
+        setHasMore(false);
+        allRowsRef.current = [];
         fetchContent();
 
         return () => {
             isMounted = false;
+            ac.abort();
         };
-    }, [url]);
+    }, [url, fileName, onTransferAccessLost]);
 
     const handleScroll = (e) => {
         const { scrollTop, scrollHeight, clientHeight } = e.target;
@@ -134,6 +236,9 @@ export const ExcelViewer = ({ url }) => {
 
     return (
         <div className="w-full h-full bg-white dark:bg-[#1a1c23] rounded-xl overflow-hidden p-4 text-black dark:text-white flex flex-col gap-3">
+            {previewNotice ? (
+                <p className="text-xs text-amber-600 dark:text-amber-400 font-medium px-1">{previewNotice}</p>
+            ) : null}
             <div className="flex-1 overflow-auto excel-preview" onScroll={handleScroll}>
                 <table className="border-collapse w-full text-left text-xs font-mono">
                     <tbody>
@@ -153,26 +258,43 @@ export const ExcelViewer = ({ url }) => {
     );
 };
 
-export const DocxViewer = ({ url }) => {
+export const DocxViewer = ({ url, onTransferAccessLost }) => {
     const [html, setHtml] = useState('');
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        const ac = new AbortController();
         const fetchContent = async () => {
             try {
-                const response = await fetch(url);
-                const arrayBuffer = await response.arrayBuffer();
-                const result = await mammoth.convertToHtml({ arrayBuffer });
-                setHtml(result.value);
+                const arrayBuffer = await loadArrayBufferFromTransferUrl(url, {
+                    signal: ac.signal,
+                    onTransferAccessLost,
+                });
+                const result = await mammoth.convertToHtml(
+                    { arrayBuffer },
+                    { convertImage: mammothConvertImage },
+                );
+                const rawHtml = (result.value || '').trim();
+                const safeHtml = sanitizeDocxPreviewHtml(rawHtml);
+                if (rawHtml && !safeHtml.trim()) {
+                    setHtml(DOCX_PREVIEW_SAFE_ERROR_HTML);
+                } else {
+                    setHtml(safeHtml);
+                }
             } catch (error) {
                 console.error("Failed to load docx:", error);
-                setHtml("<p>Failed to load document preview. Ensure it's a valid .docx file.</p>");
+                setHtml(
+                    sanitizePreviewHtml(
+                        "<p>Failed to load document preview. Ensure it's a valid .docx file.</p>",
+                    ),
+                );
             } finally {
                 setLoading(false);
             }
         };
         fetchContent();
-    }, [url]);
+        return () => ac.abort();
+    }, [url, onTransferAccessLost]);
 
     if (loading) {
         return (
@@ -189,7 +311,7 @@ export const DocxViewer = ({ url }) => {
     );
 };
 
-export const PdfViewer = ({ url, isDocumentFullscreen }) => {
+export const PdfViewer = ({ url, isDocumentFullscreen, onTransferAccessLost }) => {
     const [pdfUrl, setPdfUrl] = useState(url);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
@@ -224,6 +346,7 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
                     setLoadError(true);
                 }
             } catch (err) {
+                handleTransferAccessSideEffect(err?.kind, onTransferAccessLost);
                 console.warn('Failed to load PDF preview:', err);
                 if (isMounted) setLoadError(true);
             } finally {
@@ -238,7 +361,7 @@ export const PdfViewer = ({ url, isDocumentFullscreen }) => {
             isMounted = false;
             if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [url]);
+    }, [url, onTransferAccessLost]);
 
     if (loading) {
         return (

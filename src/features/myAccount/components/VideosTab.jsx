@@ -606,7 +606,8 @@ const VideosTab = () => {
                         files={files}
                         transferId={video.shortId || video.id}
                         isDownloadAble={false} // The owner can always download their own files
-                        password={video.password}
+                        isTransferOwner
+                        transferAccessActive
                         isDriveTransfer={video.importedFrom === 'Google Drive'}
                         status={video?.status}
                     />

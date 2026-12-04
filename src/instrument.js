@@ -6,9 +6,11 @@ import {
   useLocation,
   useNavigationType,
 } from 'react-router-dom';
+import { createSentryInitCallbacks } from './shared/monitoring/sentrySanitize.js';
 
 const dsn = import.meta.env.VITE_SENTRY_DSN;
 const isProd = import.meta.env.PROD;
+const sentryCallbacks = createSentryInitCallbacks();
 
 if (dsn) {
   const isLocalHost =
@@ -20,6 +22,7 @@ if (dsn) {
     dsn,
     environment: import.meta.env.MODE,
     enabled: !isLocalHost || import.meta.env.VITE_SENTRY_DEV === 'true',
+    ...sentryCallbacks,
     integrations: [
       Sentry.reactRouterV6BrowserTracingIntegration({
         useEffect: React.useEffect,
@@ -28,7 +31,8 @@ if (dsn) {
         createRoutesFromChildren,
         matchRoutes,
       }),
-      Sentry.replayIntegration(),
+      // Session Replay disabled for SEC-03 — cannot verify preview/auth DOM isolation.
+      // Re-enable only with explicit block/mask config and regression tests.
     ],
     tracesSampleRate: isProd ? 0.2 : 1.0,
     tracePropagationTargets: [
@@ -36,8 +40,8 @@ if (dsn) {
       /^https:\/\/transfer\.sendbycloud\.com/,
       /^https:\/\/.*\.sendbycloud\.com/,
     ],
-    replaysSessionSampleRate: isProd ? 0.1 : 0,
-    replaysOnErrorSampleRate: isProd ? 1.0 : 0,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
   });
 
   if (

@@ -1,5 +1,6 @@
 import { enforceMaxPartCount } from '../utils/transferSpeedTuning';
 import streamSaver from 'streamsaver';
+import { SafeUrlError, logBlockedUrl, resolveDownloadNavigateUrl } from '../utils/safeUrlPolicy';
 
 // Self-host the MITM to prevent Brave Browser from blocking 3rd-party Service Workers
 streamSaver.mitm = '/mitm.html';
@@ -11,7 +12,6 @@ streamSaver.mitm = '/mitm.html';
 export async function downloadToDiskMultipart({
     shortId,
     file,
-    password,
     onProgress,
     signal,
     tuning,
@@ -34,7 +34,6 @@ export async function downloadToDiskMultipart({
         key: objectKey,
         partSize: PART_SIZE,
         totalSize,
-        password
     });
 
     if (!batch?.status || !Array.isArray(batch.parts) || batch.parts.length === 0) {
@@ -73,7 +72,12 @@ export async function downloadToDiskMultipart({
 
             // Sequential streaming is much safer for disk writes and memory
             for (const partDef of queue) {
-                const response = await fetch(partDef.url, {
+                const partUrl = resolveDownloadNavigateUrl(partDef.url);
+                if (!partUrl) {
+                    logBlockedUrl('multipart-part', partDef.url);
+                    throw new SafeUrlError('Part download URL is not allowed');
+                }
+                const response = await fetch(partUrl, {
                     signal,
                     headers: { Range: `bytes=${partDef.range.start}-${partDef.range.end}` }
                 });
@@ -100,7 +104,12 @@ export async function downloadToDiskMultipart({
     const fetchPartDef = async (def, retryCount = 0) => {
         const partIdx = def.partNumber - 1;
         try {
-            const partResponse = await fetch(def.url, {
+            const partUrl = resolveDownloadNavigateUrl(def.url);
+            if (!partUrl) {
+                logBlockedUrl('multipart-part-blob', def.url);
+                throw new SafeUrlError('Part download URL is not allowed');
+            }
+            const partResponse = await fetch(partUrl, {
                 signal,
                 headers: { Range: `bytes=${def.range.start}-${def.range.end}` }
             });

@@ -1,3 +1,5 @@
+import { logBlockedUrl, resolveDownloadNavigateUrl } from './safeUrlPolicy';
+
 /** True Safari / iOS WebKit (not Chrome/Firefox/Edge on iOS branding). */
 export function isSafariLike() {
     if (typeof navigator === 'undefined') return false;
@@ -16,10 +18,15 @@ export function isSafariLike() {
  */
 export function triggerSameTabDownload(href) {
     if (!href || typeof window === 'undefined') return false;
+    const safeHref = resolveDownloadNavigateUrl(href);
+    if (!safeHref) {
+        logBlockedUrl('safari-download', href);
+        return false;
+    }
     try {
         // Prefer <a> click in this tab (no target). Falls back to location.assign.
         const a = document.createElement('a');
-        a.href = href;
+        a.href = safeHref;
         a.style.cssText = 'display:none';
         a.rel = 'noopener';
         document.body.appendChild(a);
@@ -28,7 +35,7 @@ export function triggerSameTabDownload(href) {
         return true;
     } catch {
         try {
-            window.location.assign(href);
+            window.location.assign(safeHref);
             return true;
         } catch {
             return false;

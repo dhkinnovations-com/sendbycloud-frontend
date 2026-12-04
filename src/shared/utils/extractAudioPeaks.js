@@ -4,6 +4,10 @@
  * WAV can be sampled from the raw bytes / File.slice / Range requests instead.
  */
 
+import { isTrustedTransferBackendRequestUrl } from './isTrustedStreamRequestUrl';
+import { TransferAccessError } from './fetchCredentialedTransferMedia';
+import { classifyTransferAccessHttpResponse } from './transferAccessSession';
+
 export const NUM_PEAKS = 800;
 
 const normalizePeaks = (raw) => {
@@ -204,16 +208,18 @@ export const extractPeaksFromWavFile = async (file, signal) => {
     };
 };
 
-const fetchAudioUrl = (url, init = {}) => {
-    const sameOriginApi = typeof url === 'string' && (
-        url.includes('/api/transfer/stream') ||
-        url.includes('/api/download/')
-    );
-    return fetch(url, {
+const fetchAudioUrl = async (url, init = {}) => {
+    const sameOriginApi = isTrustedTransferBackendRequestUrl(url);
+    const res = await fetch(url, {
         mode: 'cors',
         credentials: sameOriginApi ? 'include' : 'omit',
         ...init,
     });
+    if (sameOriginApi && (res.status === 401 || res.status === 403)) {
+        const kind = await classifyTransferAccessHttpResponse(res);
+        throw new TransferAccessError('Transfer access required', kind);
+    }
+    return res;
 };
 
 /**

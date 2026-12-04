@@ -22,6 +22,7 @@ import {
     BASE_URL,
     bg_url as bg_url_api
 } from '../../../app/constant';
+import { resolveNavigationUrl } from '../../../shared/utils/safeUrlPolicy';
 
 const parseDurationStr = (raw) => {
     if (!raw) return 0;
@@ -152,23 +153,6 @@ const isBackgroundMarkedActive = (bg) => {
         return true;
     }
     return true;
-};
-
-const ensureAbsoluteUrl = (url) => {
-    if (!url) return '';
-    const s = String(url).trim();
-    if (/^(https?:\/\/)/i.test(s)) return s;
-    return `https://${s}`;
-};
-
-const isValidCtaLink = (url) => {
-    if (!url) return false;
-    const s = String(url).trim();
-    if (!s) return false;
-    const lower = s.toLowerCase();
-    if (['undefined', 'null', '#', '/', 'http://', 'https://', 'http:/', 'https:/'].includes(lower)) return false;
-    if (lower.startsWith('undefined') || lower.startsWith('null')) return false;
-    return s.length > 2;
 };
 
 const getBackgroundIdentity = (bg) => (
@@ -880,7 +864,7 @@ const BackgroundBlobs = ({ transferDetails }) => {
     };
 
     const rawHref = displayBg?.link || displayBg?.ctaLink;
-    const href = isValidCtaLink(rawHref) ? ensureAbsoluteUrl(rawHref) : null;
+    const href = resolveNavigationUrl(rawHref);
 
     return (
         <div

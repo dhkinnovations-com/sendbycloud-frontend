@@ -1,8 +1,8 @@
 User-agent: *
 Content-signal: search=yes, ai-train=no
 Allow: /
-Disallow: /my-account/
-Disallow: /transfer/
-Disallow: /downloads
+# Private routes carry X-Robots-Tag: noindex, nofollow in their HTTP responses.
+# Disallow rules are intentionally omitted for those paths so crawlers can read
+# the noindex instruction and remove any indexed URLs from search results.
 Sitemap: https://www.sendbycloud.com/sitemap.xml
 Agentmap: https://www.sendbycloud.com/.well-known/ai-catalog.json

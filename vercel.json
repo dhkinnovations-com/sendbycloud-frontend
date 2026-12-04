@@ -2,6 +2,94 @@
   "buildCommand": "npm run build",
   "headers": [
     {
+      "source": "/(login|register|forgot-password|reset-password|verify-email|downloads|file-preview|404-not-found)(/.*)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'sha256-olKmm3iIA+IIYv7bnQvrzDU7gWK9zQq0HVoGeqT0rQE=' 'sha256-H6eckJ8UbImi2lvSs2hBjca2tN2ipV5ESZwcai11tuo=' 'sha256-+snu36E1rfI+mpnC6hw9cHN/T7ALoITFOmtNuIpPU3c=' https://accounts.google.com/gsi/client https://apis.google.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://transfer.sendbycloud.com https://cdn.sendbycloud.com https://bb552a6e1a1a386e53ec4b74c46a9275.r2.cloudflarestorage.com https://lh3.googleusercontent.com https://www.google-analytics.com https://www.googletagmanager.com; media-src 'self' blob: https://transfer.sendbycloud.com https://cdn.sendbycloud.com https://bb552a6e1a1a386e53ec4b74c46a9275.r2.cloudflarestorage.com; font-src 'self' data:; connect-src 'self' https://transfer.sendbycloud.com https://cdn.sendbycloud.com https://bb552a6e1a1a386e53ec4b74c46a9275.r2.cloudflarestorage.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com/gsi/ https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://o4512349396008960.ingest.us.sentry.io http://127.0.0.1:19999; frame-src 'self' blob: https://transfer.sendbycloud.com https://cdn.sendbycloud.com https://bb552a6e1a1a386e53ec4b74c46a9275.r2.cloudflarestorage.com https://auth.sendbycloud.com https://accounts.google.com/gsi/ https://docs.google.com; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/((?!(?:[Vv][Ee][Rr][Ii][Ff][Yy]-[Ee][Mm][Aa][Ii][Ll]|[Rr][Ee][Ss][Ee][Tt]-[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd])(?:/|\\.[Hh][Tt][Mm][Ll]$|$)).*)",
+      "missing": [
+        {
+          "type": "query",
+          "key": "token"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/((?:[Vv][Ee][Rr][Ii][Ff][Yy]-[Ee][Mm][Aa][Ii][Ll]|[Rr][Ee][Ss][Ee][Tt]-[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd])(?:/.*|\\.[Hh][Tt][Mm][Ll])?)",
+      "missing": [
+        {
+          "type": "query",
+          "key": "token"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "token"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
       "source": "/",
       "headers": [
         {

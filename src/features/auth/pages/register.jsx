@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import FloatingLoader from '../../../shared/components/floatingLoader';
 import {
     useRegisterMutation,
-    useCheckUserMutation,
+    useResendVerificationMutation,
 } from '../api/auth';
 import {
     isGoogleRedirectPending,
@@ -26,9 +26,11 @@ const Register = () => {
     const [isSocialLoading, setIsSocialLoading] = useState(() => isGoogleRedirectPending());
 
     const [register,       { isLoading: isRegisterLoading }]  = useRegisterMutation();
-    const [checkUser,      { isLoading: isCheckUserLoading }] = useCheckUserMutation();
+    const [resendVerification, { isLoading: isResendLoading }] = useResendVerificationMutation();
 
     const [isRegistrationSuccessful, setIsRegistrationSuccessful] = useState(false);
+    const [resendMsg, setResendMsg] = useState('');
+    const [resendCooldownUntil, setResendCooldownUntil] = useState(0);
 
     const getCookie = (cookieName) => {
         const value = `; ${document.cookie}`;
@@ -44,6 +46,17 @@ const Register = () => {
         try {
             const result = await signInWithGooglePopup();
             redirecting = Boolean(result?.redirecting);
+            if (result?.twoFactor && result.email) {
+                navigate('/login', {
+                    replace: true,
+                    state: {
+                        email: result.email,
+                        twoFactorRequired: true,
+                        socialTwoFactor: true,
+                        loginChallengeCredential: result.loginChallengeCredential || '',
+                    },
+                });
+            }
         } catch (err) {
             console.error('Google Sign-In Error:', err);
             if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
@@ -61,7 +74,18 @@ const Register = () => {
             const pending = isGoogleRedirectPending();
             if (pending) setIsSocialLoading(true);
             try {
-                await consumeGoogleRedirectResult();
+                const result = await consumeGoogleRedirectResult();
+                if (result?.twoFactor && result.email) {
+                    navigate('/login', {
+                        replace: true,
+                        state: {
+                            email: result.email,
+                            twoFactorRequired: true,
+                            socialTwoFactor: true,
+                            loginChallengeCredential: result.loginChallengeCredential || '',
+                        },
+                    });
+                }
             } catch (err) {
                 if (cancelled) return;
                 console.error('Google Sign-In Error:', err);
@@ -89,31 +113,27 @@ const Register = () => {
     const handleInitialSubmit = async (e) => {
         e.preventDefault();
         setErrorMsg('');
-        try {
-            // Returns 200 if user already exists
-            await checkUser({ email }).unwrap();
-            setErrorMsg('Account already exists. Please sign in.');
-            return;
-        } catch (err) {
-            // 404 = user doesn't exist → proceed with registration
-            if (err?.status !== 404) {
-                setErrorMsg('Failed to verify account availability. Please try again.');
-                return;
-            }
-        }
-        try {
-            await handleRegister();
-        } catch (err) {
-            setErrorMsg(err?.data?.msg || err?.error || 'Failed to register. Please try again.');
-        }
+        // SEC-11: pre-flight checkUser removed — it returned an `exists` boolean
+        // that was a direct account-existence oracle. /register itself returns a
+        // uniform response for all outcomes (new, duplicate, race), so calling it
+        // directly is both correct and enumeration-safe.
+        await handleRegister();
     };
+
+    const resendOnCooldown =
+        resendCooldownUntil > 0 && Date.now() < resendCooldownUntil;
 
     const handleResendLink = async (e) => {
         if (e && e.preventDefault) e.preventDefault();
+        if (isResendLoading || resendOnCooldown) return;
         setErrorMsg('');
-        const cookieConsent = getCookie('sbc_cookie_consent') || '';
+        setResendMsg('');
         try {
-            await register({ name, email, password, cookieConsent }).unwrap();
+            await resendVerification({ email }).unwrap();
+            setResendCooldownUntil(Date.now() + 60_000);
+            setResendMsg(
+                'If an account is pending verification for this email, we sent a new verification link.',
+            );
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Failed to resend verification link.');
         }
@@ -165,6 +185,11 @@ const Register = () => {
                     </p>
 
                     {errorMsg && errorBox}
+                    {resendMsg ? (
+                        <p style={{ fontSize: 13, color: 'var(--sbc-strong)', fontWeight: 600, marginBottom: 16, textAlign: 'center' }}>
+                            {resendMsg}
+                        </p>
+                    ) : null}
 
                     <button
                         id="sbc-register-back-to-login-btn"
@@ -180,10 +205,20 @@ const Register = () => {
                         Didn't receive it?{' '}
                         <button
                             type="button"
+                            disabled={isResendLoading || resendOnCooldown}
                             onClick={handleResendLink}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4f6dff', fontWeight: 700, fontSize: 13, padding: 0 }}
+                            style={{
+                                background: 'none',
+                                border: 'none',
+                                cursor: isResendLoading || resendOnCooldown ? 'not-allowed' : 'pointer',
+                                color: '#4f6dff',
+                                fontWeight: 700,
+                                fontSize: 13,
+                                padding: 0,
+                                opacity: isResendLoading || resendOnCooldown ? 0.5 : 1,
+                            }}
                         >
-                            Resend link
+                            {isResendLoading ? 'Sending…' : resendOnCooldown ? 'Resend available soon' : 'Resend link'}
                         </button>
                     </p>
                 </div>
@@ -273,10 +308,10 @@ const Register = () => {
                             id="sbc-register-submit-btn"
                             className="sbc-auth-btn-primary"
                             type="submit"
-                            disabled={isRegisterLoading || isCheckUserLoading}
+                            disabled={isRegisterLoading}
                             style={{ marginTop: 4 }}
                         >
-                            {(isRegisterLoading || isCheckUserLoading) ? <FloatingLoader /> : 'Create Account'}
+                            {isRegisterLoading ? <FloatingLoader /> : 'Create Account'}
                         </button>
                     </form>
 

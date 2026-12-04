@@ -12,6 +12,8 @@ import {
     isGoogleRedirectPending,
     useGoogleSocialSignIn,
 } from '../hooks/useGoogleSocialSignIn';
+import { beginLoginSession } from '../utils/loginSession';
+import { isStrictApiSuccess, apiFailureMessage } from '../../../shared/utils/strictApiStatus';
 import AuthLayout, { GoogleIcon } from '../components/AuthLayout';
 import { Helmet } from 'react-helmet-async';
 
@@ -23,6 +25,8 @@ const Login = () => {
         completeSession,
         consumeGoogleRedirectResult,
         signInWithGooglePopup,
+        resendSocialTwoFactorOtp,
+        clearPendingSocialTwoFactor,
     } = useGoogleSocialSignIn();
     const [showPass, setShowPass]           = useState(false);
     const [email, setEmail]                 = useState('');
@@ -34,17 +38,41 @@ const Login = () => {
     const [verify2fa,      { isLoading: isVerifyLoading }] = useVerify2faLoginMutation();
 
     const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
+    /** SEC-25 B3.1: in-memory only — never persisted or placed in URLs. */
+    const [loginChallengeCredential, setLoginChallengeCredential] = useState('');
+    const [socialTwoFactorPending, setSocialTwoFactorPending] = useState(false);
     const [otp,       setOtp]       = useState('');
     const [otpVals,   setOtpVals]   = useState(Array(6).fill(''));
     const [timeLeft,  setTimeLeft]  = useState(0);
 
+    const clearLoginChallenge = () => {
+        setLoginChallengeCredential('');
+    };
+
     useEffect(() => {
-        if (location.state?.twoFactorRequired && location.state?.email) {
-            setEmail(location.state.email);
+        const st = location.state;
+        if (st?.twoFactorRequired && st?.email) {
+            setEmail(st.email);
             setIsTwoFactorRequired(true);
+            if (st.loginChallengeCredential) {
+                setLoginChallengeCredential(st.loginChallengeCredential);
+            }
+            if (st.socialTwoFactor) {
+                setSocialTwoFactorPending(true);
+            }
+            localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
             navigate('.', { replace: true, state: {} });
         }
     }, [location.state, navigate]);
+
+    const exitTwoFactorStep = () => {
+        clearLoginChallenge();
+        clearPendingSocialTwoFactor();
+        setSocialTwoFactorPending(false);
+        setIsTwoFactorRequired(false);
+        setOtpVals(Array(6).fill(''));
+        setOtp('');
+    };
 
     // ── OTP countdown ──────────────────────────────────────────────────────
     useEffect(() => {
@@ -90,9 +118,24 @@ const Login = () => {
         setTimeLeft(60);
         try {
             setErrorMsg('');
-            await login({ email, password }).unwrap();
+            if (socialTwoFactorPending) {
+                const response = await resendSocialTwoFactorOtp();
+                if (response.loginChallengeCredential) {
+                    setLoginChallengeCredential(response.loginChallengeCredential);
+                }
+                if (response.email) setEmail(response.email);
+                return;
+            }
+            const response = await login({ email, password }).unwrap();
+            if (!isStrictApiSuccess(response)) {
+                setErrorMsg(apiFailureMessage(response, 'Failed to resend verification code.'));
+                return;
+            }
+            if (response.loginChallengeCredential) {
+                setLoginChallengeCredential(response.loginChallengeCredential);
+            }
         } catch (err) {
-            setErrorMsg(err?.data?.message || err?.error || 'Failed to resend verification code.');
+            setErrorMsg(err?.data?.message || err?.message || err?.error || 'Failed to resend verification code.');
         }
     };
 
@@ -106,7 +149,10 @@ const Login = () => {
             if (redirecting) return;
             if (result?.twoFactor && result.email) {
                 setEmail(result.email);
+                setSocialTwoFactorPending(true);
+                setLoginChallengeCredential(result.loginChallengeCredential || '');
                 setIsTwoFactorRequired(true);
+                localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
             }
         } catch (err) {
             console.error('Google Sign-In Error:', err);
@@ -132,7 +178,10 @@ const Login = () => {
                 if (cancelled || !result) return;
                 if (result.twoFactor && result.email) {
                     setEmail(result.email);
+                    setSocialTwoFactorPending(true);
+                    setLoginChallengeCredential(result.loginChallengeCredential || '');
                     setIsTwoFactorRequired(true);
+                    localStorage.setItem('sbc_otp_sent_at', Date.now().toString());
                 }
             } catch (err) {
                 if (cancelled) return;
@@ -157,13 +206,24 @@ const Login = () => {
     const handleLogin = async (e) => {
         e.preventDefault();
         setErrorMsg('');
+        // SEC-14: mark this as the active login attempt before the network call.
+        const loginNonce = beginLoginSession();
         try {
             const userData = await login({ email, password }).unwrap();
             if (userData.isTwoFactorRequired) {
+                if (userData.loginChallengeCredential) {
+                    setLoginChallengeCredential(userData.loginChallengeCredential);
+                } else {
+                    clearLoginChallenge();
+                }
+                setSocialTwoFactorPending(false);
                 setIsTwoFactorRequired(true);
                 return;
             }
-            completeSession(userData);
+            clearLoginChallenge();
+            clearPendingSocialTwoFactor();
+            setSocialTwoFactorPending(false);
+            completeSession(userData, null, loginNonce);
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.data?.message || err?.error || 'Login failed. Please check your credentials.');
         }
@@ -177,18 +237,24 @@ const Login = () => {
             setErrorMsg('Please enter all 6 digits of the code.');
             return;
         }
+        // SEC-14: mark this as the active login attempt before the network call.
+        const loginNonce = beginLoginSession();
         try {
-            const userData = await verify2fa({ email, otp: finalOtp }).unwrap();
-            completeSession(userData);
-        } catch (err) {
-            if (err?.data?.msg?.includes('not enabled')) {
-                setIsTwoFactorRequired(false);
-                setOtpVals(Array(6).fill(''));
-                setOtp('');
-                setErrorMsg(err.data.msg);
-            } else {
-                setErrorMsg(err?.data?.message || err?.data?.msg || 'Invalid code. Please try again.');
+            const userData = await verify2fa({
+                email,
+                otp: finalOtp,
+                loginChallengeCredential: loginChallengeCredential || undefined,
+            }).unwrap();
+            if (!isStrictApiSuccess(userData)) {
+                setErrorMsg(apiFailureMessage(userData, 'Invalid code. Please try again.'));
+                return;
             }
+            clearLoginChallenge();
+            clearPendingSocialTwoFactor();
+            setSocialTwoFactorPending(false);
+            completeSession(userData, null, loginNonce);
+        } catch (err) {
+            setErrorMsg(err?.data?.message || err?.data?.msg || 'Invalid code. Please try again.');
         }
     };
 
@@ -354,7 +420,7 @@ const Login = () => {
                     <button
                         id="sbc-login-2fa-back-btn"
                         type="button"
-                        onClick={() => setIsTwoFactorRequired(false)}
+                        onClick={exitTwoFactorStep}
                         style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sbc-muted)', fontSize: 13, fontWeight: 600, padding: 0, marginBottom: 24 }}
                     >
                         <ArrowLeft size={16} />

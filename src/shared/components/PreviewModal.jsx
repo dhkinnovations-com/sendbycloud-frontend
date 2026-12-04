@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import VideoPlayer from './VideoPlayer';
 import AudioPlayer from './AudioPlayer';
+import CredentialedPreviewImage from './CredentialedPreviewImage';
+import { handleTransferAccessHttpResponse } from '../utils/transferAccessRequest';
 import {
     MarkdownViewer,
     ExcelViewer,
@@ -84,7 +86,6 @@ const resolvePreviewDownloadUrl = (
     fileKey,
     fileName,
     transferId,
-    password
 ) =>
     resolveBrowserDownloadUrl({
         url: targetFile?.url ?? targetToDownload?.url,
@@ -101,7 +102,6 @@ const resolvePreviewDownloadUrl = (
             targetToDownload?.name ||
             targetToDownload?.fileName,
         transferId,
-        password,
     });
 
 const getBaseName = (path) => {
@@ -205,12 +205,18 @@ export const PreviewModal = ({
     totalSizeOverride,
     onDownload,
     isDownloadAble,
-    password,
+    transferAccessActive = true,
+    isTransferOwner = false,
+    onTransferAccessLost,
+    onVerifyTransferPassword,
     isDriveTransfer,
     onRemoveFile,
     status,
     uploadType = '',
 }) => {
+    const needsCredentialedPreview =
+        !isTransferOwner && Boolean(onVerifyTransferPassword) && transferAccessActive;
+
     const [activeFileIndex, setActiveFileIndex] = useState(0);
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [isPreparing, setIsPreparing] = useState(false);
@@ -485,10 +491,14 @@ export const PreviewModal = ({
             }
         });
 
-        setLocalPreviewUrls(syncUrls);
+        setLocalPreviewUrls((prev) => {
+            prev.forEach((u) => URL.revokeObjectURL(u));
+            return syncUrls;
+        });
 
         return () => {
             isMounted = false;
+            syncUrls.forEach((u) => URL.revokeObjectURL(u));
         };
     }, [displayFiles]);
 
@@ -538,10 +548,13 @@ export const PreviewModal = ({
             const downloadUrl = buildTransferStreamDownloadUrl({
                 transferId,
                 objectKey: fileKey,
-                password,
             });
-            fetch(downloadUrl)
-                .then(res => res.blob())
+            fetch(downloadUrl, { credentials: 'include' })
+                .then(async (res) => {
+                    await handleTransferAccessHttpResponse(res, onTransferAccessLost);
+                    if (!res.ok) throw new Error(`HEIC fetch failed (${res.status})`);
+                    return res.blob();
+                })
                 .then(processBlob)
                 .catch(console.error);
         }
@@ -549,7 +562,15 @@ export const PreviewModal = ({
         return () => {
             isMounted = false;
         };
-    }, [activeFileIndex, displayFiles, transferId, password, processedHeicUrls]);
+    }, [
+        activeFileIndex,
+        displayFiles,
+        transferId,
+        transferAccessActive,
+        isTransferOwner,
+        onTransferAccessLost,
+        processedHeicUrls,
+    ]);
 
     const handleClose = () => {
         onClose();
@@ -616,11 +637,11 @@ export const PreviewModal = ({
         const width = isThumbnail ? 240 : 1200;
         const getStreamUrl = (key) =>
             transferId
-                ? buildTransferStreamDownloadUrl({ transferId, objectKey: key, password })
+                ? buildTransferStreamDownloadUrl({ transferId, objectKey: key })
                 : null;
         const getStreamImageUrl = (key) =>
             transferId
-                ? buildTransferStreamImageUrl({ transferId, objectKey: key, password, width })
+                ? buildTransferStreamImageUrl({ transferId, objectKey: key, width })
                 : null;
 
         const localUrl = localPreviewUrls.get(file);
@@ -677,23 +698,9 @@ export const PreviewModal = ({
     let activeDocData = null;
     let activeExcelData = null;
     let activeMdData = null;
-    let activePptData = null;
-
-    const isPublicUrl = (url) => {
-        if (!url) return false;
-        if (url.startsWith('blob:')) return false;
-        try {
-            const parsedUrl = new URL(url, window.location.origin);
-            const hostname = parsedUrl.hostname;
-            if (hostname === 'localhost' || hostname === '127.0.0.1') return false;
-            if (hostname.startsWith('192.168.')) return false;
-            if (hostname.startsWith('10.')) return false;
-            if (hostname.match(/^172\.(1[6-9]|2[0-9]|3[0-1])\./)) return false;
-            return true;
-        } catch (e) {
-            return false;
-        }
-    };
+    const activeIsPowerPoint = Boolean(
+        activeFile && status !== 'destroyed' && isPpt(activeFile),
+    );
 
     if (activeFile && status !== 'destroyed') {
         const name = activeFile.name || activeFile.fileName;
@@ -706,8 +713,6 @@ export const PreviewModal = ({
             activeAudioData = url;
         } else if (isDoc(activeFile)) {
             activeDocData = url;
-        } else if (isPpt(activeFile)) {
-            activePptData = url;
         } else if (isExcel(activeFile)) {
             activeExcelData = url;
         } else if (isMarkdown(activeFile)) {
@@ -715,11 +720,11 @@ export const PreviewModal = ({
         } else if (isVideo(activeFile)) {
             const getStreamUrl = (key) =>
                 transferId
-                    ? buildTransferStreamDownloadUrl({ transferId, objectKey: key, password })
+                    ? buildTransferStreamDownloadUrl({ transferId, objectKey: key })
                     : null;
             const getStreamImageUrl = (key, width = 1200) =>
                 transferId
-                    ? buildTransferStreamImageUrl({ transferId, objectKey: key, password, width })
+                    ? buildTransferStreamImageUrl({ transferId, objectKey: key, width })
                     : null;
             const hlsMaster = activeFile?.qualities?.find(q => q.label === 'HLS_Master');
             const activeKey = hlsMaster?.key || activeFile.key || activeFile.objectKey;
@@ -874,10 +879,9 @@ export const PreviewModal = ({
                                                                     const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                     const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                     const queryParams = new URLSearchParams();
-                                                                    if (password) queryParams.append('password', password);
                                                                     if (fileKey) queryParams.append('key', fileKey);
                                                                     const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                    fetch(`${BASE_URL}/api/download/${transferId}${queryString}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {})
+                                                                    fetch(`${BASE_URL}/api/download/${transferId}${queryString}`, { credentials: 'include', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} })
                                                                         .then(async res => {
                                                                             if (!res.ok) throw new Error(`HTTP ${res.status}`);
                                                                             return res.json();
@@ -891,9 +895,9 @@ export const PreviewModal = ({
                                                                                 const fallbackForUrl = (displayFiles?.length === 1 && displayFiles[0]?.url)
                                                                                     ? { ...targetToDownload, url: displayFiles[0].url }
                                                                                     : targetToDownload;
-                                                                                targetUrl = resolvePreviewDownloadUrl(targetFile, fallbackForUrl, fileKey, finalFileName, transferId, password);
+                                                                                targetUrl = resolvePreviewDownloadUrl(targetFile, fallbackForUrl, fileKey, finalFileName, transferId);
                                                                             } else {
-                                                                                targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                             }
                                                                             if (targetUrl) {
                                                                                 const baseName = finalFileName.includes('/') ? finalFileName.split('/').pop() : finalFileName;
@@ -901,7 +905,6 @@ export const PreviewModal = ({
                                                                                     url: targetUrl,
                                                                                     fileName: baseName,
                                                                                     transferId,
-                                                                                    password,
                                                                                     objectKey: fileKey,
                                                                                     key: fileKey,
                                                                                 });
@@ -939,7 +942,7 @@ export const PreviewModal = ({
 
                                                             const getStreamImageUrl = (key, width = 240) =>
                                                                 transferId
-                                                                    ? buildTransferStreamImageUrl({ transferId, objectKey: key, password, width })
+                                                                    ? buildTransferStreamImageUrl({ transferId, objectKey: key, width })
                                                                     : null;
                                                             const thumbUrl = file.thumbnailUrl || (file.thumbnailKey ? getStreamImageUrl(file.thumbnailKey, 240) : null);
 
@@ -951,9 +954,21 @@ export const PreviewModal = ({
                                                                 >
                                                                     <div className="flex-none relative w-[56px] h-[56px] rounded-[12px] overflow-hidden bg-black flex items-center justify-center">
                                                                         {fileIsImage ? (
-                                                                            <img src={previewUrl} className="absolute inset-0 w-full h-full object-cover" />
+                                                                            <CredentialedPreviewImage
+                                                                                src={previewUrl}
+                                                                                className="absolute inset-0 w-full h-full object-cover"
+                                                                                needsTransferAccess={needsCredentialedPreview}
+                                                                                isTransferOwner={isTransferOwner}
+                                                                                onTransferAccessLost={onTransferAccessLost}
+                                                                            />
                                                                         ) : (fileIsVideo && thumbUrl) ? (
-                                                                            <img src={thumbUrl} className="absolute inset-0 w-full h-full object-cover" />
+                                                                            <CredentialedPreviewImage
+                                                                                src={thumbUrl}
+                                                                                className="absolute inset-0 w-full h-full object-cover"
+                                                                                needsTransferAccess={needsCredentialedPreview}
+                                                                                isTransferOwner={isTransferOwner}
+                                                                                onTransferAccessLost={onTransferAccessLost}
+                                                                            />
                                                                         ) : (
                                                                             <FileIcon type={file.type} name={file.name || file.fileName} className={`w-6 h-6 ${isActive ? 'text-white' : 'text-zinc-500'}`} />
                                                                         )}
@@ -1042,14 +1057,14 @@ export const PreviewModal = ({
                                                                             // File lives inside a folder — preserve folder structure in ZIP
                                                                             const singleZipUrl = buildDownloadApiUrl(
                                                                                 `/api/download/download-single-zip/${encodeURIComponent(transferId)}`,
-                                                                                { key: fileKey, password }
+                                                                                { key: fileKey }
                                                                             );
                                                                             await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                         } else {
                                                                             // Plain file — direct signed URL
                                                                             try {
                                                                                 const response = await fetch(
-                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey, password }),
+                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey }),
                                                                                     authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {}
                                                                                 );
                                                                                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1060,9 +1075,9 @@ export const PreviewModal = ({
                                                                                 if (data.status) {
                                                                                     const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
                                                                                     finalFileName = targetFile?.fileName || fileName;
-                                                                                    targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId, password);
+                                                                                    targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId);
                                                                                 } else {
-                                                                                    targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                    targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                 }
 
                                                                                 if (targetUrl) {
@@ -1070,20 +1085,18 @@ export const PreviewModal = ({
                                                                                         url: targetUrl,
                                                                                         fileName: finalFileName,
                                                                                         transferId,
-                                                                                        password,
                                                                                         objectKey: fileKey,
                                                                                         key: fileKey,
                                                                                     });
                                                                                 }
                                                                             } catch (err) {
                                                                                 console.error("Native API failed, using fallback URL:", err);
-                                                                                const fallbackUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                const fallbackUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                 if (fallbackUrl) {
                                                                                     await downloadToDisk({
                                                                                         url: fallbackUrl,
                                                                                         fileName,
                                                                                         transferId,
-                                                                                        password,
                                                                                         objectKey: fileKey,
                                                                                         key: fileKey,
                                                                                     });
@@ -1093,7 +1106,7 @@ export const PreviewModal = ({
                                                                     } else {
 
                                                                         // Fallback: Use backend on-the-fly streaming zip
-                                                                        const zipStreamUrl = `${BASE_URL}/api/download/download-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`;
+                                                                        const zipStreamUrl = `${BASE_URL}/api/download/download-zip/${transferId}`;
                                                                         await downloadToDisk({ url: zipStreamUrl, fileName: `sendbycloud-${transferId}.zip` });
                                                                         setIsPreparing(false);
                                                                     }
@@ -1199,7 +1212,7 @@ export const PreviewModal = ({
                                                                                 const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                                 fetch(
-                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey, password }),
+                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey }),
                                                                                     authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {}
                                                                                 )
                                                                                     .then(async res => {
@@ -1212,16 +1225,15 @@ export const PreviewModal = ({
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
                                                                                             finalFileName = targetFile?.fileName || fileName;
-                                                                                            targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId, password);
+                                                                                            targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId);
                                                                                         } else {
-                                                                                            targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                            targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                         }
                                                                                         if (targetUrl) {
                                                                                             downloadToDisk({
                                                                                                 url: targetUrl,
                                                                                                 fileName: finalFileName,
                                                                                                 transferId,
-                                                                                                password,
                                                                                                 objectKey: fileKey,
                                                                                                 key: fileKey,
                                                                                             });
@@ -1229,13 +1241,12 @@ export const PreviewModal = ({
                                                                                     })
                                                                                     .catch(err => {
                                                                                         console.error("Native API failed, using fallback URL:", err);
-                                                                                        const fallbackUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                        const fallbackUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                         if (fallbackUrl) {
                                                                                             downloadToDisk({
                                                                                                 url: fallbackUrl,
                                                                                                 fileName,
                                                                                                 transferId,
-                                                                                                password,
                                                                                                 objectKey: fileKey,
                                                                                                 key: fileKey,
                                                                                             });
@@ -1300,7 +1311,7 @@ export const PreviewModal = ({
                                                                         const fileIsVideo = isVideo(file);
                                                                         const getStreamImageUrl = (key, width = 240) =>
                                                                 transferId
-                                                                    ? buildTransferStreamImageUrl({ transferId, objectKey: key, password, width })
+                                                                    ? buildTransferStreamImageUrl({ transferId, objectKey: key, width })
                                                                     : null;
                                                                         const thumbUrl = file.thumbnailUrl || (file.thumbnailKey ? getStreamImageUrl(file.thumbnailKey, 240) : null);
                                                                         const displayName = (file.name || file.fileName || '').split('/').pop();
@@ -1342,10 +1353,13 @@ export const PreviewModal = ({
                                                                             >
                                                                                 <div className="flex-none relative w-[74px] h-[48px] rounded-[8px] overflow-hidden bg-black flex items-center justify-center shadow-md">
                                                                                     {showImg ? (
-                                                                                        <img
+                                                                                        <CredentialedPreviewImage
                                                                                             src={previewUrl}
                                                                                             className="absolute inset-0 w-full h-full object-cover"
                                                                                             onError={() => setBrokenPreviews(prev => ({ ...prev, [idx]: true }))}
+                                                                                            needsTransferAccess={needsCredentialedPreview}
+                                                                                            isTransferOwner={isTransferOwner}
+                                                                                            onTransferAccessLost={onTransferAccessLost}
                                                                                         />
                                                                                     ) : (
                                                                                         <div className="absolute inset-0 flex items-center justify-center">
@@ -1407,7 +1421,7 @@ export const PreviewModal = ({
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                                 try {
                                                                                     const response = await fetch(
-                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey, password }),
+                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey }),
                                                                                     authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {}
                                                                                 );
                                                                                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1418,9 +1432,9 @@ export const PreviewModal = ({
                                                                                     if (data.status) {
                                                                                         const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
                                                                                         finalFileName = targetFile?.fileName || fileName;
-                                                                                        targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId, password);
+                                                                                        targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId);
                                                                                     } else {
-                                                                                        targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                        targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                     }
 
                                                                                     if (targetUrl) {
@@ -1428,27 +1442,25 @@ export const PreviewModal = ({
                                                                                         url: targetUrl,
                                                                                         fileName: finalFileName,
                                                                                         transferId,
-                                                                                        password,
                                                                                         objectKey: fileKey,
                                                                                         key: fileKey,
                                                                                     });
                                                                                     }
                                                                                 } catch (err) {
                                                                                     console.error("Native API failed, using fallback URL:", err);
-                                                                                    const fallbackUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                    const fallbackUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                     if (fallbackUrl) {
                                                                                         await downloadToDisk({
                                                                                         url: fallbackUrl,
                                                                                         fileName,
                                                                                         transferId,
-                                                                                        password,
                                                                                         objectKey: fileKey,
                                                                                         key: fileKey,
                                                                                     });
                                                                                     }
                                                                                 }
                                                                             } else {
-                                                                                const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
+                                                                                const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}`, { credentials: 'include', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} });
                                                                                 const data = await urlResponse.json();
                                                                                 if (data.status && data.files) {
                                                                                     const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
@@ -1499,10 +1511,9 @@ export const PreviewModal = ({
                                                                                 const fileKey = pickSingleItemDownloadKey(targetToDownload);
                                                                                 const fileName = targetToDownload?.name || targetToDownload?.fileName || '';
                                                                                 const queryParams = new URLSearchParams();
-                                                                                if (password) queryParams.append('password', password);
                                                                                 if (fileKey) queryParams.append('key', fileKey);
                                                                                 const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-                                                                                fetch(`${BASE_URL}/api/download/${transferId}${queryString}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {})
+                                                                                fetch(`${BASE_URL}/api/download/${transferId}${queryString}`, { credentials: 'include', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} })
                                                                                     .then(res => res.json())
                                                                                     .then(data => {
                                                                                         let finalFileName = fileName;
@@ -1510,9 +1521,9 @@ export const PreviewModal = ({
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
                                                                                             finalFileName = targetFile?.fileName || fileName;
-                                                                                            targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId, password);
+                                                                                            targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId);
                                                                                         } else {
-                                                                                            targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                            targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                         }
 
                                                                                         if (targetUrl) {
@@ -1521,7 +1532,6 @@ export const PreviewModal = ({
                                                                                     url: targetUrl,
                                                                                     fileName: baseName,
                                                                                     transferId,
-                                                                                    password,
                                                                                     objectKey: fileKey,
                                                                                     key: fileKey,
                                                                                 });
@@ -1579,7 +1589,13 @@ export const PreviewModal = ({
                                                                         className={`w-[48px] h-[48px] shrink-0 rounded-xl overflow-hidden relative border-2 ${isActive ? 'border-[#3b82f6]' : 'border-transparent hover:border-white/10'}`}
                                                                     >
                                                                         {fileIsImage ? (
-                                                                            <img src={previewUrl} className="w-full h-full object-cover" />
+                                                                            <CredentialedPreviewImage
+                                                                                src={previewUrl}
+                                                                                className="w-full h-full object-cover"
+                                                                                needsTransferAccess={needsCredentialedPreview}
+                                                                                isTransferOwner={isTransferOwner}
+                                                                                onTransferAccessLost={onTransferAccessLost}
+                                                                            />
                                                                         ) : (
                                                                             <div className="w-full h-full bg-[#1c1d21] flex items-center justify-center text-[#4a4a55]">
                                                                                 <FileIcon name={fileName} className="w-6 h-6" />
@@ -1684,12 +1700,30 @@ export const PreviewModal = ({
                                                                         >
                                                                             {fileIsImage ? (
                                                                                 <div className="absolute inset-0 w-full h-full">
-                                                                                    <img src={previewUrl} alt={fileName} className="h-full w-full object-cover opacity-80" loading="lazy" decoding="async" />
+                                                                                    <CredentialedPreviewImage
+                                                                                        src={previewUrl}
+                                                                                        alt={fileName}
+                                                                                        className="h-full w-full object-cover opacity-80"
+                                                                                        loading="lazy"
+                                                                                        decoding="async"
+                                                                                        needsTransferAccess={needsCredentialedPreview}
+                                                                                        isTransferOwner={isTransferOwner}
+                                                                                        onTransferAccessLost={onTransferAccessLost}
+                                                                                    />
                                                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                                                                                 </div>
                                                                             ) : (fileIsVideo && file.thumbnailUrl) ? (
                                                                                 <div className="absolute inset-0 w-full h-full">
-                                                                                    <img src={file.thumbnailUrl} alt={fileName} className="h-full w-full object-cover opacity-80" loading="lazy" decoding="async" />
+                                                                                    <CredentialedPreviewImage
+                                                                                        src={file.thumbnailUrl}
+                                                                                        alt={fileName}
+                                                                                        className="h-full w-full object-cover opacity-80"
+                                                                                        loading="lazy"
+                                                                                        decoding="async"
+                                                                                        needsTransferAccess={needsCredentialedPreview}
+                                                                                        isTransferOwner={isTransferOwner}
+                                                                                        onTransferAccessLost={onTransferAccessLost}
+                                                                                    />
                                                                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                                                                                 </div>
                                                                             ) : isGoogleDriveLink(file, isDriveTransfer) ? (
@@ -1758,13 +1792,13 @@ export const PreviewModal = ({
                                                                                         // File lives inside a folder — preserve folder structure in ZIP
                                                                                         const singleZipUrl = buildDownloadApiUrl(
                                                                                 `/api/download/download-single-zip/${encodeURIComponent(transferId)}`,
-                                                                                { key: fileKey, password }
+                                                                                { key: fileKey }
                                                                             );
                                                                                         await downloadToDisk({ url: singleZipUrl, fileName: (fileName.split('/')[0] || 'download') + '.zip' });
                                                                                     } else {
                                                                                         // Plain file — direct signed URL
                                                                                         const response = await fetch(
-                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey, password }),
+                                                                                    buildDownloadApiUrl(`/api/download/${encodeURIComponent(transferId)}`, { key: fileKey }),
                                                                                     authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {}
                                                                                 );
                                                                                         const data = await response.json();
@@ -1774,9 +1808,9 @@ export const PreviewModal = ({
                                                                                         if (data.status) {
                                                                                             const targetFile = data.files?.find(f => f.objectKey === fileKey || f.key === fileKey);
                                                                                             finalFileName = targetFile?.fileName || fileName;
-                                                                                            targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId, password);
+                                                                                            targetUrl = resolvePreviewDownloadUrl(targetFile, targetToDownload, fileKey, finalFileName, transferId);
                                                                                         } else {
-                                                                                            targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId, password);
+                                                                                            targetUrl = resolvePreviewDownloadUrl(null, targetToDownload, fileKey, fileName, transferId);
                                                                                         }
 
                                                                                         if (targetUrl) {
@@ -1784,7 +1818,6 @@ export const PreviewModal = ({
                                                                                         url: targetUrl,
                                                                                         fileName: finalFileName,
                                                                                         transferId,
-                                                                                        password,
                                                                                         objectKey: fileKey,
                                                                                         key: fileKey,
                                                                                     });
@@ -1796,7 +1829,7 @@ export const PreviewModal = ({
                                                                                 // Download all (ZIP)
                                                                                 else {
 
-                                                                                    const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}${password ? `?password=${encodeURIComponent(password)}` : ''}`, authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : {});
+                                                                                    const urlResponse = await fetch(`${BASE_URL}/api/download/download-urls-for-zip/${transferId}`, { credentials: 'include', headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} });
                                                                                     const data = await urlResponse.json();
                                                                                     if (data.status && data.files) {
                                                                                         const { downloadZipClientSide } = await import('../services/downloadZipClientSide');
@@ -1854,12 +1887,15 @@ export const PreviewModal = ({
                                     onTouchMove={onTouchMove}
                                     onTouchEnd={onTouchEnd}
                                 >
-                                    <img
+                                    <CredentialedPreviewImage
                                         src={activeImageData}
                                         alt="Preview"
                                         className="max-w-full max-h-full w-auto object-contain select-none"
                                         style={isDownloadAble ? { pointerEvents: 'none' } : { pointerEvents: 'auto' }}
                                         onDragStart={(e) => { if (isDownloadAble) e.preventDefault(); }}
+                                        needsTransferAccess={needsCredentialedPreview}
+                                        isTransferOwner={isTransferOwner}
+                                        onTransferAccessLost={onTransferAccessLost}
                                     />
                                     <button
                                         type="button"
@@ -1877,7 +1913,7 @@ export const PreviewModal = ({
                                         )}
                                     </button>
                                 </div>
-                            ) : (activePdfData || activeDocData || activeExcelData || activeMdData || activePptData) ? (
+                            ) : (activePdfData || activeDocData || activeExcelData || activeMdData || activeIsPowerPoint) ? (
                                 <div
                                     className="w-full h-full relative flex flex-col bg-[#14161c] overflow-hidden"
                                 >
@@ -1888,32 +1924,78 @@ export const PreviewModal = ({
                                                     url={activePdfData}
                                                     isFullscreen={isDocumentFullscreen}
                                                     onFullscreen={handleDocumentFullscreen}
+                                                    onTransferAccessLost={onTransferAccessLost}
                                                 />
                                             ) : (
-                                                <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} />
+                                                <PdfViewer url={activePdfData} isDocumentFullscreen={isDocumentFullscreen} onTransferAccessLost={onTransferAccessLost} />
                                             )
-                                        ) : activePptData ? (
-                                            isPublicUrl(activePptData) ? (
-                                                <iframe
-                                                    src={`https://docs.google.com/gview?url=${encodeURIComponent(activePptData)}&embedded=true`}
-                                                    title="PowerPoint Preview"
-                                                    className="w-full h-full border-none bg-white"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-zinc-900 text-white rounded-xl">
-                                                    <div className="text-4xl mb-4">📊</div>
-                                                    <h3 className="text-[14px] font-bold mb-2">PowerPoint Preview</h3>
-                                                    <p className="text-[11px] text-zinc-400 text-center max-w-[280px] mb-4">
-                                                        Local/offline previews for PowerPoint files are not supported before upload. Once uploaded, the preview will be available.
-                                                    </p>
-                                                </div>
-                                            )
+                                        ) : activeIsPowerPoint ? (
+                                            <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-zinc-900 text-white rounded-xl">
+                                                <FileText className="w-12 h-12 text-blue-500 mb-4 opacity-90" />
+                                                <h3 className="text-[14px] font-bold mb-2">PowerPoint presentation</h3>
+                                                <p className="text-[11px] text-zinc-400 text-center max-w-[320px] mb-3">
+                                                    Preview is currently unavailable for this file type.
+                                                </p>
+                                                <p className="text-[12px] text-white/80 font-semibold mb-1 truncate max-w-[90%]">
+                                                    {getBaseName(activeFile?.name || activeFile?.fileName || 'Presentation')}
+                                                </p>
+                                                {activeFile?.size ? (
+                                                    <p className="text-[11px] text-zinc-500 mb-4">{formatBytes(activeFile.size)}</p>
+                                                ) : null}
+                                                {transferId && !isDownloadAble && status !== 'destroyed' ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isPreparing}
+                                                        onClick={async () => {
+                                                            const fileKey = pickSingleItemDownloadKey(activeFile);
+                                                            if (onDownload) {
+                                                                handleDownloadClick(fileKey);
+                                                                return;
+                                                            }
+                                                            if (!fileKey) return;
+                                                            setIsPreparing(true);
+                                                            try {
+                                                                const { downloadToDisk } = await import('../services/downloadToDisk');
+                                                                const fileName = activeFile?.name || activeFile?.fileName || 'presentation.pptx';
+                                                                const targetUrl = resolvePreviewDownloadUrl(
+                                                                    activeFile,
+                                                                    activeFile,
+                                                                    fileKey,
+                                                                    fileName,
+                                                                    transferId,
+                                                                );
+                                                                if (targetUrl) {
+                                                                    await downloadToDisk({
+                                                                        url: targetUrl,
+                                                                        fileName,
+                                                                        transferId,
+                                                                        objectKey: fileKey,
+                                                                        key: fileKey,
+                                                                    });
+                                                                }
+                                                            } catch (err) {
+                                                                console.error('PowerPoint download failed:', err);
+                                                            } finally {
+                                                                setIsPreparing(false);
+                                                            }
+                                                        }}
+                                                        className="h-[40px] px-5 rounded-[12px] bg-[var(--sbc-primary-600)] hover:bg-[var(--sbc-primary-700)] transition-colors text-white text-[13px] font-[800] flex items-center gap-2 disabled:opacity-50"
+                                                    >
+                                                        <Download className="w-4 h-4" />
+                                                        Download
+                                                    </button>
+                                                ) : null}
+                                            </div>
                                         ) : activeDocData ? (
-                                            <DocxViewer url={activeDocData} />
+                                            <DocxViewer url={activeDocData} onTransferAccessLost={onTransferAccessLost} />
                                         ) : activeExcelData ? (
-                                            <ExcelViewer url={activeExcelData} />
+                                            <ExcelViewer
+                                                url={activeExcelData}
+                                                fileName={activeFile?.name || activeFile?.fileName || ''}
+                                                onTransferAccessLost={onTransferAccessLost}
+                                            />
                                         ) : (
-                                            <MarkdownViewer url={activeMdData} />
+                                            <MarkdownViewer url={activeMdData} onTransferAccessLost={onTransferAccessLost} />
                                         )}
                                     </div>
                                     {!(activePdfData && (isDownloadAble || (typeof window !== 'undefined' && (window.innerWidth <= 1024 || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))))) && (
@@ -1941,6 +2023,7 @@ export const PreviewModal = ({
                                         title={getBaseName(activeFile?.name || activeFile?.fileName)}
                                         size={activeFile?.size}
                                         file={activeFile}
+                                        onTransferAccessLost={onTransferAccessLost}
                                     />
                                 </div>
                             ) : activeVideoData ? (
@@ -1975,6 +2058,7 @@ export const PreviewModal = ({
                                                 autoFullscreenOnRotate={displayFiles.length === 1}
                                                 fullBleed={isCompactUi && isLandscape}
                                                 onClose={isCompactUi ? handleClose : undefined}
+                                                onTransferAccessLost={onTransferAccessLost}
                                                 onVideoReady={(width, height) => {
                                                     if (width > 0 && height > 0) {
                                                         setVideoAspect(width / height);

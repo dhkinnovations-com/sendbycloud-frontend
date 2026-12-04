@@ -18,6 +18,7 @@ import { clearExternalAuthSessions } from './features/auth/utils/authSession';
 import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 import FeedbackFloatingButton from './shared/components/FeedbackFloatingButton';
 import FunnelTracker from './shared/components/FunnelTracker';
+import RouteReferrerPolicy from './shared/components/RouteReferrerPolicy';
 
 // Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
 // Suspense fallback={null} produced a blank dark viewport on first mobile visit.
@@ -51,6 +52,7 @@ const Downloads = lazy(() => import('./features/info/pages/Downloads'));
 import SendLargeFiles from './features/info/pages/SendLargeFiles';
 import SecureFileSharing from './features/info/pages/SecureFileSharing';
 import SendLargeVideoFiles from './features/info/pages/SendLargeVideoFiles';
+import FilePreview from './features/info/pages/FilePreview';
 const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileSharing'));
 const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
 const Photographers = lazy(() => import('./features/info/pages/Photographers'));
@@ -178,6 +180,7 @@ export const AppContent = () => {
 
   return (
     <div className="w-full min-h-screen relative font-sans transition-colors duration-300 dark:bg-zinc-950 bg-white">
+      <RouteReferrerPolicy />
       {isDevSubdomain && (
         <Helmet>
           <meta name="robots" content="noindex, nofollow" />
@@ -194,7 +197,7 @@ export const AppContent = () => {
           <Route path="/transfer/:id" element={<Home isNavOpen={isNavOpen} />} />
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-          <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
           <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
           <Route
@@ -227,6 +230,7 @@ export const AppContent = () => {
           <Route path="/send-large-files" element={<SendLargeFiles />} />
           <Route path="/secure-file-sharing" element={<SecureFileSharing />} />
           <Route path="/send-large-video-files" element={<SendLargeVideoFiles />} />
+          <Route path="/file-preview" element={<FilePreview />} />
           <Route path="/audio-file-sharing" element={<AudioFileSharing />} />
           <Route path="/file-sharing-for-video-editors" element={<VideoEditors />} />
           <Route path="/file-sharing-for-photographers" element={<Photographers />} />

@@ -22,6 +22,7 @@ import OTPVerificationModal from '../../home/components/OTPVerificationModal';
 import Toast from '../../../shared/components/Toast';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../../store/authSlice';
+import { isStrictApiSuccess, apiFailureMessage } from '../../../shared/utils/strictApiStatus';
 
 const PasswordTab = () => {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
@@ -47,6 +48,8 @@ const PasswordTab = () => {
     // 2FA Flow State
     const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
     const [otpError, setOtpError] = useState(null);
+    /** SEC-25 B3.1: in-memory only — not stored in Redux or URLs. */
+    const [toggleChallengeCredential, setToggleChallengeCredential] = useState('');
 
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
@@ -57,11 +60,21 @@ const PasswordTab = () => {
         setOtpError(null);
         try {
             const response = await toggle2fa().unwrap();
-            if (response.status) {
-                showToast(response.msg || "Verification code sent to your email", 'success');
+            if (!isStrictApiSuccess(response)) {
+                setIsOTPModalOpen(false);
+                setToggleChallengeCredential('');
+                showToast(apiFailureMessage(response, 'Failed to initiate 2FA toggle'));
+                return;
             }
+            if (response.toggleChallengeCredential) {
+                setToggleChallengeCredential(response.toggleChallengeCredential);
+            } else {
+                setToggleChallengeCredential('');
+            }
+            showToast(response.msg || "Verification code sent to your email", 'success');
         } catch (err) {
             setIsOTPModalOpen(false);
+            setToggleChallengeCredential('');
             showToast(err?.data?.msg || "Failed to initiate 2FA toggle");
         }
     };
@@ -70,13 +83,19 @@ const PasswordTab = () => {
         try {
             setOtpError(null);
 
-            const response = await verifyToggle2fa({ otp }).unwrap();
+            const response = await verifyToggle2fa({
+                otp,
+                toggleChallengeCredential: toggleChallengeCredential || undefined,
+            }).unwrap();
 
-            if (response.status) {
-                showToast(response.msg || `2FA ${response.isTwoFactorEnabled ? 'enabled' : 'disabled'} successfully`, 'success');
-                setIsOTPModalOpen(false);
-                refetch2fa();
+            if (!isStrictApiSuccess(response)) {
+                setOtpError(apiFailureMessage(response, 'Verification failed. Please try again.'));
+                return;
             }
+            showToast(response.msg || `2FA ${response.isTwoFactorEnabled ? 'enabled' : 'disabled'} successfully`, 'success');
+            setToggleChallengeCredential('');
+            setIsOTPModalOpen(false);
+            refetch2fa();
         } catch (err) {
             setOtpError(err?.data?.msg || "Verification failed. Please try again.");
         }
@@ -84,7 +103,14 @@ const PasswordTab = () => {
 
     const handleResendOTP = async () => {
         try {
-            await toggle2fa().unwrap();
+            const response = await toggle2fa().unwrap();
+            if (!isStrictApiSuccess(response)) {
+                showToast(apiFailureMessage(response, 'Failed to resend code'));
+                return;
+            }
+            if (response.toggleChallengeCredential) {
+                setToggleChallengeCredential(response.toggleChallengeCredential);
+            }
             showToast("Verification code resent", 'success');
         } catch (err) {
             showToast(err?.data?.msg || "Failed to resend code");
@@ -322,7 +348,10 @@ const PasswordTab = () => {
                                         <OTPVerificationModal
                                             email={email}
                                             onVerify={handleVerifyOTP}
-                                            onCancel={() => setIsOTPModalOpen(false)}
+                                            onCancel={() => {
+                                                setToggleChallengeCredential('');
+                                                setIsOTPModalOpen(false);
+                                            }}
                                             onResend={handleResendOTP}
                                             isLoading={isVerifyingToggle || isToggling}
                                             error={otpError}

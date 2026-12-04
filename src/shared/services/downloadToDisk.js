@@ -3,6 +3,7 @@ import {
     absolutizeTransferApiUrl,
     isUnreliableDirectDownloadUrl,
 } from '../utils/resolveBrowserDownloadUrl';
+import { isTrustedTransferBackendRequestUrl } from '../utils/isTrustedStreamRequestUrl';
 import {
     resolveStreamPresignedUrl,
     fetchTransferFileBlob,
@@ -12,32 +13,21 @@ import {
     isSafariLike,
     triggerSameTabDownload,
 } from '../utils/safariNativeDownload';
+import {
+    SafeUrlError,
+    isStorageDownloadUrl,
+    isTrustedAppBackendUrl,
+    logBlockedUrl,
+    resolveDownloadNavigateUrl,
+} from '../utils/safeUrlPolicy';
 
 function isTransferBackendDownloadUrl(href) {
-    try {
-        const u = new URL(href);
-        if (!u.hostname.toLowerCase().includes('sendbycloud.com')) return false;
-        return (
-            u.pathname.includes('/api/transfer/stream') ||
-            u.pathname.includes('/api/download/')
-        );
-    } catch {
-        return false;
-    }
+    return isTrustedAppBackendUrl(href);
 }
 
 function isPresignedOrStorageUrl(href) {
     if (!href || isUnreliableDirectDownloadUrl(href)) return false;
-    try {
-        const host = new URL(href).hostname.toLowerCase();
-        return (
-            host.includes('r2.cloudflarestorage.com') ||
-            host.includes('cloudflarestorage.com') ||
-            href.includes('X-Amz-Algorithm=')
-        );
-    } catch {
-        return false;
-    }
+    return isStorageDownloadUrl(href);
 }
 
 function saveBlobAsDownload(blob, fileName) {
@@ -58,11 +48,16 @@ function saveBlobAsDownload(blob, fileName) {
 
 /** Native download — browser streams to disk; no credentialed fetch to R2. */
 function downloadViaHiddenFrame(href) {
+    const safeHref = resolveDownloadNavigateUrl(href);
+    if (!safeHref) {
+        logBlockedUrl('download-iframe', href);
+        throw new SafeUrlError('This download link is not allowed');
+    }
     const iframe = document.createElement('iframe');
     iframe.style.cssText =
         'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none';
     iframe.setAttribute('aria-hidden', 'true');
-    iframe.src = href;
+    iframe.src = safeHref;
     document.body.appendChild(iframe);
     setTimeout(() => {
         if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
@@ -94,7 +89,6 @@ export async function downloadToDisk({
     transferId,
     objectKey,
     key,
-    password,
     /** CDN / direct file URL — preferred Safari same-tab target. */
     corsUrl = null,
 }) {
@@ -102,9 +96,11 @@ export async function downloadToDisk({
         transferId,
         objectKey,
         key,
-        password,
     });
-    if (!href) throw new Error('No download URL available');
+    if (!href) {
+        logBlockedUrl('download-prepare', url);
+        throw new SafeUrlError('No download URL available');
+    }
 
     const absoluteHref = absolutizeTransferApiUrl(href);
     const isBackendUrl = isTransferBackendDownloadUrl(absoluteHref);

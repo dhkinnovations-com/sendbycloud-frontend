@@ -1,6 +1,7 @@
 /* eslint-disable */
 import * as fflate from 'fflate';
 import streamSaver from 'streamsaver';
+import { sanitizeZipEntryName, createEntryNameTracker } from '../../utils/zipEntrySanitizerClient.js'; // SEC-24
 
 // Self-host the MITM to prevent Brave Browser from blocking 3rd-party Service Workers
 streamSaver.mitm = '/mitm.html';
@@ -215,15 +216,18 @@ export async function downloadZipClientSide(files, zipName, existingWriter = nul
   const failedFiles = [];
 
   try {
+    // SEC-24: per-archive tracker for collision deduplication
+    const entryTracker = createEntryNameTracker();
     for (const file of files) {
-      const entry = new fflate.ZipPassThrough(file.name);
+      const safeEntryName = entryTracker(sanitizeZipEntryName(file.name)) ?? sanitizeZipEntryName(file.name) + '_dup';
+      const entry = new fflate.ZipPassThrough(safeEntryName);
       zip.add(entry);
 
       try {
         await streamFileToDeflater(file, entry);
       } catch (err) {
         console.error(`[ZIP] Failed to stream ${file.name}:`, err);
-        failedFiles.push(file.name);
+        failedFiles.push(safeEntryName);
         entry.push(new Uint8Array(0), true);
       }
     }

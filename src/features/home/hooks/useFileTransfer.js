@@ -17,17 +17,10 @@ import {
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { baseApi } from '../../../app/baseApi';
 import { trackFunnelEvent, FUNNEL_EVENTS } from '../../../shared/utils/funnelAnalytics';
+import { reportClientFailure } from '../../../shared/monitoring/reportFailure';
 import { extractAudioPeaks } from '../../../shared/utils/extractAudioPeaks';
-
-
-const generateShortId = (length = 8) => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let result = '';
-    for (let i = 0; i < length; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
-};
+import { generateTransferId } from '../../../shared/utils/generateTransferId';
+import { readGuestTransferSession, clearGuestTransferSession } from '../../../shared/utils/guestTransferSession';
 
 export const useFileTransfer = ({
     uploadedFiles,
@@ -51,6 +44,8 @@ export const useFileTransfer = ({
     transferLimitBytes,
     refetchStorage,
     transferBackgroundForSendRef,
+    guestTransferSessionRef,
+    clearGuestTransferAuth,
 }) => {
     const dispatch = useDispatch();
     const [isUploading, setIsUploading] = useState(false);
@@ -617,6 +612,32 @@ export const useFileTransfer = ({
                 // NOTE: setIsUploading(true) was already called above — the circular
                 // progress card is already visible before we even hit the API.
 
+                let txId = guestTransferSessionRef?.current?.transferId || null;
+                if (!txId && isGuest && selectedMethod === 'email') {
+                    const activeId = typeof window !== 'undefined'
+                        ? window.sessionStorage.getItem('sbc_guest_xfer_active_id')
+                        : null;
+                    const restored = activeId ? readGuestTransferSession(activeId) : null;
+                    if (restored?.transferId) {
+                        txId = restored.transferId;
+                        if (guestTransferSessionRef?.current) {
+                            guestTransferSessionRef.current.transferId = txId;
+                            guestTransferSessionRef.current.grant = restored.grant;
+                        }
+                    }
+                }
+                if (!txId) {
+                    txId = generateTransferId();
+                }
+                if (guestTransferSessionRef?.current) {
+                    guestTransferSessionRef.current.transferId = txId;
+                }
+
+                const guestGrant =
+                    guestTransferSessionRef?.current?.grant ||
+                    readGuestTransferSession(txId)?.grant ||
+                    null;
+
                 const urlStrings = remoteFiles.map(f => f.url);
                 const sourceFiles = remoteFiles.map(f => ({
                     url: f.url,
@@ -628,6 +649,10 @@ export const useFileTransfer = ({
                     sourceFiles: sourceFiles,
                     senderEmail,
                     recevierEmails: recipients,
+                    transferId: txId,
+                    ...(guestGrant && isGuest && selectedMethod === 'email'
+                        ? { transferUploadGrant: guestGrant }
+                        : {}),
                     expireIn: expiresIn === 'never' ? 'never' : `${expiresIn}d`,
                     password,
                     selfDestruct,
@@ -653,7 +678,26 @@ export const useFileTransfer = ({
             }
 
             // ─── STANDARD MULTIPART UPLOAD FLOW ───
-            const txId = generateShortId();
+            let txId = guestTransferSessionRef?.current?.transferId || null;
+            if (!txId && isGuest && selectedMethod === 'email') {
+                const activeId = typeof window !== 'undefined'
+                    ? window.sessionStorage.getItem('sbc_guest_xfer_active_id')
+                    : null;
+                const restored = activeId ? readGuestTransferSession(activeId) : null;
+                if (restored?.transferId) {
+                    txId = restored.transferId;
+                    if (guestTransferSessionRef?.current) {
+                        guestTransferSessionRef.current.transferId = txId;
+                        guestTransferSessionRef.current.grant = restored.grant;
+                    }
+                }
+            }
+            if (!txId) {
+                txId = generateTransferId();
+            }
+            if (guestTransferSessionRef?.current) {
+                guestTransferSessionRef.current.transferId = txId;
+            }
             await measureUploadSpeed();
 
             if (isUploadCancelled()) {
@@ -768,9 +812,18 @@ export const useFileTransfer = ({
 
             const bgSnap = transferBackgroundForSendRef?.current || {};
 
+            const guestGrant =
+                guestTransferSessionRef?.current?.grant ||
+                readGuestTransferSession(txId)?.grant ||
+                null;
+
             const finalizeResponse = await finalizeWithRetry({
                 body: {
                     transferId: txId,
+                    shortId: txId,
+                    ...(guestGrant && isGuest && selectedMethod === 'email'
+                        ? { transferUploadGrant: guestGrant }
+                        : {}),
                     senderEmail,
                     recevierEmails: recipients,
                     files: allCompleted,
@@ -842,6 +895,10 @@ export const useFileTransfer = ({
                 }
             }
 
+            if (isGuest && selectedMethod === 'email' && clearGuestTransferAuth) {
+                clearGuestTransferAuth();
+            }
+
             setUploadedFiles([]);
             setRecipients([]);
             setMessage('');
@@ -876,6 +933,16 @@ export const useFileTransfer = ({
                 meta: {
                     message: String(rawMessage).slice(0, 200),
                     status: err?.status != null ? String(err.status) : undefined,
+                },
+            });
+            reportClientFailure({
+                operation: 'upload.transfer',
+                errorCode: err?.status != null ? String(err.status) : 'UPLOAD_FAILED',
+                httpStatus: typeof err?.status === 'number' ? err.status : err?.status,
+                severity: 'critical',
+                message: String(rawMessage).slice(0, 500),
+                meta: {
+                    fileCount: uploadedFiles?.length,
                 },
             });
             const details =

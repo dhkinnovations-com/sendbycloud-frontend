@@ -6,7 +6,29 @@ import {
   markdownResponse,
   SKIP_HEADER,
 } from './markdownNegotiation.js';
+import { STATIC_SLUGS, isTransferSlug, isNoindexPath, isSensitiveAuthPath } from './robotsPolicy.js';
+
+// SEC-17: Shared per-deployment secret for the loop-prevention header.
+// Set MARKDOWN_INTERNAL_SECRET in Vercel environment variables (server-only;
+// no VITE_ prefix — never bundled into browser assets, never logged, never
+// sent in responses).  All edge instances read the same env var value, so
+// internal self-fetches succeed even when Vercel routes them to a different
+// instance.  When the secret is not configured the bypass is disabled and
+// serveCuratedHomeMarkdown skips its recursive /index.md fetch to prevent an
+// infinite re-entry loop via resolveMarkdownDocumentPath('/index.md') → '/'.
+const INTERNAL_SKIP_SECRET = process.env.MARKDOWN_INTERNAL_SECRET ?? '';
+if (!INTERNAL_SKIP_SECRET) {
+  // Log once at module load; visible in Vercel function logs, never in responses.
+  console.error(
+    '[SEC-17] MARKDOWN_INTERNAL_SECRET is not set. ' +
+    'Internal middleware self-fetch bypass is disabled. ' +
+    'Set this variable in your Vercel project environment (non-VITE_ prefix).'
+  );
+}
 import { AGENT_DISCOVERY_LINK_HEADER } from './agentDiscoveryHeaders.js';
+import { frontendReferrerPolicy } from './src/shared/utils/referrerPolicy.js';
+import { CSP_REPORT_ONLY_HEADER, FRONTEND_CSP_REPORT_ONLY } from './security/contentSecurityPolicy.js';
+import { requestCacheScope, applyCacheHeaders, middlewareCacheScope } from './cachePolicy.js'; // SEC-19
 
 const SITE_ORIGIN = 'https://www.sendbycloud.com';
 const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-image.jpg`;
@@ -17,35 +39,7 @@ const SHARE_TITLE =
 const SHARE_DESCRIPTION =
   'Upload, transfer, and share large files securely with SendByCloud. Get secure delivery links, browser previews, and access controls for your files.';
 
-/** Slugs that have prerendered static pages — not transfer short IDs */
-const STATIC_SLUGS = new Set([
-  'about',
-  'contact',
-  'terms',
-  'privacy',
-  'login',
-  'register',
-  'forgot-password',
-  'verify-email',
-  'reset-password',
-  'my-account',
-  'downloads',
-  'cookie-policy',
-  'acceptable-use',
-  'send-large-files',
-  'secure-file-sharing',
-  'send-large-video-files',
-  'audio-file-sharing',
-  'file-sharing-for-video-editors',
-  'file-sharing-for-photographers',
-  'file-sharing-for-agencies',
-  'video-file-sharing',
-  'password-protected-file-sharing',
-  'expire-and-one-time-download',
-  'blog',
-  'not-found',
-  'transfer',
-]);
+// STATIC_SLUGS and isTransferSlug are imported from robotsPolicy.js (SEC-18).
 
 const KNOWN_BLOG_ARTICLE_SLUGS = new Set([
   'sendbycloud-vs-vimeo',
@@ -99,19 +93,21 @@ function isKnownHtmlDocumentPath(pathname) {
 
 async function serveNotFoundHtml(request) {
   const notFoundUrl = new URL('/not-found/index.html', request.url);
+  // redirect: 'manual' prevents the skip secret from being forwarded to any
+  // redirected destination outside this deployment.
   const notFoundRes = await fetch(notFoundUrl.toString(), {
-    headers: { Accept: 'text/html', [SKIP_HEADER]: '1' },
+    headers: { Accept: 'text/html', [SKIP_HEADER]: INTERNAL_SKIP_SECRET },
+    redirect: 'manual',
   });
   if (!notFoundRes.ok) {
     return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
   }
-  return new Response(await notFoundRes.text(), {
-    status: 404,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, must-revalidate',
-    },
+  const notFoundHeaders = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
   });
+  // SEC-19: 404 pages for authenticated users must not be publicly cached.
+  applyCacheHeaders(notFoundHeaders, requestCacheScope(request), 'public, max-age=0, must-revalidate');
+  return new Response(await notFoundRes.text(), { status: 404, headers: notFoundHeaders });
 }
 
 const escapeMeta = (value) =>
@@ -143,11 +139,19 @@ const applyShareMeta = (html, { title, description, pageUrl, imageUrl }) => {
   return out;
 };
 
-const isTransferSlug = (slug) => {
-  if (!slug || slug.includes('.') || slug.includes('/')) return false;
-  if (STATIC_SLUGS.has(slug.toLowerCase())) return false;
-  return /^[A-Za-z0-9_-]{4,16}$/.test(slug);
-};
+// isTransferSlug is imported from robotsPolicy.js (SEC-18).
+
+/**
+ * SEC-18: Replace or insert <meta name="robots"> in an HTML string.
+ * index.html ships with "index, follow"; private/transfer pages must override it.
+ */
+function setRobotsMetaTag(html, content) {
+  const tag = `<meta name="robots" content="${content}" />`;
+  if (/<meta\s+name="robots"/i.test(html)) {
+    return html.replace(/<meta\s+name="robots"[^>]*>/i, tag);
+  }
+  return html.replace('</head>', `    ${tag}\n  </head>`);
+}
 
 function buildTransferShareMeta(pageUrl) {
   return {
@@ -161,7 +165,8 @@ function buildTransferShareMeta(pageUrl) {
 async function fetchIndexHtml(request) {
   const indexUrl = new URL('/index.html', request.url);
   return fetch(indexUrl.toString(), {
-    headers: { Accept: 'text/html', [SKIP_HEADER]: '1' },
+    headers: { Accept: 'text/html', [SKIP_HEADER]: INTERNAL_SKIP_SECRET },
+    redirect: 'manual',
   });
 }
 
@@ -173,12 +178,9 @@ async function serveAccountSpaShell(request) {
   }
 
   let html = await indexRes.text();
-  if (!/<meta name="robots"/i.test(html)) {
-    html = html.replace(
-      '</head>',
-      '    <meta name="robots" content="noindex, nofollow" />\n  </head>'
-    );
-  }
+  // SEC-18: Replace rather than conditionally insert — index.html ships with
+  // "index, follow" so the conditional guard never fired before this fix.
+  html = setRobotsMetaTag(html, 'noindex, nofollow');
 
   return new Response(html, {
     status: 200,
@@ -196,10 +198,15 @@ async function serveAccountSpaShell(request) {
  * @returns {Promise<Response | null>}
  */
 async function serveCuratedHomeMarkdown(request) {
+  // SEC-17: Without a configured secret the self-fetch to /index.md would
+  // re-enter routeRequest (it is in the middleware matcher) and loop via
+  // resolveMarkdownDocumentPath('/index.md') → '/'. Skip it; callers fall
+  // through to the main HTML-to-markdown path instead.
+  if (!INTERNAL_SKIP_SECRET) return null;
   const mdUrl = new URL('/index.md', request.url);
   const headers = new Headers();
   headers.set('Accept', 'text/markdown');
-  headers.set(SKIP_HEADER, '1');
+  headers.set(SKIP_HEADER, INTERNAL_SKIP_SECRET);
   const mdRes = await fetch(mdUrl.toString(), {
     method: 'GET',
     headers,
@@ -236,11 +243,12 @@ async function serveMarkdownForRequest(request, opts = {}) {
   const fetchUrl = new URL(htmlPathname, url.origin);
   fetchUrl.search = url.search;
 
+  // SEC-19: Do not forward caller cookies into internal self-fetches. The
+  // target is a static Vercel CDN asset that ignores cookies; forwarding them
+  // would pollute shared cache entries and leak session state unnecessarily.
   const headers = new Headers();
   headers.set('Accept', 'text/html');
-  headers.set(SKIP_HEADER, '1');
-  const cookie = request.headers.get('cookie');
-  if (cookie) headers.set('cookie', cookie);
+  headers.set(SKIP_HEADER, INTERNAL_SKIP_SECRET);
 
   const mdOpts = {
     pageUrl,
@@ -258,9 +266,20 @@ async function serveMarkdownForRequest(request, opts = {}) {
     const location = htmlRes.headers.get('location');
     if (location) {
       const redirected = new URL(location, fetchUrl);
+      // SEC-17/19: Validate that the redirect destination is same-origin before
+      // following it. External redirects must not receive cookies, Authorization
+      // headers or the internal skip secret.
+      if (redirected.origin !== fetchUrl.origin) {
+        return markdownResponse(
+          `# Unavailable\n\nRedirected off-origin for ${pageUrl}.\n`,
+          { status: 400, linkHeader: AGENT_DISCOVERY_LINK_HEADER }
+        );
+      }
+      // Fresh headers — no credentials, no skip secret — safe to follow.
+      const retryHeaders = new Headers({ Accept: 'text/html' });
       const retry = await fetch(redirected.toString(), {
         method: 'GET',
-        headers,
+        headers: retryHeaders,
         redirect: 'follow',
       });
       if (!retry.ok) {
@@ -270,10 +289,13 @@ async function serveMarkdownForRequest(request, opts = {}) {
         );
       }
       const html = await retry.text();
+      // SEC-19: scope the cache directive to the original caller's auth state.
+      const retryScope = requestCacheScope(request);
       return markdownResponse(htmlToMarkdown(html, mdOpts), {
         status: 200,
-        cacheControl: 'public, max-age=0, must-revalidate',
+        cacheControl: retryScope === 'private' ? 'private, no-store' : 'public, max-age=0, must-revalidate',
         linkHeader: AGENT_DISCOVERY_LINK_HEADER,
+        cdnNoStore: retryScope === 'private',
       });
     }
   }
@@ -286,20 +308,24 @@ async function serveMarkdownForRequest(request, opts = {}) {
   }
 
   const html = await htmlRes.text();
+  // SEC-19: authenticated callers must not populate public CDN cache entries.
+  const mdScope = requestCacheScope(request);
   return markdownResponse(htmlToMarkdown(html, mdOpts), {
     status: 200,
-    cacheControl: 'public, max-age=0, must-revalidate',
+    cacheControl: mdScope === 'private' ? 'private, no-store' : 'public, max-age=0, must-revalidate',
     linkHeader: AGENT_DISCOVERY_LINK_HEADER,
+    cdnNoStore: mdScope === 'private',
   });
 }
 
-export default async function middleware(request) {
-  const url = new URL(request.url);
+async function routeRequest(request, url) {
   const pathname = url.pathname;
   const path = pathname.replace(/^\/+|\/+$/g, '');
 
-  // Loop prevention for internal HTML self-fetch used by markdown negotiation.
-  if (request.headers.get(SKIP_HEADER) === '1') {
+  // SEC-17: Loop prevention for internal self-fetches only.
+  // Requires a non-empty secret so the guard never fires when
+  // MARKDOWN_INTERNAL_SECRET is not configured.
+  if (INTERNAL_SKIP_SECRET && request.headers.get(SKIP_HEADER) === INTERNAL_SKIP_SECRET) {
     return;
   }
 
@@ -308,7 +334,18 @@ export default async function middleware(request) {
     if (pathname !== normalizedPath) {
       const redirectUrl = new URL(normalizedPath, request.url);
       redirectUrl.search = url.search;
-      return Response.redirect(redirectUrl.toString(), 301);
+      const resolvedForPolicy = resolveMarkdownDocumentPath(normalizedPath) ?? normalizedPath;
+      const h = new Headers();
+      h.set('Location', redirectUrl.toString());
+      // SEC-18: propagate noindex to trailing-slash redirects for private paths.
+      if (isNoindexPath(resolvedForPolicy)) {
+        h.set('X-Robots-Tag', 'noindex, nofollow');
+      }
+      // SEC-19: auth routes and token-bearing redirects must not be CDN-cached.
+      if (isSensitiveAuthPath(resolvedForPolicy) || url.searchParams.has('token')) {
+        applyCacheHeaders(h, 'private');
+      }
+      return new Response(null, { status: 301, headers: h });
     }
 
     const isTransfer =
@@ -340,16 +377,14 @@ export default async function middleware(request) {
     if (articleSlug && !KNOWN_BLOG_ARTICLE_SLUGS.has(articleSlug)) {
       const notFoundUrl = new URL('/not-found/index.html', request.url);
       const notFoundRes = await fetch(notFoundUrl.toString(), {
-        headers: { Accept: 'text/html', [SKIP_HEADER]: '1' },
+        headers: { Accept: 'text/html', [SKIP_HEADER]: INTERNAL_SKIP_SECRET },
+        redirect: 'manual',
       });
       if (notFoundRes.ok) {
-        return new Response(await notFoundRes.text(), {
-          status: 404,
-          headers: {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Cache-Control': 'public, max-age=0, must-revalidate',
-          },
-        });
+        const blogNotFoundHeaders = new Headers({ 'Content-Type': 'text/html; charset=utf-8' });
+        // SEC-19: scope 404 caching to auth state.
+        applyCacheHeaders(blogNotFoundHeaders, requestCacheScope(request), 'public, max-age=0, must-revalidate');
+        return new Response(await notFoundRes.text(), { status: 404, headers: blogNotFoundHeaders });
       }
     }
     return;
@@ -380,14 +415,57 @@ export default async function middleware(request) {
 
   let html = await indexRes.text();
   html = applyShareMeta(html, shareMeta);
+  // SEC-18: Transfer pages must not be indexed. Replace the base "index, follow"
+  // that index.html ships with before serving the OG-decorated response.
+  html = setRobotsMetaTag(html, 'noindex, nofollow');
 
-  return new Response(html, {
-    status: 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'public, max-age=0, must-revalidate',
-      Vary: 'Accept',
-    },
+  // SEC-19: transfer slug HTML is not personalized, but the caller may carry
+  // transfer-access cookies. If so, serve private to avoid cross-user cache
+  // pollution; crawlers/bots (no cookies) still get the public entry for OG previews.
+  const xferScope = requestCacheScope(request);
+  const xferHeaders = new Headers({
+    'Content-Type': 'text/html; charset=utf-8',
+    Vary: 'Accept',
+  });
+  applyCacheHeaders(xferHeaders, xferScope, 'public, max-age=0, must-revalidate');
+  return new Response(html, { status: 200, headers: xferHeaders });
+}
+
+export default async function middleware(request) {
+  const url = new URL(request.url);
+  const response = await routeRequest(request, url);
+  if (!response) return;
+
+  // Redirect responses can have immutable headers. Copy before setting the policy.
+  const headers = new Headers(response.headers);
+  // SEC-19: If the response doesn't already have an explicit private Cache-Control
+  // (set by serveAccountSpaShell or the scope-aware helpers above), apply the
+  // request's scope now. This covers any path that falls through routeRequest
+  // without setting its own Cache-Control.
+  const pathForCache = resolveMarkdownDocumentPath(url.pathname) ?? url.pathname;
+  if (!headers.get('Cache-Control')) {
+    applyCacheHeaders(headers, middlewareCacheScope(request, pathForCache));
+  } else if (headers.get('Cache-Control')?.includes('private')) {
+    // Reinforce: ensure CDN headers are also set for private responses.
+    headers.set('CDN-Cache-Control', 'no-store');
+    headers.set('Vercel-CDN-Cache-Control', 'no-store');
+  }
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Referrer-Policy', frontendReferrerPolicy(url.pathname, url.search));
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  // Same policy vercel.json sends for static responses (Report-Only; never enforced here).
+  headers.set(CSP_REPORT_ONLY_HEADER, FRONTEND_CSP_REPORT_ONLY);
+  // SEC-18: Inject X-Robots-Tag for private/non-indexable routes.
+  // resolveMarkdownDocumentPath maps /foo.md → /foo so the policy covers .md twins.
+  const pathForPolicy = resolveMarkdownDocumentPath(url.pathname) ?? url.pathname;
+  if (isNoindexPath(pathForPolicy)) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
 }
 

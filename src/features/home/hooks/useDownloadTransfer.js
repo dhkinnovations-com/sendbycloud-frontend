@@ -20,7 +20,7 @@ export function useDownloadTransfer() {
     // One transfer download action = one complete call, even if many files share the session.
     const completedSessionsRef = useRef(new Set());
 
-    const startDownload = async ({ file, transferId, downloadSessionId, password }) => {
+    const startDownload = async ({ file, transferId, downloadSessionId }) => {
         const fileId = file.objectKey || file.key || Math.random().toString(36).slice(2, 11);
         const downloadUrl = resolveBrowserDownloadUrl({
             url: file.url,
@@ -29,7 +29,6 @@ export function useDownloadTransfer() {
             key: file.key,
             fileName: file.fileName || file.name,
             transferId,
-            password,
         });
 
         setDownloads(prev => ({
@@ -63,7 +62,6 @@ export function useDownloadTransfer() {
                 transferId,
                 objectKey: file.objectKey || file.key,
                 key: file.key || file.objectKey,
-                password,
             });
         }
 

@@ -6,6 +6,8 @@ import {
   BLOG_PUBLISHED_LABEL,
 } from './blogShared';
 import { BlogBreadcrumbs,BlogFeaturedImage, blogContentClass } from './blogComponents';
+import useBlogFunnelTracking from './useBlogFunnelTracking';
+
 const BlogArticleLayout = ({
   category,
   readingTime,
@@ -19,10 +21,13 @@ const BlogArticleLayout = ({
   ctaDescription,
   publishedDate = BLOG_PUBLISHED_DATE,
   publishedLabel = BLOG_PUBLISHED_LABEL,
+  slug,
 }) => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  useBlogFunnelTracking({ headline, slug });
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[var(--sbc-primary-600)]/30 overflow-x-hidden pt-24">

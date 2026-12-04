@@ -5,19 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node prerender_landing_pages.js && node prerender.js && node scripts/validate-seo.mjs",
+    "build": "vite build && node prerender_landing_pages.js && node prerender.js && node scripts/validate-seo.mjs && node scripts/check-no-public-sourcemaps.mjs",
     "test:seo": "node scripts/validate-seo.mjs && vitest run src/seo/publicSeoValidation.test.jsx",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "dns:aid": "node scripts/dns-aid.mjs"
+    "dns:aid": "node scripts/dns-aid.mjs",
+    "csp:sync": "node scripts/sync-csp-headers.mjs",
+    "check:sourcemaps": "node scripts/check-no-public-sourcemaps.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",
     "@sentry/react": "^11.10.0",
     "@tailwindcss/vite": "^4.2.1",
     "client-zip": "^2.5.0",
+    "dompurify": "^3.2.4",
     "fflate": "^0.8.3",
     "firebase": "^12.10.0",
     "framer-motion": "^12.34.3",
@@ -37,7 +40,7 @@
     "screenfull": "^6.0.2",
     "streamsaver": "^2.0.6",
     "tailwindcss": "^4.2.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

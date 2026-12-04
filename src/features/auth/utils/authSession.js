@@ -32,19 +32,48 @@ export async function clearExternalAuthSessions() {
     }
 }
 
+/**
+ * Decode the payload segment of a JWT string.
+ *
+ * JWT uses Base64url (RFC 4648 §5): `-` instead of `+`, `_` instead of `/`,
+ * no padding.  `atob` requires standard Base64 with `+`/`/`.  Browsers treat
+ * the character-set difference silently in many engines, but it is not
+ * specified — normalize explicitly so behaviour is deterministic.
+ *
+ * Returns the decoded payload object, or null for any malformed input.
+ * Never throws. Never used for cryptographic verification — that is the
+ * backend's responsibility.
+ */
+export function decodeJwtPayload(token) {
+    const normalized = normalizeAuthToken(token);
+    if (!normalized) return null;
+    try {
+        const segment = normalized.split('.')[1];
+        if (!segment) return null;
+        // Base64url → Base64: replace -/_ then restore standard padding.
+        // Pad to the next multiple of 4 (atob rejects incorrectly padded input).
+        const b64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+        const rem = b64.length % 4;
+        const padded = rem ? b64 + '='.repeat(4 - rem) : b64;
+        const json = atob(padded);
+        const payload = JSON.parse(json);
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+        return payload;
+    } catch {
+        return null;
+    }
+}
+
 /** JWT expiry check (matches redux-persist auth transform). */
 export function isTokenExpired(token) {
-    const normalized = normalizeAuthToken(token);
-    if (!normalized) return true;
-    try {
-        const base64Payload = normalized.split('.')[1];
-        if (!base64Payload) return true;
-        const payload = JSON.parse(atob(base64Payload));
-        if (!payload.exp) return false;
-        return Date.now() / 1000 > payload.exp;
-    } catch {
-        return true;
-    }
+    const payload = decodeJwtPayload(token);
+    if (!payload) return true;
+    // SEC-12: missing, non-numeric, or non-finite exp is treated as expired.
+    // A token without an expiry claim cannot be safely treated as non-expiring
+    // in a bearer-token architecture — reject it.
+    const exp = payload.exp;
+    if (typeof exp !== 'number' || !Number.isFinite(exp)) return true;
+    return Date.now() / 1000 > exp;
 }
 
 export function readPersistedAuthSlice() {
@@ -76,7 +105,9 @@ export function hasValidAuthSession({ isAuthenticated, reduxToken, localToken, p
 
     if (persistedAuth?.isAuthenticated === true) {
         const persistedToken = normalizeAuthToken(persistedAuth?.token);
-        if (!persistedToken || !isTokenExpired(persistedToken)) {
+        // SEC-12-D: an authenticated flag without a valid non-expired token must
+        // not establish a session — bearer-token auth requires a usable token.
+        if (persistedToken && !isTokenExpired(persistedToken)) {
             return true;
         }
     }
@@ -100,30 +131,27 @@ export function hasValidAuthSession({ isAuthenticated, reduxToken, localToken, p
 export function hasAuthStorageHint() {
     if (typeof window === 'undefined') return false;
 
+    // SEC-12-B: every code path now requires a non-expired token.
+    // The sbc_logged_in flag alone (or isAuthenticated without a usable token)
+    // is not sufficient — both are set at login and cleared at logout, but can
+    // outlive the token when storage is partially cleared.
+
     if (window.localStorage.getItem('sbc_logged_in') === '1') {
         const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
-        if (token) return true;
+        if (token && !isTokenExpired(token)) return true;
         const persisted = readPersistedAuthSlice();
-        if (persisted?.isAuthenticated === true) return true;
+        const persistedToken = normalizeAuthToken(persisted?.token);
+        if (persisted?.isAuthenticated === true && persistedToken && !isTokenExpired(persistedToken)) return true;
     }
 
     const persisted = readPersistedAuthSlice();
     if (persisted?.isAuthenticated === true) {
         const persistedToken = normalizeAuthToken(persisted?.token);
         if (persistedToken && !isTokenExpired(persistedToken)) return true;
-        if (persistedToken) return true;
     }
 
     const token = normalizeAuthToken(window.localStorage.getItem('token') || '');
     if (token && !isTokenExpired(token)) return true;
-    if (token) return true;
-
-    try {
-        const raw = window.localStorage.getItem('persist:root');
-        if (raw && raw.includes('"isAuthenticated":true')) return true;
-    } catch {
-        // ignore
-    }
 
     return false;
 }

@@ -4,6 +4,7 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import { Loader2, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2 } from 'lucide-react';
 import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
 import 'react-pdf/dist/esm/Page/TextLayer.css';
+import { fetchTransferFileBlob } from '../utils/fetchTransferFile';
 
 // Set up the worker for pdf.js
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -11,7 +12,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url,
 ).toString();
 
-export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
+export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen, onTransferAccessLost }) => {
     const [numPages, setNumPages] = useState(null);
     const [scale, setScale] = useState(1.0);
     const [loading, setLoading] = useState(true);
@@ -86,6 +87,7 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
     useEffect(() => {
         let isMounted = true;
         
+        let objectUrl = null;
         const resolveUrl = async () => {
             if (!url) return;
             if (url.startsWith('blob:')) {
@@ -93,27 +95,21 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
                 setLoading(false);
                 return;
             }
-            
-            const controller = new AbortController();
+
             try {
-                const response = await fetch(url, { 
-                    method: 'GET',
-                    signal: controller.signal
-                });
-                
-                if (isMounted) {
-                    if (response.url && response.url !== url) {
-                        setPdfUrl(response.url);
-                    } else {
-                        setPdfUrl(url);
-                    }
+                const blob = await fetchTransferFileBlob(url);
+                if (!isMounted) return;
+                if (blob) {
+                    objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+                    setPdfUrl(objectUrl);
+                } else {
+                    setPdfUrl(null);
                 }
             } catch (err) {
-                if (err.name !== 'AbortError' && isMounted) {
-                    setPdfUrl(url);
-                }
+                const kind = err?.kind;
+                if (kind && onTransferAccessLost) onTransferAccessLost();
+                if (isMounted) setPdfUrl(null);
             } finally {
-                controller.abort();
                 if (isMounted) setLoading(false);
             }
         };
@@ -121,8 +117,11 @@ export const SecurePdfViewer = ({ url, isFullscreen, onFullscreen }) => {
         setLoading(true);
         resolveUrl();
 
-        return () => { isMounted = false; };
-    }, [url]);
+        return () => {
+            isMounted = false;
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+    }, [url, onTransferAccessLost]);
 
     const onDocumentLoadSuccess = ({ numPages }) => {
         setNumPages(numPages);

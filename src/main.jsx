@@ -15,11 +15,20 @@ import {
   applyPrerenderAuthNavPatch,
   bootstrapAuthStoreFromStorage,
 } from './features/auth/utils/bootstrapAuthClient.js'
+import { setupCrossTabAuthSync } from './features/auth/utils/crossTabAuthSync.js'
+import { invalidateLocalSession } from './store/authSlice.js'
+import { authDebugLogStartup } from './features/auth/utils/authDebug.js'
+import { BASE_URL } from './app/constant.js'
 
 const prerenderedBlogMeta = getBlogSeoForPathname(window.location.pathname)
 if (prerenderedBlogMeta) {
   ensureBlogDocumentTitle(prerenderedBlogMeta)
 }
+
+authDebugLogStartup({
+  apiBaseUrl: BASE_URL,
+  origin: typeof window !== 'undefined' ? window.location.origin : null,
+});
 
 const root = document.getElementById('root');
 const isPrerendered =
@@ -27,6 +36,8 @@ const isPrerendered =
   !root.querySelector('template[data-msg*="Switched to client rendering"]');
 
 bootstrapAuthStoreFromStorage(store);
+// SEC-14: sync logout and account switches across browser tabs via storage events.
+setupCrossTabAuthSync(store, { invalidateLocalSession });
 applyPrerenderAuthNavPatch();
 document.getElementById('sbc-auth-boot-shim')?.remove();
 

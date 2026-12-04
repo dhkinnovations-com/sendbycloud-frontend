@@ -1,3 +1,13 @@
+import { isTrustedTransferBackendRequestUrl } from './isTrustedStreamRequestUrl';
+import { classifyTransferAccessHttpResponse } from './transferAccessSession';
+import { TransferAccessError } from './fetchCredentialedTransferMedia';
+import {
+    logBlockedUrl,
+    resolveDownloadNavigateUrl,
+    resolvePreviewFetchUrl,
+    isAppGeneratedBlobUrl,
+} from './safeUrlPolicy';
+
 const BLOB_DOWNLOAD_MAX_BYTES = 8 * 1024 * 1024;
 
 export function shouldUseBlobDownload(fileSize) {
@@ -5,8 +15,6 @@ export function shouldUseBlobDownload(fileSize) {
     return Number(fileSize) <= BLOB_DOWNLOAD_MAX_BYTES;
 }
 
-/** Zip/stream-assembly endpoints return a body, not a 302 to R2 — probing them
- *  starts a full download and used to inflate downloadCount per request. */
 function isDirectDownloadAssemblyUrl(url) {
     if (!url || typeof url !== 'string') return false;
     return (
@@ -18,11 +26,8 @@ function isDirectDownloadAssemblyUrl(url) {
 export async function resolveStreamPresignedUrl(url) {
     if (!url) return null;
 
-    const isTransferApi =
-        url.includes('/api/transfer/stream') || url.includes('/api/download/');
-    if (!isTransferApi) return url;
+    if (!isTrustedTransferBackendRequestUrl(url)) return resolveDownloadNavigateUrl(url);
 
-    // Do not fetch zip assembly URLs — they are not redirect-to-presigned.
     if (isDirectDownloadAssemblyUrl(url)) return null;
 
     for (const credentials of ['include', 'omit']) {
@@ -34,18 +39,29 @@ export async function resolveStreamPresignedUrl(url) {
             });
             if (res.status === 302 || res.status === 301) {
                 const location = res.headers.get('Location');
-                if (location) return location;
+                if (location) {
+                    const safe = resolveDownloadNavigateUrl(location);
+                    if (!safe) {
+                        logBlockedUrl('presign-redirect', location);
+                        return null;
+                    }
+                    return safe;
+                }
             }
         } catch {
             continue;
         }
     }
-
     return null;
 }
 
 async function fetchPresignedBlob(presignedUrl) {
-    const res = await fetch(presignedUrl, { credentials: 'omit', mode: 'cors' });
+    const safe = resolveDownloadNavigateUrl(presignedUrl);
+    if (!safe) {
+        logBlockedUrl('presigned-blob', presignedUrl);
+        throw new Error('Download link is not allowed');
+    }
+    const res = await fetch(safe, { credentials: 'omit', mode: 'cors' });
     if (!res.ok) throw new Error(`Download failed (${res.status})`);
     return res.blob();
 }
@@ -56,6 +72,11 @@ async function fetchViaManualRedirect(url, credentials) {
         mode: 'cors',
         redirect: 'manual',
     });
+
+    if (first.status === 401 || first.status === 403) {
+        const kind = await classifyTransferAccessHttpResponse(first);
+        throw new TransferAccessError('Transfer access required', kind);
+    }
 
     if (first.status === 302 || first.status === 301) {
         const presigned = first.headers.get('Location');
@@ -70,20 +91,23 @@ async function fetchViaManualRedirect(url, credentials) {
 
 
 export async function fetchTransferFileBlob(url) {
-    if (!url || url.startsWith('blob:')) return null;
+    if (!url || isAppGeneratedBlobUrl(url)) return null;
 
-    const isTransferApi =
-        url.includes('/api/transfer/stream') || url.includes('/api/download/');
+    const safeUrl = resolvePreviewFetchUrl(url);
+    if (!safeUrl) {
+        logBlockedUrl('fetch-transfer-blob', url);
+        throw new Error('Preview URL is not allowed');
+    }
 
-    if (!isTransferApi) {
-        const direct = await fetch(url, { credentials: 'omit', mode: 'cors' });
+    if (!isTrustedTransferBackendRequestUrl(safeUrl)) {
+        const direct = await fetch(safeUrl, { credentials: 'omit', mode: 'cors' });
         if (!direct.ok) throw new Error(`Download failed (${direct.status})`);
         return direct.blob();
     }
 
     for (const credentials of ['include', 'omit']) {
         try {
-            const blob = await fetchViaManualRedirect(url, credentials);
+            const blob = await fetchViaManualRedirect(safeUrl, credentials);
             if (blob) return blob;
         } catch {
             /* continue */
@@ -92,16 +116,19 @@ export async function fetchTransferFileBlob(url) {
 
     for (const credentials of ['include', 'omit']) {
         try {
-            const res = await fetch(url, {
+            const res = await fetch(safeUrl, {
                 credentials,
                 mode: 'cors',
                 redirect: 'follow',
             });
+            if (res.status === 401 || res.status === 403) {
+                const kind = await classifyTransferAccessHttpResponse(res);
+                throw new TransferAccessError('Transfer access required', kind);
+            }
             if (res.ok) return res.blob();
-        } catch {
-            /* continue */
+        } catch (err) {
+            if (err instanceof TransferAccessError) throw err;
         }
     }
-
     return null;
 }

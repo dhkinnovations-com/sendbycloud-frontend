@@ -46,6 +46,26 @@ describe('PreviewModal Component', () => {
     expect(screen.queryByText('Download')).not.toBeInTheDocument();
   });
 
+  it('shows PowerPoint fallback without external viewer URLs', () => {
+    const { container } = renderWithProviders(
+      <PreviewModal
+        isOpen={true}
+        onClose={vi.fn()}
+        files={[{
+          name: 'Quarterly.pptx',
+          fileName: 'Quarterly.pptx',
+          size: 1024 * 500,
+          key: 'sbc-v2/users/x/transfers/t1/Quarterly.pptx',
+        }]}
+        transferId="test-transfer"
+        isDownloadAble={false}
+      />
+    );
+    expect(screen.getByText('PowerPoint presentation')).toBeInTheDocument();
+    expect(screen.getByText(/Preview is currently unavailable/i)).toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/docs\.google\.com/i);
+  });
+
   it('renders successfully and displays files when open', () => {
     renderWithProviders(
       <PreviewModal 

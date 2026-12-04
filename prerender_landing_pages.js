@@ -82,6 +82,7 @@ const routes = [
   },
   { path: '/secure-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   { path: '/send-large-video-files', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/file-preview', expectations: { footer: 1, h1: 1, canonical: 1, faqPage: 1, clientRenderFallback: 0 } },
   { path: '/audio-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   { path: '/file-sharing-for-video-editors', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   { path: '/file-sharing-for-photographers', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },

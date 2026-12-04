@@ -3,12 +3,9 @@ import { BASE_URL, auth_url, home_url, bg_url } from '../app/constant';
 
 export const handlers = [
   // Mock Check User API
-  http.post(`${BASE_URL}${auth_url}/checkUser`, async ({ request }) => {
-    const body = await request.json();
-    if (body.email === 'existing@example.com') {
-      return HttpResponse.json({ success: true, user: { email: body.email } });
-    }
-    return HttpResponse.json({ success: false, message: 'User not found' }, { status: 404 });
+  // SEC-11 revised: returns {status:true} with no account-existence signal.
+  http.post(`${BASE_URL}${auth_url}/checkUser`, async () => {
+    return HttpResponse.json({ status: true });
   }),
 
   // Mock Register API

@@ -22,7 +22,9 @@ import {
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { baseApi } from '../../app/baseApi';
-import { selectCurrentUser, logOut } from '../../store/authSlice';
+import { useLogoutMutation } from '../../features/auth/api/auth';
+import { selectCurrentUser, logOut, selectSessionGenId } from '../../store/authSlice';
+import { authDebugLog, maskEmail, snapshotFromAuthState } from '../../features/auth/utils/authDebug';
 import { persistor } from '../../store/store';
 import { allowGoogleOneTapAfterLogout } from '../../features/auth/utils/googleOneTapGate';
 import {
@@ -104,11 +106,13 @@ const Navbar = ({ onMenuToggle }) => {
 
     const location = useLocation();
     const dispatch = useDispatch();
+    const [logoutMutation] = useLogoutMutation();
     const navigate = useNavigate();
 
     const currentUser = useSelector(selectCurrentUser);
     const token = useSelector((state) => state.auth.token);
     const isAuthenticated = useSelector((state) => state.auth.isAuthenticated);
+    const sessionGenId = useSelector(selectSessionGenId);
 
     const tokenFromLocalStorageKey =
         typeof window !== 'undefined' ? window.localStorage.getItem('token') : null;
@@ -214,6 +218,30 @@ const Navbar = ({ onMenuToggle }) => {
         persistedUser?.email ||
         '';
 
+    useEffect(() => {
+        authDebugLog('navbar.identity', {
+            displayName,
+            signedInEmailMasked: maskEmail(signedInEmail),
+            userId: currentUser?._id || currentUser?.id || persistedUser?._id || persistedUser?.id || null,
+            showUserCapsule,
+            authResolved,
+            redux: snapshotFromAuthState(
+                { user: currentUser, token, isAuthenticated, sessionGenId },
+                'navbar-redux',
+            ),
+        });
+    }, [
+        displayName,
+        signedInEmail,
+        currentUser,
+        token,
+        isAuthenticated,
+        sessionGenId,
+        showUserCapsule,
+        authResolved,
+        persistedUser,
+    ]);
+
     const cachedProfileUrl = readCachedProfileImageUrl();
     const avatarFromCache = Boolean(
         profileImageUrl && cachedProfileUrl && profileImageUrl === cachedProfileUrl,
@@ -314,6 +342,17 @@ const Navbar = ({ onMenuToggle }) => {
     };
 
     const handleLogout = async () => {
+        // SEC-15: Revoke the session on the backend before clearing local state.
+        // Always clears local credentials regardless of backend success/failure.
+        // Bounded 5-second timeout so a slow network doesn't block the logout UI.
+        try {
+            await Promise.race([
+                logoutMutation().unwrap(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 5000)),
+            ]);
+        } catch {
+            // Backend revocation failed or timed out — still clear local session.
+        }
         try {
             allowGoogleOneTapAfterLogout();
             await clearExternalAuthSessions();

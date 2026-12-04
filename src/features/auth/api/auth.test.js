@@ -23,16 +23,19 @@ describe('Auth API (RTK Query)', () => {
     store.dispatch(baseApi.util.resetApiState());
   });
 
-  it('should successfully call checkUser endpoint', async () => {
+  it('should return {status:true} for any email (SEC-11: oracle removed)', async () => {
     const result = await store.dispatch(authApi.endpoints.checkUser.initiate({ email: 'existing@example.com' }));
-    expect(result.data.success).toBe(true);
-    expect(result.data.user.email).toBe('existing@example.com');
+    // SEC-11: checkUser always returns HTTP 200 {status:true} — no user object, no account-existence signal.
+    expect(result.data.status).toBe(true);
+    expect(result.data.user).toBeUndefined();
+    expect(result.data.success).toBeUndefined();
   });
 
-  it('should fail checkUser endpoint for unknown user', async () => {
+  it('should return {status:true} for unknown email (SEC-11: no 404, no enumeration)', async () => {
     const result = await store.dispatch(authApi.endpoints.checkUser.initiate({ email: 'unknown@example.com' }));
-    expect(result.error).toBeDefined();
-    expect(result.error.status).toBe(404);
+    // SEC-11: unknown email must NOT produce a 404 or any account-existence signal.
+    expect(result.error).toBeUndefined();
+    expect(result.data.status).toBe(true);
   });
 
   it('should successfully register a user', async () => {

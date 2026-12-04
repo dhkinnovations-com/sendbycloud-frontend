@@ -253,7 +253,13 @@ const SettingsTab = () => {
         try {
             const res = await getGDriveUrl().unwrap();
             if (res?.url) {
-                window.location.href = res.url;
+                const { resolveOAuthRedirectUrl } = await import('../../../shared/utils/safeUrlPolicy');
+                const oauthUrl = resolveOAuthRedirectUrl(res.url);
+                if (!oauthUrl) {
+                    showToast('Could not start Google Drive connection (invalid redirect)', 'error');
+                    return;
+                }
+                window.location.href = oauthUrl;
             } else {
                 showToast("Could not retrieve connection URL", "error");
             }
