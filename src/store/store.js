@@ -44,6 +44,7 @@ const authExpireTransform = createTransform(
 // The storage event fired by localStorage writes notifies other tabs (cross-tab sync).
 const AUTH_IDENTITY_ACTIONS = new Set([
   "auth/setCredentials",
+  "auth/restoreSession",
   "auth/logOut",
   "auth/invalidateLocalSession",
   "auth/updateCurrentUser",
@@ -83,6 +84,12 @@ const logoutMiddleware = (store) => (next) => (action) => {
   const result = next(action);
   if (action.type === 'auth/setCredentials') {
     // Write the new sessionGenId so other tabs detect the account switch.
+    const genId = store.getState().auth.sessionGenId;
+    writeSessionGenToStorage(genId);
+  }
+  if (action.type === 'auth/restoreSession') {
+    // Write the preserved sessionGenId back to storage so the cross-tab stamp
+    // remains consistent with REHYDRATE's sanitizeAuthForRestore check.
     const genId = store.getState().auth.sessionGenId;
     writeSessionGenToStorage(genId);
   }

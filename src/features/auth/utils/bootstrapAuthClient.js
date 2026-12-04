@@ -1,4 +1,4 @@
-import { setCredentials } from '../../../store/authSlice';
+import { restoreSession } from '../../../store/authSlice';
 import { sanitizeAuthForRestore } from './authPersistConsistency';
 import { validateRestoredAuthSession } from './applyColdStartAuthValidation';
 import {
@@ -99,9 +99,13 @@ export function bootstrapAuthStoreFromStorage(store) {
     }
 
     store.dispatch(
-        setCredentials({
+        restoreSession({
             token: persistedToken,
             user: persisted.user || null,
+            sessionGenId: persisted.sessionGenId,
+            persistEpoch: persisted.persistEpoch,
+            loginTimestamp: persisted.loginTimestamp,
+            tokenSequence: persisted.tokenSequence,
         }),
     );
 

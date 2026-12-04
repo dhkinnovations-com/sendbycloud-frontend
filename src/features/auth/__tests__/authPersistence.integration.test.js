@@ -8,6 +8,7 @@ import { REHYDRATE } from 'redux-persist/lib/constants';
 import authReducer, {
     logOut,
     setCredentials,
+    restoreSession,
     invalidateLocalSession,
     updateCurrentUser,
 } from '../../../store/authSlice';
@@ -511,5 +512,132 @@ describe('auth persistence integration (redux-persist)', () => {
         expect(result.ok).toBe(false);
         expect(store.getState().auth.isAuthenticated).toBe(false);
         vi.useRealTimers();
+    });
+});
+
+/**
+ * Regression: hard-refresh session restoration must not drop the session.
+ *
+ * Before the fix: bootstrapAuthStoreFromStorage dispatched setCredentials, which
+ * called newSessionGenId() and produced a fresh ID. logoutMiddleware then wrote
+ * that new ID to sbc_session_gen. When REHYDRATE fired, the persisted slice still
+ * carried the original ID → sessionGenMatchesCrossTabStamp returned false →
+ * sanitizeAuthForRestore dropped the session → "session expired" UI.
+ *
+ * After the fix: bootstrap dispatches restoreSession, which preserves the original
+ * sessionGenId. logoutMiddleware writes the same ID back to sbc_session_gen (no-op).
+ * REHYDRATE's consistency check passes and the session survives.
+ */
+describe('bootstrapAuthStoreFromStorage — hard-refresh session restoration (SEC-14 regression)', () => {
+    function createStoreWithLogoutMiddleware(storageAdapter) {
+        const persistConfig = {
+            key: 'root',
+            storage: storageAdapter,
+            whitelist: ['auth'],
+            transforms: [authPersistTransformForTests],
+        };
+
+        const appReducer = combineReducers({
+            [baseApi.reducerPath]: baseApi.reducer,
+            auth: authReducer,
+        });
+        const rootReducer = (state, action) => {
+            if (action.type === 'auth/logOut') state = undefined;
+            return appReducer(state, action);
+        };
+
+        // Mirror production: logoutMiddleware writes sessionGenId on setCredentials/restoreSession
+        const sessionGenMiddleware = (store) => (next) => (action) => {
+            const result = next(action);
+            if (action.type === 'auth/setCredentials' || action.type === 'auth/restoreSession') {
+                writeSessionGenToStorage(store.getState().auth.sessionGenId);
+            }
+            if (action.type === 'auth/logOut') {
+                writeSessionGenToStorage(null);
+            }
+            return result;
+        };
+
+        const rehydrateMiddleware = (store) => (next) => (action) => {
+            const result = next(action);
+            if (action.type === REHYDRATE && action.key === 'root') {
+                validateRestoredAuthSession(store, null);
+            }
+            return result;
+        };
+
+        const store = configureStore({
+            reducer: persistReducer(persistConfig, rootReducer),
+            middleware: (gDM) =>
+                gDM({ serializableCheck: false }).concat(
+                    baseApi.middleware,
+                    sessionGenMiddleware,
+                    rehydrateMiddleware,
+                ),
+        });
+        const persistor = persistStore(store);
+        return { store, persistor };
+    }
+
+    beforeEach(() => {
+        window.localStorage.clear();
+        window.sessionStorage.clear();
+    });
+
+    it('session survives hard refresh: bootstrap then REHYDRATE keeps isAuthenticated=true', async () => {
+        // 1. First page load: user logs in and session is committed + flushed to persist storage.
+        const storage = createControllableStorage();
+        const { store: store1, persistor: persistor1 } = createStoreWithLogoutMiddleware(storage);
+        await waitForRehydrate(persistor1);
+
+        const token = buildFakeJwt('user-a');
+        const nonce = beginLoginSession();
+        const result = await commitAuthenticatedSession({
+            dispatch: store1.dispatch,
+            persistor: persistor1,
+            loginSessionNonce: nonce,
+            token,
+            sessionUser: userA(),
+        });
+        expect(result.ok).toBe(true);
+        storage.flushAllWrites();
+
+        const genAfterLogin = store1.getState().auth.sessionGenId;
+        expect(genAfterLogin).toBeTruthy();
+        expect(window.localStorage.getItem(SBC_SESSION_GEN_KEY)).toBe(genAfterLogin);
+
+        // 2. Simulate hard refresh: new store instance reads the same persisted storage.
+        //    bootstrapAuthStoreFromStorage runs before REHYDRATE (synchronously).
+        const { store: store2, persistor: persistor2 } = createStoreWithLogoutMiddleware(storage);
+
+        // Bootstrap runs synchronously here — mirrors what the app does before first paint.
+        bootstrapAuthStoreFromStorage(store2);
+
+        const genAfterBootstrap = store2.getState().auth.sessionGenId;
+        // The preserved sessionGenId must match the one written to localStorage by the
+        // original login — this is what the REHYDRATE check compares against.
+        expect(genAfterBootstrap).toBe(genAfterLogin);
+        expect(window.localStorage.getItem(SBC_SESSION_GEN_KEY)).toBe(genAfterLogin);
+
+        // 3. REHYDRATE fires — session must survive.
+        await waitForRehydrate(persistor2);
+
+        const auth = store2.getState().auth;
+        expect(auth.isAuthenticated).toBe(true);
+        expect(auth.sessionGenId).toBe(genAfterLogin);
+    });
+
+    it('setCredentials (fresh login) still rotates sessionGenId', () => {
+        const storage = createControllableStorage();
+        const { store } = createStoreWithLogoutMiddleware(storage);
+
+        const token = buildFakeJwt('user-a');
+        store.dispatch(setCredentials({ token, user: userA() }));
+        const gen1 = store.getState().auth.sessionGenId;
+
+        store.dispatch(setCredentials({ token: buildFakeJwt('user-b'), user: userB() }));
+        const gen2 = store.getState().auth.sessionGenId;
+
+        expect(gen2).not.toBe(gen1);
     });
 });

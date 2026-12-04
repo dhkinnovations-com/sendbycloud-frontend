@@ -63,6 +63,21 @@ const authSlice = createSlice({
             if (!state.user) return;
             state.user = { ...state.user, ...action.payload };
         },
+        /**
+         * SEC-14: Restore a previously persisted session without rotating sessionGenId.
+         * Used by bootstrapAuthStoreFromStorage so the cross-tab stamp written by the
+         * original login is preserved and REHYDRATE's consistency check still passes.
+         */
+        restoreSession: (state, action) => {
+            const { user, token, sessionGenId, persistEpoch, loginTimestamp, tokenSequence } = action.payload;
+            state.user = user;
+            state.token = token;
+            state.isAuthenticated = true;
+            state.loginTimestamp = loginTimestamp ?? Date.now();
+            state.sessionGenId = sessionGenId ?? newSessionGenId();
+            state.tokenSequence = tokenSequence ?? 0;
+            state.persistEpoch = persistEpoch ?? newSessionGenId();
+        },
         setToken: (state, action) => {
             // SEC-14: only rotate within an active authenticated session.
             if (!state.isAuthenticated) return;
@@ -76,6 +91,7 @@ const authSlice = createSlice({
 
 export const {
     setCredentials,
+    restoreSession,
     logOut,
     invalidateLocalSession,
     updateCurrentUser,
