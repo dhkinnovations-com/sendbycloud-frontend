@@ -30,6 +30,7 @@ export const STATIC_SLUGS = new Set([
   'secure-file-sharing',
   'send-large-video-files',
   'audio-file-sharing',
+  'solutions',
   'file-sharing-for-video-editors',
   'file-sharing-for-photographers',
   'file-sharing-for-agencies',

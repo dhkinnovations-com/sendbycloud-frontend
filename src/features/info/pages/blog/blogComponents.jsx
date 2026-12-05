@@ -1,7 +1,13 @@
 import { Link } from 'react-router-dom';
 import ResponsiveThemedImage from '../../../../shared/components/ResponsiveThemedImage';
 
-export const BlogResponsiveImage = ({ image, priority = false, lazy = false, className = 'w-full h-full' }) => (
+export const BlogResponsiveImage = ({
+  image,
+  priority = false,
+  lazy = false,
+  className = 'w-full h-full',
+  objectFit = 'contain',
+}) => (
   <ResponsiveThemedImage
     variant="blog"
     lightBase={image.lightBase}
@@ -9,7 +15,7 @@ export const BlogResponsiveImage = ({ image, priority = false, lazy = false, cla
     alt={image.alt}
     priority={priority}
     lazy={lazy}
-    objectFit="contain"
+    objectFit={objectFit}
     className={className}
     forceLight={image.forceLight !== false}
   />
@@ -39,30 +45,88 @@ export const BlogFeaturedImage = ({ image }) => {
   );
 };
 
-export const BlogCardThumbnail = ({ image }) => {
+export const BlogCardThumbnail = ({ image, compact = false, cover = false, className = '' }) => {
+  const imgClass = cover
+    ? 'absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]'
+    : 'h-full w-full max-h-full object-contain';
+
+  const frameClass = compact
+    ? `relative h-[155px] w-full overflow-hidden bg-slate-100 dark:bg-zinc-900 ${cover ? '' : 'flex items-center justify-center'}`
+    : `relative aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900 ${cover ? '' : 'flex items-center justify-center'}`;
+
   if (!image) {
     return (
-      <div className="aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900" />
+      <div
+        className={
+          compact
+            ? frameClass
+            : 'aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900'
+        }
+      />
     );
   }
 
   const url = image.url || image.src;
   return (
-    <div className="aspect-video w-full overflow-hidden border-b border-slate-200/80 dark:border-zinc-800/80 bg-slate-100 dark:bg-zinc-900 flex items-center justify-center">
+    <div className={`${frameClass} ${className}`.trim()}>
       {url ? (
         <img
           src={url}
           alt={image.alt || ''}
-          className="w-full h-full max-h-full object-contain"
+          className={imgClass}
           loading="lazy"
           decoding="async"
         />
       ) : (
-        <BlogResponsiveImage image={image} lazy className="w-full h-full max-h-full" />
+        <BlogResponsiveImage
+          image={image}
+          lazy
+          objectFit={cover ? 'cover' : 'contain'}
+          className={cover ? imgClass : 'h-full w-full max-h-full'}
+        />
       )}
     </div>
   );
 };
+
+export const BlogIndexCard = ({ article, image }) => (
+  <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--sbc-primary-600)]/30 hover:shadow-[0_14px_40px_rgba(15,23,42,0.1)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none dark:hover:border-zinc-600 dark:hover:shadow-[0_14px_40px_rgba(0,0,0,0.35)]">
+    <Link
+      to={`/blog/${article.slug}`}
+      className="flex h-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sbc-primary-600)] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+    >
+      <div className="p-3 pb-0 sm:p-4 sm:pb-0">
+        <div className="relative overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200/80 dark:bg-zinc-800/60 dark:ring-zinc-700/80">
+          <BlogCardThumbnail image={image} cover className="aspect-[16/10] border-0" />
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/25 via-transparent to-transparent opacity-80 dark:from-black/45"
+            aria-hidden
+          />
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col p-5 pt-4 sm:px-6 sm:pb-6">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="inline-flex rounded-md bg-[var(--sbc-primary-600)]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--sbc-primary-600)] dark:bg-blue-500/15 dark:text-blue-400">
+            {article.category}
+          </span>
+          <span className="text-xs font-medium text-slate-500 dark:text-zinc-500">{article.readingTime}</span>
+        </div>
+        <h3 className="mb-2 line-clamp-2 text-lg font-bold leading-snug tracking-[-0.02em] text-slate-900 group-hover:text-[var(--sbc-primary-600)] dark:text-white dark:group-hover:text-blue-400 sm:text-[1.2rem]">
+          {article.title}
+        </h3>
+        <p className="mb-5 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
+          {article.summary}
+        </p>
+        <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--sbc-primary-600)] transition-[gap] duration-200 group-hover:gap-2.5 dark:text-blue-400">
+          Read article
+          <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5">
+            →
+          </span>
+        </span>
+      </div>
+    </Link>
+  </article>
+);
 
 export const BlogCallout = ({ children }) => (
   <div className="blog-callout my-8 p-6 rounded-2xl bg-slate-100 dark:bg-zinc-900/50 border border-slate-200 dark:border-zinc-800/80 text-slate-700 dark:text-zinc-300 [&_strong]:text-[#2e3d8e] dark:[&_strong]:text-blue-400">

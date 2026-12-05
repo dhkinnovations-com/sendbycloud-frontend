@@ -85,7 +85,8 @@ function isKnownHtmlDocumentPath(pathname) {
   if (norm.startsWith('/transfer/')) return true;
   if (norm.startsWith('/blog/')) {
     const slug = norm.slice('/blog/'.length);
-    return KNOWN_BLOG_ARTICLE_SLUGS.has(slug);
+    if (!slug || slug.includes('/')) return false;
+    return /^[a-z0-9][a-z0-9-]*$/.test(slug);
   }
   const topSegment = norm.slice(1).split('/')[0]?.toLowerCase();
   return Boolean(topSegment && STATIC_SLUGS.has(topSegment));
@@ -375,17 +376,7 @@ async function routeRequest(request, url) {
   if (path.startsWith('blog/')) {
     const articleSlug = path.slice('blog/'.length);
     if (articleSlug && !KNOWN_BLOG_ARTICLE_SLUGS.has(articleSlug)) {
-      const notFoundUrl = new URL('/not-found/index.html', request.url);
-      const notFoundRes = await fetch(notFoundUrl.toString(), {
-        headers: { Accept: 'text/html', [SKIP_HEADER]: INTERNAL_SKIP_SECRET },
-        redirect: 'manual',
-      });
-      if (notFoundRes.ok) {
-        const blogNotFoundHeaders = new Headers({ 'Content-Type': 'text/html; charset=utf-8' });
-        // SEC-19: scope 404 caching to auth state.
-        applyCacheHeaders(blogNotFoundHeaders, requestCacheScope(request), 'public, max-age=0, must-revalidate');
-        return new Response(await notFoundRes.text(), { status: 404, headers: blogNotFoundHeaders });
-      }
+      return serveAccountSpaShell(request);
     }
     return;
   }
@@ -508,6 +499,8 @@ export const config = {
     '/send-large-video-files.md',
     '/audio-file-sharing',
     '/audio-file-sharing.md',
+    '/solutions',
+    '/solutions.md',
     '/file-sharing-for-video-editors',
     '/file-sharing-for-video-editors.md',
     '/file-sharing-for-photographers',

@@ -44,6 +44,29 @@ export function buildBlogPostingJsonLd(article) {
   return base;
 }
 
+/** Index page category pills (label → article.category values; null = all). */
+export const BLOG_INDEX_CATEGORIES = [
+  { label: 'All', categories: null },
+  {
+    label: 'File Sharing Guides',
+    categories: ['Large file sharing', 'Device transfers'],
+  },
+  { label: 'Video & Audio', categories: ['Video delivery'] },
+  { label: 'Security & Access', categories: [] },
+  { label: 'Comparisons', categories: ['Comparisons'] },
+];
+
+export function filterBlogIndexArticles(articles, categoryIndex) {
+  const entry = BLOG_INDEX_CATEGORIES[categoryIndex];
+  if (!entry || entry.categories === null) {
+    return articles;
+  }
+  if (entry.categories.length === 0) {
+    return [];
+  }
+  return articles.filter((article) => entry.categories.includes(article.category));
+}
+
 export const blogCollectionJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',

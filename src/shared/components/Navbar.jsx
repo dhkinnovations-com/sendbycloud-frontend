@@ -41,7 +41,7 @@ import logoBright from '../../assets/sbc-logo-bright.svg';
 
 const navItemsPublic = [
     { name: "Features", path: "/secure-file-sharing" },
-    { name: "Solutions", path: "/file-sharing-for-video-editors" },
+    { name: "Solutions", path: "/solutions" },
     { name: "Blog", path: "/blog" },
     { name: "About", path: "/about" },
     { name: "Contact", path: "/contact" },
@@ -390,6 +390,12 @@ const Navbar = ({ onMenuToggle }) => {
 
     const isActive = (path) => {
         if (path === '/' && location.pathname !== '/') return false;
+        if (path === '/solutions') {
+            return (
+                location.pathname === '/solutions' ||
+                location.pathname.startsWith('/file-sharing-for-')
+            );
+        }
         return location.pathname === path || location.pathname.startsWith(path + '/');
     };
 
@@ -400,7 +406,7 @@ const Navbar = ({ onMenuToggle }) => {
     const isTransferDownloadPage = location.pathname.startsWith('/transfer/');
     const isShortIdDownloadPage =
         pathSegments.length === 1 &&
-        !['login', 'register', 'my-account', 'about', 'terms', 'contact', 'blog'].includes(firstSegment);
+        !['login', 'register', 'my-account', 'about', 'terms', 'contact', 'blog', 'solutions'].includes(firstSegment);
 
     const isLoginPage = location.pathname === '/login';
     const isRegisterPage = location.pathname === '/register';

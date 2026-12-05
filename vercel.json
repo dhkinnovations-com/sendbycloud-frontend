@@ -211,6 +211,10 @@
       "destination": "/audio-file-sharing.html"
     },
     {
+      "source": "/solutions",
+      "destination": "/solutions.html"
+    },
+    {
       "source": "/file-sharing-for-video-editors",
       "destination": "/file-sharing-for-video-editors.html"
     },

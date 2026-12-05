@@ -1,11 +1,11 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
-import NotFound from '../../../../shared/pages/NotFound';
 import BlogArticleFilesTooLarge from './BlogArticleFilesTooLarge';
 import BlogArticleLargeVideos from './BlogArticleLargeVideos';
 import BlogArticlePhoneToLaptop from './BlogArticlePhoneToLaptop';
 import BlogArticleSendbycloudVsWetransfer from './BlogArticleSendbycloudVsWetransfer';
 import BlogArticleSendbycloudVsVimeo from './BlogArticleSendbycloudVsVimeo';
+import BlogArticleDynamic from './BlogArticleDynamic';
 
 const ARTICLE_COMPONENTS = {
   'sendbycloud-vs-vimeo': BlogArticleSendbycloudVsVimeo,
@@ -17,13 +17,12 @@ const ARTICLE_COMPONENTS = {
 
 const BlogArticleRouter = () => {
   const { slug } = useParams();
-  const Article = ARTICLE_COMPONENTS[slug];
-
-  if (!Article) {
-    return <NotFound />;
+  const StaticArticle = ARTICLE_COMPONENTS[slug];
+  if (StaticArticle) {
+    return <StaticArticle />;
   }
 
-  return <Article />;
+  return <BlogArticleDynamic slug={slug} />;
 };
 
 export default BlogArticleRouter;

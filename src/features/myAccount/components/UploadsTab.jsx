@@ -500,7 +500,12 @@ const UploadsTab = () => {
                         upload.status !== 'destroyed' &&
                         upload.status !== 'deleted' &&
                         upload.status !== 'expired' && (
-                            videoFiles.length > 0 && videoFiles.some(f => !f.hlsReady && (!f.qualities?.some(q => q.label === 'HLS_Master')) && f.transcodeProgress !== 100)
+                            videoFiles.length > 0 && videoFiles.some(f =>
+                                !f.transcodeFailed &&
+                                !f.hlsReady &&
+                                (!f.qualities?.some(q => q.label === 'HLS_Master')) &&
+                                f.transcodeProgress !== 100
+                            )
                         );
 
                     const avgProgress = (() => {

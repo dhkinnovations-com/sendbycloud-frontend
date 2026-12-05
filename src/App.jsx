@@ -19,9 +19,6 @@ import BlogRouteSeo from './features/info/pages/blog/BlogRouteSeo';
 import FeedbackFloatingButton from './shared/components/FeedbackFloatingButton';
 import FunnelTracker from './shared/components/FunnelTracker';
 import RouteReferrerPolicy from './shared/components/RouteReferrerPolicy';
-
-// Home stays eager: `/` is prerendered and must paint immediately. Lazy Home +
-// Suspense fallback={null} produced a blank dark viewport on first mobile visit.
 import Home from './features/home/pages/home';
 const PrivacyBanner = lazy(() => import('./shared/components/PrivacyBanner'));
 const Login = lazy(() => import('./features/auth/pages/login'));
@@ -57,6 +54,7 @@ const AudioFileSharing = lazy(() => import('./features/info/pages/AudioFileShari
 const VideoEditors = lazy(() => import('./features/info/pages/VideoEditors'));
 const Photographers = lazy(() => import('./features/info/pages/Photographers'));
 const Agencies = lazy(() => import('./features/info/pages/Agencies'));
+const SolutionsIndex = lazy(() => import('./features/info/pages/SolutionsIndex'));
 const VideoFileSharing = lazy(() => import('./features/info/pages/VideoFileSharing'));
 const PasswordProtectedFileSharing = lazy(() => import('./features/info/pages/PasswordProtectedFileSharing'));
 const ExpireAndOneTimeDownload = lazy(() => import('./features/info/pages/ExpireAndOneTimeDownload'));
@@ -232,6 +230,7 @@ export const AppContent = () => {
           <Route path="/send-large-video-files" element={<SendLargeVideoFiles />} />
           <Route path="/file-preview" element={<FilePreview />} />
           <Route path="/audio-file-sharing" element={<AudioFileSharing />} />
+          <Route path="/solutions" element={<SolutionsIndex />} />
           <Route path="/file-sharing-for-video-editors" element={<VideoEditors />} />
           <Route path="/file-sharing-for-photographers" element={<Photographers />} />
           <Route path="/file-sharing-for-agencies" element={<Agencies />} />

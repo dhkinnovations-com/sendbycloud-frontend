@@ -93,6 +93,12 @@ const Agencies = () => {
               {
                 "@type": "ListItem",
                 "position": 2,
+                "name": "Solutions",
+                "item": "https://www.sendbycloud.com/solutions"
+              },
+              {
+                "@type": "ListItem",
+                "position": 3,
                 "name": "Agencies",
                 "item": "https://www.sendbycloud.com/file-sharing-for-agencies"
               }

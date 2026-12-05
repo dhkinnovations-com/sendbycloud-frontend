@@ -12,7 +12,8 @@ import {
   markManagedHeadTags,
 } from './scripts/prerenderHtmlUtils.js';
 
-/** Wait for lazy() routes to resolve so prerendered HTML is complete. */
+
+
 async function renderToHtml(element) {
   const stream = await renderToReadableStream(element, {
     onError(error) {
@@ -84,6 +85,7 @@ const routes = [
   { path: '/send-large-video-files', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   { path: '/file-preview', expectations: { footer: 1, h1: 1, canonical: 1, faqPage: 1, clientRenderFallback: 0 } },
   { path: '/audio-file-sharing', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
+  { path: '/solutions', expectations: { footer: 1, h1: 1, title: 1, canonical: 1, description: 1, clientRenderFallback: 0 } },
   { path: '/file-sharing-for-video-editors', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   { path: '/file-sharing-for-photographers', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
   { path: '/file-sharing-for-agencies', expectations: { footer: 1, h1: 1, clientRenderFallback: 0 } },
