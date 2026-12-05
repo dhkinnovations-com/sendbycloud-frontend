@@ -3,6 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { DownloadCloud } from 'lucide-react';
 import { useSelector } from 'react-redux';
 
+const transferTypeTitle = (type) => {
+    if (type === 'folders') return 'Folders';
+    if (type === 'video') return 'Video';
+    return 'Files';
+};
+
 const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storage, isOverLimit }) => {
     const { token } = useSelector((state) => state.auth);
     const isLoggedIn = !!token;
@@ -16,7 +22,7 @@ const TransferHeader = ({ transferType, hasFiles, totalSize, formatBytes, storag
                 <div className="bg-blue-50 dark:bg-blue-900/30 p-1 rounded-lg text-[#2e3d8e] dark:text-blue-400">
                     <DownloadCloud className="w-3 h-3" />
                 </div>
-                Transfer {transferType === 'video' ? 'videos' : transferType}
+                Transfer {transferTypeTitle(transferType)}
             </h2>
             <AnimatePresence>
                 {hasFiles && (

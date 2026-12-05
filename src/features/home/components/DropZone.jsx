@@ -73,6 +73,9 @@ const DropZone = ({
         { id: 'video', label: 'Video', icon: Video },
     ];
 
+    const uploadTypeTitle =
+        transferType === 'folders' ? 'Folders' : transferType === 'video' ? 'Video' : 'Files';
+
     if (hasFiles) {
         return null;
     }
@@ -313,12 +316,13 @@ const DropZone = ({
                                         </motion.div>
                                     </div>
 
-                                    <span className="text-[13px] font-bold mb-0.5 text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
-                                        Upload {transferType}
+                                    <span className="text-[13px] font-bold mb-1 text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                                        Upload {uploadTypeTitle}
                                     </span>
-                                    <span className="text-[11px] text-gray-500 dark:text-zinc-400 font-medium px-4">
-                                        Guest: up to 7 GB with 3-day availability. Registered free: 30 GB of usable account storage with 7-day availability.
-                                    </span>
+                                    <div className="text-[11px] leading-snug text-gray-500 dark:text-zinc-300 font-medium px-3 sm:px-4 max-w-[17rem] sm:max-w-[20rem] space-y-1">
+                                        <p>Guest: up to 7 GB with 3-day availability.</p>
+                                        <p>Registered free: 30 GB account storage with 7-day availability.</p>
+                                    </div>
                                 </motion.div>
                             )}
                         </div>
