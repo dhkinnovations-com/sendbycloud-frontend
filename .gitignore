@@ -24,3 +24,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Puppeteer / Chrome for Testing runtime directories (ARCH-01)
+tmp-chrome-dir/
+.puppeteer-cache*/
