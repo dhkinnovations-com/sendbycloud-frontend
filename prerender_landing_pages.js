@@ -11,6 +11,7 @@ import {
   partitionSeoTagsFromAppHtml,
   markManagedHeadTags,
 } from './scripts/prerenderHtmlUtils.js';
+import { LANDING_PAGE_PATHS } from './routeManifest.js';
 
 
 
@@ -144,6 +145,15 @@ async function prerender() {
     const { Provider } = await vite.ssrLoadModule('react-redux');
     const { store } = await vite.ssrLoadModule('./src/store/store.js');
     const { AppContent, AppProviders } = await vite.ssrLoadModule('./src/App.jsx');
+
+    // Guard: every path in this script must exist in the canonical manifest.
+    const scriptPaths = new Set(routes.map((r) => r.path));
+    const manifestPaths = new Set(LANDING_PAGE_PATHS);
+    for (const p of scriptPaths) {
+      if (!manifestPaths.has(p)) {
+        throw new Error(`Route "${p}" is in prerender_landing_pages.js but missing from routeManifest.js — add it to LANDING_PAGE_PATHS.`);
+      }
+    }
 
     for (const route of routes) {
       console.log(`Prerendering ${route.path} via SSR...`);

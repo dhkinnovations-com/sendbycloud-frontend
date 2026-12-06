@@ -1,14 +1,4 @@
-/**
- * Formats bytes to human readable string
- */
-export const formatBytes = (bytes) => {
-    const val = Number(bytes);
-    if (isNaN(val) || val <= 0) return '0 B';
-    if (val < 1024) return val + ' B';
-    if (val < 1024 * 1024) return (val / 1024).toFixed(1) + ' KB';
-    if (val < 1024 * 1024 * 1024) return (val / (1024 * 1024)).toFixed(1) + ' MB';
-    return (val / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
-};
+export { formatBytes } from './formatBytes';
 
 /**
  * Formats speed in bytes/sec to human readable string

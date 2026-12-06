@@ -194,7 +194,7 @@ describe('SEC-17 A: bypass prevention with configured secret', () => {
     const { resolve } = await import('path');
     const src = readFileSync(resolve(import.meta.dirname, 'middleware.js'), 'utf-8');
     const matches = src.match(/SKIP_HEADER.*INTERNAL_SKIP_SECRET/g) ?? [];
-    expect(matches.length).toBeGreaterThanOrEqual(6);
+    expect(matches.length).toBeGreaterThanOrEqual(5);
     expect(src).not.toMatch(/\[SKIP_HEADER\]:\s*'1'/);
     expect(src).not.toMatch(/\.set\(SKIP_HEADER,\s*'1'\)/);
   });

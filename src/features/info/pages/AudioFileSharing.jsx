@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect } from 'react';
+import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars -- used as motion.div JSX namespace
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import {
@@ -14,42 +14,12 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
+import InfoFAQItem from '../components/InfoFAQItem';
 
 // Use placeholders/existing assets as assumed
 import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
 import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
-const FAQItem = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 dark:border-white/10">
-      <button
-        onClick={() => {
-          setIsOpen(!isOpen);
-          if (!isOpen && window.plausible) window.plausible('audio_page_faq_open');
-        }}
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-        aria-expanded={isOpen}
-      >
-        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
-        <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${isOpen ? 'rotate-180' : ''
-            }`}
-        />
-      </button>
-      <motion.div
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
-        className="overflow-hidden"
-      >
-        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-          {answer}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
 
 const AudioFileSharing = () => {
   useEffect(() => {
@@ -317,24 +287,19 @@ const AudioFileSharing = () => {
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Audio Sharing FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem
-                question="Can recipients listen before downloading?"
+              <InfoFAQItem faqEventName="audio_page_faq_open" question="Can recipients listen before downloading?"
                 answer="Yes. Supported audio can be previewed from the SendByCloud delivery page before the recipient chooses whether to download."
               />
-              <FAQItem
-                question="Can I send several audio files using one link?"
+              <InfoFAQItem faqEventName="audio_page_faq_open" question="Can I send several audio files using one link?"
                 answer="Multiple files can be grouped into one delivery, subject to the applicable account and transfer rules."
               />
-              <FAQItem
-                question="Can I add artwork or documents to the same delivery?"
+              <InfoFAQItem faqEventName="audio_page_faq_open" question="Can I add artwork or documents to the same delivery?"
                 answer="Yes. Supported images, PDFs and compatible files can be included with the audio files in one delivery."
               />
-              <FAQItem
-                question="Can I password-protect the audio link?"
+              <InfoFAQItem faqEventName="audio_page_faq_open" question="Can I password-protect the audio link?"
                 answer="Selected delivery links can use password protection together with applicable expiry and download controls."
               />
-              <FAQItem
-                question="Can I see when an audio delivery is opened or downloaded?"
+              <InfoFAQItem faqEventName="audio_page_faq_open" question="Can I see when an audio delivery is opened or downloaded?"
                 answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads."
               />
             </motion.div>

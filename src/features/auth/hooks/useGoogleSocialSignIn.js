@@ -414,7 +414,7 @@ export function useGoogleSocialSignIn() {
     const consumeGoogleRedirectResult = useCallback(async () => {
         const wasPending = isGoogleRedirectPending();
         clearGoogleRedirectPending();
-        if (!wasPending) return null;
+        if (!wasPending || !auth) return null;
 
         try {
             const result = await getRedirectResult(auth);
@@ -438,7 +438,8 @@ export function useGoogleSocialSignIn() {
         disableGoogleOneTapAutoSelect();
 
         // Mobile: skip Firebase redirect (broken with auth.sendbycloud.com on Safari).
-        if (prefersGoogleRedirectAuth()) {
+        // Also fall back when Firebase credentials are absent (auth === null).
+        if (prefersGoogleRedirectAuth() || !auth) {
             return signInWithGoogleGis();
         }
 
