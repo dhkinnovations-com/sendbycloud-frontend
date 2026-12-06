@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
-  ChevronDown, MonitorPlay, Film, Briefcase, Users, PlayCircle, Eye, Settings, Send, 
+import InfoFAQItem from '../components/InfoFAQItem';
+  MonitorPlay, Film, Briefcase, Users, PlayCircle, Eye, Settings, Send, 
   Lock, Clock, Download, Activity, CheckCircle2, Layout, Image as ImageIcon, File, FileText
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
@@ -12,38 +13,6 @@ import Footer from '../../../shared/components/Footer';
 import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
 import { WEBP_936 } from '../../../shared/utils/websiteWebpAssets';
 
-const FAQItem = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 dark:border-white/10">
-      <button
-        onClick={() => { 
-          setIsOpen(!isOpen); 
-          if (!isOpen && window.plausible) window.plausible('agencies_faq_open'); 
-        }}
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-        aria-expanded={isOpen}
-      >
-        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
-        <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      <motion.div
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
-        className="overflow-hidden"
-      >
-        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-          {answer}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
 
 const Agencies = () => {
   useEffect(() => {
@@ -307,20 +276,16 @@ const Agencies = () => {
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Agency File Delivery FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem 
-                question="Can clients preview files before downloading?" 
+              <InfoFAQItem faqEventName="agencies_faq_open" question="Can clients preview files before downloading?" 
                 answer="Yes. Clients can preview supported files in the browser once their previews are ready." 
               />
-              <FAQItem 
-                question="Can I include multiple exports in one delivery?" 
+              <InfoFAQItem faqEventName="agencies_faq_open" question="Can I include multiple exports in one delivery?" 
                 answer="Yes. Multiple files can be grouped into one delivery link, subject to applicable transfer rules." 
               />
-              <FAQItem 
-                question="Can I include audio, artwork and documents?" 
+              <InfoFAQItem faqEventName="agencies_faq_open" question="Can I include audio, artwork and documents?" 
                 answer="Supported audio, images, PDFs and compatible documents can be included in the same delivery." 
               />
-              <FAQItem 
-                question="Can I track when a client views or downloads a file?" 
+              <InfoFAQItem faqEventName="agencies_faq_open" question="Can I track when a client views or downloads a file?" 
                 answer="SendByCloud provides delivery-level activity for genuine recipient views and downloads." 
               />
             </motion.div>

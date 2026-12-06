@@ -1,47 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
-  ChevronDown, Lock, Eye, CheckCircle2, Shield, Clock, FileKey, UserCheck, Activity, Send, Download
+import InfoFAQItem from '../components/InfoFAQItem';
+  Lock, Eye, CheckCircle2, Shield, Clock, FileKey, UserCheck, Activity, Send, Download
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
 
 import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
 import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
-const FAQItem = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 dark:border-white/10">
-      <button
-        onClick={() => { 
-          setIsOpen(!isOpen); 
-          if (!isOpen && window.plausible) window.plausible('password_page_faq_open'); 
-        }}
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-        aria-expanded={isOpen}
-      >
-        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
-        <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      <motion.div
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
-        className="overflow-hidden"
-      >
-        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-          {answer}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
 
 const PasswordProtectedFileSharing = () => {
   useEffect(() => {
@@ -257,20 +226,16 @@ const PasswordProtectedFileSharing = () => {
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Password Protection FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem 
-                question="Can I password-protect a delivery link?" 
+              <InfoFAQItem faqEventName="password_page_faq_open" question="Can I password-protect a delivery link?" 
                 answer="You can add a password to supported delivery links. Recipients need the correct password to access a protected delivery." 
               />
-              <FAQItem 
-                question="How does the recipient enter the password?" 
+              <InfoFAQItem faqEventName="password_page_faq_open" question="How does the recipient enter the password?" 
                 answer="They open the protected delivery link and enter the password provided by the sender to access the delivery." 
               />
-              <FAQItem 
-                question="Can I combine password protection with other controls?" 
+              <InfoFAQItem faqEventName="password_page_faq_open" question="Can I combine password protection with other controls?" 
                 answer="Yes, password protection can be used alongside expiry dates, one-time download restrictions, and view-only permissions." 
               />
-              <FAQItem 
-                question="Do recipients need an account to unlock the delivery?" 
+              <InfoFAQItem faqEventName="password_page_faq_open" question="Do recipients need an account to unlock the delivery?" 
                 answer="No, recipients only need the correct password provided by the sender. They do not need to register for a SendByCloud account to access the files." 
               />
             </motion.div>

@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
-  ChevronDown, Camera, Image as ImageIcon, Layers, Eye, Settings, Send, 
+import InfoFAQItem from '../components/InfoFAQItem';
+  Camera, Image as ImageIcon, Layers, Eye, Settings, Send, 
   Lock, Clock, Download, Activity, Briefcase, FileText, CheckCircle2, User, Users
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
@@ -12,38 +13,6 @@ import Footer from '../../../shared/components/Footer';
 import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
 import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';
 
-const FAQItem = ({ question, answer }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <div className="border-b border-slate-200 dark:border-white/10">
-      <button
-        onClick={() => { 
-          setIsOpen(!isOpen); 
-          if (!isOpen && window.plausible) window.plausible('photographers_faq_open'); 
-        }}
-        className="w-full py-6 flex items-center justify-between text-left focus:outline-none"
-        aria-expanded={isOpen}
-      >
-        <span className="text-lg font-semibold text-slate-900 dark:text-white pr-4">{question}</span>
-        <ChevronDown
-          className={`w-5 h-5 text-slate-500 dark:text-[#8b92b3] transition-transform duration-300 flex-shrink-0 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-        />
-      </button>
-      <motion.div
-        initial={false}
-        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
-        className="overflow-hidden"
-      >
-        <div className="pb-6 text-slate-600 dark:text-[#8b92b3] leading-relaxed">
-          {answer}
-        </div>
-      </motion.div>
-    </div>
-  );
-};
 
 const Photographers = () => {
   useEffect(() => {
@@ -311,20 +280,16 @@ const Photographers = () => {
               <h2 className="text-[clamp(26px,3.5vw,40px)] font-bold tracking-tight leading-[1.1]">Photography Delivery FAQs</h2>
             </motion.div>
             <motion.div variants={itemVariants} className="border-t border-slate-200 dark:border-white/10">
-              <FAQItem 
-                question="Can clients preview photos before downloading?" 
+              <InfoFAQItem faqEventName="photographers_faq_open" question="Can clients preview photos before downloading?" 
                 answer="Yes. Supported images can be viewed through the delivery page before downloading." 
               />
-              <FAQItem 
-                question="Can I send multiple photos using one link?" 
+              <InfoFAQItem faqEventName="photographers_faq_open" question="Can I send multiple photos using one link?" 
                 answer="Multiple files can be grouped into one delivery link, subject to applicable account and transfer rules." 
               />
-              <FAQItem 
-                question="Can I password-protect a photo delivery?" 
+              <InfoFAQItem faqEventName="photographers_faq_open" question="Can I password-protect a photo delivery?" 
                 answer="Selected delivery links can use password protection together with applicable expiry and download controls." 
               />
-              <FAQItem 
-                question="Can I include video and documents with the photos?" 
+              <InfoFAQItem faqEventName="photographers_faq_open" question="Can I include video and documents with the photos?" 
                 answer="Supported videos, PDFs, audio and compatible documents can be included in the same delivery." 
               />
             </motion.div>
