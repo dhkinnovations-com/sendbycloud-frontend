@@ -15,6 +15,7 @@ import {
   BLOG_ARTICLE_VS_WETRANSFER_SEO,
   BLOG_ARTICLE_VS_VIMEO_SEO,
 } from './src/features/info/pages/blog/blogMetadata.js';
+import { BLOG_PATHS } from './routeManifest.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -111,6 +112,16 @@ function assertSingleSeoTags(html, route, expectedJsonLdCount = 1) {
       console.error(`Prerender SEO check failed for ${route}: ${key} count=${count} (expected ${expected})`);
       process.exit(1);
     }
+  }
+}
+
+// Guard: every path in this script must exist in the canonical manifest.
+const scriptBlogPaths = new Set(routes.map((r) => r.path));
+const manifestBlogPaths = new Set(BLOG_PATHS);
+for (const p of scriptBlogPaths) {
+  if (!manifestBlogPaths.has(p)) {
+    console.error(`Route "${p}" is in prerender.js but missing from routeManifest.js BLOG_PATHS — add it.`);
+    process.exit(1);
   }
 }
 
