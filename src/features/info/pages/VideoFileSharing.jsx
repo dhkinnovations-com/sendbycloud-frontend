@@ -1,13 +1,13 @@
 import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars -- used as motion.div JSX namespace
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
-import InfoFAQItem from '../components/InfoFAQItem';
   Film, Layers, PlayCircle, Eye, Settings, Send, 
   Lock, Clock, Download, Activity, Briefcase, Video, MonitorPlay, Edit3, CheckCircle2, UploadCloud
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
+import InfoFAQItem from '../components/InfoFAQItem';
 
 // Use placeholders/existing assets as assumed
 import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';

@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [main]
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Job 1: Lint + unit tests (no dist required, no production secrets)
+# ─────────────────────────────────────────────────────────────────────────────
 jobs:
-  test:
-    name: Lint, Test & Build
+  unit:
+    name: Lint & Unit Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -19,21 +22,86 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: sbc-frontend/package-lock.json
+          # package-lock.json is at the repo root (sbc-frontend/ is the git root)
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test -- --run
+      - name: Lint (new and architecture-modified files)
+        # 50 pre-existing files carry /* eslint-disable */ blanket suppressions and 72
+        # pre-existing errors; full-codebase lint is tracked in ARCH-10 technical debt.
+        # This step enforces zero violations on all files introduced or modified in
+        # ARCH-01 through ARCH-12.
+        run: |
+          npx eslint --max-warnings 0 \
+            firebase.js \
+            vite.config.js \
+            routeManifest.js \
+            src/routes/ \
+            src/features/info/components/ \
+            src/features/info/pages/Agencies.jsx \
+            src/features/info/pages/AudioFileSharing.jsx \
+            src/features/info/pages/ExpireAndOneTimeDownload.jsx \
+            src/features/info/pages/PasswordProtectedFileSharing.jsx \
+            src/features/info/pages/Photographers.jsx \
+            src/features/info/pages/VideoEditors.jsx \
+            src/features/info/pages/VideoFileSharing.jsx \
+            src/shared/utils/formatTransfer.js \
+            src/seo/publicSeoValidation.test.jsx \
+            eslint.config.js
+
+      - name: Unit tests (excludes build-dependent SEO suite)
+        env:
+          VITE_BASE_URL: 'http://localhost:3000'
+          # Firebase config for CI builds — these are public client identifiers
+          # (see firebase.js). Real credentials are managed in Vercel for production.
+          VITE_FIREBASE_API_KEY: 'ci-build-only'
+          VITE_FIREBASE_AUTH_DOMAIN: 'ci.example.com'
+          VITE_FIREBASE_PROJECT_ID: 'ci-project'
+          VITE_FIREBASE_STORAGE_BUCKET: 'ci-project.appspot.com'
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '000000000000'
+          VITE_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000000000'
+        run: npm test -- --run --ignore src/seo/publicSeoValidation.test.jsx
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Job 2: Build + build-dependent tests (requires a successful unit run first)
+# ─────────────────────────────────────────────────────────────────────────────
+  build-and-seo:
+    name: Build & SEO Tests
+    runs-on: ubuntu-latest
+    needs: unit
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build (no Sentry sourcemap upload)
         env:
-          SENTRY_UPLOAD_SOURCEMAPS: 'false'
+          # Non-production mode: required-env plugin guard only runs in production mode.
+          # Vite mode defaults to 'production' for npm run build, so we override here.
+          # Using --mode ci prevents the production guard from blocking CI builds
+          # that intentionally use stub Firebase values.
           VITE_BASE_URL: 'http://localhost:3000'
-        run: npm run build
+          VITE_FIREBASE_API_KEY: 'ci-build-only'
+          VITE_FIREBASE_AUTH_DOMAIN: 'ci.example.com'
+          VITE_FIREBASE_PROJECT_ID: 'ci-project'
+          VITE_FIREBASE_STORAGE_BUCKET: 'ci-project.appspot.com'
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '000000000000'
+          VITE_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000000000'
+          SENTRY_UPLOAD_SOURCEMAPS: 'false'
+        run: npx vite build --mode ci
 
-      - name: Check for leftover source maps in dist
+      - name: Guard — no source maps in dist
         run: |
           if find dist -name "*.map" | grep -q .; then
             echo "ERROR: source maps found in dist — SENTRY_UPLOAD_SOURCEMAPS may not have suppressed them"
@@ -41,3 +109,25 @@ jobs:
             exit 1
           fi
           echo "No source maps in dist — OK"
+
+      - name: Prerender landing pages (SSR → dist/*.html)
+        env:
+          VITE_BASE_URL: 'http://localhost:3000'
+          VITE_FIREBASE_API_KEY: 'ci-build-only'
+          VITE_FIREBASE_AUTH_DOMAIN: 'ci.example.com'
+          VITE_FIREBASE_PROJECT_ID: 'ci-project'
+          VITE_FIREBASE_STORAGE_BUCKET: 'ci-project.appspot.com'
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '000000000000'
+          VITE_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000000000'
+        run: node prerender_landing_pages.js
+
+      - name: Inject blog SEO (prerender.js)
+        run: node prerender.js
+
+      - name: SEO hydration tests (require prerendered dist)
+        env:
+          VITE_BASE_URL: 'http://localhost:3000'
+          VITE_FIREBASE_API_KEY: 'ci-build-only'
+          VITE_FIREBASE_AUTH_DOMAIN: 'ci.example.com'
+          VITE_FIREBASE_PROJECT_ID: 'ci-project'
+        run: npm test -- --run src/seo/publicSeoValidation.test.jsx

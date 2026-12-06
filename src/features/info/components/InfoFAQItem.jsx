@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars -- used as motion.div JSX namespace
 import { ChevronDown } from 'lucide-react';
 
 const InfoFAQItem = ({ question, answer, faqEventName }) => {

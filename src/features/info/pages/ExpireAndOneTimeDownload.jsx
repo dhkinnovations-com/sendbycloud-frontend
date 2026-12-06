@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'framer-motion'; // eslint-disable-line no-unused-vars -- used as motion.div JSX namespace
 import PrerenderAwareHelmet from '../../../shared/components/PrerenderAwareHelmet';
 import { Link } from 'react-router-dom';
 import { 
-import InfoFAQItem from '../components/InfoFAQItem';
   CheckCircle2, Clock, Download, Activity, AlertCircle, Calendar, Link as LinkIcon
 } from 'lucide-react';
 import Footer from '../../../shared/components/Footer';
+import InfoFAQItem from '../components/InfoFAQItem';
 
 import ResponsiveThemedImage from '../../../shared/components/ResponsiveThemedImage';
 import { WEBP_936, WEBP_1536 } from '../../../shared/utils/websiteWebpAssets';

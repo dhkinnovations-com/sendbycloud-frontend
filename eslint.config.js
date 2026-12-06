@@ -33,12 +33,14 @@ export default defineConfig([
       'no-console': ['warn', { allow: ['error', 'warn'] }],
     },
   },
-  // Test files: add vitest globals so describe/test/expect aren't flagged
+  // Test files: add vitest globals and Node.js globals (vitest runs in Node,
+  // so test files may use `global`, `process`, `__dirname`, etc.)
   {
     files: ['**/*.test.{js,jsx}', '**/*.spec.{js,jsx}', '**/__tests__/**/*.{js,jsx}'],
     languageOptions: {
       globals: {
         ...globals.browser,
+        ...globals.node,
         describe: 'readonly',
         test: 'readonly',
         it: 'readonly',

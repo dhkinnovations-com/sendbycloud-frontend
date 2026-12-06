@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
 import { waitFor } from '@testing-library/dom';
 import { JSDOM } from 'jsdom';
 import { StrictMode } from 'react';
@@ -79,7 +80,13 @@ function countInDocument(doc, key) {
   }[key];
 }
 
-describe.sequential('public SEO hydration', () => {
+// These tests read prerendered HTML from dist/. They are intentionally skipped
+// when dist/ does not exist (clean checkout, unit-only CI runs). Run the build
+// first (npm run build && node prerender_landing_pages.js && node prerender.js)
+// to enable them.
+const distExists = existsSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist'));
+
+describe.skipIf(!distExists).sequential('public SEO hydration', () => {
   /** @type {import('jsdom').JSDOM | null} */
   let activeDom = null;
   /** @type {import('react-dom/client').Root | null} */
