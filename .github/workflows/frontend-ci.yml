@@ -1,0 +1,43 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main, arch-*]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Lint, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: sbc-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test -- --run
+
+      - name: Build (no Sentry sourcemap upload)
+        env:
+          SENTRY_UPLOAD_SOURCEMAPS: 'false'
+          VITE_BASE_URL: 'http://localhost:3000'
+        run: npm run build
+
+      - name: Check for leftover source maps in dist
+        run: |
+          if find dist -name "*.map" | grep -q .; then
+            echo "ERROR: source maps found in dist — SENTRY_UPLOAD_SOURCEMAPS may not have suppressed them"
+            find dist -name "*.map"
+            exit 1
+          fi
+          echo "No source maps in dist — OK"
