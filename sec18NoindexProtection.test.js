@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 import { SKIP_HEADER } from './markdownNegotiation.js';
 import { isNoindexPath, isTransferSlug, STATIC_SLUGS } from './robotsPolicy.js';
@@ -267,7 +267,9 @@ describe('SEC-18 C: configuration source assertions', () => {
 
   // C-2: admin vercel.json has global X-Robots-Tag
   it('admin vercel.json has X-Robots-Tag: noindex, nofollow on /(.*)', () => {
-    const raw = readFileSync(resolve(FRONTEND_ROOT, '../sbc-admin/vercel.json'), 'utf-8');
+    const adminVercel = resolve(FRONTEND_ROOT, '../sbc-admin/vercel.json');
+    if (!existsSync(adminVercel)) return; // sbc-admin not checked out in standalone CI
+    const raw = readFileSync(adminVercel, 'utf-8');
     const json = JSON.parse(raw);
     const globalRule = json.headers.find(h => h.source === '/(.*)');
     expect(globalRule).toBeTruthy();
@@ -278,7 +280,9 @@ describe('SEC-18 C: configuration source assertions', () => {
 
   // C-3: admin index.html has noindex meta
   it('admin index.html contains <meta name="robots" content="noindex, nofollow">', () => {
-    const src = readFileSync(resolve(FRONTEND_ROOT, '../sbc-admin/index.html'), 'utf-8');
+    const adminIndex = resolve(FRONTEND_ROOT, '../sbc-admin/index.html');
+    if (!existsSync(adminIndex)) return; // sbc-admin not checked out in standalone CI
+    const src = readFileSync(adminIndex, 'utf-8');
     expect(src).toMatch(/meta\s+name="robots"\s+content="noindex, nofollow"/i);
   });
 
