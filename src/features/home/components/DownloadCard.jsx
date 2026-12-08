@@ -157,7 +157,7 @@ const DownloadCard = ({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="flex flex-col h-full bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-hidden flex-1 text-center pb-6"
+            className="flex flex-col bg-white dark:bg-[#15171e] rounded-[inherit] relative overflow-x-hidden flex-1 text-center pb-6"
         >
             <SbcIconButton
                 dismiss

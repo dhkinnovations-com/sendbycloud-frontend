@@ -1,5 +1,12 @@
-// export const BASE_URL =  "http://localhost:3000";
-export const BASE_URL = "https://transfer.sendbycloud.com"
+const _baseUrl = typeof import.meta.env.VITE_BASE_URL === 'string'
+  ? import.meta.env.VITE_BASE_URL.trim()
+  : '';
+if (!_baseUrl) {
+  throw new Error(
+    '[SBC] VITE_BASE_URL is not set. Create sbc-frontend/.env.local with VITE_BASE_URL=http://localhost:3000 for development.'
+  );
+}
+export const BASE_URL = _baseUrl;
 
 
 export const auth_url = "/api/user";

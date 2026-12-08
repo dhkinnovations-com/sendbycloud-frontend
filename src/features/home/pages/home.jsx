@@ -952,7 +952,8 @@ const Home = () => {
         };
     }, [handleFiles, resetDragState]);
 
-    const transferCardClassName = `w-full relative bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 max-h-[calc(100svh-140px)] sm:max-h-[560px] overflow-y-auto overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] sm:rounded-l-[24px] sm:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[420px]' : ''}`;
+    const isDownloadView = !!(transferId && !isUploading);
+    const transferCardClassName = `w-full relative bg-white dark:bg-[#12141a]/95 dark:backdrop-blur-xl shadow-2xl flex flex-col transition-all duration-500 ${isDownloadView ? 'lg:max-h-[560px]' : 'max-h-[calc(100svh-140px)] lg:max-h-[560px]'} ${isDownloadView ? 'overflow-visible lg:overflow-y-auto' : 'overflow-y-auto'} overflow-x-hidden border border-gray-100 dark:border-white/5 ${isSettingsOpen ? 'rounded-[24px] lg:rounded-l-[24px] lg:rounded-r-none' : 'rounded-[24px]'} ${(!hasAgreed && !generatedLink && !isEmailSuccess && !isBackgroundImportSuccess && !transferId && !isOTPModalOpen && !isUploading) ? 'min-h-[340px] lg:min-h-[420px]' : ''}`;
 
     const showTermsOverlay =
         !hasAgreed &&
@@ -1027,7 +1028,7 @@ const Home = () => {
                         </div>
                     )}
 
-                    <main className="relative min-h-[100dvh] z-10 flex items-center justify-center sm:justify-start px-4 sm:pl-10 md:pl-16 lg:pl-20 md:pr-8 pointer-events-none py-8 md:py-0">
+                    <main className="relative min-h-[100dvh] z-10 flex items-center justify-center lg:justify-start px-4 lg:pl-20 lg:pr-8 pointer-events-none py-8 lg:py-0">
                         <div
                             className={`w-full relative z-20 pointer-events-auto ${hasAgreed && (generatedLink || isEmailSuccess || isBackgroundImportSuccess) ? 'max-w-[280px]' : 'max-w-[315px] sm:max-w-[325px]'}`}
                         >
