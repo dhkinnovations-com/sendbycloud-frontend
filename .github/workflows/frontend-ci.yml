@@ -62,7 +62,7 @@ jobs:
           VITE_FIREBASE_STORAGE_BUCKET: 'ci-project.appspot.com'
           VITE_FIREBASE_MESSAGING_SENDER_ID: '000000000000'
           VITE_FIREBASE_APP_ID: '1:000000000000:web:0000000000000000000000'
-        run: npm test -- --run --ignore src/seo/publicSeoValidation.test.jsx
+        run: npm test -- --run --exclude src/seo/publicSeoValidation.test.jsx
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Job 2: Build + build-dependent tests (requires a successful unit run first)
