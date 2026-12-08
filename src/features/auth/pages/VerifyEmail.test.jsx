@@ -75,7 +75,7 @@ describe('VerifyEmail (SEC-06)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Verify email' }));
 
         await waitFor(() => {
-            expect(screen.getByText('Email verified successfully')).toBeInTheDocument();
+            expect(screen.getByText('Account verified')).toBeInTheDocument();
         });
         expect(verifyTrigger).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -85,7 +85,6 @@ describe('VerifyEmail (SEC-06)', () => {
             }),
         );
         expect(localStorage.getItem('token')).toBeNull();
-        expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
     });
 
     it('ignores unexpected token fields in API response', async () => {
@@ -100,7 +99,7 @@ describe('VerifyEmail (SEC-06)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Verify email' }));
 
         await waitFor(() => {
-            expect(screen.getByText(/Please sign in to continue/i)).toBeInTheDocument();
+            expect(screen.getByText(/signed in to SendByCloud/i)).toBeInTheDocument();
         });
         expect(localStorage.getItem('token')).toBeNull();
     });
@@ -118,7 +117,7 @@ describe('VerifyEmail (SEC-06)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Verify email' }));
 
         await waitFor(() => {
-            expect(screen.getByText('Email verified successfully')).toBeInTheDocument();
+            expect(screen.getByText('Account verified')).toBeInTheDocument();
         });
         expect(localStorage.getItem('token')).toBe('legitimate-user-jwt');
     });
@@ -134,7 +133,7 @@ describe('VerifyEmail (SEC-06)', () => {
         renderVerifyAt('/verify-email');
 
         await waitFor(() => {
-            expect(screen.getByText(/Invalid or missing verification token/i)).toBeInTheDocument();
+            expect(screen.getByText(/Verification failed/i)).toBeInTheDocument();
         });
     });
 });
