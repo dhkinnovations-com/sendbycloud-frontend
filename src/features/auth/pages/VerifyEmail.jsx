@@ -395,4 +395,3 @@ const VerifyEmail = () => {
 };
 
 export default VerifyEmail;
-export { stripVerificationTokenFromUrl };
