@@ -188,6 +188,22 @@ const homeApi = baseApi.injectEndpoints({
                 method: "DELETE",
             }),
         }),
+        reserveUploadStorage: builder.mutation({
+            query: (body) => ({
+                url: `${home_url}/reserve-upload`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
+        releaseUploadStorage: builder.mutation({
+            query: (body) => ({
+                url: `${home_url}/release-upload`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["User"],
+        }),
     }),
 });
 
@@ -207,6 +223,8 @@ export const {
     useImportFromLinkMutation,
     useLazyGetImportJobStatusQuery,
     useCancelImportJobMutation,
+    useReserveUploadStorageMutation,
+    useReleaseUploadStorageMutation,
 } = homeApi;
 
 export { homeApi };

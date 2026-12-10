@@ -12,7 +12,9 @@ import {
     useFinalizeTransferMutation,
     useSpeedTestMutation,
     useAbortMultipartMutation,
-    useImportFromLinkMutation
+    useImportFromLinkMutation,
+    useReserveUploadStorageMutation,
+    useReleaseUploadStorageMutation,
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
 import { baseApi } from '../../../app/baseApi';
@@ -64,8 +66,11 @@ export const useFileTransfer = ({
     const [speedTest] = useSpeedTestMutation();
     const [abortMultipart] = useAbortMultipartMutation();
     const [importFromLink] = useImportFromLinkMutation();
+    const [reserveUploadStorage] = useReserveUploadStorageMutation();
+    const [releaseUploadStorage] = useReleaseUploadStorageMutation();
 
     const uploadAbortRef = useRef(false);
+    const reservedTransferIdRef = useRef(null);
     const activeXhrsRef = useRef(new Set());
     const activeMultipartSessionsRef = useRef([]);
     const progressMilestonesRef = useRef(new Set());
@@ -482,6 +487,18 @@ export const useFileTransfer = ({
         lastUpdateRef.current = 0;
     };
 
+    const releaseActiveUploadReservation = useCallback(async () => {
+        const transferId = reservedTransferIdRef.current;
+        if (!transferId || isGuest) return;
+        try {
+            await releaseUploadStorage({ transferId, reason: 'cancelled' }).unwrap();
+        } catch (e) {
+            console.warn('[UPLOAD] release reservation failed:', e);
+        } finally {
+            reservedTransferIdRef.current = null;
+        }
+    }, [isGuest, releaseUploadStorage]);
+
     const cancelUpload = useCallback(async () => {
         uploadAbortRef.current = true;
         trackFunnelEvent(FUNNEL_EVENTS.UPLOAD_CANCELLED, {
@@ -496,9 +513,17 @@ export const useFileTransfer = ({
         }
         activeXhrsRef.current = new Set();
         const serverErrors = await serverAbortInFlightSessions();
+        await releaseActiveUploadReservation();
+        if (refetchStorage) {
+            try {
+                refetchStorage();
+            } catch {
+                /* ignore */
+            }
+        }
         resetUploadingUi();
         return { serverCleanupOk: serverErrors.length === 0, serverErrors };
-    }, [serverAbortInFlightSessions, senderEmail]);
+    }, [serverAbortInFlightSessions, senderEmail, releaseActiveUploadReservation, refetchStorage]);
 
     const handleTransfer = async () => {
         if (!uploadedFiles.length) return alert('Please add files first');
@@ -698,10 +723,36 @@ export const useFileTransfer = ({
             if (guestTransferSessionRef?.current) {
                 guestTransferSessionRef.current.transferId = txId;
             }
+
+            if (!isGuest && localFiles.length > 0 && totalBytes > 0) {
+                const manifest = localFiles.map((f) => ({
+                    name: f.webkitRelativePath || f.name,
+                    size: f.size || 0,
+                }));
+                try {
+                    await reserveUploadStorage({
+                        transferId: txId,
+                        totalSize: totalBytes,
+                        files: manifest,
+                    }).unwrap();
+                    reservedTransferIdRef.current = txId;
+                    if (refetchStorage) refetchStorage();
+                } catch (reserveErr) {
+                    const reserveMsg =
+                        reserveErr?.data?.msg ||
+                        reserveErr?.data?.message ||
+                        'Insufficient storage for this transfer.';
+                    alert(reserveMsg);
+                    setIsUploading(false);
+                    return;
+                }
+            }
+
             await measureUploadSpeed();
 
             if (isUploadCancelled()) {
                 await serverAbortInFlightSessions();
+                await releaseActiveUploadReservation();
                 return;
             }
 
@@ -908,7 +959,7 @@ export const useFileTransfer = ({
             // Refresh uploads and videos lists immediately
             dispatch(baseApi.util.invalidateTags(['Uploads', 'Videos']));
 
-            // Refresh storage details
+            reservedTransferIdRef.current = null;
             try {
                 if (refetchStorage) refetchStorage();
             } catch (e) {
@@ -919,6 +970,7 @@ export const useFileTransfer = ({
             if (isUploadCancelled() || err?.message === 'UPLOAD_CANCELLED') {
                 return;
             }
+            await releaseActiveUploadReservation();
             console.error('Transfer error:', err);
             const rawMessage =
                 err?.data?.message ||
