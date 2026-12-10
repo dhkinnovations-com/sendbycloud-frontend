@@ -240,7 +240,8 @@ const Home = () => {
         cancelUpload,
         ensureGuestTransferId,
         setGuestTransferGrant,
-        storage
+        storage,
+        totalSelectedBytes,
     } = useUpload();
 
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -350,7 +351,7 @@ const Home = () => {
         return `${BASE_URL}/api/download/download-zip/${shortId}`;
     }, []);
 
-    const totalSize = uploadedFiles.reduce((acc, file) => {
+    const totalSize = totalSelectedBytes ?? uploadedFiles.reduce((acc, file) => {
         return acc + (file._isFolder ? file.files.reduce((sum, f) => sum + f.size, 0) : (file.size || 0));
     }, 0);
 
@@ -374,6 +375,14 @@ const Home = () => {
 
     const dispatch = useDispatch();
     const isAuthenticated = useSelector(selectIsAuthenticated);
+
+    const guestExpiryBlocked = !isAuthenticated && expiresIn === '7';
+    const storageBlocksSend =
+        !storage?.canSend?.(guestExpiryBlocked) ||
+        storage?.isLoading ||
+        storage?.isError ||
+        storage?.exceedsStorage;
+
     const [isOTPModalOpen, setIsOTPModalOpen] = useState(false);
     const [otpSending, setOtpSending] = useState(false);
     const [otpVerifying, setOtpVerifying] = useState(false);
@@ -1181,7 +1190,7 @@ const Home = () => {
                                                     totalSize={totalSize}
                                                     formatBytes={formatBytes}
                                                     storage={storage}
-                                                    isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
+                                                    isOverLimit={!!storage?.exceedsStorage}
                                                 />
 
                                                 <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide py-1.5">
@@ -1225,7 +1234,7 @@ const Home = () => {
                                                             addMenuOpen={addMenuOpen}
                                                             setAddMenuOpen={setAddMenuOpen}
                                                             addMenuRef={addMenuRef}
-                                                            isOverLimit={totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024))}
+                                                            isOverLimit={!!storage?.exceedsStorage}
                                                             openGoogleDrivePicker={openGoogleDrivePicker}
                                                             googleDriveConnected={googleDriveConnected}
                                                         />
@@ -1309,9 +1318,15 @@ const Home = () => {
 
                                                 {selectedMethod !== null && (
                                                     <>
-                                                        {totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)) && (
-                                                            <div className="text-[11px] font-bold text-red-500 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-xl mt-2 border border-red-100 dark:border-red-900/50 text-center">
-                                                                Not enough storage available for this transfer.
+                                                        {(storage?.insufficientMessage || storage?.exceedsStorage) && (
+                                                            <div className={`text-[11px] font-bold px-3 py-2 rounded-xl mt-2 border text-center ${
+                                                                storage?.exceedsStorage
+                                                                    ? 'text-red-500 bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/50'
+                                                                    : 'text-amber-700 bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-900/40'
+                                                            }`}>
+                                                                {storage?.exceedsStorage
+                                                                    ? (storage?.insufficientMessage || 'Not enough storage available for this transfer.')
+                                                                    : storage?.insufficientMessage}
                                                             </div>
                                                         )}
                                                         <TransferAction
@@ -1320,7 +1335,7 @@ const Home = () => {
                                                             onTransfer={startTransferProcess}
                                                             onSettingsOpen={() => setIsSettingsOpen(!isSettingsOpen)}
                                                             isSettingsOpen={isSettingsOpen}
-                                                            isDisabled={!hasFiles || (!isAuthenticated && expiresIn === '7') || (totalSize > (storage?.remaining ?? (isAuthenticated ? 30 * 1024 * 1024 * 1024 : 7 * 1024 * 1024 * 1024)))}
+                                                            isDisabled={!hasFiles || storageBlocksSend}
                                                         />
                                                     </>
                                                 )}

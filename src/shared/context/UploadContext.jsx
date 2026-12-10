@@ -4,7 +4,8 @@ import {
     useState,
     useEffect,
     useCallback,
-    useRef
+    useRef,
+    useMemo,
 } from 'react';
 import { useSelector } from 'react-redux';
 import { selectCurrentUser } from '../../store/authSlice';
@@ -19,6 +20,12 @@ import {
     parseStorageLabelToBytes,
     GUEST_TRANSFER_LIMIT_BYTES,
 } from '../utils/storageLimits';
+import {
+    sumSelectedUploadBytes,
+    resolveAccountStorageFromApi,
+    isSelectionOverQuota,
+    canSendTransfer,
+} from '../utils/uploadStorageValidation';
 import { trackFunnelEvent, FUNNEL_EVENTS } from '../utils/funnelAnalytics';
 import { generateTransferId } from '../utils/generateTransferId';
 import {
@@ -47,8 +54,14 @@ export const UploadProvider = ({ children }) => {
     const isEmailPersisted = !!user?.email;
 
     // Dynamic Storage Logic
-    const { data: storageData, refetch: refetchStorage } = useUserStorageQuery(undefined, {
-        skip: !user
+    const {
+        data: storageData,
+        refetch: refetchStorage,
+        isLoading: isStorageLoading,
+        isFetching: isStorageFetching,
+        isError: isStorageError,
+    } = useUserStorageQuery(undefined, {
+        skip: !user,
     });
 
     const { data: globalSettings } = useSettingsApiQuery();
@@ -57,14 +70,48 @@ export const UploadProvider = ({ children }) => {
     const guestTransferLimitBytes =
         getGuestTransferLimitBytes(globalSettings?.settings?.guestStorage) ?? GUEST_TRANSFER_LIMIT_BYTES;
 
-    const totalAssignedBytes = isGuest
-        ? guestTransferLimitBytes
-        : (parseStorageLabelToBytes(
-            storageData?.userStorage || globalSettings?.settings?.storage || '30GB',
-            30
-        ) ?? GUEST_TRANSFER_LIMIT_BYTES);
-    const usedBytes = isGuest ? 0 : (storageData?.storage || 0);
-    const remainingBytes = Math.max(0, totalAssignedBytes - usedBytes);
+    const fallbackLimitBytes = parseStorageLabelToBytes(
+        storageData?.userStorage || globalSettings?.settings?.storage || null,
+        30
+    );
+
+    const accountStorage = useMemo(() => {
+        if (isGuest) {
+            return {
+                limitBytes: guestTransferLimitBytes,
+                usedBytes: 0,
+                reservedBytes: 0,
+                remainingBytes: guestTransferLimitBytes,
+            };
+        }
+        return resolveAccountStorageFromApi(storageData, fallbackLimitBytes);
+    }, [isGuest, storageData, fallbackLimitBytes, guestTransferLimitBytes]);
+
+    const {
+        limitBytes: totalAssignedBytes,
+        usedBytes,
+        reservedBytes,
+        remainingBytes,
+    } = accountStorage;
+
+    const isStorageReady =
+        isGuest ||
+        (Boolean(storageData) && !isStorageLoading && !isStorageError);
+
+    const totalSelectedBytes = useMemo(
+        () => sumSelectedUploadBytes(uploadedFiles),
+        [uploadedFiles]
+    );
+
+    const exceedsStorage = isGuest
+        ? isSelectionOverQuota(totalSelectedBytes, guestTransferLimitBytes)
+        : isStorageReady && isSelectionOverQuota(totalSelectedBytes, remainingBytes);
+
+    useEffect(() => {
+        if (user && uploadedFiles.length > 0) {
+            refetchStorage();
+        }
+    }, [uploadedFiles, user, refetchStorage]);
 
     /** Synced by BackgroundBlobs from the hero layer actually shown — read at finalize so /send matches that URL. */
     const transferBackgroundForSendRef = useRef({
@@ -216,7 +263,7 @@ export const UploadProvider = ({ children }) => {
         return base.startsWith('._') || IGNORED_FILENAMES.has(base) || base.startsWith('.') && base.length <= 2;
     };
 
-    const handleFiles = (files) => {
+    const handleFiles = async (files) => {
         const newFiles = Array.from(files).filter(f => !isSystemFile(f)); // strip OS junk files
         const folderMap = {};
         const standaloneFiles = [];
@@ -325,17 +372,38 @@ export const UploadProvider = ({ children }) => {
             alert(`Limit exceeded! For multiple files, the total upload size cannot exceed 10 GB. Current total: ${formatBytes(totalSize)}.`);
             return { duplicatesSkipped };
         }
-        
-        if (totalSize > remainingBytes) {
+
+        let quotaRemaining = isGuest ? guestTransferLimitBytes : remainingBytes;
+        if (!isGuest && user) {
+            if (isStorageLoading || (isStorageFetching && !storageData)) {
+                alert('Loading your storage details. Please try again in a moment.');
+                return { duplicatesSkipped };
+            }
+            try {
+                const refreshed = await refetchStorage();
+                const fresh = resolveAccountStorageFromApi(
+                    refreshed?.data,
+                    fallbackLimitBytes
+                );
+                quotaRemaining = fresh.remainingBytes;
+            } catch {
+                /* use cached quotaRemaining */
+            }
+        }
+
+        if (isSelectionOverQuota(totalSize, quotaRemaining)) {
             alert(
                 isGuest
-                    ? `Limit exceeded! Guest uploads are capped at ${formatBytes(totalAssignedBytes)} per transfer. Current total: ${formatBytes(totalSize)}.`
-                    : `Insufficient storage! The total size (${formatBytes(totalSize)}) exceeds your remaining account storage (${formatBytes(remainingBytes)}).`
+                    ? `Limit exceeded! Guest uploads are capped at ${formatBytes(guestTransferLimitBytes)} per transfer. Current total: ${formatBytes(totalSize)}.`
+                    : `Insufficient storage! The total size (${formatBytes(totalSize)}) exceeds your available account storage (${formatBytes(quotaRemaining ?? 0)}).`
             );
             return { duplicatesSkipped };
         }
 
         setUploadedFiles(tempResult);
+        if (!isGuest && user) {
+            refetchStorage();
+        }
 
         const addedCount = folderEntries.reduce((n, f) => n + (f.fileCount || 0), 0) + standaloneFiles.length;
         trackFunnelEvent(FUNNEL_EVENTS.FILES_SELECTED, {
@@ -378,7 +446,60 @@ export const UploadProvider = ({ children }) => {
                 return next;
             }
         });
+        if (!isGuest && user) {
+            refetchStorage();
+        }
     };
+
+    const storageQuotaState = useMemo(
+        () => ({
+            total: totalAssignedBytes,
+            used: usedBytes,
+            reserved: reservedBytes,
+            remaining: remainingBytes,
+            selected: totalSelectedBytes,
+            isLoading: !isGuest && (isStorageLoading || (isStorageFetching && !storageData)),
+            isReady: isStorageReady,
+            isError: isStorageError,
+            exceedsStorage,
+            insufficientMessage:
+                exceedsStorage && isStorageReady
+                    ? `Not enough storage. Selected ${formatBytes(totalSelectedBytes)} exceeds available ${formatBytes(remainingBytes ?? 0)}.`
+                    : isStorageError
+                      ? 'Could not load storage details. Send is disabled until storage loads.'
+                      : !isGuest && !isStorageReady
+                        ? 'Loading storage details…'
+                        : null,
+            canSend: (guestExpiryBlocked) =>
+                canSendTransfer({
+                    hasFiles: uploadedFiles.length > 0,
+                    isGuest,
+                    isStorageReady,
+                    isStorageError,
+                    selectedBytes: totalSelectedBytes,
+                    remainingBytes,
+                    guestLimitBytes: guestTransferLimitBytes,
+                    guestExpiryBlocked,
+                }),
+            raw: storageData,
+        }),
+        [
+            totalAssignedBytes,
+            usedBytes,
+            reservedBytes,
+            remainingBytes,
+            totalSelectedBytes,
+            isGuest,
+            isStorageLoading,
+            isStorageFetching,
+            storageData,
+            isStorageReady,
+            isStorageError,
+            exceedsStorage,
+            uploadedFiles.length,
+            guestTransferLimitBytes,
+        ]
+    );
 
     return (
         <UploadContext.Provider
@@ -408,12 +529,8 @@ export const UploadProvider = ({ children }) => {
                 clearGuestTransferAuth,
                 guestTransferSessionRef,
                 hasFiles: uploadedFiles.length > 0,
-                storage: {
-                    total: totalAssignedBytes,
-                    used: usedBytes,
-                    remaining: remainingBytes,
-                    raw: storageData
-                }
+                totalSelectedBytes,
+                storage: storageQuotaState,
             }}
         >
             {children}
