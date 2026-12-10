@@ -8,7 +8,6 @@ if (!_baseUrl) {
 }
 export const BASE_URL = _baseUrl;
 
-
 export const auth_url = "/api/user";
 export const home_url = "/api/transfer";
 export const download_url = '/api/download';

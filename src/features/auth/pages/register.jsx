@@ -104,6 +104,16 @@ const Register = () => {
         const cookieConsent = getCookie('sbc_cookie_consent') || '';
         try {
             await register({ name, email, password, cookieConsent }).unwrap();
+            // Store a nonce so VerifyEmail can detect the same browser that registered
+            // and auto-trigger verification without showing the manual button.
+            try {
+                sessionStorage.setItem(
+                    'sbc_reg_intent',
+                    JSON.stringify({ email, ts: Date.now() }),
+                );
+            } catch {
+                // sessionStorage may be unavailable in some private-browsing modes
+            }
             setIsRegistrationSuccessful(true);
         } catch (err) {
             setErrorMsg(err?.data?.msg || err?.error || 'Registration failed. Please try again.');
