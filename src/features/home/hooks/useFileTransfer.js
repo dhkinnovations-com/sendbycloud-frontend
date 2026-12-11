@@ -17,6 +17,12 @@ import {
     useReleaseUploadStorageMutation,
 } from '../api/homeApi';
 import { formatBytes } from '../../../shared/utils/formatBytes';
+import {
+    buildTransferReservationManifest,
+    sumReservationManifestBytes,
+    resolveAccountStorageFromApi,
+    formatUploadStorageError,
+} from '../../../shared/utils/uploadStorageValidation';
 import { baseApi } from '../../../app/baseApi';
 import { trackFunnelEvent, FUNNEL_EVENTS } from '../../../shared/utils/funnelAnalytics';
 import { reportClientFailure } from '../../../shared/monitoring/reportFailure';
@@ -44,10 +50,12 @@ export const useFileTransfer = ({
     remainingBytes,
     isGuest,
     transferLimitBytes,
+    fallbackLimitBytes,
     refetchStorage,
     transferBackgroundForSendRef,
     guestTransferSessionRef,
     clearGuestTransferAuth,
+    setTransferFlowError,
 }) => {
     const dispatch = useDispatch();
     const [isUploading, setIsUploading] = useState(false);
@@ -522,6 +530,11 @@ export const useFileTransfer = ({
             }
         }
         resetUploadingUi();
+        try {
+            if (refetchStorage) refetchStorage();
+        } catch {
+            /* ignore */
+        }
         return { serverCleanupOk: serverErrors.length === 0, serverErrors };
     }, [serverAbortInFlightSessions, senderEmail, releaseActiveUploadReservation, refetchStorage]);
 
@@ -589,7 +602,11 @@ export const useFileTransfer = ({
             const localFiles = allFiles.filter(f => !f.isRemote && !f._isEmptyFolder);
             const remoteFiles = allFiles.filter(f => f.isRemote);
 
-            const totalBytes = allFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+            const reservationManifest = buildTransferReservationManifest(
+                localFiles,
+                remoteFiles
+            );
+            const totalBytes = sumReservationManifestBytes(reservationManifest);
             const fileCount = allFiles.length;
 
             // ✅ File count limit check
@@ -606,15 +623,37 @@ export const useFileTransfer = ({
                 return;
             }
 
-            // ✅ Storage limit (guest: 7 GB per transfer; logged-in: remaining account quota)
-            const maxTransferBytes = isGuest ? (transferLimitBytes || remainingBytes) : remainingBytes;
-            if (totalBytes > maxTransferBytes) {
-                alert(
-                    isGuest
-                        ? `Limit exceeded! Guest uploads are capped at ${formatBytes(maxTransferBytes)} per transfer. You selected ${formatBytes(totalBytes)}. Sign in for up to 30 GB.`
-                        : `Insufficient storage! You are trying to upload ${formatBytes(totalBytes)}, but only have ${formatBytes(remainingBytes)} remaining.`
-                );
+            let effectiveRemaining = isGuest
+                ? transferLimitBytes || remainingBytes
+                : remainingBytes;
+
+            if (!isGuest && refetchStorage) {
+                try {
+                    const refreshed = await refetchStorage();
+                    const fresh = resolveAccountStorageFromApi(
+                        refreshed?.data,
+                        fallbackLimitBytes
+                    );
+                    effectiveRemaining = fresh.remainingBytes;
+                } catch {
+                    /* use cached effectiveRemaining */
+                }
+            }
+
+            if (
+                effectiveRemaining != null &&
+                totalBytes > effectiveRemaining
+            ) {
+                const inlineMsg = isGuest
+                    ? `Guest uploads are capped at ${formatBytes(effectiveRemaining)} per transfer. You selected ${formatBytes(totalBytes)}.`
+                    : `Not enough storage. You selected ${formatBytes(totalBytes)} but only ${formatBytes(effectiveRemaining)} is available.`;
+                setTransferFlowError?.(inlineMsg);
                 setIsUploading(false);
+                try {
+                    if (refetchStorage) refetchStorage();
+                } catch {
+                    /* ignore */
+                }
                 return;
             }
 
@@ -725,25 +764,26 @@ export const useFileTransfer = ({
             }
 
             if (!isGuest && localFiles.length > 0 && totalBytes > 0) {
-                const manifest = localFiles.map((f) => ({
-                    name: f.webkitRelativePath || f.name,
-                    size: f.size || 0,
-                }));
                 try {
                     await reserveUploadStorage({
                         transferId: txId,
                         totalSize: totalBytes,
-                        files: manifest,
+                        files: reservationManifest,
                     }).unwrap();
                     reservedTransferIdRef.current = txId;
+                    setTransferFlowError?.(null);
                     if (refetchStorage) refetchStorage();
                 } catch (reserveErr) {
-                    const reserveMsg =
-                        reserveErr?.data?.msg ||
-                        reserveErr?.data?.message ||
-                        'Insufficient storage for this transfer.';
-                    alert(reserveMsg);
+                    const reserveMsg = formatUploadStorageError(reserveErr, {
+                        formatBytes,
+                    });
+                    setTransferFlowError?.(reserveMsg);
                     setIsUploading(false);
+                    try {
+                        if (refetchStorage) refetchStorage();
+                    } catch {
+                        /* ignore */
+                    }
                     return;
                 }
             }
@@ -847,7 +887,12 @@ export const useFileTransfer = ({
                     peaks: f.peaks || null,
                     peaksR: f.peaksR || null
                 })),
-                ...remoteFiles.map(f => ({ name: f.name, url: f.url, size: 0, isRemote: true })),
+                ...remoteFiles.map(f => ({
+                    name: f.name,
+                    url: f.url,
+                    size: f.size || 0,
+                    isRemote: true,
+                })),
                 ...allFiles.filter(f => f._isEmptyFolder).map(f => ({ name: f.name, isFolder: true, key: null, size: 0 }))
             ];
 
@@ -950,6 +995,11 @@ export const useFileTransfer = ({
                 clearGuestTransferAuth();
             }
 
+            if (guestTransferSessionRef?.current) {
+                guestTransferSessionRef.current.transferId = null;
+            }
+            setTransferFlowError?.(null);
+
             setUploadedFiles([]);
             setRecipients([]);
             setMessage('');
@@ -1003,7 +1053,16 @@ export const useFileTransfer = ({
                 /failed to fetch|network|quic|load failed/i.test(String(rawMessage))
                     ? 'Network connection failed. Please keep the app open and try again.'
                     : String(rawMessage);
-            alert('Transfer failed: ' + details);
+            setTransferFlowError?.(
+                details.startsWith('Transfer failed:')
+                    ? details
+                    : `Transfer failed: ${details}`
+            );
+            try {
+                if (refetchStorage) refetchStorage();
+            } catch {
+                /* ignore */
+            }
         } finally {
             setIsUploading(false);
         }

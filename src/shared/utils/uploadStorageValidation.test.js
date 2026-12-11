@@ -4,6 +4,9 @@ import {
     resolveAccountStorageFromApi,
     isSelectionOverQuota,
     canSendTransfer,
+    buildTransferReservationManifest,
+    sumReservationManifestBytes,
+    formatUploadStorageError,
 } from './uploadStorageValidation.js';
 
 const GB = 1024 * 1024 * 1024;
@@ -90,6 +93,30 @@ describe('uploadStorageValidation', () => {
             30 * GB
         );
         expect(snap.remainingBytes).toBe(2 * GB);
+    });
+
+    it('builds mixed local and remote manifest without double-count gaps', () => {
+        const manifest = buildTransferReservationManifest(
+            [{ name: 'a.bin', size: 1000 }],
+            [{ name: 'remote.pdf', size: 2000, isRemote: true }]
+        );
+        expect(manifest).toHaveLength(2);
+        expect(sumReservationManifestBytes(manifest)).toBe(3000);
+    });
+
+    it('formats quota API errors with remaining and requested bytes', () => {
+        const msg = formatUploadStorageError(
+            {
+                data: {
+                    code: 'STORAGE_QUOTA_EXCEEDED',
+                    remainingBytes: 2 * GB,
+                    requestedBytes: 3 * GB,
+                },
+            },
+            { formatBytes: (n) => `${n}b` }
+        );
+        expect(msg).toContain('2');
+        expect(msg).toContain('3');
     });
 
     it('preserves guest per-transfer cap', () => {
