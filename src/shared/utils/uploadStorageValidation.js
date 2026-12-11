@@ -48,6 +48,54 @@ export function isSelectionOverQuota(selectedBytes, remainingBytes) {
     return selectedBytes > remainingBytes;
 }
 
+/**
+ * Build reserve-upload manifest for local multipart and optional remote entries.
+ */
+export function buildTransferReservationManifest(localFiles = [], remoteFiles = []) {
+    const manifest = [];
+    for (const f of localFiles) {
+        if (f?._isEmptyFolder) {
+            manifest.push({ name: f.name, _isEmptyFolder: true });
+            continue;
+        }
+        manifest.push({
+            name: f.webkitRelativePath || f.name,
+            size: f.size ?? 0,
+        });
+    }
+    for (const f of remoteFiles) {
+        manifest.push({
+            name: f.name,
+            size: f.size ?? 0,
+            isRemote: true,
+        });
+    }
+    return manifest;
+}
+
+export function sumReservationManifestBytes(manifest = []) {
+    let total = 0;
+    for (const entry of manifest) {
+        if (entry?._isEmptyFolder || entry?.isEmptyFolder) continue;
+        total += Math.max(0, Number(entry?.size) || 0);
+    }
+    return total;
+}
+
+export function formatUploadStorageError(err, { formatBytes: formatFn } = {}) {
+    const code = err?.data?.code;
+    const msg = err?.data?.msg || err?.data?.message;
+    if (code === 'STORAGE_QUOTA_EXCEEDED' && formatFn) {
+        const remaining = err?.data?.remainingBytes;
+        const requested = err?.data?.requestedBytes;
+        if (remaining != null && requested != null) {
+            return `Not enough storage. You need ${formatFn(requested)} but only ${formatFn(remaining)} is available. Delete files or upgrade your plan.`;
+        }
+    }
+    if (msg) return String(msg);
+    return 'Could not reserve storage for this transfer. Please try again.';
+}
+
 export function canSendTransfer({
     hasFiles,
     isGuest,

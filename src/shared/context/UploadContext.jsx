@@ -51,6 +51,7 @@ export const UploadProvider = ({ children }) => {
     const [password, setPassword] = useState('');
     const [price, setPrice] = useState('0');
     const [isSellMode, setIsSellMode] = useState(false);
+    const [transferFlowError, setTransferFlowError] = useState(null);
     const isEmailPersisted = !!user?.email;
 
     // Dynamic Storage Logic
@@ -112,6 +113,10 @@ export const UploadProvider = ({ children }) => {
             refetchStorage();
         }
     }, [uploadedFiles, user, refetchStorage]);
+
+    useEffect(() => {
+        setTransferFlowError(null);
+    }, [uploadedFiles, totalSelectedBytes, remainingBytes]);
 
     /** Synced by BackgroundBlobs from the hero layer actually shown — read at finalize so /send matches that URL. */
     const transferBackgroundForSendRef = useRef({
@@ -227,9 +232,11 @@ export const UploadProvider = ({ children }) => {
         transferLimitBytes: totalAssignedBytes,
         guestTransferLimitBytes,
         refetchStorage,
+        fallbackLimitBytes,
         transferBackgroundForSendRef,
         guestTransferSessionRef,
         clearGuestTransferAuth,
+        setTransferFlowError,
     });
 
     const prevUserRef = useRef(user);
@@ -463,13 +470,15 @@ export const UploadProvider = ({ children }) => {
             isError: isStorageError,
             exceedsStorage,
             insufficientMessage:
-                exceedsStorage && isStorageReady
+                transferFlowError ||
+                (exceedsStorage && isStorageReady
                     ? `Not enough storage. Selected ${formatBytes(totalSelectedBytes)} exceeds available ${formatBytes(remainingBytes ?? 0)}.`
                     : isStorageError
                       ? 'Could not load storage details. Send is disabled until storage loads.'
                       : !isGuest && !isStorageReady
                         ? 'Loading storage details…'
-                        : null,
+                        : null),
+            transferFlowError,
             canSend: (guestExpiryBlocked) =>
                 canSendTransfer({
                     hasFiles: uploadedFiles.length > 0,
@@ -498,6 +507,7 @@ export const UploadProvider = ({ children }) => {
             exceedsStorage,
             uploadedFiles.length,
             guestTransferLimitBytes,
+            transferFlowError,
         ]
     );
 
@@ -531,6 +541,7 @@ export const UploadProvider = ({ children }) => {
                 hasFiles: uploadedFiles.length > 0,
                 totalSelectedBytes,
                 storage: storageQuotaState,
+                setTransferFlowError,
             }}
         >
             {children}

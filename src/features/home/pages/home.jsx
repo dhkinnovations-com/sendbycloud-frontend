@@ -1318,15 +1318,16 @@ const Home = () => {
 
                                                 {selectedMethod !== null && (
                                                     <>
-                                                        {(storage?.insufficientMessage || storage?.exceedsStorage) && (
+                                                        {(storage?.insufficientMessage || storage?.exceedsStorage || storage?.transferFlowError) && (
                                                             <div className={`text-[11px] font-bold px-3 py-2 rounded-xl mt-2 border text-center ${
-                                                                storage?.exceedsStorage
+                                                                storage?.exceedsStorage || storage?.transferFlowError
                                                                     ? 'text-red-500 bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/50'
                                                                     : 'text-amber-700 bg-amber-50 dark:bg-amber-900/20 border-amber-100 dark:border-amber-900/40'
                                                             }`}>
-                                                                {storage?.exceedsStorage
-                                                                    ? (storage?.insufficientMessage || 'Not enough storage available for this transfer.')
-                                                                    : storage?.insufficientMessage}
+                                                                {storage?.transferFlowError ||
+                                                                    (storage?.exceedsStorage
+                                                                        ? (storage?.insufficientMessage || 'Not enough storage available for this transfer.')
+                                                                        : storage?.insufficientMessage)}
                                                             </div>
                                                         )}
                                                         <TransferAction
